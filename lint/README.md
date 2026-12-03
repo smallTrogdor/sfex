@@ -27,6 +27,20 @@ const diagnostics = await lint([{ key: 'segment-profile.xml', content: bytes }])
 
 `lint` returns a promise of an array of diagnostics. An empty array means that lint found no problem. The promise also rejects when the engine fails in a way other than a parse error or a validation error.
 
+## Accepted roots
+
+Lint exposes the accepted roots that the accepted-root check enforces, for callers that need to mirror the same policy. The glossary defines an accepted root.
+
+```ts
+import { acceptedRoots, isAcceptedRoot, type AcceptedRoot } from 'sfex-lint';
+```
+
+- `acceptedRoots` is a read-only tuple of the accepted root names in insertion order: the six SFERA message elements, the three bare profile roots, the ground-to-board event payload and Related Train Information. Callers can iterate it to list the names and index it to read one.
+- `isAcceptedRoot(name)` returns `true` when `name` is one of these and narrows the type to `AcceptedRoot`. The name has no namespace, in line with the SFERA XSD.
+- `AcceptedRoot` is the union of the names in `acceptedRoots`.
+
+The accepted-root check reads the same policy as these exports, so adding, removing or renaming an accepted root takes effect for every caller at once.
+
 ## What a diagnostic contains
 
 Every diagnostic has these fields:
