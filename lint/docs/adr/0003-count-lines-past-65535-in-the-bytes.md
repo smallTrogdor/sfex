@@ -1,6 +1,6 @@
 # Lint counts lines past 65 535 in the bytes
 
-libxml2 stores the line of an element in 16 bits. With `XML_PARSE_BIG_LINES` it reports, past line 65 535, the line of a text node near the element. That line is where the text node ends. It is right only when no line break lies between the element and the end of that text. An empty element on its own line was reported one line late, and a start tag over three lines was reported three lines late. We decided that lint reads the bytes of a document a second time when the document has a schema diagnostic at or past line 65 535. In that one read it follows the element path of each such diagnostic and counts the lines itself. `src/element-lines.ts` holds that code.
+libxml2 stores the line of an element in 16 bits. With `XML_PARSE_BIG_LINES` it reports, past line 65 535, the line of a text node near the element. That line is where the text node ends. It is right only when no line break lies between the element and the end of that text. An empty element on its own line was reported one line late, and a start tag over three lines was reported three lines late. We decided that lint reads the bytes of a document a second time when the document has a schema diagnostic or an accepted-root diagnostic at or past line 65 535. In that one read it follows the element path of each such diagnostic and counts the lines itself. `src/element-lines.ts` holds that code.
 
 The line of an element is the line where its start tag ends, because libxml2 uses that line up to line 65 535.
 
@@ -13,6 +13,7 @@ The line of an element is the line where its start tag ends, because libxml2 use
 ## Consequences
 
 - The second read handles comments, CDATA sections, processing instructions, namespace prefixes, default namespaces, UTF-16 and a document type declaration without an internal subset. It does not expand entities.
+- For an accepted-root diagnostic, lint builds the path of the root itself in the form that libxml2 writes, because the engine gives a path only with a schema diagnostic.
 - A diagnostic keeps the line from `XML_PARSE_BIG_LINES` when the second read cannot find the element. This happens in a document whose document type declaration has an internal subset, in a UTF-32 document, and for an element whose name has a character outside ASCII in a document that is not UTF-8. The diagnostic does not say that its line is approximate.
 - Diagnostics from the well-formedness check need no second read. The parser counts their lines in 32 bits.
-- The second read depends on the form of the element paths that libxml2 writes. A change of that form in libxml2 makes the tests in `test/large-document.test.ts` fail.
+- The second read depends on the form of the element paths that libxml2 writes. A change of that form in libxml2 makes the tests in `test/large-document.test.ts` fail. The tests in `test/accepted-root.test.ts` for a root after line 65 535 cover the paths that lint builds.
