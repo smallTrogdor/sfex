@@ -1,4 +1,11 @@
-import { XmlDocument, XmlValidateError, XsdValidator } from 'libxml2-wasm';
+import {
+  ParseOption,
+  XmlDocument,
+  XmlParseError,
+  XmlValidateError,
+  XsdValidator,
+} from 'libxml2-wasm';
+import { elementLines } from './element-lines';
 import xsdText from '../../SFERA_v3.00.xsd?raw';
 
 /**
@@ -15,19 +22,34 @@ export interface LintDocument {
 /** The documents given to one lint run. The order carries no meaning. */
 export type DocumentSet = readonly LintDocument[];
 
-/** One problem that lint reports about a document. */
-export interface Diagnostic {
+interface DiagnosticBase {
   /** The key of the document that has the problem. */
   readonly key: string;
-  readonly ruleId: 'schema-validation';
   readonly severity: 'error';
   /** The engine's wording, without the line break that the engine puts at the end. */
   readonly message: string;
-  /** The line of the element, starting at 1. */
+}
+
+/** A diagnostic from the well-formedness check. */
+export interface WellFormednessDiagnostic extends DiagnosticBase {
+  readonly ruleId: 'well-formedness';
+  /** The line where the engine found the problem, starting at 1. */
+  readonly line: number;
+  /** The column in that line, starting at 1. For a wrong end tag, it is the column after the tag. */
+  readonly column: number;
+}
+
+/** A diagnostic from schema validation. */
+export interface SchemaValidationDiagnostic extends DiagnosticBase {
+  readonly ruleId: 'schema-validation';
+  /** The line where the start tag of the element ends, starting at 1. */
   readonly line: number;
   /** The XPath of the element. For an invalid attribute, it names the owning element. */
   readonly path: string;
 }
+
+/** One problem that lint reports about a document. The rule id tells the two kinds apart. */
+export type Diagnostic = WellFormednessDiagnostic | SchemaValidationDiagnostic;
 
 let validator: XsdValidator | undefined;
 
@@ -44,9 +66,13 @@ function schemaValidator(): XsdValidator {
   return validator;
 }
 
-/** Runs schema validation on one document and releases the engine's memory for it. */
-function validateSchema({ key, content }: LintDocument): Diagnostic[] {
-  const xml = XmlDocument.fromBuffer(content);
+/** Removes the line break that the engine puts at the end of a message. */
+function engineMessage(message: string): string {
+  return message.replace(/\r?\n$/, '');
+}
+
+/** Runs schema validation on one parsed document. */
+function validateSchema(key: string, xml: XmlDocument): SchemaValidationDiagnostic[] {
   try {
     schemaValidator().validate(xml);
     return [];
@@ -58,15 +84,70 @@ function validateSchema({ key, content }: LintDocument): Diagnostic[] {
       key,
       ruleId: 'schema-validation',
       severity: 'error',
-      message: detail.message.replace(/\r?\n$/, ''),
+      message: engineMessage(detail.message),
       line: detail.line,
       // The engine's type allows a problem without a node. Schema validation of a parsed
       // document reports every problem on a node, so the fallback is not expected to occur.
       path: detail.xpath ?? '',
     }));
+  }
+}
+
+/**
+ * Runs the well-formedness check on one document, then schema validation if the document is
+ * well-formed. Releases the engine's memory for the document.
+ */
+function lintDocument({ key, content }: LintDocument): Diagnostic[] {
+  let xml: XmlDocument;
+  try {
+    // Without this option the engine reports 65 535 for every later line. With it the engine
+    // reports a line near the element, which `withLinesOfLargeDocument` then replaces.
+    xml = XmlDocument.fromBuffer(content, { option: ParseOption.XML_PARSE_BIG_LINES });
+  } catch (error) {
+    if (!(error instanceof XmlParseError)) {
+      throw error;
+    }
+    return error.details.map((detail) => ({
+      key,
+      ruleId: 'well-formedness',
+      severity: 'error',
+      message: engineMessage(detail.message),
+      line: detail.line,
+      column: detail.col,
+    }));
+  }
+  try {
+    return withLinesOfLargeDocument(content, validateSchema(key, xml));
   } finally {
     xml.dispose();
   }
+}
+
+/** The largest line that the engine stores for an element. */
+const LAST_LINE_FROM_ENGINE = 65_535;
+
+/**
+ * Replaces the line of each diagnostic past the last line that the engine stores for an element.
+ * A diagnostic keeps the engine's line, which is close to the element, when the second read of
+ * the bytes does not find the element.
+ */
+function withLinesOfLargeDocument(
+  content: Uint8Array,
+  diagnostics: SchemaValidationDiagnostic[],
+): SchemaValidationDiagnostic[] {
+  const pastLastLine = diagnostics.filter(({ line }) => line >= LAST_LINE_FROM_ENGINE);
+  if (pastLastLine.length === 0) {
+    return diagnostics;
+  }
+  const lines = elementLines(
+    content,
+    pastLastLine.map(({ path }) => path),
+  );
+  return diagnostics.map((diagnostic) =>
+    diagnostic.line >= LAST_LINE_FROM_ENGINE
+      ? { ...diagnostic, line: lines.get(diagnostic.path) ?? diagnostic.line }
+      : diagnostic,
+  );
 }
 
 /**
@@ -76,5 +157,5 @@ function validateSchema({ key, content }: LintDocument): Diagnostic[] {
  * change for the caller.
  */
 export async function lint(documents: DocumentSet): Promise<Diagnostic[]> {
-  return documents.flatMap(validateSchema);
+  return documents.flatMap(lintDocument);
 }
