@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+
+# Angular and TypeScript build output
+/dist/
+/out-tsc/
+/bazel-out/
+/.angular/
+*.tsbuildinfo
+
+# Temporary files and test output
+/tmp/
+/coverage/
+/.nyc_output/
+
+# Logs
+*.log
+
+# JetBrains IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# VS Code (keep shared project configuration)
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/*.code-snippets
+.history/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
