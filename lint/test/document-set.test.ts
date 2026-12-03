@@ -28,6 +28,7 @@ const syntaxDiagnostic: Diagnostic = {
   message: 'Opening and ending tag mismatch: IM_ID line 4 and IM_Id',
   line: 4,
   column: 24,
+  hint: "Change the end tag 'IM_Id' to 'IM_ID', or close 'IM_ID', opened in line 4, before it.",
 };
 
 /** Groups diagnostics by the key of their document. */

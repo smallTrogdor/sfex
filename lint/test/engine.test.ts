@@ -4,6 +4,7 @@ import { runEngine } from '../src/engine';
 import { lint } from '../src/index';
 import { fixture } from './fixtures';
 import { SCHEMA_HINT_CASES } from './schema-hint-cases';
+import { WELL_FORMEDNESS_HINT_CASES } from './well-formedness-hint-cases';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -117,3 +118,15 @@ test.each(SCHEMA_HINT_CASES)('$name gives the message of the case table', async 
 
   expect(result.findings.map(({ message }) => message)).toEqual([hintCase.message]);
 });
+
+test.each(WELL_FORMEDNESS_HINT_CASES)(
+  '$name gives the message of the case table',
+  async (hintCase) => {
+    const result = runEngine(await fixture(hintCase.fixture));
+
+    expect(result.findings.map(({ message }) => message)).toEqual([
+      hintCase.message,
+      ...(hintCase.followOns ?? []),
+    ]);
+  },
+);
