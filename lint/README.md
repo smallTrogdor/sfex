@@ -20,7 +20,7 @@ import { lint } from 'sfex-lint';
 const diagnostics = await lint([{ key: 'segment-profile.xml', content: bytes }]);
 ```
 
-`lint` takes a document set: an array of documents with no meaningful order. Each document has two fields:
+`lint` takes a document set, which is an array of documents. Their order carries no meaning. Each document has two fields:
 
 - `key` is a string that the caller chooses. Each diagnostic names its document by this key. Two documents in one call must not share a key, or the promise rejects.
 - `content` is the XML as a `Uint8Array`, in the encoding that the document declares. Lint reads the encoding from the bytes, so the caller does not decode the text.
@@ -45,7 +45,9 @@ Both limitations come from libxml2. [ADR 0001](./docs/adr/0001-libxml2-as-valida
 
 ### A date, date-time or duration value with whitespace around it
 
-The SFERA XSD allows whitespace around a value of type `xs:date`, `xs:dateTime` or `xs:duration`, because XSD removes that whitespace before it checks the value. libxml2 does not remove it and rejects the value. For example, `<MessageDateTime> 2026-01-01T00:00:00Z </MessageDateTime>` gives a `schema-validation` diagnostic, although the value is valid. The test in `test/known-limitations.test.ts` pins this. It fails when libxml2 fixes the problem.
+The SFERA XSD allows whitespace around a value of type `xs:date`, `xs:dateTime` or `xs:duration`, because XSD removes that whitespace before it checks the value. libxml2 does not remove it and rejects the value. For example, `<MessageDateTime> 2026-01-01T00:00:00Z </MessageDateTime>` gives a `schema-validation` diagnostic, although the value is valid.
+
+The limitation applies to elements and attributes whose type is one of these three types or a type derived from them. A derived type with a pattern, such as `UTCDateTimeType` in the SFERA XSD, is not affected, so the `datePublished` attribute of a Segment Profile passes with whitespace around its value. The test in `test/known-limitations.test.ts` pins this. It fails when libxml2 fixes the problem.
 
 ### Children after an unexpected child are not checked
 
