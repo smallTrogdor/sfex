@@ -1,0 +1,1216 @@
+<!doctype html>
+<!--
+  PROTOTYPE, THROWAWAY. Not production code. Lives on branch prototype/service-point-round-trip.
+  Open by double-click. No build, no server, no dependencies.
+  The <script id="model"> block is the liftable part; everything else is a throwaway page shell.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>PROTOTYPE · Service points: SFERA XML ⇄ Journey ⇄ SFERA XML</title>
+    <style>
+      :root {
+        --accent: #c60018;
+        --accent-soft: #fdeef0;
+        --ink: #1d1d1f;
+        --muted: #6b6b70;
+        --line: #e2e2e6;
+        --bg: #f7f7f8;
+        --card: #fff;
+        --shared: #eef0f3;
+        --add: #e7f5ec;
+        --del: #fdeef0;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+      .wrap { max-width: 1560px; margin: 0 auto; padding: 0 28px; }
+      header { padding: 28px 0 12px; }
+      h1 { font-size: 22px; margin: 0 0 6px; }
+      h2 { font-size: 15px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+      h3 { font-size: 14px; margin: 0 0 6px; }
+      .badge-proto { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: var(--ink); padding: 2px 8px; border-radius: 99px; vertical-align: middle; margin-left: 8px; }
+      .lead { max-width: 980px; margin: 4px 0 10px; }
+      details.explain { max-width: 980px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+      details.explain summary { cursor: pointer; font-weight: 600; }
+      details.explain ol { margin: 8px 0; padding-left: 20px; }
+      .legend { display: flex; gap: 14px; margin: 12px 0 0; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+      .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+      .sw.jp { background: var(--accent-soft); border: 1px solid var(--accent); }
+      .sw.sp { background: var(--shared); border: 1px solid #b8bcc4; }
+      .grid { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 22px; align-items: start; padding-bottom: 22px; }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 18px; }
+      aside { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+      button { font: inherit; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 5px 11px; cursor: pointer; }
+      button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+      button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+      button.primary:hover:not(:disabled) { color: #fff; filter: brightness(1.08); }
+      button:disabled { opacity: 0.45; cursor: default; }
+      button.small { padding: 2px 8px; font-size: 12px; }
+      select, input[type="text"] { font: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: #fff; }
+      input[type="text"] { width: 100%; }
+      .muted { color: var(--muted); }
+      .seg-status { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+      .pill { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 99px; background: var(--shared); }
+      .pill.warn { background: #fff3d6; color: #7a5200; }
+      .pill.ok { background: var(--add); color: #135c2b; }
+      .pill.accent { background: var(--accent-soft); color: var(--accent); }
+      .occ { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; overflow: hidden; }
+      .occ-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 8px 12px; background: #fbfbfc; border-bottom: 1px solid var(--line); }
+      .occ-head strong { font-size: 15px; }
+      table { border-collapse: collapse; width: 100%; }
+      th { text-align: left; font-weight: 600; font-size: 12px; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+      th.jp { color: var(--accent); }
+      td { padding: 5px 8px; vertical-align: middle; border-bottom: 1px solid var(--line); }
+      td.sp { background: var(--shared); }
+      td.jp { background: var(--accent-soft); }
+      tr.sp-row { cursor: pointer; }
+      tr.sp-row.selected td { box-shadow: inset 0 2px 0 var(--accent), inset 0 -2px 0 var(--accent); }
+      tr.changed td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
+      .changed-tag { font-size: 11px; color: var(--accent); font-weight: 700; margin-left: 4px; }
+      .issue { color: #8a5a00; font-size: 12px; }
+      .drop { height: 8px; margin: 0; transition: none; border: 0; }
+      .armed .drop, .dragging .drop { height: 26px; margin: 3px 10px; border: 1.5px dashed #c7c9cf; border-radius: 6px; font-size: 12px; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: copy; }
+      .drop .label { display: none; }
+      .armed .drop .label, .dragging .drop .label { display: inline; }
+      .drop.over { border-color: var(--accent) !important; color: var(--accent) !important; background: var(--accent-soft); }
+      .available { padding: 8px 12px; font-size: 13px; background: #fcfcfd; }
+      .available .chip { margin: 2px 4px 2px 0; }
+      .chip { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; background: #fff; font-size: 13px; }
+      .palette .chip { cursor: grab; user-select: none; }
+      .palette .chip.armed-chip { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+      .palette .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+      .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .changes ul { margin: 6px 0 0; padding-left: 18px; }
+      .changes li { margin-bottom: 4px; font-size: 13px; }
+      .changes code, .mono { font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .rejected { background: #fff3d6; color: #7a5200; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
+      .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+      .tabs button { border-radius: 99px; font-size: 12.5px; }
+      .tabs button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+      .steps { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+      .steps button { text-align: left; }
+      .steps button.done { color: var(--muted); text-decoration: line-through; }
+      .steps button.next { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+      .watch { background: var(--shared); border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 13px; }
+      .sources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+      .sources pre { margin: 4px 0 0; max-height: 260px; }
+      pre { background: #fbfbfc; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; overflow: auto; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }
+      .diff { max-height: 520px; }
+      .diff .a { background: var(--add); display: block; }
+      .diff .d { background: var(--del); display: block; text-decoration: line-through; text-decoration-color: #d9a3ab; }
+      .diff .s { display: block; color: #555; }
+      .diff .gap { display: block; color: var(--muted); font-style: italic; }
+      .export-head { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+      .file-tabs button .sum { font-size: 11px; margin-left: 6px; }
+      .sum .plus { color: #1a7f37; }
+      .sum .minus { color: var(--accent); }
+      label.radio { margin-right: 12px; cursor: pointer; }
+      .err { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>Service points: SFERA XML ⇄ Journey ⇄ SFERA XML <span class="badge-proto">PROTOTYPE · THROWAWAY</span></h1>
+        <p class="lead">
+          <strong>Question:</strong> Which structure lets SFERA Explorer import a JourneyProfile and its SegmentProfiles, show the
+          journey as a table of <em>service points</em> (like the DAS client), let a tester edit, add (drag and drop) or remove service
+          points, and export valid SFERA XML again without losing anything SFEX does not model?
+        </p>
+        <details class="explain">
+          <summary>The proposed structure, in three layers</summary>
+          <ol>
+            <li>
+              <strong>Source files stay the source of truth.</strong> Each imported file is kept as a lossless XML tree (element name,
+              ordered attributes, children, text, comments). Content SFEX doesn't model yet (signals, NSP speeds, zones, train
+              characteristics) survives export untouched.
+            </li>
+            <li>
+              <strong>The journey table is a read model.</strong> A pure function builds the service point rows from the trees, the way the DAS
+              client's mapper does. Each row combines three XML places: the journey's <code>TimingPointConstraints</code> (stop or pass,
+              arrival time; <em>belongs to this occurrence only</em>), the segment's <code>TimingPoint</code> (position) and the
+              <code>TAF_TAP_Location</code> (name, abbreviation, code). The last two are <em>shared by every occurrence of the segment</em>.
+              Each row keeps its address (occurrence number plus TP_ID), not object references.
+            </li>
+            <li>
+              <strong>Edits are commands that update the trees.</strong> For example: "set stop or pass", "rename station", "drop station here",
+              "remove from journey". Each command finds its nodes by address, edits only those nodes, inserts new elements in XSD sequence order,
+              and reports which files and elements it touched. The table is then rebuilt from the trees.
+            </li>
+          </ol>
+          <span class="muted"
+            >Assumptions: the station name comes from <code>teltsi_PrimaryLocationName</code>. Rows are sorted by position, not by direction.
+            A location code is the country code followed by the primary code padded to five digits, like the DAS client builds it. As
+            the glossary says, segment and train characteristics definitions belong to this journey only. The sample data is invented.</span
+          >
+        </details>
+        <div class="legend">
+          <span><span class="sw jp"></span>Journey-only data (JourneyProfile, this occurrence)</span>
+          <span><span class="sw sp"></span>Shared track data (SegmentProfile, used by every occurrence of that segment)</span>
+        </div>
+      </header>
+
+      <div class="grid">
+        <main>
+          <section class="card" id="journey"></section>
+          <section class="card" id="sources"></section>
+          <section class="card" id="export"></section>
+        </main>
+        <aside>
+          <section class="card changes" id="changes"></section>
+          <section class="card palette" id="freeplay"></section>
+          <section class="card" id="walkthroughs"></section>
+        </aside>
+      </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════════════════════════════
+         LIFTABLE MODULE: pure, no DOM. Lift into data-access (tree, adapter, commands) and
+         domain (ServicePoint read model) when the structure is validated.
+         ════════════════════════════════════════════════════════════════════════════════════════ -->
+    <script id="model">
+      const ServicePointRoundTrip = (() => {
+        'use strict';
+
+        // ── Layer 1 · Lossless XML tree ─────────────────────────────────────────────────────────
+        // Node shapes: element {tag, attrs: [[name, value]], children}, {text}, {comment}.
+        const ENTITIES = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
+        const decode = (s) =>
+          s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) =>
+            e[0] === '#'
+              ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10))
+              : (ENTITIES[e] ?? m),
+          );
+        const escText = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const escAttr = (s) => escText(s).replace(/"/g, '&quot;');
+
+        function parseXml(src) {
+          const doc = { tag: '#document', attrs: [], children: [] };
+          const stack = [doc];
+          const tagRe = /<([A-Za-z_][\w:.-]*)((?:\s+[A-Za-z_][\w:.-]*\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/y;
+          const attrRe = /([A-Za-z_][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+          let i = 0;
+          while (i < src.length) {
+            const top = stack[stack.length - 1];
+            if (src.startsWith('<?', i)) { i = src.indexOf('?>', i) + 2; continue; }
+            if (src.startsWith('<!--', i)) {
+              const e = src.indexOf('-->', i);
+              top.children.push({ comment: src.slice(i + 4, e) });
+              i = e + 3;
+              continue;
+            }
+            if (src.startsWith('<![CDATA[', i)) {
+              const e = src.indexOf(']]>', i);
+              top.children.push({ text: src.slice(i + 9, e) });
+              i = e + 3;
+              continue;
+            }
+            if (src.startsWith('<!', i)) { i = src.indexOf('>', i) + 1; continue; }
+            if (src.startsWith('</', i)) {
+              const e = src.indexOf('>', i);
+              const name = src.slice(i + 2, e).trim();
+              if (top.tag !== name) throw new Error(`unexpected </${name}>, expected </${top.tag}>`);
+              stack.pop();
+              i = e + 1;
+              continue;
+            }
+            if (src[i] === '<') {
+              tagRe.lastIndex = i;
+              const m = tagRe.exec(src);
+              if (!m) throw new Error(`malformed tag near "${src.slice(i, i + 40)}"`);
+              const node = { tag: m[1], attrs: [], children: [] };
+              for (const a of m[2].matchAll(attrRe)) node.attrs.push([a[1], decode(a[2] ?? a[3])]);
+              top.children.push(node);
+              if (!m[3]) stack.push(node);
+              i = tagRe.lastIndex;
+              continue;
+            }
+            const next = src.indexOf('<', i);
+            const end = next < 0 ? src.length : next;
+            const raw = src.slice(i, end);
+            if (raw.trim()) top.children.push({ text: decode(raw.trim()) });
+            i = end;
+          }
+          if (stack.length !== 1) throw new Error(`<${stack[stack.length - 1].tag}> is never closed`);
+          if (!rootOf(doc)) throw new Error('no root element');
+          return doc;
+        }
+
+        function serializeNode(n, depth = 0) {
+          const pad = '  '.repeat(depth);
+          if ('comment' in n) return `${pad}<!--${n.comment}-->`;
+          if ('text' in n) return pad + escText(n.text);
+          const attrs = n.attrs.map(([k, v]) => ` ${k}="${escAttr(v)}"`).join('');
+          if (!n.children.length) return `${pad}<${n.tag}${attrs}/>`;
+          if (n.children.length === 1 && 'text' in n.children[0])
+            return `${pad}<${n.tag}${attrs}>${escText(n.children[0].text)}</${n.tag}>`;
+          return `${pad}<${n.tag}${attrs}>\n${n.children.map((c) => serializeNode(c, depth + 1)).join('\n')}\n${pad}</${n.tag}>`;
+        }
+        const serializeXml = (doc) =>
+          '<?xml version="1.0" encoding="UTF-8"?>\n' + doc.children.map((c) => serializeNode(c, 0)).join('\n') + '\n';
+
+        // Tree helpers. Commands use them only on a fresh clone.
+        const rootOf = (doc) => doc.children.find((c) => c.tag);
+        const kids = (n, tag) => (n ? n.children.filter((c) => c.tag === tag) : []);
+        const kid = (n, tag) => n?.children.find((c) => c.tag === tag);
+        const attr = (n, k) => n?.attrs.find((a) => a[0] === k)?.[1];
+        const textOf = (n) => n?.children.find((c) => 'text' in c)?.text;
+        const el = (tag, attrs = {}, children = []) => ({
+          tag,
+          attrs: Object.entries(attrs).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)]),
+          children,
+        });
+        const txt = (tag, value) => el(tag, {}, [{ text: String(value) }]);
+        const clone = (n) => ('tag' in n ? { tag: n.tag, attrs: n.attrs.map((a) => [...a]), children: n.children.map(clone) } : { ...n });
+        const cloneFiles = (files) => Object.fromEntries(Object.entries(files).map(([k, d]) => [k, clone(d)]));
+        function setAttr(n, k, v) {
+          if (v == null || v === '') { n.attrs = n.attrs.filter((a) => a[0] !== k); return; }
+          const a = n.attrs.find((x) => x[0] === k);
+          if (a) a[1] = v;
+          else n.attrs.push([k, v]);
+        }
+        const removeChild = (parent, node) => { parent.children = parent.children.filter((c) => c !== node); };
+
+        // XSD child order (SFERA v3.00) for the parents we insert into.
+        const SEQ = {
+          SegmentProfile: ['SP_Zone', 'SP_Points', 'SP_Areas', 'SP_Characteristics', 'SP_ContextInformation', 'SP_NextSP'],
+          SP_Points: ['TimingPoint', 'Signal', 'BaliseGroup', 'VirtualBalise', 'UnprotectedLevelCrossingStop', 'NetworkSpecificPoint'],
+          SP_Areas: [
+            'Platform', 'Tunnel', 'NoStoppingArea', 'AxleLoadSpeedProfile', 'PermittedBrakingDistanceArea',
+            'SwitchOffRegenerativeBrakeArea', 'SwitchOffEddyCurrentBrakeArea', 'SwitchOffEddyCurrentEmergencyBrakeArea',
+            'SwitchOffMagneticShoeBrakeArea', 'DAS_ModesUnavailabilityArea', 'DynamicBrakeForceInhibitionArea',
+            'LimitedDynamicBrakeForceArea', 'TAF_TAP_Location', 'GuardRails', 'BatteryChargingArea',
+            'NoAdvicePresentedToDriver', 'NetworkSpecificArea',
+          ],
+          SegmentProfileReference: [
+            'SP_Zone', 'TimingPointConstraints', 'TemporaryConstraints', 'TemporarySignalConstraints',
+            'TrainCharacteristicsRef', 'ChangeReason', 'JP_ContextInformation',
+          ],
+          LocationIdent: ['teltsi_CountryCodeISO', 'teltsi_LocationPrimaryCode', 'teltsi_PrimaryLocationName', 'teltsi_LocationSubsidiaryIdentification'],
+        };
+        // Inserts `node` in XSD sequence order. `before(node, sibling)` orders it among siblings with the same tag.
+        function insertBySequence(parent, node, sequence, before = () => false) {
+          const rank = (t) => { const r = sequence.indexOf(t); return r < 0 ? Infinity : r; };
+          const r = rank(node.tag);
+          let idx = parent.children.length;
+          for (let k = 0; k < parent.children.length; k++) {
+            const c = parent.children[k];
+            if (!c.tag) continue;
+            const rc = rank(c.tag);
+            if (rc > r || (rc === r && before(node, c))) { idx = k; break; }
+          }
+          parent.children.splice(idx, 0, node);
+        }
+        function ensureChild(parent, tag, sequence) {
+          let c = kid(parent, tag);
+          if (!c) { c = el(tag); insertBySequence(parent, c, sequence); }
+          return c;
+        }
+
+        // ── Layer 2 · Document set: file name → tree ──────────────────────────────────────────
+        const KINDS = ['JourneyProfile', 'SegmentProfile', 'TrainCharacteristics'];
+        function importDocuments(list) {
+          const files = {};
+          const errors = [];
+          for (const { name, text } of list) {
+            try {
+              const doc = parseXml(text);
+              const tag = rootOf(doc).tag;
+              if (!KINDS.includes(tag)) errors.push(`${name}: <${tag}> is not a JourneyProfile, SegmentProfile or TrainCharacteristics file, kept as is.`);
+              files[name] = doc;
+            } catch (e) {
+              errors.push(`${name}: could not be read (${e.message}).`);
+            }
+          }
+          if (Object.values(files).filter((d) => rootOf(d).tag === 'JourneyProfile').length > 1)
+            errors.push('More than one JourneyProfile imported, only the first is shown.');
+          return { files, errors };
+        }
+        const filesOfKind = (files, kind) =>
+          Object.entries(files).filter(([, d]) => rootOf(d).tag === kind).map(([name, doc]) => ({ name, root: rootOf(doc) }));
+
+        const locationCode = (cc, pc) => `${cc ?? '??'}${String(Number(pc)).padStart(5, '0')}`;
+        const timingPoints = (sp) => kids(kid(sp.root, 'SP_Points'), 'TimingPoint');
+        const constraintTpId = (c) => attr(kid(kid(c, 'TimingPointReference'), 'TP_ID_Reference'), 'TP_ID');
+        const num = (v) => (v == null || v === '' ? null : Number(v));
+
+        function readLocation(node, sp) {
+          const ident = kid(node, 'TAF_TAP_LocationIdent');
+          const cc = textOf(kid(ident, 'teltsi_CountryCodeISO'));
+          const pc = textOf(kid(ident, 'teltsi_LocationPrimaryCode'));
+          return {
+            node, file: sp.name, spId: sp.id,
+            code: locationCode(cc, pc),
+            name: textOf(kid(ident, 'teltsi_PrimaryLocationName')) ?? '',
+            abbreviation: attr(node, 'TAF_TAP_location_abbreviation') ?? '',
+            type: attr(node, 'TAF_TAP_location_type') ?? '',
+            start: num(attr(node, 'startLocation')),
+            end: num(attr(node, 'endLocation')),
+            wholeSp: attr(node, 'startEndQualifier') === 'WholeSP',
+            carriesOtherData: node.children.some((c) => c.tag && !['TAF_TAP_LocationIdent', 'TAF_TAP_LocationName'].includes(c.tag)),
+          };
+        }
+
+        // Finds the current nodes for the document set. Commands call it again on their clone.
+        function context(files) {
+          const jp = filesOfKind(files, 'JourneyProfile')[0];
+          const sps = filesOfKind(files, 'SegmentProfile').map((f) => ({
+            ...f,
+            id: attr(f.root, 'SP_ID'),
+            major: attr(f.root, 'SP_VersionMajor'),
+            minor: attr(f.root, 'SP_VersionMinor') ?? '',
+            length: num(attr(f.root, 'SP_Length')),
+          }));
+          const refs = jp ? kids(jp.root, 'SegmentProfileReference') : [];
+          // Same matching rule as the DAS client: ID, major version and minor version.
+          const spOf = (ref) =>
+            sps.find((s) => s.id === attr(ref, 'SP_ID') && s.major === attr(ref, 'SP_VersionMajor') && s.minor === (attr(ref, 'SP_VersionMinor') ?? ''));
+          const locations = sps.flatMap((sp) => kids(kid(sp.root, 'SP_Areas'), 'TAF_TAP_Location').map((n) => readLocation(n, sp)));
+          return { jp, sps, refs, spOf, locations };
+        }
+
+        // A TimingPoint names its station either explicitly with TAF_TAP_LocationReference (that station can be defined in any
+        // segment file) or implicitly by lying inside a TAF_TAP_Location area of its own segment.
+        function resolveTimingPoint(tp, sp, locations) {
+          const ref = kid(tp, 'TAF_TAP_LocationReference');
+          if (ref) {
+            const code = locationCode(textOf(kid(ref, 'teltsi_CountryCodeISO')), textOf(kid(ref, 'teltsi_LocationPrimaryCode')));
+            const defs = locations.filter((l) => l.code === code).sort((a, b) => (b.file === sp.name) - (a.file === sp.name));
+            return { code, link: 'explicit', defs };
+          }
+          const pos = num(attr(tp, 'location'));
+          const defs = locations.filter((l) => l.file === sp.name && (l.wholeSp || ((l.start ?? 0) <= pos && pos <= (l.end ?? sp.length ?? Infinity))));
+          return { code: defs[0]?.code ?? null, link: defs.length ? 'implicit' : 'none', defs };
+        }
+
+        // ── Domain read model · the journey as the table sees it ───────────────────────────────
+        function projectJourney(files) {
+          const c = context(files);
+          if (!c.jp) return { journeyFile: null, trainNumber: null, occurrences: [], issues: ['No JourneyProfile imported.'] };
+          const occurrences = c.refs.map((ref, index) => {
+            const sp = c.spOf(ref);
+            const spId = attr(ref, 'SP_ID');
+            const major = attr(ref, 'SP_VersionMajor');
+            const minor = attr(ref, 'SP_VersionMinor') ?? '';
+            const issues = [];
+            if (!sp) issues.push(`Segment ${spId} v${major}.${minor} is not among the imported files. Its service points can't be shown.`);
+            const tps = sp ? timingPoints(sp) : [];
+            const toPoint = (tp) => {
+              const res = resolveTimingPoint(tp, sp, c.locations);
+              const def = res.defs[0];
+              return {
+                tpId: attr(tp, 'TP_ID'),
+                position: num(attr(tp, 'location')),
+                name: def?.name ?? '',
+                abbreviation: def?.abbreviation ?? '',
+                locationCode: res.code,
+                locationType: def?.type ?? '',
+                link: res.link,
+                definedIn: res.defs.map((d) => d.file),
+                sources: { timingPoint: { file: sp.name, node: tp }, locations: res.defs.map((d) => ({ file: d.file, node: d.node })) },
+              };
+            };
+            const constraints = kids(ref, 'TimingPointConstraints');
+            const rows = constraints.map((con) => {
+              const tpId = constraintTpId(con);
+              const tp = tps.find((t) => attr(t, 'TP_ID') === tpId);
+              const base = tp ? toPoint(tp) : { tpId, position: null, name: '', abbreviation: '', locationCode: null, link: 'none', definedIn: [], sources: { locations: [] } };
+              const rowIssues = [];
+              if (sp && !tp) rowIssues.push(`TP_ID "${tpId}" does not exist in ${sp.name}.`);
+              if (tp && !base.definedIn.length) rowIssues.push('No TAF_TAP_Location found for this timing point (the DAS client would fail here).');
+              if (base.definedIn.length > 1) rowIssues.push(`Station defined ${base.definedIn.length}×: ${base.definedIn.join(', ')}.`);
+              if (base.definedIn.length && sp && !base.definedIn.includes(sp.name)) rowIssues.push(`Station definition lives in ${base.definedIn[0]}. Export that file too.`);
+              if (sp?.length != null && base.position != null && (base.position < 0 || base.position > sp.length)) rowIssues.push(`Position ${base.position} m is outside the segment (0–${sp.length} m).`);
+              return {
+                key: { occurrence: index, tpId },
+                ...base,
+                stopSkipPass: attr(con, 'TP_StopSkipPass') ?? 'Stopping_Point',
+                latestArrivalTime: attr(con, 'TP_latestArrivalTime') ?? '',
+                sources: { constraint: { file: c.jp.name, node: con }, ...base.sources },
+                issues: rowIssues,
+              };
+            });
+            rows.sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity));
+            const used = new Set(rows.map((r) => r.tpId));
+            const available = tps.filter((t) => !used.has(attr(t, 'TP_ID'))).map(toPoint).sort((a, b) => a.position - b.position);
+            const sharedWith = c.refs.map((r, i) => i).filter((i) => i !== index && sp && c.spOf(c.refs[i]) === sp);
+            return { index, spId, major, minor, file: sp?.name ?? null, length: sp?.length ?? null, sharedWith, rows, available, issues };
+          });
+          const otn = kid(kid(c.jp.root, 'TrainIdentification'), 'OTN_ID');
+          return {
+            journeyFile: c.jp.name,
+            trainNumber: textOf(kid(otn, 'teltsi_OperationalTrainNumber')) ?? '?',
+            occurrences,
+            issues: [],
+          };
+        }
+
+        // Segment files whose content differs from the import need a new version so that a cached copy is not used.
+        function segmentStatus(original, files) {
+          const withoutMinor = (doc) => { const d = clone(doc); setAttr(rootOf(d), 'SP_VersionMinor', null); return serializeXml(d); };
+          return filesOfKind(files, 'SegmentProfile').map(({ name, root }) => {
+            const orig = original[name];
+            const changed = !orig || withoutMinor(orig) !== withoutMinor(files[name]);
+            const bumped = !!orig && attr(rootOf(orig), 'SP_VersionMinor') !== attr(root, 'SP_VersionMinor');
+            return { name, spId: attr(root, 'SP_ID'), version: `${attr(root, 'SP_VersionMajor')}.${attr(root, 'SP_VersionMinor') ?? ''}`, changed, bumped, needsBump: changed && !bumped };
+          });
+        }
+
+        // ── Layer 3 · Commands: (files, action, original) → { files, title, changes, rejected } ───
+        function mutate(files, title, fn) {
+          const next = cloneFiles(files);
+          const changes = [];
+          const rejected = fn(next, changes);
+          return rejected ? { files, title, changes: [], rejected } : { files: next, title, changes };
+        }
+        const occLabel = (i) => `occurrence #${i + 1}`;
+        const findConstraint = (ref, tpId) => kids(ref, 'TimingPointConstraints').find((c) => constraintTpId(c) === tpId);
+        const STOP_LABEL = { Stopping_Point: 'stop', Passing_Point: 'pass', Skipped_Stopping_Point: 'skipped stop' };
+        const UTC_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+
+        function insertConstraint(ref, sp, tpId, stopSkipPass) {
+          const pos = (id) => num(attr(timingPoints(sp).find((t) => attr(t, 'TP_ID') === id), 'location'));
+          const node = el('TimingPointConstraints', { TP_StopSkipPass: stopSkipPass }, [
+            el('TimingPointReference', {}, [el('TP_ID_Reference', { TP_ID: tpId })]),
+          ]);
+          insertBySequence(ref, node, SEQ.SegmentProfileReference, (n, other) => pos(tpId) < pos(constraintTpId(other)));
+        }
+        function uniqueTpId(sp, base) {
+          const clean = (base || 'TP').replace(/[^A-Za-z0-9_]/g, '_');
+          const taken = new Set(timingPoints(sp).map((t) => attr(t, 'TP_ID')));
+          if (!taken.has(clean)) return clean;
+          let n = 2;
+          while (taken.has(`${clean}_${n}`)) n++;
+          return `${clean}_${n}`;
+        }
+        // Dropping "after row X" puts the new point right after X on the track, before the next timing point of the segment.
+        function dropPosition(ref, sp, afterTpId) {
+          const positions = timingPoints(sp).map((t) => num(attr(t, 'location'))).sort((a, b) => a - b);
+          let lo = 0;
+          if (afterTpId) {
+            const tp = timingPoints(sp).find((t) => attr(t, 'TP_ID') === afterTpId);
+            if (!tp) return { rejected: `Unknown timing point ${afterTpId}.` };
+            lo = num(attr(tp, 'location'));
+          }
+          const hi = positions.find((p) => afterTpId ? p > lo : p >= lo) ?? sp.length;
+          if (hi == null) return { rejected: 'The segment has no SP_Length, so the drop position cannot be computed.' };
+          if (hi - lo < 2) return { rejected: `No room on the track between ${lo} m and ${hi} m.` };
+          return { position: Math.round((lo + hi) / 2) };
+        }
+
+        const commands = {
+          setStopSkipPass: (files, a) =>
+            mutate(files, `Stop or pass changed (${occLabel(a.occurrence)})`, (f, ch) => {
+              const c = context(f);
+              const con = c.refs[a.occurrence] && findConstraint(c.refs[a.occurrence], a.tpId);
+              if (!con) return 'This service point is not part of the journey.';
+              if (!STOP_LABEL[a.value]) return `"${a.value}" is not a TP_StopSkipPass value.`;
+              setAttr(con, 'TP_StopSkipPass', a.value);
+              ch.push(`${c.jp.name} › SegmentProfileReference #${a.occurrence + 1} › TimingPointConstraints[${a.tpId}] › TP_StopSkipPass = "${a.value}"`);
+            }),
+
+          setArrivalTime: (files, a) =>
+            mutate(files, `Latest arrival time changed (${occLabel(a.occurrence)})`, (f, ch) => {
+              const c = context(f);
+              const con = c.refs[a.occurrence] && findConstraint(c.refs[a.occurrence], a.tpId);
+              if (!con) return 'This service point is not part of the journey.';
+              const v = (a.value ?? '').trim();
+              if (v && !UTC_DATETIME.test(v)) return `"${v}" is not an XML date and time with a time zone, for example 2025-01-01T08:20:00Z.`;
+              setAttr(con, 'TP_latestArrivalTime', v || null);
+              ch.push(`${c.jp.name} › SegmentProfileReference #${a.occurrence + 1} › TimingPointConstraints[${a.tpId}] › TP_latestArrivalTime ${v ? `= "${v}"` : 'removed'}`);
+            }),
+
+          renameStation: (files, a) =>
+            mutate(files, `Station ${a.locationCode} renamed`, (f, ch) => {
+              const name = (a.name ?? '').trim();
+              if (!name) return 'A station needs a name.';
+              const defs = context(f).locations.filter((l) => l.code === a.locationCode);
+              if (!defs.length) return `No TAF_TAP_Location with code ${a.locationCode} exists.`;
+              for (const d of defs) {
+                const ident = kid(d.node, 'TAF_TAP_LocationIdent');
+                const nameNode = kid(ident, 'teltsi_PrimaryLocationName');
+                if (nameNode) nameNode.children = [{ text: name }];
+                else insertBySequence(ident, txt('teltsi_PrimaryLocationName', name), SEQ.LocationIdent);
+                ch.push(`${d.file} › SP_Areas › TAF_TAP_Location[${a.locationCode}] › teltsi_PrimaryLocationName = "${name}"`);
+              }
+              const users = projectJourney(f).occurrences.filter((o) => o.rows.some((r) => r.locationCode === a.locationCode));
+              if (users.length > 1)
+                ch.push(`Shared track data: the new name shows in ${users.map((o) => `#${o.index + 1}`).join(' and ')}.`);
+            }),
+
+          addExistingTimingPoint: (files, a) =>
+            mutate(files, `Timing point added to ${occLabel(a.occurrence)}`, (f, ch) => {
+              const c = context(f);
+              const ref = c.refs[a.occurrence];
+              const sp = ref && c.spOf(ref);
+              if (!sp) return 'The segment of this occurrence is missing.';
+              if (!timingPoints(sp).some((t) => attr(t, 'TP_ID') === a.tpId)) return `TP_ID ${a.tpId} does not exist in ${sp.name}.`;
+              if (findConstraint(ref, a.tpId)) return `${a.tpId} is already in ${occLabel(a.occurrence)}.`;
+              insertConstraint(ref, sp, a.tpId, a.stopSkipPass ?? 'Stopping_Point');
+              ch.push(`${c.jp.name} › SegmentProfileReference #${a.occurrence + 1} › TimingPointConstraints[${a.tpId}] created. The segment file is unchanged.`);
+            }),
+
+          dropStation: (files, a) =>
+            mutate(files, `${a.station.name} dropped into ${occLabel(a.occurrence)}`, (f, ch) => {
+              const c = context(f);
+              const ref = c.refs[a.occurrence];
+              if (!ref) return 'No such occurrence.';
+              const sp = c.spOf(ref);
+              if (!sp) return `Segment ${attr(ref, 'SP_ID')} is missing, nothing can be placed on it.`;
+              const st = a.station;
+              const code = locationCode(st.countryCode, st.primaryCode);
+              const atCode = timingPoints(sp).filter((tp) => resolveTimingPoint(tp, sp, c.locations).code === code);
+              if (atCode.some((tp) => findConstraint(ref, attr(tp, 'TP_ID'))))
+                return `${st.name} is already a service point in ${occLabel(a.occurrence)}. A station can appear only once per occurrence.`;
+
+              let tpId;
+              if (atCode.length) {
+                tpId = attr(atCode[0], 'TP_ID');
+                ch.push(`Reused ${sp.name} › TimingPoint[${tpId}] at ${attr(atCode[0], 'location')} m. ${st.name} already has a fixed place on this segment, so the drop position is ignored.`);
+              } else {
+                const placed = dropPosition(ref, sp, a.afterTpId);
+                if (placed.rejected) return placed.rejected;
+                tpId = uniqueTpId(sp, st.abbreviation || st.name);
+                const tp = el('TimingPoint', { TP_ID: tpId, location: String(placed.position) }, [
+                  el('TAF_TAP_LocationReference', {}, [txt('teltsi_CountryCodeISO', st.countryCode), txt('teltsi_LocationPrimaryCode', st.primaryCode)]),
+                ]);
+                const points = ensureChild(sp.root, 'SP_Points', SEQ.SegmentProfile);
+                insertBySequence(points, tp, SEQ.SP_Points, (n, o) => placed.position < num(attr(o, 'location')));
+                ch.push(`${sp.name} › SP_Points › TimingPoint[${tpId}] created at ${placed.position} m with TAF_TAP_LocationReference ${code}`);
+
+                const defs = c.locations.filter((l) => l.code === code);
+                if (defs.length) {
+                  ch.push(`Reused station definition TAF_TAP_Location[${code}] from ${defs[0].file}. No duplicate was created.`);
+                } else {
+                  const loc = el('TAF_TAP_Location', {
+                    startEndQualifier: 'StartsEnds', startLocation: String(placed.position), endLocation: String(placed.position),
+                    TAF_TAP_location_abbreviation: st.abbreviation, TAF_TAP_location_type: st.type,
+                  }, [el('TAF_TAP_LocationIdent', {}, [
+                    txt('teltsi_CountryCodeISO', st.countryCode), txt('teltsi_LocationPrimaryCode', st.primaryCode), txt('teltsi_PrimaryLocationName', st.name),
+                  ])]);
+                  const areas = ensureChild(sp.root, 'SP_Areas', SEQ.SegmentProfile);
+                  insertBySequence(areas, loc, SEQ.SP_Areas, (n, o) => placed.position < num(attr(o, 'startLocation')));
+                  ch.push(`${sp.name} › SP_Areas › TAF_TAP_Location[${code}] "${st.name}" created`);
+                }
+                const others = c.refs.map((r, i) => i).filter((i) => i !== a.occurrence && c.spOf(c.refs[i]) === sp);
+                if (others.length)
+                  ch.push(`${others.map((i) => `#${i + 1}`).join(', ')} ${others.length > 1 ? 'use' : 'uses'} the same segment. The new timing point is on their track too, but not in their part of the journey. See "On the track, not in this journey".`);
+              }
+              insertConstraint(ref, sp, tpId, a.stopSkipPass ?? 'Stopping_Point');
+              ch.push(`${c.jp.name} › SegmentProfileReference #${a.occurrence + 1} › TimingPointConstraints[${tpId}] created (${STOP_LABEL[a.stopSkipPass ?? 'Stopping_Point']})`);
+            }),
+
+          removeFromJourney: (files, a) =>
+            mutate(files, `Service point removed from ${occLabel(a.occurrence)}`, (f, ch) => {
+              const c = context(f);
+              const ref = c.refs[a.occurrence];
+              const con = ref && findConstraint(ref, a.tpId);
+              if (!con) return 'This service point is not part of the journey.';
+              removeChild(ref, con);
+              ch.push(`${c.jp.name} › SegmentProfileReference #${a.occurrence + 1} › TimingPointConstraints[${a.tpId}] removed`);
+              ch.push('The TimingPoint and station stay in the segment file. Use "Clean up unused track data" to delete them.');
+            }),
+
+          cleanUpUnused: (files) =>
+            mutate(files, 'Unused track data cleaned up', (f, ch) => {
+              let c = context(f);
+              for (const sp of c.sps) {
+                const used = new Set(c.refs.filter((r) => c.spOf(r) === sp).flatMap((r) => kids(r, 'TimingPointConstraints').map(constraintTpId)));
+                for (const tp of timingPoints(sp)) {
+                  if (used.has(attr(tp, 'TP_ID'))) continue;
+                  removeChild(kid(sp.root, 'SP_Points'), tp);
+                  ch.push(`${sp.name} › SP_Points › TimingPoint[${attr(tp, 'TP_ID')}] removed (no occurrence uses it)`);
+                }
+              }
+              c = context(f);
+              const usedCodes = new Set(c.sps.flatMap((sp) => timingPoints(sp).flatMap((tp) => resolveTimingPoint(tp, sp, c.locations).defs.map((d) => d.node))));
+              for (const loc of c.locations) {
+                if (usedCodes.has(loc.node)) continue;
+                if (loc.carriesOtherData) {
+                  ch.push(`Kept ${loc.file} › TAF_TAP_Location[${loc.code}] "${loc.name}". No timing point uses it, but it carries other data (for example speed NSPs).`);
+                  continue;
+                }
+                removeChild(kid(c.sps.find((s) => s.name === loc.file).root, 'SP_Areas'), loc.node);
+                ch.push(`${loc.file} › SP_Areas › TAF_TAP_Location[${loc.code}] "${loc.name}" removed`);
+              }
+              if (!ch.length) return 'Nothing unused found.';
+            }),
+
+          bumpChangedSegments: (files, a, original) =>
+            mutate(files, 'New versions for changed segments', (f, ch) => {
+              const pending = segmentStatus(original, f).filter((s) => s.needsBump);
+              if (!pending.length) return 'No segment file has changed since the import, or the changed ones already have a new version.';
+              const c = context(f);
+              for (const s of pending) {
+                const sp = c.sps.find((x) => x.name === s.name);
+                const old = sp.minor;
+                const next = /^\d+$/.test(old) ? String(Number(old) + 1) : old === '' ? '1' : `${old}.1`;
+                const refs = c.refs.filter((r) => c.spOf(r) === sp);
+                setAttr(sp.root, 'SP_VersionMinor', next);
+                ch.push(`${sp.name} › SegmentProfile › SP_VersionMinor ${old || '(none)'} → ${next}`);
+                for (const r of refs) {
+                  setAttr(r, 'SP_VersionMinor', next);
+                  ch.push(`${c.jp.name} › SegmentProfileReference #${c.refs.indexOf(r) + 1} › SP_VersionMinor → ${next}`);
+                }
+              }
+            }),
+        };
+
+        // ── Naive alternative, only for comparison: generate the XML from the read model alone ─────
+        function rebuildFromReadModel(files) {
+          const view = projectJourney(files);
+          const out = {};
+          if (!view.journeyFile) return out;
+          out[view.journeyFile] = { tag: '#document', attrs: [], children: [el('JourneyProfile', {}, view.occurrences.map((o) =>
+            el('SegmentProfileReference', { SP_ID: o.spId, SP_VersionMajor: o.major, SP_VersionMinor: o.minor }, o.rows.map((r) =>
+              el('TimingPointConstraints', { TP_StopSkipPass: r.stopSkipPass, TP_latestArrivalTime: r.latestArrivalTime }, [
+                el('TimingPointReference', {}, [el('TP_ID_Reference', { TP_ID: r.tpId })]),
+              ]))),
+          ))] };
+          const bySegment = new Map();
+          for (const o of view.occurrences) {
+            if (!o.file) continue;
+            const entry = bySegment.get(o.file) ?? { o, points: new Map() };
+            for (const p of [...o.rows, ...o.available]) entry.points.set(p.tpId, p);
+            bySegment.set(o.file, entry);
+          }
+          for (const [file, { o, points }] of bySegment) {
+            const pts = [...points.values()].sort((a, b) => a.position - b.position);
+            const codes = new Map(pts.filter((p) => p.locationCode).map((p) => [p.locationCode, p]));
+            out[file] = { tag: '#document', attrs: [], children: [el('SegmentProfile', { SP_ID: o.spId, SP_VersionMajor: o.major, SP_VersionMinor: o.minor, SP_Length: o.length }, [
+              el('SP_Points', {}, pts.map((p) => el('TimingPoint', { TP_ID: p.tpId, location: p.position }, p.locationCode ? [
+                el('TAF_TAP_LocationReference', {}, [txt('teltsi_CountryCodeISO', p.locationCode.slice(0, 2)), txt('teltsi_LocationPrimaryCode', Number(p.locationCode.slice(2)))]),
+              ] : []))),
+              el('SP_Areas', {}, [...codes.values()].map((p) => el('TAF_TAP_Location', { startEndQualifier: 'StartsEnds', startLocation: p.position, endLocation: p.position, TAF_TAP_location_abbreviation: p.abbreviation, TAF_TAP_location_type: p.locationType }, [
+                el('TAF_TAP_LocationIdent', {}, [txt('teltsi_CountryCodeISO', p.locationCode.slice(0, 2)), txt('teltsi_LocationPrimaryCode', Number(p.locationCode.slice(2))), txt('teltsi_PrimaryLocationName', p.name)]),
+              ]))),
+            ])] };
+          }
+          return out;
+        }
+
+        // ── State and reducer ────────────────────────────────────────────────────────────────
+        const initialState = () => ({ original: {}, files: {}, strategy: 'patch', last: null });
+
+        function reduce(state, action) {
+          if (action.type === 'import') {
+            const { files, errors } = importDocuments(action.documents);
+            return {
+              ...initialState(),
+              original: files,
+              files: cloneFiles(files),
+              last: { title: `Imported ${Object.keys(files).length} file(s)`, changes: Object.keys(files).map((n) => `${n} (${rootOf(files[n]).tag})`), rejected: errors.join(' ') || null },
+            };
+          }
+          if (action.type === 'setExportStrategy') {
+            return { ...state, strategy: action.value, last: { title: action.value === 'patch' ? 'Export: update the imported files' : 'Export: rebuild from the table only (naive)', changes: [] } };
+          }
+          const command = commands[action.type];
+          if (!command) return state;
+          const res = command(state.files, action, state.original);
+          return { ...state, files: res.files, last: { title: res.title, changes: res.changes, rejected: res.rejected ?? null } };
+        }
+
+        // file name → XML text, or null if this strategy would not produce the file at all.
+        function exportDocuments(state) {
+          const docs = state.strategy === 'rebuild' ? rebuildFromReadModel(state.files) : state.files;
+          return Object.fromEntries(Object.keys(state.files).map((n) => [n, docs[n] ? serializeXml(docs[n]) : null]));
+        }
+        const importedDocuments = (state) => Object.fromEntries(Object.entries(state.original).map(([n, d]) => [n, serializeXml(d)]));
+
+        return { initialState, reduce, projectJourney, segmentStatus, exportDocuments, importedDocuments, serializeNode, locationCode };
+      })();
+    </script>
+
+    <!-- ════════════════════════════════ THROWAWAY PAGE SHELL ════════════════════════════════ -->
+    <script>
+      const M = ServicePointRoundTrip;
+
+      // ── Sample data (invented, kept small) ──
+      const SAMPLE = [
+        { name: 'SFERA_JP_PROTO1.xml', text: `<?xml version="1.0" encoding="UTF-8"?>
+<JourneyProfile JP_Status="Valid" JP_Version="1">
+  <TrainIdentification>
+    <OTN_ID>
+      <teltsi_Company>1085</teltsi_Company>
+      <teltsi_OperationalTrainNumber>PROTO1</teltsi_OperationalTrainNumber>
+      <teltsi_StartDate>2025-01-01</teltsi_StartDate>
+    </OTN_ID>
+  </TrainIdentification>
+  <SegmentProfileReference SP_ID="SEG_A" SP_VersionMajor="1" SP_VersionMinor="0" SP_Direction="Nominal">
+    <SP_Zone><IM_ID>0085</IM_ID></SP_Zone>
+    <TimingPointConstraints TP_StopSkipPass="Stopping_Point" TP_Information="None">
+      <TimingPointReference><TP_ID_Reference TP_ID="BN"/></TimingPointReference>
+    </TimingPointConstraints>
+    <TimingPointConstraints TP_StopSkipPass="Passing_Point" TP_Information="None">
+      <TimingPointReference><TP_ID_Reference TP_ID="WKD"/></TimingPointReference>
+    </TimingPointConstraints>
+    <TrainCharacteristicsRef TC_ID="TC_1" TC_VersionMajor="1" TC_VersionMinor="0" location="0">
+      <TC_RU_ID>1185</TC_RU_ID>
+    </TrainCharacteristicsRef>
+  </SegmentProfileReference>
+  <SegmentProfileReference SP_ID="SEG_B" SP_VersionMajor="2" SP_VersionMinor="3" SP_Direction="Nominal">
+    <SP_Zone><IM_ID>0085</IM_ID></SP_Zone>
+    <TimingPointConstraints TP_StopSkipPass="Stopping_Point" TP_Information="None">
+      <TimingPointReference><TP_ID_Reference TP_ID="BUR"/></TimingPointReference>
+    </TimingPointConstraints>
+    <TimingPointConstraints TP_StopSkipPass="Passing_Point" TP_Information="None">
+      <TimingPointReference><TP_ID_Reference TP_ID="HB"/></TimingPointReference>
+    </TimingPointConstraints>
+    <TimingPointConstraints TP_StopSkipPass="Stopping_Point" TP_Information="None" TP_latestArrivalTime="2025-01-01T08:20:00Z">
+      <TimingPointReference><TP_ID_Reference TP_ID="OL"/></TimingPointReference>
+    </TimingPointConstraints>
+  </SegmentProfileReference>
+  <!-- Test run: the train passes segment SEG_A a second time -->
+  <SegmentProfileReference SP_ID="SEG_A" SP_VersionMajor="1" SP_VersionMinor="0" SP_Direction="Nominal">
+    <SP_Zone><IM_ID>0085</IM_ID></SP_Zone>
+    <TimingPointConstraints TP_StopSkipPass="Stopping_Point" TP_Information="None" TP_latestArrivalTime="2025-01-01T09:30:00Z">
+      <TimingPointReference><TP_ID_Reference TP_ID="BN"/></TimingPointReference>
+    </TimingPointConstraints>
+  </SegmentProfileReference>
+</JourneyProfile>` },
+        { name: 'SFERA_SP_SEG_A.xml', text: `<?xml version="1.0" encoding="UTF-8"?>
+<SegmentProfile SP_ID="SEG_A" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="3000" SP_Status="Valid">
+  <SP_Zone><IM_ID>0085</IM_ID></SP_Zone>
+  <SP_Points>
+    <TimingPoint TP_ID="BN" location="200">
+      <TAF_TAP_LocationReference>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>7000</teltsi_LocationPrimaryCode>
+      </TAF_TAP_LocationReference>
+    </TimingPoint>
+    <!-- Wankdorf is linked implicitly: its position lies inside the Wankdorf area below -->
+    <TimingPoint TP_ID="WKD" location="1500"/>
+    <Signal>
+      <Signal_ID signal_ID_Physical="E12" location="700"/>
+      <SignalFunction>exit</SignalFunction>
+    </Signal>
+  </SP_Points>
+  <SP_Areas>
+    <TAF_TAP_Location startEndQualifier="StartsEnds" startLocation="0" endLocation="600" TAF_TAP_location_abbreviation="BN" TAF_TAP_location_type="station">
+      <TAF_TAP_LocationIdent>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>7000</teltsi_LocationPrimaryCode>
+        <teltsi_PrimaryLocationName>Bern</teltsi_PrimaryLocationName>
+      </TAF_TAP_LocationIdent>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName>stationSpeed</NSP_GroupName>
+        <NetworkSpecificParameter name="xmlStationSpeed" value="&lt;stationSpeed&gt;&lt;v trainSeries=&quot;R&quot; speed=&quot;60&quot;/&gt;&lt;/stationSpeed&gt;"/>
+      </TAF_TAP_Location_NSP>
+    </TAF_TAP_Location>
+    <TAF_TAP_Location startEndQualifier="StartsEnds" startLocation="1400" endLocation="1600" TAF_TAP_location_abbreviation="WKD" TAF_TAP_location_type="halt">
+      <TAF_TAP_LocationIdent>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>7010</teltsi_LocationPrimaryCode>
+        <teltsi_PrimaryLocationName>Wankdorf</teltsi_PrimaryLocationName>
+      </TAF_TAP_LocationIdent>
+    </TAF_TAP_Location>
+  </SP_Areas>
+</SegmentProfile>` },
+        { name: 'SFERA_SP_SEG_B.xml', text: `<?xml version="1.0" encoding="UTF-8"?>
+<SegmentProfile SP_ID="SEG_B" SP_VersionMajor="2" SP_VersionMinor="3" SP_Length="5000" SP_Status="Valid">
+  <SP_Zone><IM_ID>0085</IM_ID></SP_Zone>
+  <SP_Points>
+    <TimingPoint TP_ID="BUR" location="400">
+      <TAF_TAP_LocationReference><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>7020</teltsi_LocationPrimaryCode></TAF_TAP_LocationReference>
+    </TimingPoint>
+    <TimingPoint TP_ID="RIE" location="1500">
+      <TAF_TAP_LocationReference><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>7021</teltsi_LocationPrimaryCode></TAF_TAP_LocationReference>
+    </TimingPoint>
+    <TimingPoint TP_ID="HB" location="2600">
+      <TAF_TAP_LocationReference><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>7022</teltsi_LocationPrimaryCode></TAF_TAP_LocationReference>
+    </TimingPoint>
+    <TimingPoint TP_ID="OL" location="4800">
+      <TAF_TAP_LocationReference><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>7030</teltsi_LocationPrimaryCode></TAF_TAP_LocationReference>
+    </TimingPoint>
+    <Signal>
+      <Signal_ID signal_ID_Physical="B305" location="3200"/>
+      <SignalFunction>block</SignalFunction>
+    </Signal>
+  </SP_Points>
+  <SP_Areas>
+    <TAF_TAP_Location startEndQualifier="StartsEnds" startLocation="300" endLocation="500" TAF_TAP_location_abbreviation="BUR" TAF_TAP_location_type="station">
+      <TAF_TAP_LocationIdent><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>7020</teltsi_LocationPrimaryCode><teltsi_PrimaryLocationName>Burgdorf</teltsi_PrimaryLocationName></TAF_TAP_LocationIdent>
+    </TAF_TAP_Location>
+    <TAF_TAP_Location startEndQualifier="StartsEnds" startLocation="1450" endLocation="1550" TAF_TAP_location_abbreviation="RIE" TAF_TAP_location_type="halt">
+      <TAF_TAP_LocationIdent><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>7021</teltsi_LocationPrimaryCode><teltsi_PrimaryLocationName>Riedtwil</teltsi_PrimaryLocationName></TAF_TAP_LocationIdent>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName>stationSpeed</NSP_GroupName>
+        <NetworkSpecificParameter name="xmlStationSpeed" value="&lt;stationSpeed&gt;&lt;v trainSeries=&quot;R&quot; speed=&quot;70&quot;/&gt;&lt;/stationSpeed&gt;"/>
+      </TAF_TAP_Location_NSP>
+    </TAF_TAP_Location>
+    <TAF_TAP_Location startEndQualifier="StartsEnds" startLocation="2500" endLocation="2700" TAF_TAP_location_abbreviation="HB" TAF_TAP_location_type="station">
+      <TAF_TAP_LocationIdent><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>7022</teltsi_LocationPrimaryCode><teltsi_PrimaryLocationName>Herzogenbuchsee</teltsi_PrimaryLocationName></TAF_TAP_LocationIdent>
+    </TAF_TAP_Location>
+    <TAF_TAP_Location startEndQualifier="StartsEnds" startLocation="4700" endLocation="5000" TAF_TAP_location_abbreviation="OL" TAF_TAP_location_type="station">
+      <TAF_TAP_LocationIdent><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>7030</teltsi_LocationPrimaryCode><teltsi_PrimaryLocationName>Olten</teltsi_PrimaryLocationName></TAF_TAP_LocationIdent>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName>stationSpeed</NSP_GroupName>
+        <NetworkSpecificParameter name="xmlStationSpeed" value="&lt;stationSpeed&gt;&lt;v trainSeries=&quot;R&quot; speed=&quot;80&quot;/&gt;&lt;/stationSpeed&gt;"/>
+      </TAF_TAP_Location_NSP>
+    </TAF_TAP_Location>
+  </SP_Areas>
+</SegmentProfile>` },
+        { name: 'SFERA_TC_TC_1.xml', text: `<?xml version="1.0" encoding="UTF-8"?>
+<TrainCharacteristics TC_ID="TC_1" TC_VersionMajor="1" TC_VersionMinor="0">
+  <TC_RU_ID>1185</TC_RU_ID>
+  <TC_Features trainCategoryCode="R" brakedWeightPercentage="115"/>
+</TrainCharacteristics>` },
+      ];
+
+      // Stations the tester can drag into the journey (stand-in for a future station catalogue).
+      const CATALOGUE = [
+        { name: 'Ostermundigen', abbreviation: 'OM', countryCode: 'CH', primaryCode: 7011, type: 'halt' },
+        { name: 'Zollikofen', abbreviation: 'ZOL', countryCode: 'CH', primaryCode: 7012, type: 'station' },
+        { name: 'Wankdorf', abbreviation: 'WKD', countryCode: 'CH', primaryCode: 7010, type: 'halt' },
+        { name: 'Burgdorf', abbreviation: 'BUR', countryCode: 'CH', primaryCode: 7020, type: 'station' },
+        { name: 'Bern', abbreviation: 'BN', countryCode: 'CH', primaryCode: 7000, type: 'station' },
+      ];
+      const station = (name) => CATALOGUE.find((s) => s.name === name);
+
+      // ── Shell state ──
+      let state = M.reduce(M.initialState(), { type: 'import', documents: SAMPLE });
+      let prevRows = new Map();
+      let changedKeys = new Set();
+      let selectedKey = null;
+      let armed = null; // index into CATALOGUE when the tester clicked a station instead of dragging
+      let exportFile = null;
+      let onlyChanges = true;
+      let walk = { tab: 0, step: 0 };
+
+      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const keyOf = (k) => `${k.occurrence}:${k.tpId}`;
+
+      function rowSnapshot(view) {
+        const m = new Map();
+        for (const o of view.occurrences) for (const r of o.rows) m.set(keyOf(r.key), JSON.stringify([r.name, r.abbreviation, r.position, r.stopSkipPass, r.latestArrivalTime, r.locationCode]));
+        return m;
+      }
+      function dispatch(action) {
+        state = M.reduce(state, action);
+        const view = M.projectJourney(state.files);
+        const now = rowSnapshot(view);
+        changedKeys = action.type === 'import' ? new Set() : new Set([...now].filter(([k, v]) => prevRows.get(k) !== v).map(([k]) => k));
+        prevRows = now;
+        if (action.type === 'import') { selectedKey = null; exportFile = null; }
+        render();
+      }
+
+      // ── Rendering ──
+      const STOP_OPTIONS = [['Stopping_Point', 'Stop'], ['Passing_Point', 'Pass'], ['Skipped_Stopping_Point', 'Skipped stop']];
+
+      function renderJourney(view) {
+        const status = M.segmentStatus(state.original, state.files);
+        const statusHtml = status.map((s) => `<span class="pill ${s.needsBump ? 'warn' : s.bumped ? 'ok' : ''}">${esc(s.spId)} v${esc(s.version)} · ${s.needsBump ? 'changed, needs a new version' : s.bumped ? 'new version' : 'unchanged'}</span>`).join('');
+        const drop = (occ, after) => `<div class="drop" data-drop-occ="${occ}" data-drop-after="${esc(after ?? '')}"><span class="label">${armed != null ? `Click to place ${esc(CATALOGUE[armed].name)} here` : 'Drop here'}</span></div>`;
+        const occHtml = view.occurrences.map((o) => `
+          <div class="occ">
+            <div class="occ-head">
+              <strong>#${o.index + 1}</strong>
+              <span>Segment <b>${esc(o.spId)}</b> v${esc(o.major)}.${esc(o.minor)}</span>
+              <span class="muted">${o.length ?? '?'} m · ${esc(o.file ?? 'file missing')}</span>
+              ${o.sharedWith.length ? `<span class="pill accent">same segment as ${o.sharedWith.map((i) => `#${i + 1}`).join(', ')}</span>` : ''}
+            </div>
+            ${o.issues.map((i) => `<div class="issue" style="padding:6px 12px">⚠ ${esc(i)}</div>`).join('')}
+            ${o.file ? drop(o.index, null) : ''}
+            <table>
+              ${o.rows.length ? `<tr><th>Position</th><th>Station</th><th>Abbr.</th><th>Code</th><th class="jp">Stop or pass</th><th class="jp">Latest arrival (UTC)</th><th></th></tr>` : ''}
+              ${o.rows.map((r) => {
+                const k = keyOf(r.key);
+                return `
+                <tr class="sp-row ${k === selectedKey ? 'selected' : ''} ${changedKeys.has(k) ? 'changed' : ''}" data-select="${esc(k)}">
+                  <td class="sp mono">${r.position ?? '?'} m${changedKeys.has(k) ? '<span class="changed-tag">changed</span>' : ''}</td>
+                  <td class="sp"><input type="text" value="${esc(r.name)}" data-rename="${esc(r.locationCode ?? '')}" ${r.locationCode ? '' : 'disabled'} title="Shared: renames the station everywhere it is defined"></td>
+                  <td class="sp">${esc(r.abbreviation)}</td>
+                  <td class="sp mono">${esc(r.locationCode ?? '—')}${r.link === 'implicit' ? ' <span class="muted" title="Linked because the position lies inside the station area">(area)</span>' : ''}</td>
+                  <td class="jp"><select data-stop="${esc(k)}">${STOP_OPTIONS.map(([v, l]) => `<option value="${v}" ${v === r.stopSkipPass ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+                  <td class="jp"><input type="text" class="mono" value="${esc(r.latestArrivalTime)}" placeholder="none" data-arrival="${esc(k)}"></td>
+                  <td><button class="small" data-remove="${esc(k)}" title="Remove from this occurrence of the journey">Remove</button></td>
+                </tr>
+                ${r.issues.length ? `<tr><td colspan="7" class="issue">⚠ ${r.issues.map(esc).join(' · ')}</td></tr>` : ''}
+                <tr><td colspan="7" style="padding:0;border:0">${drop(o.index, r.tpId)}</td></tr>`;
+              }).join('')}
+            </table>
+            ${o.file ? `<div class="available"><span class="muted">On the track, not in this journey:</span> ${o.available.length ? o.available.map((p) => `<span class="chip">${esc(p.name || p.tpId)} <span class="muted mono">${p.position} m</span> <button class="small" data-add-existing="${o.index}:${esc(p.tpId)}">Add</button></span>`).join('') : '<span class="muted">none</span>'}</div>` : ''}
+          </div>`).join('');
+        document.getElementById('journey').innerHTML = `
+          <h2>Current state · journey ${esc(view.trainNumber ?? '')} as a table of service points</h2>
+          ${view.issues.map((i) => `<p class="err">${esc(i)}</p>`).join('')}
+          <div class="seg-status">${statusHtml}</div>
+          <div class="${armed != null ? 'armed' : ''}" id="occ-list">${occHtml}</div>
+          <p class="muted" style="margin:4px 0 0">Click a row to see where its data lives in the XML. Drag a station from the right, or click it and then a gap, to add it.</p>`;
+      }
+
+      function renderSources(view) {
+        const row = view.occurrences.flatMap((o) => o.rows).find((r) => keyOf(r.key) === selectedKey);
+        const el = document.getElementById('sources');
+        if (!row) {
+          el.innerHTML = `<h2>Where a service point lives</h2><p class="muted">Select a row in the journey table. One service point combines three XML elements from two kinds of files.</p>`;
+          return;
+        }
+        const block = (title, cls, src) => src ? `<div><h3><span class="sw ${cls}"></span>${esc(title)}</h3><div class="muted mono">${esc(src.file)}</div><pre>${esc(M.serializeNode(src.node))}</pre></div>` : `<div><h3>${esc(title)}</h3><p class="issue">missing</p></div>`;
+        el.innerHTML = `
+          <h2>Where "${esc(row.name || row.tpId)}" (#${row.key.occurrence + 1}) lives</h2>
+          <div class="sources">
+            ${block('TimingPointConstraints (journey only)', 'jp', row.sources.constraint)}
+            ${block('TimingPoint (shared track data)', 'sp', row.sources.timingPoint)}
+            ${row.sources.locations.length ? row.sources.locations.map((l) => block('TAF_TAP_Location (shared track data)', 'sp', l)).join('') : block('TAF_TAP_Location (shared track data)', 'sp', null)}
+          </div>
+          <p class="muted" style="margin-bottom:0">Address of this row: occurrence ${row.key.occurrence + 1} + TP_ID "${esc(row.key.tpId)}". Station link: ${row.link === 'explicit' ? 'explicit, by TAF_TAP_LocationReference' : row.link === 'implicit' ? 'implicit, because the position lies inside the station area' : 'none'}.</p>`;
+      }
+
+      function lineDiff(a, b) {
+        const A = a.split('\n'), B = b.split('\n'), n = A.length, m = B.length;
+        const L = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+        for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+        const out = [];
+        let i = 0, j = 0;
+        while (i < n && j < m) {
+          if (A[i] === B[j]) { out.push(['s', A[i]]); i++; j++; }
+          else if (L[i + 1][j] >= L[i][j + 1]) out.push(['d', A[i++]]);
+          else out.push(['a', B[j++]]);
+        }
+        while (i < n) out.push(['d', A[i++]]);
+        while (j < m) out.push(['a', B[j++]]);
+        return out;
+      }
+
+      function renderExport() {
+        const exported = M.exportDocuments(state);
+        const imported = M.importedDocuments(state);
+        const names = Object.keys(exported);
+        if (!exportFile || !names.includes(exportFile)) exportFile = names[0];
+        const sums = Object.fromEntries(names.map((n) => {
+          if (exported[n] == null) return [n, { missing: true }];
+          const d = lineDiff(imported[n], exported[n]);
+          return [n, { add: d.filter((x) => x[0] === 'a').length, del: d.filter((x) => x[0] === 'd').length, diff: d }];
+        }));
+        const s = sums[exportFile];
+        let body;
+        if (!s) body = '<p class="muted">No files.</p>';
+        else if (s.missing) body = `<p class="rejected">This strategy does not produce this file. The read model knows nothing about it.</p>`;
+        else if (!s.add && !s.del) body = `<p class="pill ok" style="font-size:13px">No differences from the imported file</p>${onlyChanges ? '' : `<pre class="diff">${esc(exported[exportFile])}</pre>`}`;
+        else {
+          const lines = [];
+          s.diff.forEach((x, idx) => {
+            const near = s.diff.slice(Math.max(0, idx - 2), idx + 3).some((y) => y[0] !== 's');
+            if (onlyChanges && x[0] === 's' && !near) { if (lines[lines.length - 1] !== 'gap') lines.push('gap'); return; }
+            lines.push(x);
+          });
+          body = `<pre class="diff">${lines.map((x) => x === 'gap' ? '<span class="gap">⋯</span>' : `<span class="${x[0]}">${x[0] === 'a' ? '+ ' : x[0] === 'd' ? '− ' : '  '}${esc(x[1])}</span>`).join('')}</pre>`;
+        }
+        document.getElementById('export').innerHTML = `
+          <div class="export-head">
+            <h2 style="margin:0">Export · compared with what was imported</h2>
+            <div>
+              <label class="radio"><input type="radio" name="strategy" value="patch" ${state.strategy === 'patch' ? 'checked' : ''}> Update the imported files (proposed)</label>
+              <label class="radio"><input type="radio" name="strategy" value="rebuild" ${state.strategy === 'rebuild' ? 'checked' : ''}> Rebuild from the table only (naive)</label>
+            </div>
+          </div>
+          <div class="tabs file-tabs" style="margin-top:10px">
+            ${names.map((n) => `<button data-export-file="${esc(n)}" class="${n === exportFile ? 'active' : ''}">${esc(n)}<span class="sum">${sums[n].missing ? '<span class="minus">not exported</span>' : sums[n].add || sums[n].del ? `<span class="plus">+${sums[n].add}</span> <span class="minus">−${sums[n].del}</span>` : '✓ same'}</span></button>`).join('')}
+          </div>
+          <label style="font-size:13px"><input type="checkbox" data-only-changes ${onlyChanges ? 'checked' : ''}> Show only changed lines</label>
+          ${s && !s.missing ? `<button class="small" data-download style="margin-left:10px">Download ${esc(exportFile)}</button>` : ''}
+          ${body}
+          <p class="muted" style="margin-bottom:0">"Imported" means the imported file read and written again without edits. Whitespace and quote style are normalised, so an unchanged file shows no differences.</p>`;
+      }
+
+      function renderChanges() {
+        const l = state.last;
+        document.getElementById('changes').innerHTML = `
+          <h2>What just changed</h2>
+          ${l ? `<h3>${esc(l.title)}</h3>
+            ${l.rejected ? `<div class="rejected">${l.changes.length ? '⚠ ' : 'Refused: '}${esc(l.rejected)}</div>` : ''}
+            ${l.changes.length ? `<ul>${l.changes.map((c) => `<li><code>${esc(c)}</code></li>`).join('')}</ul>` : ''}` : '<p class="muted">Nothing yet.</p>'}`;
+      }
+
+      function renderFreeplay() {
+        document.getElementById('freeplay').innerHTML = `
+          <h2>Free play</h2>
+          <h3>Stations to add</h3>
+          <div class="muted" style="font-size:13px">Drag a station onto a gap in the journey table, or click it and then click a gap.</div>
+          <div class="row">${CATALOGUE.map((s, i) => `<span class="chip ${armed === i ? 'armed-chip' : ''}" draggable="true" data-station="${i}">${esc(s.name)} <span class="muted mono">${M.locationCode(s.countryCode, s.primaryCode)}</span></span>`).join('')}</div>
+          <h3 style="margin-top:12px">Track data</h3>
+          <div class="actions">
+            <button data-act="cleanUpUnused">Clean up unused track data</button>
+            <button data-act="bumpChangedSegments">Give changed segments a new version</button>
+          </div>
+          <h3 style="margin-top:12px">Files</h3>
+          <div class="actions">
+            <button data-act="reset">Load sample files again</button>
+            <label><button data-pick>Import your own SFERA files…</button><input type="file" id="file-input" multiple accept=".xml" hidden></label>
+          </div>`;
+      }
+
+      // ── Walkthroughs ──
+      const load = { label: 'Load the sample files', action: { type: 'import', documents: SAMPLE } };
+      const show = (file, label) => ({ label: label ?? `Show the export of ${file}`, ui: () => { exportFile = file; document.getElementById('export').scrollIntoView({ behavior: 'smooth' }); } });
+      const select = (occ, tpId, label) => ({ label, ui: () => { selectedKey = `${occ}:${tpId}`; document.getElementById('sources').scrollIntoView({ behavior: 'smooth' }); } });
+      const SCENARIOS = [
+        {
+          title: 'Round trip',
+          text: 'Import the sample journey and export it again without editing anything.',
+          watch: 'Every file reports "no differences", including data the table does not show: signals, speed NSPs, zones, comments and the whole train characteristics file.',
+          steps: [load, show('SFERA_SP_SEG_A.xml'), show('SFERA_TC_TC_1.xml')],
+        },
+        {
+          title: 'Journey-only edit',
+          text: 'Whether the train stops at Wankdorf is decided by this journey, not by the track.',
+          watch: 'Only the JourneyProfile file changes. Both segment files stay identical and do not need a new version.',
+          steps: [load, { label: 'Make the train stop at Wankdorf (#1)', action: { type: 'setStopSkipPass', occurrence: 0, tpId: 'WKD', value: 'Stopping_Point' } },
+            { label: 'Set latest arrival at Bern (#1) to 08:05 UTC', action: { type: 'setArrivalTime', occurrence: 0, tpId: 'BN', value: '2025-01-01T08:05:00Z' } },
+            select(0, 'WKD', 'Look where the Wankdorf row lives in the XML'), show('SFERA_JP_PROTO1.xml')],
+        },
+        {
+          title: 'Shared edit',
+          text: 'Station names are track data. Segment SEG_A is used twice (#1 and #3), so both occurrences show the same Bern.',
+          watch: 'Renaming Bern in #1 also renames it in #3. SEG_A is then marked "changed, needs a new version". The version bump updates the segment file and both references in the journey.',
+          steps: [load, { label: 'Rename Bern to "Bern Hauptbahnhof"', action: { type: 'renameStation', locationCode: 'CH07000', name: 'Bern Hauptbahnhof' } },
+            { label: 'Give changed segments a new version', action: { type: 'bumpChangedSegments' } }, show('SFERA_JP_PROTO1.xml'), show('SFERA_SP_SEG_A.xml')],
+        },
+        {
+          title: 'Drop a new station',
+          text: 'Drop Ostermundigen between Bern and Wankdorf in #1. The station is not on the track yet.',
+          watch: 'One drop creates three elements in two files: a TimingPoint and a TAF_TAP_Location in SEG_A, and a TimingPointConstraints in the journey. #3 uses the same segment, so Ostermundigen now shows there under "On the track, not in this journey".',
+          steps: [load, { label: 'Drop Ostermundigen after Bern (#1)', action: { type: 'dropStation', occurrence: 0, afterTpId: 'BN', station: station('Ostermundigen') } },
+            show('SFERA_SP_SEG_A.xml'), { label: 'Add it to #3 as well (only the journey changes)', action: { type: 'addExistingTimingPoint', occurrence: 2, tpId: 'OM', stopSkipPass: 'Passing_Point' } }, show('SFERA_JP_PROTO1.xml')],
+        },
+        {
+          title: 'Station from another segment',
+          text: 'Burgdorf is defined in SEG_B. Drop it at the end of SEG_A in #1.',
+          watch: 'SEG_A gets only a new TimingPoint that points to Burgdorf by code. The station itself is not copied. Its definition stays in SEG_B, as the DAS client expects when it searches all segments, so the row warns that SEG_B must be exported too.',
+          steps: [load, { label: 'Drop Burgdorf after Wankdorf (#1)', action: { type: 'dropStation', occurrence: 0, afterTpId: 'WKD', station: station('Burgdorf') } }, select(0, 'BUR', 'Look where the new row lives'), show('SFERA_SP_SEG_A.xml')],
+        },
+        {
+          title: 'Remove and re-add',
+          text: 'Removing a service point only removes the journey\'s constraint. The track keeps the timing point.',
+          watch: 'Wankdorf moves to "On the track, not in this journey". Dropping it again reuses the existing timing point instead of creating a duplicate. The cleanup then deletes unused timing points, including Riedtwil, which was already unused in the imported file. It removes the Wankdorf station but keeps the Riedtwil station definition, because that one carries speed data.',
+          steps: [load, { label: 'Remove Wankdorf from #1', action: { type: 'removeFromJourney', occurrence: 0, tpId: 'WKD' } },
+            { label: 'Drop Wankdorf from the station list after Bern (#1)', action: { type: 'dropStation', occurrence: 0, afterTpId: 'BN', station: station('Wankdorf'), stopSkipPass: 'Passing_Point' } },
+            show('SFERA_SP_SEG_A.xml', 'Check: SEG_A is still unchanged'),
+            { label: 'Remove Wankdorf from #1 again', action: { type: 'removeFromJourney', occurrence: 0, tpId: 'WKD' } },
+            { label: 'Clean up unused track data', action: { type: 'cleanUpUnused' } }, show('SFERA_SP_SEG_B.xml')],
+        },
+        {
+          title: 'Must be refused',
+          text: 'Try things that would produce a wrong or invalid journey.',
+          watch: 'Each attempt is refused with a reason. The files stay unchanged.',
+          steps: [load, { label: 'Drop Bern into #1 again (already there)', action: { type: 'dropStation', occurrence: 0, afterTpId: 'WKD', station: station('Bern') } },
+            { label: 'Set arrival at Bern to "8:20 tomorrow"', action: { type: 'setArrivalTime', occurrence: 0, tpId: 'BN', value: '8:20 tomorrow' } },
+            { label: 'Ask for new segment versions with nothing changed', action: { type: 'bumpChangedSegments' } },
+            { label: 'Rename Bern to an empty name', action: { type: 'renameStation', locationCode: 'CH07000', name: '  ' } }],
+        },
+        {
+          title: 'Why not rebuild?',
+          text: 'The alternative structure: map the XML into typed objects for the table only, and generate the XML from those objects on export.',
+          watch: 'With "Rebuild from the table only", signals, speed NSPs, zones, train identification, the TrainCharacteristicsRef and the whole train characteristics file are lost, even though nobody edited them.',
+          steps: [load, { label: 'Switch the export to "Rebuild from the table only"', action: { type: 'setExportStrategy', value: 'rebuild' } },
+            show('SFERA_SP_SEG_A.xml'), show('SFERA_JP_PROTO1.xml'), show('SFERA_TC_TC_1.xml'),
+            { label: 'Switch back to "Update the imported files"', action: { type: 'setExportStrategy', value: 'patch' } }],
+        },
+      ];
+
+      function renderWalkthroughs() {
+        const sc = SCENARIOS[walk.tab];
+        document.getElementById('walkthroughs').innerHTML = `
+          <h2>Guided walkthroughs</h2>
+          <div class="tabs">${SCENARIOS.map((s, i) => `<button data-tab="${i}" class="${i === walk.tab ? 'active' : ''}">${esc(s.title)}</button>`).join('')}</div>
+          <p style="margin:0">${esc(sc.text)}</p>
+          <div class="watch"><b>Watch for:</b> ${esc(sc.watch)}</div>
+          <div class="steps">
+            ${sc.steps.map((st, i) => `<button data-step="${i}" class="${i < walk.step ? 'done' : i === walk.step ? 'next' : ''}" ${i === walk.step ? '' : 'disabled'}>${i + 1}. ${esc(st.label)}</button>`).join('')}
+            ${walk.step >= sc.steps.length ? `<button data-tab="${walk.tab}">Done. Run again</button>` : ''}
+          </div>`;
+      }
+
+      function render() {
+        const view = M.projectJourney(state.files);
+        renderJourney(view);
+        renderSources(view);
+        renderExport();
+        renderChanges();
+        renderFreeplay();
+        renderWalkthroughs();
+      }
+
+      // ── Events ──
+      const parseKey = (k) => { const i = k.indexOf(':'); return { occurrence: Number(k.slice(0, i)), tpId: k.slice(i + 1) }; };
+      const dropAt = (zone, stationIndex) => {
+        armed = null;
+        document.body.classList.remove('dragging');
+        dispatch({ type: 'dropStation', occurrence: Number(zone.dataset.dropOcc), afterTpId: zone.dataset.dropAfter || null, station: CATALOGUE[stationIndex], stopSkipPass: 'Stopping_Point' });
+      };
+
+      document.addEventListener('click', (e) => {
+        const t = e.target;
+        const zone = t.closest('[data-drop-occ]');
+        if (zone && armed != null) return dropAt(zone, armed);
+        const chip = t.closest('[data-station]');
+        if (chip) { armed = armed === Number(chip.dataset.station) ? null : Number(chip.dataset.station); return render(); }
+        if (t.closest('[data-pick]')) return document.getElementById('file-input').click();
+        const btn = t.closest('button');
+        if (btn?.dataset.act === 'reset') { walk.step = 0; return dispatch({ type: 'import', documents: SAMPLE }); }
+        if (btn?.dataset.act) return dispatch({ type: btn.dataset.act });
+        if (btn?.dataset.remove) return dispatch({ type: 'removeFromJourney', ...parseKey(btn.dataset.remove) });
+        if (btn?.dataset.addExisting) return dispatch({ type: 'addExistingTimingPoint', ...parseKey(btn.dataset.addExisting), stopSkipPass: 'Stopping_Point' });
+        if (btn?.dataset.exportFile) { exportFile = btn.dataset.exportFile; return renderExport(); }
+        if (btn?.hasAttribute('data-download')) {
+          const text = M.exportDocuments(state)[exportFile];
+          const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type: 'application/xml' })), download: exportFile });
+          return a.click();
+        }
+        if (btn?.dataset.tab != null) { walk = { tab: Number(btn.dataset.tab), step: 0 }; return renderWalkthroughs(); }
+        if (btn?.dataset.step != null) {
+          const st = SCENARIOS[walk.tab].steps[walk.step];
+          walk.step++;
+          if (st.action) dispatch(st.action);
+          if (st.ui) { st.ui(); render(); }
+          return;
+        }
+        const row = t.closest('[data-select]');
+        if (row && !t.closest('input,select,button')) { selectedKey = row.dataset.select; render(); }
+      });
+
+      document.addEventListener('change', async (e) => {
+        const t = e.target;
+        if (t.dataset.stop) return dispatch({ type: 'setStopSkipPass', ...parseKey(t.dataset.stop), value: t.value });
+        if (t.dataset.arrival) return dispatch({ type: 'setArrivalTime', ...parseKey(t.dataset.arrival), value: t.value });
+        if (t.dataset.rename != null) return dispatch({ type: 'renameStation', locationCode: t.dataset.rename, name: t.value });
+        if (t.name === 'strategy') return dispatch({ type: 'setExportStrategy', value: t.value });
+        if (t.hasAttribute('data-only-changes')) { onlyChanges = t.checked; return renderExport(); }
+        if (t.id === 'file-input' && t.files.length) {
+          const documents = await Promise.all([...t.files].map(async (f) => ({ name: f.name, text: await f.text() })));
+          return dispatch({ type: 'import', documents });
+        }
+      });
+
+      document.addEventListener('dragstart', (e) => {
+        const chip = e.target.closest?.('[data-station]');
+        if (!chip) return;
+        e.dataTransfer.setData('text/plain', chip.dataset.station);
+        e.dataTransfer.effectAllowed = 'copy';
+        // Show the drop zones after the browser has captured the drag image.
+        setTimeout(() => document.body.classList.add('dragging'));
+      });
+      document.addEventListener('dragend', () => document.body.classList.remove('dragging'));
+      document.addEventListener('dragover', (e) => {
+        const zone = e.target.closest?.('[data-drop-occ]');
+        document.querySelectorAll('.drop.over').forEach((z) => z !== zone && z.classList.remove('over'));
+        if (zone) { e.preventDefault(); zone.classList.add('over'); }
+      });
+      document.addEventListener('drop', (e) => {
+        const zone = e.target.closest?.('[data-drop-occ]');
+        if (!zone) return;
+        e.preventDefault();
+        dropAt(zone, Number(e.dataTransfer.getData('text/plain')));
+      });
+
+      prevRows = rowSnapshot(M.projectJourney(state.files));
+      render();
+    </script>
+  </body>
+</html>
