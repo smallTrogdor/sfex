@@ -144,8 +144,8 @@ function assertUniqueKeys(documents: DocumentSet): void {
 
 /**
  * Lints a document set and returns the diagnostics. Each document gets the well-formedness check,
- * then the accepted-root check if it is well-formed, then schema validation against the SFERA
- * v3.00 XSD if its root is an accepted root.
+ * then the accepted-root check if it is well-formed, then the diagnostics of schema validation
+ * against the SFERA v3.00 XSD if its root is an accepted root.
  *
  * The returned promise rejects if more than one document has the same key. The engine reports a
  * document that is not XML or that breaks the schema as a parse error or a validation error, and

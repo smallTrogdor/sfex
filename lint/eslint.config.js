@@ -16,7 +16,12 @@ export default defineConfig([
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: [{ name: 'libxml2-wasm', message: 'Use the engine facade in src/engine.ts.' }] },
+        {
+          paths: [{ name: 'libxml2-wasm', message: 'Use the engine facade in src/engine.ts.' }],
+          patterns: [
+            { group: ['libxml2-wasm/*'], message: 'Use the engine facade in src/engine.ts.' },
+          ],
+        },
       ],
     },
   },

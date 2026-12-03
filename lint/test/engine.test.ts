@@ -1,6 +1,12 @@
-import { expect, test } from 'vitest';
+import { XmlDocument, type XmlElement, XsdValidator } from 'libxml2-wasm';
+import { afterEach, expect, test, vi } from 'vitest';
 import { runEngine } from '../src/engine';
+import { lint } from '../src/index';
 import { fixture } from './fixtures';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 function bytes(...lines: string[]): Uint8Array {
   return new TextEncoder().encode(lines.join('\n'));
@@ -22,7 +28,7 @@ test('a document that is not well-formed gives well-formedness findings and no r
   });
 });
 
-test('a well-formed document gives schema findings and a description of the root', async () => {
+test('a well-formed document gives schema findings and the root element', async () => {
   const content = await fixture('segment-profile-missing-attribute.xml');
 
   expect(runEngine(content)).toEqual({
@@ -87,4 +93,20 @@ test('the root and the schema findings after line 65 535 have the correct lines'
 
   expect(result.wellFormed && result.root.line).toBe(70_002);
   expect(result.findings.map(({ line }) => line)).toEqual([70_002, 70_002]);
+});
+
+test('an engine fault rejects lint and releases the memory of the document', async () => {
+  const content = await fixture('segment-profile-valid.xml');
+  // The validator also accepts an element. The facade passes it the parsed document.
+  let validated: XmlDocument | XmlElement | undefined;
+  vi.spyOn(XsdValidator.prototype, 'validate').mockImplementation((xml) => {
+    validated = xml;
+    throw new Error('engine fault');
+  });
+  const dispose = vi.spyOn(XmlDocument.prototype, 'dispose');
+
+  await expect(lint([{ key: 'valid.xml', content }])).rejects.toThrow('engine fault');
+
+  expect(validated).toBeInstanceOf(XmlDocument);
+  expect(dispose.mock.contexts).toContain(validated);
 });

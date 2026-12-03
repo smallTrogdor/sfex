@@ -115,7 +115,7 @@ function validateSchema(xml: XmlDocument): SchemaFinding[] {
 }
 
 /** An element in a document, named by its path in the form that the engine writes. */
-interface ElementAt {
+interface ElementWithLine {
   readonly line: number;
   readonly path: string;
 }
@@ -128,9 +128,9 @@ interface ElementAt {
  */
 function lineCorrection(
   content: Uint8Array,
-  elements: readonly ElementAt[],
-): (element: ElementAt) => number {
-  const isPastLastLine = ({ line }: ElementAt): boolean => line >= LAST_LINE_FROM_ENGINE;
+  elements: readonly ElementWithLine[],
+): (element: ElementWithLine) => number {
+  const isPastLastLine = ({ line }: ElementWithLine): boolean => line >= LAST_LINE_FROM_ENGINE;
   if (!elements.some(isPastLastLine)) {
     return ({ line }) => line;
   }
@@ -170,12 +170,12 @@ export function runEngine(content: Uint8Array): EngineResult {
     };
   }
   try {
-    const element = xml.root;
+    const xmlRoot = xml.root;
     const root: RootElement = {
-      name: element.name,
-      namespace: element.namespaceUri,
-      line: element.line,
-      path: rootPath(element),
+      name: xmlRoot.name,
+      namespace: xmlRoot.namespaceUri,
+      line: xmlRoot.line,
+      path: rootPath(xmlRoot),
     };
     const findings = validateSchema(xml);
     const correctLine = lineCorrection(content, [root, ...findings]);
