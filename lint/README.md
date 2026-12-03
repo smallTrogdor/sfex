@@ -43,7 +43,9 @@ A diagnostic from the well-formedness check also has a `column`, starting at 1. 
 
 ## Hints
 
-A hint is a sentence that says what to change to resolve one diagnostic. It names the element or the attribute involved, and the allowed elements, values, pattern or bound. The `message` stays the engine's text, so a hint does not replace it.
+A hint is a sentence that says what to change to resolve one diagnostic. It names the element or the attribute involved, and the allowed elements, values, pattern or bound. A hint does not replace the `message`.
+
+An `accepted-root` diagnostic always has a hint. The hint lists the eleven accepted roots and says that an accepted root has no namespace. It is the same for every root that is not accepted, because lint does not guess which root the user meant.
 
 In this version, a `well-formedness` diagnostic gets a hint for these problems:
 
@@ -76,7 +78,7 @@ A `schema-validation` diagnostic gets a hint for these problems:
 
 One value can break several facets of the XSD, such as a maximum length and a pattern. Each diagnostic then carries its own hint.
 
-Lint builds a hint from the engine's message and nothing else. It looks nothing up in the XSD. A diagnostic without a hint is normal. It means that lint does not recognise the message, and the `hint` field is then absent. The field is never an empty string or `null`.
+For the well-formedness check and schema validation, lint builds a hint from the engine's message and nothing else. The `message` stays the engine's text. Lint looks nothing up in the XSD. A diagnostic without a hint is normal. It means that lint does not recognise the message, and the `hint` field is then absent. The field is never an empty string or `null`.
 
 Lint recognises a problem by matching the English text of the engine's message, because `libxml2-wasm` does not expose the engine's error code. [ADR 0001](./docs/adr/0001-libxml2-as-validation-engine.md) records this.
 
