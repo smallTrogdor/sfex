@@ -7,10 +7,11 @@ import {
 } from './journey';
 
 describe('createEmptyJourney', () => {
-  it('starts with one JourneyProfile and empty SegmentProfile collections', () => {
+  it('starts with one JourneyProfile and empty definition and reference collections', () => {
     expect(createEmptyJourney()).toEqual({
       journeyProfile: { segmentProfileReferences: [] },
       segmentProfiles: [],
+      trainCharacteristics: [],
     });
   });
 
@@ -18,10 +19,12 @@ describe('createEmptyJourney', () => {
     const first = createEmptyJourney();
     const second = createEmptyJourney();
     first.segmentProfiles.push({});
-    first.journeyProfile.segmentProfileReferences.push({});
+    first.trainCharacteristics.push({});
+    first.journeyProfile.segmentProfileReferences.push({ trainCharacteristicsRefs: [] });
     expect(second).toEqual({
       journeyProfile: { segmentProfileReferences: [] },
       segmentProfiles: [],
+      trainCharacteristics: [],
     });
     expect(first.journeyProfile).not.toBe(second.journeyProfile);
   });
@@ -40,11 +43,21 @@ describe('Journey segment contract (compile-time, not reference validation)', ()
     const journey: Journey = {
       journeyProfile: {
         segmentProfileReferences: [
-          { targetId: 'segment-A', majorVersion: '01', minorVersion: '002' },
-          { targetId: 'segment-B', majorVersion: '2' },
-          { targetId: 'segment-A', majorVersion: '01', minorVersion: '002' },
-          { targetId: 'not-yet-defined', minorVersion: ' 03 ' },
-          {},
+          {
+            targetId: 'segment-A',
+            majorVersion: '01',
+            minorVersion: '002',
+            trainCharacteristicsRefs: [],
+          },
+          { targetId: 'segment-B', majorVersion: '2', trainCharacteristicsRefs: [] },
+          {
+            targetId: 'segment-A',
+            majorVersion: '01',
+            minorVersion: '002',
+            trainCharacteristicsRefs: [],
+          },
+          { targetId: 'not-yet-defined', minorVersion: ' 03 ', trainCharacteristicsRefs: [] },
+          { trainCharacteristicsRefs: [] },
         ],
       },
       segmentProfiles: [
@@ -52,6 +65,7 @@ describe('Journey segment contract (compile-time, not reference validation)', ()
         { id: 'segment-B', majorVersion: '2' },
         {},
       ],
+      trainCharacteristics: [],
     };
     expectTypeOf(journey).toEqualTypeOf<Journey>();
   });
