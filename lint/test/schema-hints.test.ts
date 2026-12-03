@@ -27,6 +27,29 @@ test.each([
   expect(schemaHint(message)).toBe(hint);
 });
 
+test('the hint for a set with one value names that value', () => {
+  expect(
+    schemaHint(
+      "Element 'SegmentProfile', attribute 'SP_Status': [facet 'enumeration'] The value 'Unknown' is not an element of the set {'Valid'}.",
+    ),
+  ).toBe("Change the value of the attribute 'SP_Status' of 'SegmentProfile' to 'Valid'.");
+});
+
+test('a value that contains a quote does not end the value early', () => {
+  expect(
+    schemaHint(
+      "Element 'SegmentProfile', attribute 'SP_Status': [facet 'enumeration'] The value 'In'valid' is not an element of the set {'Valid', 'Invalid'}.",
+    ),
+  ).toBe(
+    "Change the value of the attribute 'SP_Status' of 'SegmentProfile' to one of 'Valid', 'Invalid'.",
+  );
+  expect(
+    schemaHint(
+      "Element 'IM_ID': [facet 'pattern'] The value 'Z'Z9' is not accepted by the pattern '[0-9A-Z]{4}'.",
+    ),
+  ).toBe("Change the value of 'IM_ID' to match the pattern '[0-9A-Z]{4}'.");
+});
+
 test('a message that matches no kind gives no problem', () => {
   expect(classifySchemaMessage("Element 'IM_ID': The element is not 'nillable'.")).toBeUndefined();
 });

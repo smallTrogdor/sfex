@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SegmentProfile SP_ID="SP-1" SP_VersionMajor="1" SP_Length="1200">
+  <SP_Zone>
+    <IM_ID>ZZ99</IM_ID>
+  </SP_Zone>
+  <SP_Points>
+    <Signal>
+      <Signal_ID signal_ID_Physical="S-1" location="0"/>
+      <SignalFunction>Exit</SignalFunction>
+    </Signal>
+  </SP_Points>
+</SegmentProfile>

@@ -43,7 +43,7 @@ A diagnostic from the well-formedness check also has a `column`, starting at 1. 
 
 ## Hints
 
-A hint is a sentence that says what to change to resolve one diagnostic. It names the element, the attribute or the allowed elements involved. The `message` stays the engine's text, so a hint does not replace it.
+A hint is a sentence that says what to change to resolve one diagnostic. It names the element or the attribute involved, and the allowed elements, values, pattern or bound. The `message` stays the engine's text, so a hint does not replace it.
 
 In this version, a `schema-validation` diagnostic gets a hint for these problems:
 
@@ -53,6 +53,13 @@ In this version, a `schema-validation` diagnostic gets a hint for these problems
 - A required child element is missing.
 - An element that may contain only elements contains text.
 - An element that may contain only text contains elements.
+- A value is not in the set of allowed values. The hint lists the allowed values.
+- A value does not match a pattern. The hint gives the pattern.
+- A value is too short, too long or not of the required length. The hint gives the length in characters.
+- A value is below the minimum or above the maximum. The hint gives the bound.
+- A value is not valid for its type. The hint names the type as libxml2 names it, such as `distanceType` or `xs:boolean`. Where the XSD declares the type inside the element or attribute, the type has no name and the hint names none. When the value has whitespace around it, the hint also says to remove the whitespace, because of the first known limitation below.
+
+One value can break several facets of the XSD, such as a maximum length and a pattern. Each diagnostic then carries its own hint.
 
 Lint builds a hint from the engine's message and nothing else. It looks nothing up in the XSD. A diagnostic without a hint is normal. It means that lint does not recognise the message, and the `hint` field is then absent. The field is never an empty string or `null`.
 
