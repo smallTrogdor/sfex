@@ -1,5 +1,6 @@
 import { runEngine, type RootElement } from './engine';
 import { classifySchemaMessage, hintFor } from './schema-hints';
+import { classifyWellFormednessMessage, wellFormednessHintFor } from './well-formedness-hints';
 
 /**
  * One piece of SFERA XML given to lint. The glossary calls it a document. The type has a prefix
@@ -114,14 +115,18 @@ function checkAcceptedRoot(key: string, root: RootElement): AcceptedRootDiagnost
 function lintDocument({ key, content }: LintDocument): Diagnostic[] {
   const result = runEngine(content);
   if (!result.wellFormed) {
-    return result.findings.map(({ message, line, column }) => ({
-      key,
-      ruleId: 'well-formedness',
-      severity: 'error',
-      message,
-      line,
-      column,
-    }));
+    return result.findings.map(({ message, line, column }) => {
+      const problem = classifyWellFormednessMessage(message);
+      return {
+        key,
+        ruleId: 'well-formedness',
+        severity: 'error',
+        message,
+        line,
+        column,
+        ...(problem === undefined ? {} : { hint: wellFormednessHintFor(problem) }),
+      };
+    });
   }
   const rootDiagnostics = checkAcceptedRoot(key, result.root);
   if (rootDiagnostics.length > 0) {

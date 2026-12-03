@@ -45,7 +45,22 @@ A diagnostic from the well-formedness check also has a `column`, starting at 1. 
 
 A hint is a sentence that says what to change to resolve one diagnostic. It names the element or the attribute involved, and the allowed elements, values, pattern or bound. The `message` stays the engine's text, so a hint does not replace it.
 
-In this version, a `schema-validation` diagnostic gets a hint for these problems:
+In this version, a `well-formedness` diagnostic gets a hint for these problems:
+
+- An end tag does not match the element that is open. The hint names both changes: correct the end tag, or close the open element before it.
+- The document is empty.
+- The document ends before an element is closed. The hint names the element and the line of its start tag.
+- The document has content after the end of the root element.
+- A `&` in text or in an attribute value is not escaped, or a `<` in text is not escaped. libxml2 writes three sentences for this, and each one has its own hint. Where a sentence has a second cause, the hint names it too: a reference without its `;`, or an element name that is not valid.
+- An attribute has a problem: its value has no quotes or no closing quote, it has no value, it appears twice, or its value contains a `<`. libxml2 writes the sentence about a `<` also when the value of the attribute before it has no closing quote, so that hint names both changes.
+- The XML declaration is not at the start of the document.
+- The document uses an entity that is not defined, such as `&nbsp;`.
+- An element or an attribute has a namespace prefix that is not declared.
+- The document does not start with an element, for example because the file is not XML.
+
+After the first message about a problem, libxml2 can write follow-on messages such as `attributes construct error`. They name no cause and get no hint. Messages about DTD declarations, the encoding, comments, CDATA sections, processing instructions and parser limits get no hint either.
+
+A `schema-validation` diagnostic gets a hint for these problems:
 
 - A required attribute is missing.
 - An attribute is not allowed on the element.
