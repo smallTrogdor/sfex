@@ -1,7 +1,10 @@
 import { XmlDocument, XmlValidateError, XsdValidator } from 'libxml2-wasm';
 import xsdText from '../../SFERA_v3.00.xsd?raw';
 
-/** One piece of SFERA XML given to lint. */
+/**
+ * One piece of SFERA XML given to lint. The glossary calls it a document. The type has a prefix
+ * because `Document` is the name of a DOM type in the browser code that calls lint.
+ */
 export interface LintDocument {
   /** Identifies the document in the diagnostics. The caller chooses it. */
   readonly key: string;
@@ -57,7 +60,8 @@ function validateSchema({ key, content }: LintDocument): Diagnostic[] {
       severity: 'error',
       message: detail.message.replace(/\r?\n$/, ''),
       line: detail.line,
-      // The engine gives a path for every problem that belongs to a node.
+      // The engine's type allows a problem without a node. Schema validation of a parsed
+      // document reports every problem on a node, so the fallback is not expected to occur.
       path: detail.xpath ?? '',
     }));
   } finally {
@@ -65,7 +69,12 @@ function validateSchema({ key, content }: LintDocument): Diagnostic[] {
   }
 }
 
-/** Lints a document set against the SFERA v3.00 XSD and returns the diagnostics. */
+/**
+ * Lints a document set against the SFERA v3.00 XSD and returns the diagnostics.
+ *
+ * The function is asynchronous so that the work can move into a Web Worker later without a
+ * change for the caller.
+ */
 export async function lint(documents: DocumentSet): Promise<Diagnostic[]> {
   return documents.flatMap(validateSchema);
 }
