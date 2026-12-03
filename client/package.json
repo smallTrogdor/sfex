@@ -9,6 +9,7 @@
     "test": "ng test",
     "lint": "ng lint --max-warnings=0 && eslint architecture/**/*.cjs eslint.config.js --max-warnings=0",
     "test:architecture": "node --test architecture/architecture.test.cjs",
+    "typecheck": "tsc --project tsconfig.app.json --noEmit && tsc --project tsconfig.spec.json --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

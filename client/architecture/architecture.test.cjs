@@ -19,7 +19,7 @@ function moduleFiles(directory) {
 }
 
 function lint(files, inspect) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sfex-architecture-'));
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sfex-architecture-')));
   try {
     const fixture = {
       'src/main.ts': 'export {};\n',
