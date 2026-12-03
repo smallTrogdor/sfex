@@ -47,6 +47,7 @@ test('known limitation: a date-time value with whitespace around it gives a sche
         "Element 'MessageDateTime': ' 2026-01-01T00:00:00Z ' is not a valid value of the atomic type 'xs:dateTime'.",
       line: 8,
       path: '/SFERA_B2G_EventMessage/MessageHeader/MessageReference/MessageDateTime',
+      hint: "Change the value of 'MessageDateTime' to a valid 'xs:dateTime' without whitespace around it.",
     },
   ]);
 });

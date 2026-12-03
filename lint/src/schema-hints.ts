@@ -1,14 +1,20 @@
 /**
  * Hints for schema diagnostics. The classifier recognises the kind of problem in one message of
- * the engine and finds the names in its text. `hintFor` builds the hint from those names alone.
- * Lint looks nothing up in the XSD for a hint.
+ * the engine and finds the names and values in its text. `hintFor` builds the hint from those
+ * parts alone. Lint looks nothing up in the XSD for a hint.
  *
  * The engine does not expose its numeric error code, so the classifier matches the engine's
  * English text (ADR 0001). The case table in `test/schema-hint-cases.ts` holds every matched
  * sentence, and a test fails when the engine changes one of them.
  */
 
-/** A kind of problem that the classifier recognises, with the names found in the message. */
+/** The element whose value is wrong, and the attribute when the value is an attribute value. */
+interface ValueOwner {
+  readonly element: string;
+  readonly attribute?: string;
+}
+
+/** A kind of problem that the classifier recognises, with the parts found in the message. */
 export type SchemaProblem =
   | { readonly kind: 'missing-attribute'; readonly element: string; readonly attribute: string }
   | { readonly kind: 'attribute-not-allowed'; readonly element: string; readonly attribute: string }
@@ -28,7 +34,39 @@ export type SchemaProblem =
       readonly allowed: readonly string[];
     }
   | { readonly kind: 'text-not-allowed'; readonly element: string }
-  | { readonly kind: 'elements-not-allowed'; readonly element: string };
+  | { readonly kind: 'elements-not-allowed'; readonly element: string }
+  | {
+      readonly kind: 'enumeration';
+      readonly owner: ValueOwner;
+      /** The values of the set, as the engine lists them. The list has at least one value. */
+      readonly allowed: readonly string[];
+    }
+  | { readonly kind: 'pattern'; readonly owner: ValueOwner; readonly pattern: string }
+  | {
+      readonly kind: 'length';
+      readonly owner: ValueOwner;
+      readonly facet: 'length' | 'minLength' | 'maxLength';
+      /** The allowed length in characters. */
+      readonly bound: number;
+    }
+  | {
+      readonly kind: 'range';
+      readonly owner: ValueOwner;
+      readonly facet: 'minInclusive' | 'maxInclusive';
+      /** The bound as the engine writes it. */
+      readonly bound: string;
+    }
+  | {
+      readonly kind: 'wrong-type';
+      readonly owner: ValueOwner;
+      /** The type as the engine names it, or `undefined` for a type without a name. */
+      readonly type: string | undefined;
+      /**
+       * Whether the value starts or ends with whitespace. The engine rejects whitespace around a
+       * date, date-time or duration value, which the XSD allows (README, known limitations).
+       */
+      readonly spaced: boolean;
+    };
 
 /**
  * The engine lists at most ten allowed elements and does not say when it leaves some out. A list
@@ -41,55 +79,166 @@ const MOST_LISTED = 10;
  * A name in another namespace has the form `{namespace}name`.
  */
 const ELEMENT = String.raw`^Element '([^']+)'`;
+/** The element and, for an attribute value, the attribute. The attribute group may be empty. */
+const VALUE_OWNER = String.raw`${ELEMENT}(?:, attribute '([^']+)')?: `;
+/**
+ * A value from the document. The engine does not escape a quote or a line break in it, so the
+ * value ends only where the fixed text after it starts.
+ */
+const VALUE = String.raw`'[\s\S]*'`;
 /** The list of allowed elements, as in `Expected is ( A )` or `Expected is one of ( A, B )`. */
 const EXPECTED = String.raw`Expected is (?:one of )?\( (.+) \)\.`;
-
-const MISSING_ATTRIBUTE = new RegExp(
-  String.raw`${ELEMENT}: The attribute '([^']+)' is required but missing\.$`,
-);
-const ATTRIBUTE_NOT_ALLOWED = new RegExp(
-  String.raw`${ELEMENT}, attribute '([^']+)': The attribute '\2' is not allowed\.$`,
-);
-// One sentence covers an unknown element, a repeated element and an element in the wrong order.
-const UNEXPECTED_ELEMENT = new RegExp(
-  String.raw`${ELEMENT}: This element is not expected\.(?: ${EXPECTED})?$`,
-);
-const MISSING_CHILD = new RegExp(String.raw`${ELEMENT}: Missing child element\(s\)\. ${EXPECTED}$`);
-const TEXT_NOT_ALLOWED = new RegExp(
-  String.raw`${ELEMENT}: Character content other than whitespace is not allowed because the content type is 'element-only'\.$`,
-);
-const ELEMENTS_NOT_ALLOWED = new RegExp(
-  String.raw`${ELEMENT}: Element content is not allowed, because the type definition is simple\.$`,
-);
 
 /** Splits the list of allowed elements that the engine writes between the brackets. */
 function allowedElements(list: string | undefined): string[] {
   return list === undefined ? [] : list.split(', ');
 }
 
+/** Builds the owner of a value from the element group and the optional attribute group. */
+function valueOwner(element: string, attribute: string | undefined): ValueOwner {
+  return attribute === undefined ? { element } : { element, attribute };
+}
+
+/** The facet that the engine names in a length message, by the words that follow the length. */
+const LENGTH_FACETS = {
+  'differs from the allowed length': 'length',
+  'underruns the allowed minimum length': 'minLength',
+  'exceeds the allowed maximum length': 'maxLength',
+} as const;
+
+/** One sentence that the classifier matches, and how to turn the groups of a match into parts. */
+interface Sentence {
+  readonly pattern: RegExp;
+  readonly parts: (groups: readonly (string | undefined)[]) => SchemaProblem;
+}
+
+/**
+ * Pairs a pattern with a function that takes its groups. The parameter types of `parts` say which
+ * groups the pattern always fills (`string`) and which it may leave empty (`string | undefined`).
+ * The pattern and those types must agree, which the case table checks.
+ */
+function sentence<Groups extends (string | undefined)[]>(
+  pattern: RegExp,
+  parts: (...groups: Groups) => SchemaProblem,
+): Sentence {
+  return { pattern, parts: (groups) => parts(...(groups as Groups)) };
+}
+
+const SENTENCES: readonly Sentence[] = [
+  sentence(
+    new RegExp(String.raw`${ELEMENT}: The attribute '([^']+)' is required but missing\.$`),
+    (element: string, attribute: string) => ({ kind: 'missing-attribute', element, attribute }),
+  ),
+  sentence(
+    new RegExp(String.raw`${ELEMENT}, attribute '([^']+)': The attribute '\2' is not allowed\.$`),
+    (element: string, attribute: string) => ({ kind: 'attribute-not-allowed', element, attribute }),
+  ),
+  // One sentence covers an unknown element, a repeated element and an element in the wrong order.
+  sentence(
+    new RegExp(String.raw`${ELEMENT}: This element is not expected\.(?: ${EXPECTED})?$`),
+    (element: string, list: string | undefined) => ({
+      kind: 'unexpected-element',
+      element,
+      allowed: allowedElements(list),
+    }),
+  ),
+  sentence(
+    new RegExp(String.raw`${ELEMENT}: Missing child element\(s\)\. ${EXPECTED}$`),
+    (element: string, list: string) => ({
+      kind: 'missing-child',
+      element,
+      allowed: allowedElements(list),
+    }),
+  ),
+  sentence(
+    new RegExp(
+      String.raw`${ELEMENT}: Character content other than whitespace is not allowed because the content type is 'element-only'\.$`,
+    ),
+    (element: string) => ({ kind: 'text-not-allowed', element }),
+  ),
+  sentence(
+    new RegExp(
+      String.raw`${ELEMENT}: Element content is not allowed, because the type definition is simple\.$`,
+    ),
+    (element: string) => ({ kind: 'elements-not-allowed', element }),
+  ),
+  sentence(
+    new RegExp(
+      String.raw`${VALUE_OWNER}\[facet 'enumeration'\] The value ${VALUE} is not an element of the set \{'([\s\S]*)'\}\.$`,
+    ),
+    (element: string, attribute: string | undefined, set: string) => ({
+      kind: 'enumeration',
+      owner: valueOwner(element, attribute),
+      allowed: set.split("', '"),
+    }),
+  ),
+  sentence(
+    new RegExp(
+      String.raw`${VALUE_OWNER}\[facet 'pattern'\] The value ${VALUE} is not accepted by the pattern '([\s\S]*)'\.$`,
+    ),
+    (element: string, attribute: string | undefined, pattern: string) => ({
+      kind: 'pattern',
+      owner: valueOwner(element, attribute),
+      pattern,
+    }),
+  ),
+  sentence(
+    new RegExp(
+      String.raw`${VALUE_OWNER}\[facet '(?:length|minLength|maxLength)'\] The value has a length of '\d+'; this (${Object.keys(LENGTH_FACETS).join('|')}) of '(\d+)'\.$`,
+    ),
+    (element: string, attribute: string | undefined, words: string, bound: string) => ({
+      kind: 'length',
+      owner: valueOwner(element, attribute),
+      facet: LENGTH_FACETS[words as keyof typeof LENGTH_FACETS],
+      bound: Number(bound),
+    }),
+  ),
+  sentence(
+    new RegExp(
+      String.raw`${VALUE_OWNER}\[facet 'maxInclusive'\] The value ${VALUE} is greater than the maximum value allowed \('([^']*)'\)\.$`,
+    ),
+    (element: string, attribute: string | undefined, bound: string) => ({
+      kind: 'range',
+      owner: valueOwner(element, attribute),
+      facet: 'maxInclusive',
+      bound,
+    }),
+  ),
+  sentence(
+    new RegExp(
+      String.raw`${VALUE_OWNER}\[facet 'minInclusive'\] The value ${VALUE} is less than the minimum value allowed \('([^']*)'\)\.$`,
+    ),
+    (element: string, attribute: string | undefined, bound: string) => ({
+      kind: 'range',
+      owner: valueOwner(element, attribute),
+      facet: 'minInclusive',
+      bound,
+    }),
+  ),
+  // The engine names no type when the XSD declares the type inside the element or attribute.
+  sentence(
+    new RegExp(
+      String.raw`${VALUE_OWNER}'([\s\S]*)' is not a valid value of the (?:atomic type '([^']+)'|local atomic type)\.$`,
+    ),
+    (element: string, attribute: string | undefined, value: string, type: string | undefined) => ({
+      kind: 'wrong-type',
+      owner: valueOwner(element, attribute),
+      type,
+      spaced: value.trim() !== value,
+    }),
+  ),
+];
+
 /**
  * Recognises the kind of problem in one message of schema validation. Returns `undefined` when
  * the message matches no kind.
  */
 export function classifySchemaMessage(message: string): SchemaProblem | undefined {
-  let match: RegExpExecArray | null;
-  if ((match = MISSING_ATTRIBUTE.exec(message))) {
-    return { kind: 'missing-attribute', element: match[1]!, attribute: match[2]! };
-  }
-  if ((match = ATTRIBUTE_NOT_ALLOWED.exec(message))) {
-    return { kind: 'attribute-not-allowed', element: match[1]!, attribute: match[2]! };
-  }
-  if ((match = UNEXPECTED_ELEMENT.exec(message))) {
-    return { kind: 'unexpected-element', element: match[1]!, allowed: allowedElements(match[2]) };
-  }
-  if ((match = MISSING_CHILD.exec(message))) {
-    return { kind: 'missing-child', element: match[1]!, allowed: allowedElements(match[2]) };
-  }
-  if ((match = TEXT_NOT_ALLOWED.exec(message))) {
-    return { kind: 'text-not-allowed', element: match[1]! };
-  }
-  if ((match = ELEMENTS_NOT_ALLOWED.exec(message))) {
-    return { kind: 'elements-not-allowed', element: match[1]! };
+  for (const { pattern, parts } of SENTENCES) {
+    const match = pattern.exec(message);
+    if (match) {
+      return parts(match.slice(1));
+    }
   }
   return undefined;
 }
@@ -105,6 +254,13 @@ function quoteNames(names: readonly string[]): string {
   return names.map(quoteName).join(', ');
 }
 
+/** Names the element or the attribute whose value is wrong. */
+function nameOwner({ element, attribute }: ValueOwner): string {
+  return attribute === undefined
+    ? quoteName(element)
+    : `the attribute ${quoteName(attribute)} of ${quoteName(element)}`;
+}
+
 /** Says which elements are allowed at the position of an unexpected element. */
 function allowedAtPosition(allowed: readonly string[]): string {
   if (allowed.length === 0) {
@@ -117,8 +273,58 @@ function allowedAtPosition(allowed: readonly string[]): string {
   return `At this position the allowed elements ${verb} ${quoteNames(allowed)}.`;
 }
 
+/** Gives a length in characters, as in `1 character` or `4 characters`. */
+function characters(length: number): string {
+  return length === 1 ? '1 character' : `${length} characters`;
+}
+
+/** Builds the hint for a length problem. */
+function lengthHint(value: string, facet: 'length' | 'minLength' | 'maxLength', bound: number) {
+  switch (facet) {
+    case 'length':
+      return `Change ${value} to exactly ${characters(bound)}.`;
+    case 'minLength':
+      return `Lengthen ${value} to at least ${characters(bound)}.`;
+    case 'maxLength':
+      return `Shorten ${value} to at most ${characters(bound)}.`;
+  }
+}
+
+/** Builds the hint for a value that is not valid for its type. */
+function wrongTypeHint(
+  value: string,
+  { owner, type, spaced }: Extract<SchemaProblem, { kind: 'wrong-type' }>,
+): string {
+  // Both causes of the sentence get a change: an invalid value, or a valid value with whitespace around it.
+  const withoutSpace = spaced ? ' without whitespace around it' : '';
+  if (type !== undefined) {
+    return `Change ${value} to a valid '${type}'${withoutSpace}.`;
+  }
+  const declaration = owner.attribute === undefined ? 'element' : 'attribute';
+  return `Change ${value} to a valid value of its type${withoutSpace}. The XSD declares the type inside the ${declaration}, so the type has no name.`;
+}
+
 /** Builds the hint for a recognised problem. The hint is never an empty string. */
 export function hintFor(problem: SchemaProblem): string {
+  if ('owner' in problem) {
+    const value = `the value of ${nameOwner(problem.owner)}`;
+    switch (problem.kind) {
+      case 'enumeration': {
+        const oneOf = problem.allowed.length === 1 ? '' : 'one of ';
+        return `Change ${value} to ${oneOf}${quoteNames(problem.allowed)}.`;
+      }
+      case 'pattern':
+        return `Change ${value} to match the pattern '${problem.pattern}'.`;
+      case 'length':
+        return lengthHint(value, problem.facet, problem.bound);
+      case 'range': {
+        const limit = problem.facet === 'maxInclusive' ? 'at most' : 'at least';
+        return `Change ${value} to ${limit} ${problem.bound}.`;
+      }
+      case 'wrong-type':
+        return wrongTypeHint(value, problem);
+    }
+  }
   const element = quoteName(problem.element);
   switch (problem.kind) {
     case 'missing-attribute':

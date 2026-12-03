@@ -44,3 +44,32 @@ test('a schema diagnostic whose message matches no kind of problem has no hint f
     },
   ]);
 });
+
+test('two diagnostics on one value each carry their own hint, in the order of the engine', async () => {
+  const content = await fixture('segment-profile-two-diagnostics-on-one-value.xml');
+
+  const diagnostics = await lint([{ key: 'im-id.xml', content }]);
+
+  expect(diagnostics).toStrictEqual([
+    {
+      key: 'im-id.xml',
+      ruleId: 'schema-validation',
+      severity: 'error',
+      message:
+        "Element 'IM_ID': [facet 'maxLength'] The value has a length of '5'; this exceeds the allowed maximum length of '4'.",
+      line: 4,
+      path: '/SegmentProfile/SP_Zone/IM_ID',
+      hint: "Shorten the value of 'IM_ID' to at most 4 characters.",
+    },
+    {
+      key: 'im-id.xml',
+      ruleId: 'schema-validation',
+      severity: 'error',
+      message:
+        "Element 'IM_ID': [facet 'pattern'] The value 'ZZ999' is not accepted by the pattern '[0-9A-Z]{4}'.",
+      line: 4,
+      path: '/SegmentProfile/SP_Zone/IM_ID',
+      hint: "Change the value of 'IM_ID' to match the pattern '[0-9A-Z]{4}'.",
+    },
+  ]);
+});
