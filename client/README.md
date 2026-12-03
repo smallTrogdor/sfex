@@ -12,8 +12,17 @@ ng serve
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
+## Architecture
+
+Read the [frontend architecture standard](../docs/agents/frontend-architecture.md)
+before adding code. It defines module placement, feature/UI responsibilities,
+allowed imports, public barrels, and state ownership. The
+[enforcement guide](../docs/agents/frontend-architecture-enforcement.md) explains
+Sheriff, supplementary checks, and CI coverage.
+
 ## Code scaffolding
 
+Choose the destination module using the architecture standard before generating code.
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
 
 ```bash
@@ -66,21 +75,23 @@ Run these commands from `client/`:
 npm ci
 npx playwright install chromium
 npm run lint
+npm run test:architecture
 npm run format:check
 npm test -- --watch=false
 npm run build -- --configuration production --base-href /sfex/
 ```
 
-Linting uses Angular ESLint's recommended TypeScript and template rules, including
-accessibility checks. ESLint warnings fail the check. Formatting uses Prettier; run
-`npm run format` to fix formatting.
+Linting enforces architectural boundaries with Sheriff and supplementary source
+checks, alongside Angular ESLint's TypeScript, template, and accessibility rules.
+ESLint warnings fail the check. Formatting uses Prettier; run `npm run format` to
+fix formatting.
 
 ## GitHub Pages deployment
 
-The workflow in `../.github/workflows/deploy-client.yml` runs linting, formatting
-checks, unit tests, and a production build on every push to `main`. Deployment only
-runs if all checks succeed. You can also run the workflow manually; only `main`
-can deploy.
+The workflow in `../.github/workflows/deploy-client.yml` runs linting, architecture
+verification, formatting checks, unit tests, and a production build on pull requests
+and every push to `main`. Deployment only runs if all checks succeed. You can also
+run the workflow manually; only `main` can deploy.
 
 One-time repository setup: in **Settings → Pages → Build and deployment**, set
 **Source** to **GitHub Actions**. The workflow uses the built-in `GITHUB_TOKEN`;
