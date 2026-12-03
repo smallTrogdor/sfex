@@ -120,7 +120,7 @@ test('a problem inside a document gives a diagnostic and never makes the call re
       ['invalid-bytes.xml', ['well-formedness']],
       ['amplification.xml', ['well-formedness']],
       ['deep.xml', ['well-formedness']],
-      ['unknown-root.xml', ['schema-validation']],
+      ['unknown-root.xml', ['accepted-root']],
     ]),
   );
 });
