@@ -1,4 +1,5 @@
 import { runEngine, type RootElement } from './engine';
+import { classifySchemaMessage, hintFor } from './schema-hints';
 
 /**
  * One piece of SFERA XML given to lint. The glossary calls it a document. The type has a prefix
@@ -25,6 +26,11 @@ interface DiagnosticBase {
    * wording.
    */
   readonly message: string;
+  /**
+   * Advice in SFEX wording on what to change to resolve the diagnostic. The field is absent when
+   * lint has no hint for the problem, which is normal. It is never an empty string.
+   */
+  readonly hint?: string;
 }
 
 /** A diagnostic from the well-formedness check. */
@@ -121,14 +127,18 @@ function lintDocument({ key, content }: LintDocument): Diagnostic[] {
   if (rootDiagnostics.length > 0) {
     return rootDiagnostics;
   }
-  return result.findings.map(({ message, line, path }) => ({
-    key,
-    ruleId: 'schema-validation',
-    severity: 'error',
-    message,
-    line,
-    path,
-  }));
+  return result.findings.map(({ message, line, path }) => {
+    const problem = classifySchemaMessage(message);
+    return {
+      key,
+      ruleId: 'schema-validation',
+      severity: 'error',
+      message,
+      line,
+      path,
+      ...(problem === undefined ? {} : { hint: hintFor(problem) }),
+    };
+  });
 }
 
 /** Throws if more than one document in the set has the same key, because a key names one document. */

@@ -32,6 +32,10 @@ _Avoid_: Bundle, workspace, files
 One problem that **lint** reports about a **document**.
 _Avoid_: Error, finding, issue
 
+**Hint**:
+Advice in SFEX wording on what to change to resolve one **diagnostic**. A **diagnostic** has one hint or none.
+_Avoid_: Recommended action, fix, quick fix, suggestion
+
 **Bare profile**:
 XML whose root element is a Journey Profile, a Segment Profile or a Train Characteristics, with no SFERA message around it.
 _Avoid_: Fragment, snippet

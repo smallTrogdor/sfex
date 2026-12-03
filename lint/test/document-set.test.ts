@@ -18,6 +18,7 @@ const schemaDiagnostic: Diagnostic = {
   message: "Element 'TimingPoint': The attribute 'location' is required but missing.",
   line: 8,
   path: '/SegmentProfile/SP_Points/TimingPoint[2]',
+  hint: "Add the attribute 'location' to 'TimingPoint'.",
 };
 
 const syntaxDiagnostic: Diagnostic = {

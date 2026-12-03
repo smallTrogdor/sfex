@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { runEngine } from '../src/engine';
 import { lint } from '../src/index';
 import { fixture } from './fixtures';
+import { SCHEMA_HINT_CASES } from './schema-hint-cases';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -109,4 +110,10 @@ test('an engine fault rejects lint and releases the memory of the document', asy
 
   expect(validated).toBeInstanceOf(XmlDocument);
   expect(dispose.mock.contexts).toContain(validated);
+});
+
+test.each(SCHEMA_HINT_CASES)('$name gives the message of the case table', async (hintCase) => {
+  const result = runEngine(await fixture(hintCase.fixture));
+
+  expect(result.findings.map(({ message }) => message)).toEqual([hintCase.message]);
 });
