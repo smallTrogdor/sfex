@@ -65,7 +65,7 @@ export type SchemaProblem =
        * Whether the value starts or ends with whitespace. The engine rejects whitespace around a
        * date, date-time or duration value, which the XSD allows (README, known limitations).
        */
-      readonly spaced: boolean;
+      readonly hasSurroundingWhitespace: boolean;
     };
 
 /**
@@ -106,22 +106,28 @@ const LENGTH_FACETS = {
   'exceeds the allowed maximum length': 'maxLength',
 } as const;
 
-/** One sentence that the classifier matches, and how to turn the groups of a match into parts. */
+/** The facet that the engine names in a range message, by the words that follow the value. */
+const RANGE_FACETS = {
+  'less than the minimum': 'minInclusive',
+  'greater than the maximum': 'maxInclusive',
+} as const;
+
+/** One sentence that the classifier matches, and how to turn the groups of a match into a problem. */
 interface Sentence {
   readonly pattern: RegExp;
-  readonly parts: (groups: readonly (string | undefined)[]) => SchemaProblem;
+  readonly toProblem: (groups: readonly (string | undefined)[]) => SchemaProblem;
 }
 
 /**
- * Pairs a pattern with a function that takes its groups. The parameter types of `parts` say which
+ * Pairs a pattern with a function that takes its groups. The parameter types of `toProblem` say which
  * groups the pattern always fills (`string`) and which it may leave empty (`string | undefined`).
  * The pattern and those types must agree, which the case table checks.
  */
 function sentence<Groups extends (string | undefined)[]>(
   pattern: RegExp,
-  parts: (...groups: Groups) => SchemaProblem,
+  toProblem: (...groups: Groups) => SchemaProblem,
 ): Sentence {
-  return { pattern, parts: (groups) => parts(...(groups as Groups)) };
+  return { pattern, toProblem: (groups) => toProblem(...(groups as Groups)) };
 }
 
 const SENTENCES: readonly Sentence[] = [
@@ -186,32 +192,21 @@ const SENTENCES: readonly Sentence[] = [
     new RegExp(
       String.raw`${VALUE_OWNER}\[facet '(?:length|minLength|maxLength)'\] The value has a length of '\d+'; this (${Object.keys(LENGTH_FACETS).join('|')}) of '(\d+)'\.$`,
     ),
-    (element: string, attribute: string | undefined, words: string, bound: string) => ({
+    (element: string, attribute: string | undefined, facetWords: string, bound: string) => ({
       kind: 'length',
       owner: valueOwner(element, attribute),
-      facet: LENGTH_FACETS[words as keyof typeof LENGTH_FACETS],
+      facet: LENGTH_FACETS[facetWords as keyof typeof LENGTH_FACETS],
       bound: Number(bound),
     }),
   ),
   sentence(
     new RegExp(
-      String.raw`${VALUE_OWNER}\[facet 'maxInclusive'\] The value ${VALUE} is greater than the maximum value allowed \('([^']*)'\)\.$`,
+      String.raw`${VALUE_OWNER}\[facet '(?:minInclusive|maxInclusive)'\] The value ${VALUE} is (${Object.keys(RANGE_FACETS).join('|')}) value allowed \('([^']*)'\)\.$`,
     ),
-    (element: string, attribute: string | undefined, bound: string) => ({
+    (element: string, attribute: string | undefined, facetWords: string, bound: string) => ({
       kind: 'range',
       owner: valueOwner(element, attribute),
-      facet: 'maxInclusive',
-      bound,
-    }),
-  ),
-  sentence(
-    new RegExp(
-      String.raw`${VALUE_OWNER}\[facet 'minInclusive'\] The value ${VALUE} is less than the minimum value allowed \('([^']*)'\)\.$`,
-    ),
-    (element: string, attribute: string | undefined, bound: string) => ({
-      kind: 'range',
-      owner: valueOwner(element, attribute),
-      facet: 'minInclusive',
+      facet: RANGE_FACETS[facetWords as keyof typeof RANGE_FACETS],
       bound,
     }),
   ),
@@ -224,7 +219,7 @@ const SENTENCES: readonly Sentence[] = [
       kind: 'wrong-type',
       owner: valueOwner(element, attribute),
       type,
-      spaced: value.trim() !== value,
+      hasSurroundingWhitespace: value.trim() !== value,
     }),
   ),
 ];
@@ -234,10 +229,10 @@ const SENTENCES: readonly Sentence[] = [
  * the message matches no kind.
  */
 export function classifySchemaMessage(message: string): SchemaProblem | undefined {
-  for (const { pattern, parts } of SENTENCES) {
+  for (const { pattern, toProblem } of SENTENCES) {
     const match = pattern.exec(message);
     if (match) {
-      return parts(match.slice(1));
+      return toProblem(match.slice(1));
     }
   }
   return undefined;
@@ -252,6 +247,11 @@ function quoteName(name: string): string {
 /** Puts each name of a list in quotes and joins them. */
 function quoteNames(names: readonly string[]): string {
   return names.map(quoteName).join(', ');
+}
+
+/** Quotes a single name, or writes `one of` before a list of several. */
+function oneOrOneOf(names: readonly string[]): string {
+  return names.length === 1 ? quoteNames(names) : `one of ${quoteNames(names)}`;
 }
 
 /** Names the element or the attribute whose value is wrong. */
@@ -274,29 +274,33 @@ function allowedAtPosition(allowed: readonly string[]): string {
 }
 
 /** Gives a length in characters, as in `1 character` or `4 characters`. */
-function characters(length: number): string {
+function characterCount(length: number): string {
   return length === 1 ? '1 character' : `${length} characters`;
 }
 
 /** Builds the hint for a length problem. */
-function lengthHint(value: string, facet: 'length' | 'minLength' | 'maxLength', bound: number) {
+function lengthHint(
+  value: string,
+  { facet, bound }: Extract<SchemaProblem, { kind: 'length' }>,
+): string {
   switch (facet) {
     case 'length':
-      return `Change ${value} to exactly ${characters(bound)}.`;
+      return `Change ${value} to exactly ${characterCount(bound)}.`;
     case 'minLength':
-      return `Lengthen ${value} to at least ${characters(bound)}.`;
+      return `Lengthen ${value} to at least ${characterCount(bound)}.`;
     case 'maxLength':
-      return `Shorten ${value} to at most ${characters(bound)}.`;
+      return `Shorten ${value} to at most ${characterCount(bound)}.`;
   }
 }
 
 /** Builds the hint for a value that is not valid for its type. */
 function wrongTypeHint(
   value: string,
-  { owner, type, spaced }: Extract<SchemaProblem, { kind: 'wrong-type' }>,
+  { owner, type, hasSurroundingWhitespace }: Extract<SchemaProblem, { kind: 'wrong-type' }>,
 ): string {
-  // Both causes of the sentence get a change: an invalid value, or a valid value with whitespace around it.
-  const withoutSpace = spaced ? ' without whitespace around it' : '';
+  // The hint covers both causes of the sentence: an invalid value, or a valid value with
+  // whitespace around it.
+  const withoutSpace = hasSurroundingWhitespace ? ' without whitespace around it' : '';
   if (type !== undefined) {
     return `Change ${value} to a valid '${type}'${withoutSpace}.`;
   }
@@ -309,14 +313,12 @@ export function hintFor(problem: SchemaProblem): string {
   if ('owner' in problem) {
     const value = `the value of ${nameOwner(problem.owner)}`;
     switch (problem.kind) {
-      case 'enumeration': {
-        const oneOf = problem.allowed.length === 1 ? '' : 'one of ';
-        return `Change ${value} to ${oneOf}${quoteNames(problem.allowed)}.`;
-      }
+      case 'enumeration':
+        return `Change ${value} to ${oneOrOneOf(problem.allowed)}.`;
       case 'pattern':
         return `Change ${value} to match the pattern '${problem.pattern}'.`;
       case 'length':
-        return lengthHint(value, problem.facet, problem.bound);
+        return lengthHint(value, problem);
       case 'range': {
         const limit = problem.facet === 'maxInclusive' ? 'at most' : 'at least';
         return `Change ${value} to ${limit} ${problem.bound}.`;
@@ -333,10 +335,8 @@ export function hintFor(problem: SchemaProblem): string {
       return `Remove the attribute ${quoteName(problem.attribute)} from ${element}.`;
     case 'unexpected-element':
       return `Remove ${element} or move it. ${allowedAtPosition(problem.allowed)}`;
-    case 'missing-child': {
-      const oneOf = problem.allowed.length === 1 ? '' : 'one of ';
-      return `Add ${oneOf}${quoteNames(problem.allowed)} inside ${element}.`;
-    }
+    case 'missing-child':
+      return `Add ${oneOrOneOf(problem.allowed)} inside ${element}.`;
     case 'text-not-allowed':
       return `Remove the text inside ${element}. It may contain only elements.`;
     case 'elements-not-allowed':

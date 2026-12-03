@@ -59,7 +59,7 @@ In this version, a `schema-validation` diagnostic gets a hint for these problems
 - A value is below the minimum or above the maximum. The hint gives the bound.
 - A value is not valid for its type. The hint names the type as libxml2 names it, such as `distanceType` or `xs:boolean`. Where the XSD declares the type inside the element or attribute, the type has no name and the hint names none. When the value has whitespace around it, the hint also says to remove the whitespace, because of the first known limitation below.
 
-One value can break several rules, such as a maximum length and a pattern. Each diagnostic then carries its own hint.
+One value can break several facets of the XSD, such as a maximum length and a pattern. Each diagnostic then carries its own hint.
 
 Lint builds a hint from the engine's message and nothing else. It looks nothing up in the XSD. A diagnostic without a hint is normal. It means that lint does not recognise the message, and the `hint` field is then absent. The field is never an empty string or `null`.
 
