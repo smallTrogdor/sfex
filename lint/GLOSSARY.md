@@ -1,0 +1,41 @@
+# Lint
+
+The lint component checks SFERA XML and reports what is wrong and where. It runs in the browser and in Node, and it knows nothing about the web client.
+
+## Language
+
+**Lint**:
+The whole check SFEX runs on SFERA XML. It runs on a **document set** and consists of the **well-formedness check**, **schema validation** and the **domain rules**. Each problem it finds is a **diagnostic**.
+_Avoid_: Validate, verify
+
+**Well-formedness check**:
+The part of **lint** that decides whether a text is XML at all, before any schema is involved.
+_Avoid_: XML validation, syntax check
+
+**Schema validation**:
+The part of **lint** that checks well-formed XML against the unmodified SFERA XSD.
+_Avoid_: XSD validation, XML validation
+
+**Domain rule**:
+A rule about SFERA content that the SFERA XSD cannot express, such as no two Segment Profiles with the same id and version in one **document set**.
+_Avoid_: Business rule, project rule
+
+**Document**:
+One piece of SFERA XML given to **lint**, identified by a key that the caller chooses.
+_Avoid_: File
+
+**Document set**:
+The **documents** given to one **lint** run. It has no order.
+_Avoid_: Bundle, workspace, files
+
+**Diagnostic**:
+One problem that **lint** reports about a **document**.
+_Avoid_: Error, finding, issue
+
+**Bare profile**:
+XML whose root element is a Journey Profile, a Segment Profile or a Train Characteristics, with no SFERA message around it.
+_Avoid_: Fragment, snippet
+
+**Accepted root**:
+A root element that **lint** treats as a SFERA file: one of the six SFERA message elements, the root of a **bare profile**, a ground-to-board event payload or a Related Train Information. Any other root is reported, even where the SFERA XSD allows it.
+_Avoid_: Valid root, top-level element
