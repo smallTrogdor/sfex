@@ -38,46 +38,37 @@ function byKey(diagnostics: Diagnostic[]): Map<string, Diagnostic[]> {
   return groups;
 }
 
-test('in a set of several documents, each diagnostic carries the key of its document', async () => {
+/** The diagnostics of `mixedSet`, grouped by key. The valid document has none. */
+const mixedSetDiagnostics = new Map([
+  ['schema.xml', [schemaDiagnostic]],
+  ['syntax.xml', [syntaxDiagnostic]],
+]);
+
+test('in a document set with several documents, each diagnostic carries the key of its document', async () => {
   const diagnostics = await lint(await mixedSet());
 
-  expect(byKey(diagnostics)).toEqual(
-    new Map([
-      ['schema.xml', [schemaDiagnostic]],
-      ['syntax.xml', [syntaxDiagnostic]],
-    ]),
-  );
+  expect(byKey(diagnostics)).toEqual(mixedSetDiagnostics);
 });
 
-test('a document with a schema violation does not change the result for a valid document in the same set', async () => {
-  const valid = await fixture('segment-profile-valid.xml');
-  const broken = await fixture('segment-profile-missing-attribute.xml');
+test('a document with a schema violation does not change the result for a valid document in the same document set', async () => {
+  const [valid, schema] = await mixedSet();
 
-  const diagnostics = await lint([
-    { key: 'schema.xml', content: broken },
-    { key: 'valid.xml', content: valid },
-  ]);
+  const diagnostics = await lint([schema, valid]);
 
   expect(diagnostics).toEqual([schemaDiagnostic]);
 });
 
-test('reordering the documents in a set gives the same diagnostics for each document', async () => {
+test('reordering the documents in a document set gives the same diagnostics for each document', async () => {
   const [valid, schema, syntax] = await mixedSet();
 
-  const forward = await lint([valid, schema, syntax]);
   const backward = await lint([syntax, schema, valid]);
   const rotated = await lint([schema, syntax, valid]);
 
-  const expected = new Map([
-    ['schema.xml', [schemaDiagnostic]],
-    ['syntax.xml', [syntaxDiagnostic]],
-  ]);
-  expect(byKey(forward)).toEqual(expected);
-  expect(byKey(backward)).toEqual(expected);
-  expect(byKey(rotated)).toEqual(expected);
+  expect(byKey(backward)).toEqual(mixedSetDiagnostics);
+  expect(byKey(rotated)).toEqual(mixedSetDiagnostics);
 });
 
-test('a set in which two documents have the same key makes the call reject with an error that names the key', async () => {
+test('a document set in which two documents have the same key makes the call reject with an error that names the key', async () => {
   const content = await fixture('segment-profile-valid.xml');
 
   const result = lint([
@@ -89,7 +80,7 @@ test('a set in which two documents have the same key makes the call reject with 
   await expect(result).rejects.toThrow(/'same\.xml'/);
 });
 
-test('an empty set gives no diagnostics', async () => {
+test('an empty document set gives no diagnostics', async () => {
   const diagnostics = await lint([]);
 
   expect(diagnostics).toEqual([]);
@@ -117,13 +108,19 @@ test('a problem inside a document gives a diagnostic and never makes the call re
     { key: 'unknown-root.xml', content: encode('<Unknown/>') },
   ]);
 
-  expect(
-    [...byKey(diagnostics)].map(([key, found]) => [key, found.map(({ ruleId }) => ruleId)]),
-  ).toEqual([
-    ['unsupported-encoding.xml', ['well-formedness']],
-    ['invalid-bytes.xml', ['well-formedness']],
-    ['amplification.xml', ['well-formedness']],
-    ['deep.xml', ['well-formedness']],
-    ['unknown-root.xml', ['schema-validation']],
-  ]);
+  const ruleIdsByKey = new Map(
+    [...byKey(diagnostics)].map(([key, ofDocument]) => [
+      key,
+      ofDocument.map(({ ruleId }) => ruleId),
+    ]),
+  );
+  expect(ruleIdsByKey).toEqual(
+    new Map([
+      ['unsupported-encoding.xml', ['well-formedness']],
+      ['invalid-bytes.xml', ['well-formedness']],
+      ['amplification.xml', ['well-formedness']],
+      ['deep.xml', ['well-formedness']],
+      ['unknown-root.xml', ['schema-validation']],
+    ]),
+  );
 });
