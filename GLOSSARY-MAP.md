@@ -4,8 +4,11 @@ SFEX is a monorepo. Each component keeps its own glossary, and this file only po
 
 ## Contexts
 
+- [SFERA](./GLOSSARY.md): SFERA terms that more than one component uses
 - [Lint](./lint/GLOSSARY.md): checks SFERA XML and reports diagnostics
+- [Client](./client/GLOSSARY.md): edits one test journey and imports and exports its SFERA files
 
 ## Relationships
 
-- **Client and Lint**: the web client in `client/` calls Lint with a document set and shows the diagnostics. The client has no glossary yet.
+- **Client and Lint**: the web client in `client/` calls Lint with a document set and shows the diagnostics.
+- **Shared terms**: both components use the terms in the root glossary with the same meaning.

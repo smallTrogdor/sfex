@@ -1,24 +1,31 @@
-# SFERA Explorer
+# SFERA
 
-The language used to describe a single test journey and its profiles. SFERA Explorer works on one journey at a time; profile definitions are not shared between journeys.
+The SFERA vocabulary that more than one SFEX component uses. Terms that only one component uses live in that component's glossary.
 
 ## Language
-
-**Journey**:
-The complete test journey being edited, consisting of one **JourneyProfile** and its **SegmentProfiles** and **TrainCharacteristics**. These definitions belong exclusively to this journey.
 
 **JourneyProfile**:
 A description of a train journey whose route is an ordered sequence of **SegmentProfileReferences**.
 
 **SegmentProfile**:
-A definition of a section of railway track belonging to the journey being worked on, distinct from that journey's reference to the section.
+A definition of a section of railway track, distinct from a journey's reference to the section.
 
 **SegmentProfileReference**:
-An occurrence of a **SegmentProfile** in a **JourneyProfile**. The same segment may occur more than once, and each occurrence can carry journey-specific information and **TrainCharacteristicsRefs**.
+The place of a **SegmentProfile** in a **JourneyProfile**. A **JourneyProfile** refers to each **SegmentProfile** at most once, and each reference can carry journey-specific information and **TrainCharacteristicsRefs**.
 _Avoid_: SegmentProfile when referring to a journey occurrence
 
 **TrainCharacteristics**:
-A definition of a train's properties belonging to a **Journey**, separate from the places in that journey where those properties apply.
+A definition of a train's properties, separate from the places in a journey where those properties apply.
 
 **TrainCharacteristicsRef**:
 A reference to **TrainCharacteristics** associated with a **SegmentProfileReference**, indicating a change in the train properties applicable to the journey.
+
+**TimingPoint**:
+A point in a **SegmentProfile**, at a location within it, that a **JourneyProfile** can attach times and stop or pass instructions to.
+
+**TAF_TAP_Location**:
+A named railway location in a **SegmentProfile**, identified by a country code and a primary location code.
+_Avoid_: Station, operating point
+
+**Signal**:
+A lineside signal in a **SegmentProfile**, at a location within it, identified by its physical signal id.

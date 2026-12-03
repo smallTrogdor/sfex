@@ -1,0 +1,3 @@
+# XML documents are the state, domain models are projections
+
+The client keeps the imported SFERA documents as its only state. A **Service Point** or a **Signal** is a projection read from specific nodes of those documents, and an edit to it changes those nodes. We chose this over parsing into a rich model and serializing it back, because that approach drops every element the model does not cover. Users still edit through forms and views of the projections, not through XML. With the documents as the state, export keeps content the user did not touch, and lint can run on the same documents the user edits.

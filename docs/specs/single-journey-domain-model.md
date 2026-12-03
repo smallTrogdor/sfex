@@ -98,3 +98,5 @@ The framework-independent module, string representation of versions, and empty-J
 UIC's SFERA XSD must remain unmodified. Project documentation must use original wording rather than copying specification text or XSD annotations.
 
 Publication target: a GitHub issue in smallTrogdor/sfex labelled ready-for-agent.
+
+A later design session settled that a JourneyProfile refers to each SegmentProfile at most once. Story 8 and its tests stay because they restrict nothing, but no view or edit has to support a repeated SegmentProfile.

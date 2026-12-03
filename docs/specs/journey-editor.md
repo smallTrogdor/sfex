@@ -1,0 +1,206 @@
+## Problem Statement
+
+The test team builds SFERA test journeys by hand. A journey consists of one JourneyProfile, its SegmentProfiles and its TrainCharacteristics, each in its own XML file. A Service Point lives in two of these files at once: the TimingPoint and the TAF_TAP_Location sit in a SegmentProfile, and the stop or pass instruction sits in the JourneyProfile. To move or add one Service Point, the team edits several files and keeps IDs, location codes and locations consistent by hand.
+
+The das_client parses these files into a rich model for drivers. That model drops everything it does not cover, so it cannot write files back. The team needs an editor that works on Service Points and Signals and changes the XML underneath without losing anything else.
+
+## Solution
+
+SFERA Explorer imports bare JourneyProfile, SegmentProfile and TrainCharacteristics files and keeps the XML documents as its only state. The user works in four steps:
+
+1. **Upload** the files of one journey.
+2. **Edit**: view, search, add, edit, drag and delete Service Points and Signals.
+3. **Review**: see per file how the XML differs from what was imported.
+4. **Export** the edited files.
+
+The user repeats Edit and Review as often as needed.
+
+The Edit step has one table, the Journey view, which lists Service Points and Signals in journey order. The Segment view is a layer on top of it. It shows where each SegmentProfile starts and ends, and the user drags these boundaries and adds or removes SegmentProfiles there. Editing an element happens in a sidebar. Adding opens a sidebar where the user searches for an element type, fills in the complete element and places it.
+
+Every edit changes the XML documents directly. Content the editor does not model stays untouched. The UI uses Lyne and follows the guidelines on digital.sbb.ch.
+
+## User Stories
+
+### Upload and export
+
+1. As a test-team member, I want to upload the JourneyProfile, SegmentProfile and TrainCharacteristics files of one journey at once, so that I can start editing.
+2. As a test-team member, I want bare profiles to be accepted, so that I can upload the files I already have.
+3. As a test-team member, I want a file that is not well-formed XML to be skipped with a notice, so that one broken file does not block the others.
+4. As a test-team member, I want a file with an unsupported root element to be skipped with a notice, so that I know why it is missing.
+5. As a test-team member, I want a notice when the JourneyProfile references a SegmentProfile I did not upload, so that I can add the missing file.
+6. As a test-team member, I want a notice when I upload a SegmentProfile that the JourneyProfile does not reference, so that I notice stray files.
+7. As a test-team member, I want a notice when the JourneyProfile constrains a TimingPoint that its SegmentProfile does not contain, so that I can repair the reference.
+8. As a test-team member, I want to export every file of the journey, so that I can use the edited files in tests.
+9. As a test-team member, I want exported files to keep their original file names, so that I can replace the originals.
+10. As a test-team member, I want everything the editor does not model to stay unchanged in the export, so that I can trust the editor with real files.
+11. As a test-team member, I want an untouched file to export with the same content it had on upload, so that I can trust the export. Start tags that span several lines may come out on one line.
+
+### Journey view
+
+12. As a test-team member, I want to see all Service Points and Signals of the journey in one table, so that I can read the journey top to bottom.
+13. As a test-team member, I want rows ordered by the SegmentProfileReference order of the JourneyProfile and then by location, so that the table follows the train.
+14. As a test-team member, I want rows at the same location to keep their order from the files, so that the order is stable.
+15. As a test-team member, I want each Service Point row to show its name, abbreviation, stop, skip or pass instruction and location, so that I can check it without opening it.
+16. As a test-team member, I want each Signal row to show its Signal name, functions and location, so that I can check it without opening it.
+17. As a test-team member, I want rows without a SegmentProfile column, so that the table stays about the journey. The Segment view shows the SegmentProfiles.
+18. As a test-team member, I want a TimingPoint without a JourneyProfile constraint to stay hidden, because it is not a Service Point of this journey.
+
+### Search
+
+19. As a test-team member, I want to search for a Service Point or Signal by name, so that I can find it in a long journey.
+20. As a test-team member, I want search to match the abbreviation, the location code, the TP_ID and the Signal name too, so that I can find elements by any identifier I know.
+21. As a test-team member, I want a search result to take me to the matching row, so that I can edit it right away.
+
+### Editing in the sidebar
+
+22. As a test-team member, I want to select a row and edit it in a sidebar, so that the table stays visible while I edit.
+23. As a test-team member, I want to edit the name, abbreviation, country code and primary location code of a Service Point, so that it matches the location I test.
+24. As a test-team member, I want to set stop, skip or pass for a Service Point, so that the JourneyProfile constraint matches my test case.
+25. As a test-team member, I want a changed location code to change in the TAF_TAP_Location and in every TimingPoint that refers to it, so that the files stay consistent.
+26. As a test-team member, I want a location code that another TAF_TAP_Location already uses to be refused with a message, so that two locations never share a code.
+27. As a test-team member, I want to edit the Signal name, so that signals carry the names of my test track.
+28. As a test-team member, I want to choose signal functions with a multi-select that autocompletes from the values the SFERA XSD allows, so that I pick only valid functions.
+29. As a test-team member, I want to type a location for a Service Point or Signal, so that I can place it at an exact metre.
+30. As a test-team member, I want the TP_ID to be visible but not editable, so that references to it do not break.
+
+### Adding
+
+31. As a test-team member, I want an add action that opens a sidebar listing the element types I can add, so that I can start from one place.
+32. As a test-team member, I want to search the element types in that sidebar, so that I find the right type when more types exist.
+33. As a test-team member, I want to fill in every field of a new Service Point or Signal before placing it, so that I add it complete in one go.
+34. As a test-team member, I want to drag the new element into the Journey view to place it, so that it lands where I need it.
+35. As a test-team member, I want a new Service Point to get a TimingPoint, a TAF_TAP_Location and a JourneyProfile constraint in one step, so that all files change together.
+36. As a test-team member, I want a new Service Point to stop by default, so that the constraint has a sensible value.
+37. As a test-team member, I want a new TP_ID to be generated as `TP_` followed by 20 random letters and digits, so that it never clashes with an existing one.
+38. As a test-team member, I want a new Signal name to be suggested as `SIG_` followed by 20 random letters and digits, so that a new Signal is valid before I name it.
+39. As a test-team member, I want a new Service Point to get the lowest unused five-digit primary location code, so that its location code is unique.
+
+### Dragging and locations
+
+40. As a test-team member, I want to drag a row between two other rows, so that I can change where it is in the journey.
+41. As a test-team member, I want a dropped row to join the SegmentProfile of the row above it, so that the result is predictable.
+42. As a test-team member, I want a row dropped above the first row to join the first row's SegmentProfile, so that dropping at the top works.
+43. As a test-team member, I want a dropped row to get the midpoint location of its new neighbours, so that it lands between them.
+44. As a test-team member, I want a dropped row below the last row of its SegmentProfile to get the midpoint between that row and the end of the SegmentProfile, so that it stays inside the SegmentProfile.
+45. As a test-team member, I want a location I typed to be replaced by the midpoint when I drag the row again, so that dragging always means "put it here".
+46. As a test-team member, I want the midpoint to be a whole metre when one is free, and the exact midpoint otherwise, so that a drop never creates a tie.
+47. As a test-team member, I want a Service Point that moves to another SegmentProfile to take its TimingPoint, TAF_TAP_Location and JourneyProfile constraint along, so that nothing stays behind.
+48. As a test-team member, I want a move that would create a duplicate TP_ID in the target SegmentProfile to be refused with a message, so that the files stay valid.
+
+### Deleting
+
+49. As a test-team member, I want to delete a Service Point, so that I can remove a stop from the test journey.
+50. As a test-team member, I want deleting a Service Point to remove its TimingPoint and its JourneyProfile constraint, and its TAF_TAP_Location when no other TimingPoint refers to it, so that no orphan remains.
+51. As a test-team member, I want to delete a Signal, so that I can remove it from the test track.
+
+### Segment view
+
+52. As a test-team member, I want to switch on the Segment view on top of the Journey view, so that I see where each SegmentProfile starts and ends.
+53. As a test-team member, I want to drag a SegmentProfile boundary, so that rows near the boundary change SegmentProfile.
+54. As a test-team member, I want to add a SegmentProfile, so that I can split the journey further.
+55. As a test-team member, I want to remove a SegmentProfile, so that I can simplify the journey.
+
+### Review
+
+56. As a test-team member, I want a Review step that shows, per file, how the XML differs from what I uploaded, so that I can check my edits before export.
+57. As a test-team member, I want to go back from Review to editing, so that I can fix what I find.
+58. As a test-team member, I want Review to list files without changes as unchanged, so that I know they export as uploaded.
+
+### Look and feel
+
+59. As a test-team member, I want the editor to use Lyne components and follow the guidelines on digital.sbb.ch, so that it looks and behaves like other SBB tools.
+60. As a test-team member, I want to add and move rows without a mouse, so that the editor is accessible.
+
+## Implementation Decisions
+
+### State
+
+- The imported XML documents are the only state. Service Points and Signals are projections read from them, and each edit changes their nodes. Recorded in the client ADR "XML documents are the state, domain models are projections".
+- The documents stay DOM documents in the workspace data-access module. Projections and edits live there too, because they need the DOM. Pure rules such as ordering, drop placement and ID generation live in the domain module.
+- Each edit runs on copies of the documents and replaces the stored set. Earlier snapshots never change, which makes Review cheap and undo possible later.
+- One workspace store, provided at the workspace shell, owns the documents. It exposes readonly signals and commands named after user intents.
+
+### Domain rules
+
+- A Service Point is one TimingPoint, the TAF_TAP_Location it refers to, and the JourneyProfile TimingPointConstraints that reference its TP_ID. A TimingPoint without a constraint is not shown.
+- TAF_TAP_Location lookup runs across all SegmentProfiles by country code and primary location code.
+- A Signal is one Signal element in SP_Points. Its Signal name is the physical signal id.
+- A JourneyProfile references each SegmentProfile at most once.
+- Rows sort by the pair segment index, then location, then XML document order. The values are compared in turn and never merged into one number. The das_client formula `segmentIndex * 100000 + location` breaks for SegmentProfiles over 100 km.
+- The prototype validated this ordering and drop rule:
+
+  ```ts
+  // From the prototype on branch prototype/xml-projection.
+  compare(a, b) = a.segmentIndex - b.segmentIndex || a.location - b.location || a.documentOrder - b.documentOrder
+
+  placeDrop(above, below, segmentLengths):
+    above  -> segment = above.segment
+              end = below in same segment ? below.location : SP_Length(above.segment)
+              location = between(above.location, end)
+    !above -> segment = below.segment, location = between(0, below.location)
+    no rows -> first segment, location = between(0, SP_Length)
+
+  between(start, end): midpoint rounded to a whole metre if strictly between, else exact midpoint
+  ```
+
+### XML edits
+
+- New elements go into their parent at the position the XSD sequence requires. Among siblings of the same name they go in location order, and JourneyProfile constraints follow the order of their TimingPoints.
+- A new element gets the indentation of its siblings. A moved element keeps its own whitespace.
+- When a Service Point moves to another SegmentProfile, its TAF_TAP_Location moves with it. An area from the same SegmentProfile keeps its offset to the TimingPoint. An area from another SegmentProfile becomes a point at the new location.
+- When a Service Point moves within its SegmentProfile, its TAF_TAP_Location area shifts by the same distance.
+- Typing a location sets it without moving the row to another SegmentProfile. A later drag recomputes it.
+- Clearing a Service Point name removes the `teltsi_PrimaryLocationName` element.
+- New Service Points use country code CH.
+- Deleting a Service Point keeps its TAF_TAP_Location while another TimingPoint still refers to it.
+
+### Modules
+
+- **Domain:** row types, ordering, drop placement, ID and code generation, signal function values, stop, skip or pass values.
+- **Data-access:** document import and export, journey index, projections, edits, line diff for Review, workspace store.
+- **Edit feature:** the Journey view, the Segment view layer, the edit sidebar, the add sidebar and search.
+- **Review feature:** the per-file XML diff against the uploaded documents.
+- **Shell:** the upload, edit, review, export flow.
+- Feature-private UI holds the forms, the row list and the diff display. UI modules receive data through inputs and do not import data-access.
+- Drag and drop uses the Angular CDK. Forms, buttons, autocomplete, chips and sidebars use Lyne.
+
+## Testing Decisions
+
+- A good test drives a public seam and checks what a user would see: rows of the projection, or the serialized XML of a file. It does not check private helpers or DOM node structure.
+- **Seam 1, the workspace store.** Tests load sample files, call store commands such as dropping, assigning, updating and deleting, and assert on the projection and on the serialized files. This seam covers import, projection, edits, serialization and the diff together.
+- **Seam 2, the domain module.** Tests cover ordering, drop placement and ID generation as pure functions. The prototype's domain tests are prior art.
+- Store tests run in the Vitest browser runner the client already uses, because they need DOMParser and XMLSerializer.
+- The test seams are confirmed: the workspace store and the domain module.
+- Synthetic sample files ship with the tests. They cover a TAF_TAP_Location in a different SegmentProfile than its TimingPoint, a TimingPoint without a constraint, and content the editor does not model. They validate against the SFERA XSD.
+- A round-trip test exports every untouched sample file and compares it with its upload.
+- Component tests stay thin: the shell composes the flow, and features render the projection.
+
+## Out of Scope
+
+- SFERA messages and event wrappers on import or export. Bare profiles only for now.
+- Element types other than Service Points and Signals.
+- TrainCharacteristics editing.
+- Running lint on the edited documents. The documents are ready for it, but integration is a later step.
+- Undo and redo.
+- A JourneyProfile that references one SegmentProfile more than once.
+- Several journeys in one workspace.
+- Persistence between sessions.
+
+## Further Notes
+
+- **Prototype.** The branch `prototype/xml-projection` holds a working prototype of the projections, edits, ordering and samples. Its data-access and domain code are close to production and can be lifted.
+- **Formatting fidelity.** A DOM round trip keeps all content but joins start tags that span several lines into one line. This normalization is accepted. A parser that keeps the source text of untouched elements is only worth building if these diffs bother the team, at roughly 5 to 8 days.
+- **Segment view.** Stories 53 to 55 need a design session before implementation. Open points:
+  - Which file a boundary drag changes, and how `SP_Length` and the locations of moved rows are recomputed.
+  - What ID, versions and file name a new SegmentProfile gets.
+  - What happens to the rows of a removed SegmentProfile.
+- **Review.** Review compares against the uploaded documents, so it shows the sum of all edits. If a diff against the previous Review turns out to be useful, it can be added later.
+- **Typed locations.** A typed location can be greater than `SP_Length`. This should become a lint domain rule rather than an editor restriction.
+- **Glossary.** The client glossary defines Service Point, Signal name, Journey view, Segment view and Review. The root glossary defines the SFERA terms both components use.
+- **Split.** This spec is too large for one implementation. Each part needs its own grilling session before it is split into tickets. A possible order:
+  1. Store and projection seam.
+  2. Journey view with the edit sidebar.
+  3. Add flow.
+  4. Delete.
+  5. Review step.
+  6. Segment view, after its design session.
