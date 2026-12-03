@@ -1,0 +1,57 @@
+# sfex-lint
+
+The lint package checks SFERA XML against SFERA v3.00 and reports what is wrong and where. It runs in the browser and in Node. The terms in this README are defined in [`GLOSSARY.md`](./GLOSSARY.md).
+
+## What lint checks
+
+Lint runs three checks on each document, in this order. A check runs only when the checks before it give no diagnostic.
+
+1. The well-formedness check decides whether the document is XML.
+2. The accepted-root check reports a root element that is not an accepted root. The glossary lists the accepted roots.
+3. Schema validation checks the document against the unmodified SFERA v3.00 XSD, which the package bundles.
+
+This version has no domain rules. Lint checks each document on its own, so a problem that spans two documents of a document set gives no diagnostic.
+
+## How to call lint
+
+```ts
+import { lint } from 'sfex-lint';
+
+const diagnostics = await lint([{ key: 'segment-profile.xml', content: bytes }]);
+```
+
+`lint` takes a document set: an array of documents with no meaningful order. Each document has two fields:
+
+- `key` is a string that the caller chooses. Each diagnostic names its document by this key. Two documents in one call must not share a key, or the promise rejects.
+- `content` is the XML as a `Uint8Array`, in the encoding that the document declares. Lint reads the encoding from the bytes, so the caller does not decode the text.
+
+`lint` returns a promise of an array of diagnostics. An empty array means that lint found no problem. The promise also rejects when the engine fails in a way other than a parse error or a validation error.
+
+## What a diagnostic contains
+
+Every diagnostic has these fields:
+
+- `key`: the key of the document with the problem.
+- `ruleId`: the check that reported it, one of `well-formedness`, `accepted-root` and `schema-validation`.
+- `severity`: always `error` in this version.
+- `message`: what is wrong. The well-formedness check and schema validation give the English text of the engine, libxml2. The accepted-root check gives SFEX wording.
+- `line`: the line of the problem, starting at 1.
+
+A diagnostic from the well-formedness check also has a `column`, starting at 1. A diagnostic from schema validation has a `path` instead, the XPath of the element with the problem. For a problem with an attribute, the path names the element that has the attribute. For schema validation and the accepted-root check, `line` is the line where the start tag of the element ends.
+
+## Known limitations
+
+Both limitations come from libxml2. [ADR 0001](./docs/adr/0001-libxml2-as-validation-engine.md) records them.
+
+### A date, date-time or duration value with whitespace around it
+
+The SFERA XSD allows whitespace around a value of type `xs:date`, `xs:dateTime` or `xs:duration`, because XSD removes that whitespace before it checks the value. libxml2 does not remove it and rejects the value. For example, `<MessageDateTime> 2026-01-01T00:00:00Z </MessageDateTime>` gives a `schema-validation` diagnostic, although the value is valid. The test in `test/known-limitations.test.ts` pins this. It fails when libxml2 fixes the problem.
+
+### Children after an unexpected child are not checked
+
+When an element has a child that the XSD does not allow there, libxml2 reports that child and does not check the remaining children of that element. A problem in a later child gives no diagnostic until the user fixes the reported child and runs lint again. Other elements in the document are still checked.
+
+### Other differences
+
+- libxml2 implements XSD 1.0. The SFERA XSD declares XSD 1.1 but uses no construct from it. XSD 1.0 rejects the year `0000` and the float value `+INF`, which XSD 1.1 allows.
+- Past line 65 535, lint counts the line of an element in the bytes itself. Where it cannot find the element, the diagnostic keeps an approximate line and does not say so. [ADR 0003](./docs/adr/0003-count-lines-past-65535-in-the-bytes.md) lists the cases.
