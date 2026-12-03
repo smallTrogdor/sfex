@@ -142,6 +142,19 @@ function rootPath(root: XmlElement): string {
 }
 
 /**
+ * Returns the line where the start tag of the root element ends. Past the last line that the
+ * engine stores for an element, it reads the bytes a second time. It returns the engine's line,
+ * which can be far from the root, when the second read does not find the root.
+ */
+function rootLine(content: Uint8Array, root: XmlElement): number {
+  if (root.line < LAST_LINE_FROM_ENGINE) {
+    return root.line;
+  }
+  const path = rootPath(root);
+  return elementLines(content, [path]).get(path) ?? root.line;
+}
+
+/**
  * Runs the accepted-root check on one parsed document. Returns one diagnostic if the root is not
  * an accepted root, and no diagnostic otherwise.
  */
@@ -156,20 +169,13 @@ function checkAcceptedRoot(
     return [];
   }
   const inNamespace = namespace === '' ? '' : ` in the namespace '${namespace}'`;
-  // Past the last line that the engine stores, the diagnostic keeps the engine's line, which is
-  // close to the root, when the second read of the bytes does not find the root.
-  const path = rootPath(root);
-  const line =
-    root.line >= LAST_LINE_FROM_ENGINE
-      ? (elementLines(content, [path]).get(path) ?? root.line)
-      : root.line;
   return [
     {
       key,
       ruleId: 'accepted-root',
       severity: 'error',
       message: `The root element '${root.name}'${inNamespace} is not an accepted root.`,
-      line,
+      line: rootLine(content, root),
     },
   ];
 }

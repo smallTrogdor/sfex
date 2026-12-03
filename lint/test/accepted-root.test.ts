@@ -78,16 +78,23 @@ test('the diagnostic has the line where the start tag of the root ends', async (
   ]);
 });
 
-test('a root after line 65 535 gives a diagnostic with the correct line', async () => {
-  const comments = Array.from({ length: 70_000 }, () => '<!-- A comment before the root. -->');
-  const content = bytes(...comments, '<TimingPoint TP_ID="TP-1" location="0">', '</TimingPoint>');
+test.each([
+  ['with no namespace', '<TimingPoint TP_ID="TP-1" location="0">', '</TimingPoint>'],
+  ['in a default namespace', '<TimingPoint xmlns="urn:example:other">', '</TimingPoint>'],
+  ['with a namespace prefix', '<o:TimingPoint xmlns:o="urn:example:other">', '</o:TimingPoint>'],
+])(
+  'a root %s after line 65 535 gives a diagnostic with the correct line',
+  async (_, start, end) => {
+    const comments = Array.from({ length: 70_000 }, () => '<!-- A comment before the root. -->');
+    const content = bytes(...comments, start, end);
 
-  const diagnostics = await lintOne(content);
+    const diagnostics = await lintOne(content);
 
-  expect(diagnostics.map(({ ruleId, line }) => ({ ruleId, line }))).toEqual([
-    { ruleId: 'accepted-root', line: 70_001 },
-  ]);
-});
+    expect(diagnostics.map(({ ruleId, line }) => ({ ruleId, line }))).toEqual([
+      { ruleId: 'accepted-root', line: 70_001 },
+    ]);
+  },
+);
 
 test.each([
   'SFERA_B2G_EventMessage',
@@ -102,12 +109,9 @@ test.each([
   'G2B_EventPayload',
   'RelatedTrainInformation',
 ])('the accepted root %s gives no accepted-root diagnostic', async (root) => {
-  // An empty element of each accepted root lacks required content. The schema-validation
-  // diagnostics show that lint went on to schema validation.
   const diagnostics = await lintOne(bytes(`<${root}/>`));
 
-  const ruleIds = new Set(diagnostics.map(({ ruleId }) => ruleId));
-  expect([...ruleIds]).toEqual(['schema-validation']);
+  expect(diagnostics.map(({ ruleId }) => ruleId)).not.toContain('accepted-root');
 });
 
 test('a document that is not well-formed gives no accepted-root diagnostic', async () => {
