@@ -2,8 +2,14 @@ name: Check lint package
 
 on:
   pull_request:
+    paths:
+      - "lint/**"
+      - ".github/workflows/check-lint.yml"
   push:
     branches: [main]
+    paths:
+      - "lint/**"
+      - ".github/workflows/check-lint.yml"
 
 permissions:
   contents: read
