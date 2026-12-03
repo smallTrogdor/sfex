@@ -2,6 +2,10 @@ import { expect, test } from 'vitest';
 import { lint, type Diagnostic } from '../src/index';
 import { fixture } from './fixtures';
 
+/** The hint of every accepted-root diagnostic. */
+const ACCEPTED_ROOT_HINT =
+  "Change the root element to one of 'SFERA_B2G_EventMessage', 'SFERA_B2G_ReplyMessage', 'SFERA_B2G_RequestMessage', 'SFERA_G2B_EventMessage', 'SFERA_G2B_ReplyMessage', 'SFERA_G2B_RequestMessage', 'JourneyProfile', 'SegmentProfile', 'TrainCharacteristics', 'G2B_EventPayload', 'RelatedTrainInformation'. An accepted root has no namespace.";
+
 function bytes(...lines: string[]): Uint8Array {
   return new TextEncoder().encode(lines.join('\n'));
 }
@@ -24,6 +28,7 @@ test('a root that the XSD declares but that is not an accepted root gives one di
       severity: 'error',
       message: "The root element 'TimingPoint' is not an accepted root.",
       line: 3,
+      hint: ACCEPTED_ROOT_HINT,
     },
   ]);
 });
@@ -38,6 +43,7 @@ test('a root that the XSD does not know gives one accepted-root diagnostic and n
       severity: 'error',
       message: "The root element 'Timetable' is not an accepted root.",
       line: 1,
+      hint: ACCEPTED_ROOT_HINT,
     },
   ]);
 });
@@ -64,6 +70,7 @@ test('the name of an accepted root in a namespace is not an accepted root', asyn
       message:
         "The root element 'SegmentProfile' in the namespace 'urn:example:other' is not an accepted root.",
       line: 1,
+      hint: ACCEPTED_ROOT_HINT,
     },
   ]);
 });

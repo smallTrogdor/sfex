@@ -57,6 +57,8 @@ export interface AcceptedRootDiagnostic extends DiagnosticBase {
   readonly ruleId: 'accepted-root';
   /** The line where the start tag of the root element ends, starting at 1. */
   readonly line: number;
+  /** The same hint for every root that is not accepted. It lists the accepted roots. */
+  readonly hint: string;
 }
 
 /** One problem that lint reports about a document. The rule id tells the three kinds apart. */
@@ -86,6 +88,14 @@ const ACCEPTED_ROOT_NAMES: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * The hint of every accepted-root diagnostic. It lists the accepted roots and does not guess which
+ * one the user meant.
+ */
+const ACCEPTED_ROOT_HINT = `Change the root element to one of ${[...ACCEPTED_ROOT_NAMES]
+  .map((name) => `'${name}'`)
+  .join(', ')}. An accepted root has no namespace.`;
+
+/**
  * Runs the accepted-root check on the root element of one well-formed document. Returns one
  * diagnostic if the root is not an accepted root, and no diagnostic otherwise.
  */
@@ -102,6 +112,7 @@ function checkAcceptedRoot(key: string, root: RootElement): AcceptedRootDiagnost
       severity: 'error',
       message: `The root element '${name}'${inNamespace} is not an accepted root.`,
       line: root.line,
+      hint: ACCEPTED_ROOT_HINT,
     },
   ];
 }
