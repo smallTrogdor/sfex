@@ -152,13 +152,30 @@ function lintDocument({ key, content }: LintDocument): Diagnostic[] {
   }
 }
 
+/** Throws if more than one document in the set has the same key, because a key names one document. */
+function assertUniqueKeys(documents: DocumentSet): void {
+  const keys = new Set<string>();
+  for (const { key } of documents) {
+    if (keys.has(key)) {
+      throw new Error(`More than one document in the document set has the key '${key}'.`);
+    }
+    keys.add(key);
+  }
+}
+
 /**
  * Lints a document set and returns the diagnostics. Each document gets the well-formedness check
  * and, if it is well-formed, schema validation against the SFERA v3.00 XSD.
+ *
+ * The returned promise rejects if more than one document has the same key. The engine reports a
+ * document that is not XML or that breaks the schema as a parse error or a validation error, and
+ * lint turns both into diagnostics. Any other error from the engine is a fault in the engine, and
+ * lint lets it reject the promise.
  *
  * The function is asynchronous so that the work can move into a Web Worker later without a
  * change for the caller.
  */
 export async function lint(documents: DocumentSet): Promise<Diagnostic[]> {
+  assertUniqueKeys(documents);
   return documents.flatMap(lintDocument);
 }
