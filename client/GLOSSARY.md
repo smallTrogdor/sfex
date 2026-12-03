@@ -12,8 +12,8 @@ A place where a train can stop or pass, made of one **TimingPoint**, the **TAF_T
 _Avoid_: Station, TimingPoint or TAF_TAP_Location when meaning the whole
 
 **Signal name**:
-The name a user gives a **Signal**. The files store it as the physical signal id.
-_Avoid_: Physical ID, signal ID
+The name domain experts know a **Signal** by, as shown on the sign at the signal. The files store it as the visual identifier of the **Signal**'s physical characteristics. It is not the physical signal id, which only identifies the **Signal** in the files.
+_Avoid_: Physical ID, signal ID, visual identifier
 
 **Journey view**:
 The one table of **Service Points** and **Signals** in journey order, where the user edits, drags, adds and deletes them.

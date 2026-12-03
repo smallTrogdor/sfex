@@ -1,3 +1,5 @@
+> Superseded by #41. The client keeps the XML documents as its state, as ADR 0001 records, and a JourneyProfile references each SegmentProfile at most once.
+
 ## Problem Statement
 
 The test team needs SFERA Explorer to support building test journeys that can eventually be exported as SFERA XML files. The app currently contains an Angular/Lyne demonstration, but no journey domain model.
