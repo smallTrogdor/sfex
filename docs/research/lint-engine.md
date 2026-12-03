@@ -27,6 +27,7 @@ This file collects facts for the design of the lint component. It makes no desig
 - For an invalid attribute, `xpath` names the owning element. The attribute name appears only in the message text [M2].
 - For well-formedness errors `col` is set. It is 1-based, counts Unicode code points, and points behind the token the parser consumed [M3].
 - `line` stops at 65 535 unless the document is parsed with `ParseOption.XML_PARSE_BIG_LINES`. With that option the same error reported line 101 512 correctly [M4]. The cause is that libxml2 stores the node line in an `unsigned short` and keeps larger values elsewhere only when the option is set [S10].
+- Correction from the work on issue #4: with the option, libxml2 reports the line where a text node near the element ends. The line is wrong when a line break lies between the element and the end of that text. The match in [M4] came from the layout of that file. ADR 0003 of the lint component has the measurements and records what lint does about it.
 - The libxml2 error structure also holds a numeric error code and three string parameters [S11]. `libxml2-wasm` 0.7.2 does not copy them into `details` [S8]. SFEX would have to parse the English message to get the expected element names or the violated facet.
 - It reports several errors per file but not all. After an unexpected child element, libxml2 skips the remaining children of that parent. In a test file with seven faults, libxml2 reported three. Xerces-C++ and Python `xmlschema` reported all seven, and Xerces-J reported six [M5].
 - Timings are in the section "Web Worker".
@@ -187,7 +188,7 @@ Sources: [M2] for `libxml2-wasm`, [M7] for `xerces-wasm`. The `libxml2-wasm` fil
 
 A rule such as a cross-reference between a Journey Profile and its Segment Profiles needs to find elements, read attributes and report a position for each finding.
 
-- `libxml2-wasm` keeps the parsed document. It offers XPath queries on it and a `line` property on each node [S8] [M2]. Rules can run on that tree with no second parse. Positions are then lines only, and need `XML_PARSE_BIG_LINES` above line 65 535.
+- `libxml2-wasm` keeps the parsed document. It offers XPath queries on it and a `line` property on each node [S8] [M2]. Rules can run on that tree with no second parse. Positions are then lines only, and above line 65 535 they are approximate even with `XML_PARSE_BIG_LINES`.
 - `xmllint-wasm` and `xerces-wasm` return no tree [S14] [S17].
 - The table lists JavaScript parsers that keep positions. Times are for the 5.9 MB file with 88 322 elements [M2].
 
@@ -269,7 +270,7 @@ No valid SFERA sample was in the repository. I generated synthetic `SegmentProfi
 - M1. File sizes from the unpacked npm packages, gzip at the default level.
 - M2. `libxml2-wasm` 0.7.2 in Node. Timings are the second of two runs. The error file holds seven injected errors. Also the encoding tests, the worker round trip, the memory reading from `process.memoryUsage().external`, and the parser comparison.
 - M3. Eight one-line documents with an error behind ASCII and non-ASCII text, parsed with `libxml2-wasm`. In all eight the reported column equals the number of code points up to the end of the offending token, plus one.
-- M4. The 5.9 MB file has 101 518 lines. An error on line 101 512 is reported as 65 535 by default and as 101 512 with `XML_PARSE_BIG_LINES`.
+- M4. The 5.9 MB file has 101 518 lines. An error on line 101 512 is reported as 65 535 by default and as 101 512 with `XML_PARSE_BIG_LINES`. Other layouts around the element give a wrong line with the option, see ADR 0003 of the lint component.
 - M5. A document with seven faults: two unexpected elements around a sibling that has an undeclared attribute and a value that breaks a pattern, an unexpected element in a second parent, a repeated element, and an unexpected element behind the repeated one. Run through all five engines.
 - M6. `xmllint-wasm` 5.3.0 in Node, with the same files. The version comes from running the tool with `--version`.
 - M7. `xerces-wasm` 2.0.2 in Node, with the same files, and a reading of `dist/index.js`.
