@@ -12,7 +12,7 @@ Lint needs an XSD validator that runs in the browser and in Node without a serve
 ## Consequences
 
 - libxml2 implements XSD 1.0. The SFERA XSD declares XSD 1.1 but uses no 1.1 construct, and libxml2 ignores the declaration. An XSD 1.0 validator rejects the year `0000` and the float literal `+INF`, which XSD 1.1 allows.
-- Known limitation: libxml2 rejects a valid `xs:dateTime`, `xs:date` or `xs:duration` value that has whitespace around it. A test pins this behaviour so that a fix in libxml2 shows up.
+- Known limitation: libxml2 rejects a valid `xs:dateTime`, `xs:date` or `xs:duration` value that has whitespace around it. A test in `test/known-limitations.test.ts` pins this behaviour so that a fix in libxml2 shows up.
 - Known limitation: when an element has a child that is not allowed there, libxml2 does not check the remaining children of that element. The user fixes the reported child and lints again.
 - A schema diagnostic has a line and an element path, but no column. An exact character range needs a second, position-preserving parser.
 - `libxml2-wasm` does not expose libxml2's numeric error code. Telling kinds of schema error apart means matching the English message text.
