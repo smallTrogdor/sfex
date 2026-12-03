@@ -1,7 +1,7 @@
 /**
  * Hints for schema diagnostics. The classifier recognises the kind of problem in one message of
- * the engine and finds the names in its text. The hint is built from those names alone. Lint looks
- * nothing up in the XSD for a hint.
+ * the engine and finds the names in its text. `hintFor` builds the hint from those names alone.
+ * Lint looks nothing up in the XSD for a hint.
  *
  * The engine does not expose its numeric error code, so the classifier matches the engine's
  * English text (ADR 0001). The case table in `test/schema-hint-cases.ts` holds every matched
@@ -9,29 +9,38 @@
  */
 
 /** A kind of problem that the classifier recognises, with the names found in the message. */
-type SchemaProblem =
+export type SchemaProblem =
   | { readonly kind: 'missing-attribute'; readonly element: string; readonly attribute: string }
   | { readonly kind: 'attribute-not-allowed'; readonly element: string; readonly attribute: string }
   | {
       readonly kind: 'unexpected-element';
       readonly element: string;
-      /** The elements allowed at the position, empty when the engine lists none. */
+      /**
+       * The elements that the engine lists as allowed at the position. The list is empty when no
+       * element is allowed there, and it may be cut off (see `MOST_LISTED`).
+       */
       readonly allowed: readonly string[];
     }
   | {
       readonly kind: 'missing-child';
       readonly element: string;
+      /** The children that the engine lists as allowed next. The list has at least one name. */
       readonly allowed: readonly string[];
     }
   | { readonly kind: 'text-not-allowed'; readonly element: string }
   | { readonly kind: 'elements-not-allowed'; readonly element: string };
 
 /**
+ * The engine lists at most ten allowed elements and does not say when it leaves some out. A list
+ * of this length may be incomplete.
+ */
+const MOST_LISTED = 10;
+
+/**
  * The engine starts a message with the element and, for a problem with an attribute, the attribute.
  * A name in another namespace has the form `{namespace}name`.
  */
 const ELEMENT = String.raw`^Element '([^']+)'`;
-const ATTRIBUTE = String.raw`, attribute '([^']+)'`;
 /** The list of allowed elements, as in `Expected is ( A )` or `Expected is one of ( A, B )`. */
 const EXPECTED = String.raw`Expected is (?:one of )?\( (.+) \)\.`;
 
@@ -39,7 +48,7 @@ const MISSING_ATTRIBUTE = new RegExp(
   String.raw`${ELEMENT}: The attribute '([^']+)' is required but missing\.$`,
 );
 const ATTRIBUTE_NOT_ALLOWED = new RegExp(
-  String.raw`${ELEMENT}${ATTRIBUTE}: The attribute '[^']+' is not allowed\.$`,
+  String.raw`${ELEMENT}, attribute '([^']+)': The attribute '\2' is not allowed\.$`,
 );
 // One sentence covers an unknown element, a repeated element and an element in the wrong order.
 const UNEXPECTED_ELEMENT = new RegExp(
@@ -58,8 +67,11 @@ function allowedElements(list: string | undefined): string[] {
   return list === undefined ? [] : list.split(', ');
 }
 
-/** Recognises the kind of problem in one message of schema validation. */
-function classify(message: string): SchemaProblem | undefined {
+/**
+ * Recognises the kind of problem in one message of schema validation. Returns `undefined` when
+ * the message matches no kind.
+ */
+export function classifySchemaMessage(message: string): SchemaProblem | undefined {
   let match: RegExpExecArray | null;
   if ((match = MISSING_ATTRIBUTE.exec(message))) {
     return { kind: 'missing-attribute', element: match[1]!, attribute: match[2]! };
@@ -82,50 +94,46 @@ function classify(message: string): SchemaProblem | undefined {
   return undefined;
 }
 
-/** Quotes a name from the message, and names its namespace when it has one. */
-function quote(name: string): string {
+/** Puts a name from the message in quotes, and names its namespace when it has one. */
+function quoteName(name: string): string {
   const match = /^\{([^}]*)\}(.+)$/.exec(name);
   return match ? `'${match[2]}' in the namespace '${match[1]}'` : `'${name}'`;
 }
 
-/** Quotes each name of a list and joins them. */
-function quoteAll(names: readonly string[]): string {
-  return names.map(quote).join(', ');
+/** Puts each name of a list in quotes and joins them. */
+function quoteNames(names: readonly string[]): string {
+  return names.map(quoteName).join(', ');
 }
 
-/** Words the hint for a recognised problem. */
-function wordHint(problem: SchemaProblem): string {
+/** Says which elements are allowed at the position of an unexpected element. */
+function allowedAtPosition(allowed: readonly string[]): string {
+  if (allowed.length === 0) {
+    return 'At this position no element is allowed.';
+  }
+  if (allowed.length === 1) {
+    return `At this position the allowed element is ${quoteNames(allowed)}.`;
+  }
+  const verb = allowed.length >= MOST_LISTED ? 'include' : 'are';
+  return `At this position the allowed elements ${verb} ${quoteNames(allowed)}.`;
+}
+
+/** Builds the hint for a recognised problem. The hint is never an empty string. */
+export function hintFor(problem: SchemaProblem): string {
+  const element = quoteName(problem.element);
   switch (problem.kind) {
     case 'missing-attribute':
-      return `Add the attribute ${quote(problem.attribute)} to ${quote(problem.element)}.`;
+      return `Add the attribute ${quoteName(problem.attribute)} to ${element}.`;
     case 'attribute-not-allowed':
-      return `Remove the attribute ${quote(problem.attribute)} from ${quote(problem.element)}.`;
-    case 'unexpected-element': {
-      const remove = `Remove ${quote(problem.element)} or move it.`;
-      if (problem.allowed.length === 0) {
-        return `${remove} At this position no element is allowed.`;
-      }
-      if (problem.allowed.length === 1) {
-        return `${remove} At this position the allowed element is ${quoteAll(problem.allowed)}.`;
-      }
-      return `${remove} At this position the allowed elements are ${quoteAll(problem.allowed)}.`;
-    }
+      return `Remove the attribute ${quoteName(problem.attribute)} from ${element}.`;
+    case 'unexpected-element':
+      return `Remove ${element} or move it. ${allowedAtPosition(problem.allowed)}`;
     case 'missing-child': {
       const oneOf = problem.allowed.length === 1 ? '' : 'one of ';
-      return `Add ${oneOf}${quoteAll(problem.allowed)} inside ${quote(problem.element)}.`;
+      return `Add ${oneOf}${quoteNames(problem.allowed)} inside ${element}.`;
     }
     case 'text-not-allowed':
-      return `Remove the text inside ${quote(problem.element)}. It may contain only elements.`;
+      return `Remove the text inside ${element}. It may contain only elements.`;
     case 'elements-not-allowed':
-      return `Remove the elements inside ${quote(problem.element)}. It may contain only text.`;
+      return `Remove the elements inside ${element}. It may contain only text.`;
   }
-}
-
-/**
- * Returns the hint for one message of schema validation, or `undefined` when the message matches
- * no kind of problem that lint recognises.
- */
-export function schemaHint(message: string): string | undefined {
-  const problem = classify(message);
-  return problem === undefined ? undefined : wordHint(problem);
 }

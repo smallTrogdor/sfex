@@ -1,6 +1,12 @@
 import { expect, test } from 'vitest';
-import { schemaHint } from '../src/schema-hints';
+import { classifySchemaMessage, hintFor } from '../src/schema-hints';
 import { SCHEMA_HINT_CASES } from './schema-hint-cases';
+
+/** Passes a message to the classifier and builds the hint from its result, as lint does. */
+function schemaHint(message: string): string | undefined {
+  const problem = classifySchemaMessage(message);
+  return problem === undefined ? undefined : hintFor(problem);
+}
 
 test.each(SCHEMA_HINT_CASES)('$name gives the hint of the case table', ({ message, hint }) => {
   expect(schemaHint(message)).toBe(hint);
@@ -21,6 +27,6 @@ test.each([
   expect(schemaHint(message)).toBe(hint);
 });
 
-test('a message that matches no kind gives no hint', () => {
-  expect(schemaHint("Element 'IM_ID': The element is not 'nillable'.")).toBeUndefined();
+test('a message that matches no kind gives no problem', () => {
+  expect(classifySchemaMessage("Element 'IM_ID': The element is not 'nillable'.")).toBeUndefined();
 });

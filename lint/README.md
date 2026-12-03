@@ -49,7 +49,7 @@ In this version, a `schema-validation` diagnostic gets a hint for these problems
 
 - A required attribute is missing.
 - An attribute is not allowed on the element.
-- An element is not expected at its position. The engine writes the same message for an unknown element, a repeated element and an element in the wrong order, so the hint lists the elements allowed at that position.
+- An element is not expected at its position. The engine writes the same message for an unknown element, a repeated element and an element in the wrong order, so the hint lists the elements allowed at that position. libxml2 lists at most ten of them. When the list has ten names, the hint says that the allowed elements include them, because some may be missing.
 - A required child element is missing.
 - An element that may contain only elements contains text.
 - An element that may contain only text contains elements.

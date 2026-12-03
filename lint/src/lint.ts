@@ -1,5 +1,5 @@
 import { runEngine, type RootElement } from './engine';
-import { schemaHint } from './schema-hints';
+import { classifySchemaMessage, hintFor } from './schema-hints';
 
 /**
  * One piece of SFERA XML given to lint. The glossary calls it a document. The type has a prefix
@@ -128,7 +128,7 @@ function lintDocument({ key, content }: LintDocument): Diagnostic[] {
     return rootDiagnostics;
   }
   return result.findings.map(({ message, line, path }) => {
-    const hint = schemaHint(message);
+    const problem = classifySchemaMessage(message);
     return {
       key,
       ruleId: 'schema-validation',
@@ -136,7 +136,7 @@ function lintDocument({ key, content }: LintDocument): Diagnostic[] {
       message,
       line,
       path,
-      ...(hint === undefined ? {} : { hint }),
+      ...(problem === undefined ? {} : { hint: hintFor(problem) }),
     };
   });
 }

@@ -49,6 +49,14 @@ export const SCHEMA_HINT_CASES: readonly SchemaHintCase[] = [
     hint: "Remove 'SP_Points' or move it. At this position the allowed element is 'SP_Zone'.",
   },
   {
+    // The engine lists at most ten of the 17 children of `SP_Areas`.
+    name: 'an unknown element at a position with more than ten allowed elements',
+    fixture: 'hints/unexpected-element-many-allowed.xml',
+    message:
+      "Element 'SP_Remarks': This element is not expected. Expected is one of ( Platform, Tunnel, NoStoppingArea, AxleLoadSpeedProfile, PermittedBrakingDistanceArea, SwitchOffRegenerativeBrakeArea, SwitchOffEddyCurrentBrakeArea, SwitchOffEddyCurrentEmergencyBrakeArea, SwitchOffMagneticShoeBrakeArea, DAS_ModesUnavailabilityArea ).",
+    hint: "Remove 'SP_Remarks' or move it. At this position the allowed elements include 'Platform', 'Tunnel', 'NoStoppingArea', 'AxleLoadSpeedProfile', 'PermittedBrakingDistanceArea', 'SwitchOffRegenerativeBrakeArea', 'SwitchOffEddyCurrentBrakeArea', 'SwitchOffEddyCurrentEmergencyBrakeArea', 'SwitchOffMagneticShoeBrakeArea', 'DAS_ModesUnavailabilityArea'.",
+  },
+  {
     name: 'an element after the last allowed child',
     fixture: 'hints/unexpected-element-after-last.xml',
     message: "Element 'IM_ID': This element is not expected.",
