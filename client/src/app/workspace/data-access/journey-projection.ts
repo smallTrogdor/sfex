@@ -10,7 +10,7 @@ import {
 } from './sfera-xml-lookup';
 
 /** The Service Point and Signal rows of the Journey, in journey order. */
-export function projectJourney(files: JourneyFiles): JourneyRow[] {
+export function projectJourney(files: JourneyFiles): readonly JourneyRow[] {
   const rows = lookUpJourney(files)
     .flatMap((segment) => [
       ...segment.servicePoints.map((nodes) => servicePointRow(segment, nodes)),
@@ -64,6 +64,7 @@ function signalRow(
   };
 }
 
+/** A missing or invalid number reads as 0, so the row still shows. Lint reports the content. */
 function numberAttribute(element: Element | undefined, name: string): number {
   const value = Number(element?.getAttribute(name));
   return Number.isFinite(value) ? value : 0;

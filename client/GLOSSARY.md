@@ -12,7 +12,7 @@ A place where a train can stop or pass, made of one **TimingPoint**, the **TAF_T
 _Avoid_: Station, TimingPoint or TAF_TAP_Location when meaning the whole
 
 **Signal name**:
-The name a user gives a **Signal**. The files store it as the physical signal id.
+The name a user gives a **Signal**. The files store it as the `visualIdentifier` of the Signal's `SignalPhysicalCharacteristics`, not as the physical signal id.
 _Avoid_: Physical ID, signal ID
 
 **Journey view**:

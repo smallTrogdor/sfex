@@ -1,10 +1,10 @@
-export type ProfileRoot = 'JourneyProfile' | 'SegmentProfile' | 'TrainCharacteristics';
+const PROFILE_ROOTS = ['JourneyProfile', 'SegmentProfile', 'TrainCharacteristics'] as const;
 
-const PROFILE_ROOTS: readonly string[] = [
-  'JourneyProfile',
-  'SegmentProfile',
-  'TrainCharacteristics',
-] satisfies ProfileRoot[];
+export type ProfileRoot = (typeof PROFILE_ROOTS)[number];
+
+function isProfileRoot(root: string): root is ProfileRoot {
+  return (PROFILE_ROOTS as readonly string[]).includes(root);
+}
 
 /** One uploaded file. The DOM document is the state. */
 export interface SferaDocument {
@@ -33,11 +33,12 @@ export function readSferaFile(fileName: string, text: string): ReadResult {
     return { ok: false, skipped: { fileName, reason: 'notWellFormed' } };
   }
   const root = xml.documentElement.localName;
-  if (!PROFILE_ROOTS.includes(root)) {
+  if (!isProfileRoot(root)) {
     return { ok: false, skipped: { fileName, reason: 'unsupportedRoot', root } };
   }
+  // File.text() has already dropped any byte order mark.
   const declaration = /^(<\?xml[^?]*\?>)/.exec(text)?.[1];
-  return { ok: true, document: { fileName, root: root as ProfileRoot, xml, declaration } };
+  return { ok: true, document: { fileName, root, xml, declaration } };
 }
 
 export function writeSferaFile({ xml, declaration }: SferaDocument): string {

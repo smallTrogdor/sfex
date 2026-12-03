@@ -8,7 +8,7 @@ const STOP_SKIP_PASS_LABELS: Readonly<Record<string, string>> = {
   Passing_Point: 'Pass',
 };
 
-/** A plain read-only list of the rows. Step 2 of #41 replaces it with the Journey view. */
+/** A plain read-only list of the rows, until the Journey view replaces it. */
 @Component({
   imports: [SbbTableWrapper],
   selector: 'app-journey-view',
