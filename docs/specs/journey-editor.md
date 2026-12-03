@@ -27,10 +27,10 @@ Every edit changes the XML documents directly. Content the editor does not model
 2. As a test-team member, I want bare profiles to be accepted, so that I can upload the files I already have.
 3. As a test-team member, I want a file that is not well-formed XML to be skipped with a notice, so that one broken file does not block the others.
 4. As a test-team member, I want a file with an unsupported root element to be skipped with a notice, so that I know why it is missing.
-5. As a test-team member, I want a notice when the JourneyProfile references a SegmentProfile I did not upload, so that I can add the missing file.
-6. As a test-team member, I want a notice when I upload a SegmentProfile that the JourneyProfile does not reference, so that I notice stray files.
-7. As a test-team member, I want a notice when the JourneyProfile constrains a TimingPoint that its SegmentProfile does not contain, so that I can repair the reference.
-8. As a test-team member, I want to export every file of the journey, so that I can use the edited files in tests.
+5. Moved to lint as #42: a JourneyProfile that references a SegmentProfile I did not upload.
+6. Moved to lint as #43: a SegmentProfile that the JourneyProfile does not reference.
+7. Moved to lint as #44: a JourneyProfile that constrains a TimingPoint its SegmentProfile does not contain.
+8. As a test-team member, I want to export every file of the journey as one zip file, so that I can use the edited files in tests.
 9. As a test-team member, I want exported files to keep their original file names, so that I can replace the originals.
 10. As a test-team member, I want everything the editor does not model to stay unchanged in the export, so that I can trust the editor with real files.
 11. As a test-team member, I want an untouched file to export with the same content it had on upload, so that I can trust the export. Start tags that span several lines may come out on one line.
@@ -72,7 +72,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 35. As a test-team member, I want a new Service Point to get a TimingPoint, a TAF_TAP_Location and a JourneyProfile constraint in one step, so that all files change together.
 36. As a test-team member, I want a new Service Point to stop by default, so that the constraint has a sensible value.
 37. As a test-team member, I want a new TP_ID to be generated as `TP_` followed by 20 random letters and digits, so that it never clashes with an existing one.
-38. As a test-team member, I want a new Signal name to be suggested as `SIG_` followed by 20 random letters and digits, so that a new Signal is valid before I name it.
+38. As a test-team member, I want a new Signal to get a physical signal id of `SIG_` followed by 20 random letters and digits, so that the Signal is valid before I name it.
 39. As a test-team member, I want a new Service Point to get the lowest unused five-digit primary location code, so that its location code is unique.
 
 ### Dragging and locations
@@ -119,12 +119,15 @@ Every edit changes the XML documents directly. Content the editor does not model
 - The documents stay DOM documents in the workspace data-access module. Projections and edits live there too, because they need the DOM. Pure rules such as ordering, drop placement and ID generation live in the domain module.
 - Each edit runs on copies of the documents and replaces the stored set. Earlier snapshots never change, which makes Review cheap and undo possible later.
 - One workspace store, provided at the workspace shell, owns the documents. It exposes readonly signals and commands named after user intents.
+- Each upload replaces the whole set of files.
+- The editor skips a file only when it is not well-formed XML or its root is not a bare profile. It accepts every other file, also with invalid content, because fixing such files is one reason to use the editor. Lint reports invalid content. The projection shows what it can resolve and leaves out what it cannot.
+- Two rows with the same key, from duplicate TP_IDs or physical signal ids in the uploaded files, get a `#2` suffix. Lint reports the duplicates in #45 and #46.
 
 ### Domain rules
 
 - A Service Point is one TimingPoint, the TAF_TAP_Location it refers to, and the JourneyProfile TimingPointConstraints that reference its TP_ID. A TimingPoint without a constraint is not shown.
 - TAF_TAP_Location lookup runs across all SegmentProfiles by country code and primary location code.
-- A Signal is one Signal element in SP_Points. Its Signal name is the physical signal id.
+- A Signal is one Signal element in SP_Points. Its Signal name is the `visualIdentifier` of its `SignalPhysicalCharacteristics`. A Signal without one shows an empty Signal name, which the user can edit. The physical signal id is never shown. It must be unique across the journey, which lint checks in #46.
 - A JourneyProfile references each SegmentProfile at most once.
 - Rows sort by the pair segment index, then location, then XML document order. The values are compared in turn and never merged into one number. The das_client formula `segmentIndex * 100000 + location` breaks for SegmentProfiles over 100 km.
 - The prototype validated this ordering and drop rule:
@@ -157,7 +160,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 ### Modules
 
 - **Domain:** row types, ordering, drop placement, ID and code generation, signal function values, stop, skip or pass values.
-- **Data-access:** document import and export, journey index, projections, edits, line diff for Review, workspace store.
+- **Data-access:** document import, zip export with `fflate`, journey index, projections, edits, line diff for Review, workspace store.
 - **Edit feature:** the Journey view, the Segment view layer, the edit sidebar, the add sidebar and search.
 - **Review feature:** the per-file XML diff against the uploaded documents.
 - **Shell:** the upload, edit, review, export flow.
@@ -171,7 +174,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 - **Seam 2, the domain module.** Tests cover ordering, drop placement and ID generation as pure functions. The prototype's domain tests are prior art.
 - Store tests run in the Vitest browser runner the client already uses, because they need DOMParser and XMLSerializer.
 - The test seams are confirmed: the workspace store and the domain module.
-- Synthetic sample files ship with the tests. They cover a TAF_TAP_Location in a different SegmentProfile than its TimingPoint, a TimingPoint without a constraint, and content the editor does not model. They validate against the SFERA XSD.
+- Synthetic sample files ship with the tests, and the app ships none. They cover a TAF_TAP_Location in a different SegmentProfile than its TimingPoint, a TimingPoint without a constraint, a Signal without a visual identifier, and content the editor does not model. They validate against the SFERA XSD. Two more files cover a file that is not well-formed and a file with an unsupported root.
 - A round-trip test exports every untouched sample file and compares it with its upload.
 - Component tests stay thin: the shell composes the flow, and features render the projection.
 
@@ -183,12 +186,12 @@ Every edit changes the XML documents directly. Content the editor does not model
 - Running lint on the edited documents. The documents are ready for it, but integration is a later step.
 - Undo and redo.
 - A JourneyProfile that references one SegmentProfile more than once.
-- Several journeys in one workspace.
+- Several journeys in one workspace. An upload has one JourneyProfile, any number of SegmentProfiles and one TrainCharacteristics file.
 - Persistence between sessions.
 
 ## Further Notes
 
-- **Prototype.** The branch `prototype/xml-projection` holds a working prototype of the projections, edits, ordering and samples. Its data-access and domain code are close to production and can be lifted.
+- **Prototype.** The branch `prototype/xml-projection` holds a working prototype of the projections, edits, ordering and samples. It is reference only. Each step writes its code new, and the branch is not merged.
 - **Formatting fidelity.** A DOM round trip keeps all content but joins start tags that span several lines into one line. This normalization is accepted. A parser that keeps the source text of untouched elements is only worth building if these diffs bother the team, at roughly 5 to 8 days.
 - **Segment view.** Stories 53 to 55 need a design session before implementation. Open points:
   - Which file a boundary drag changes, and how `SP_Length` and the locations of moved rows are recomputed.
@@ -198,7 +201,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 - **Typed locations.** A typed location can be greater than `SP_Length`. This should become a lint domain rule rather than an editor restriction.
 - **Glossary.** The client glossary defines Service Point, Signal name, Journey view, Segment view and Review. The root glossary defines the SFERA terms both components use.
 - **Split.** This spec is too large for one implementation. Each part needs its own grilling session before it is split into tickets. A possible order:
-  1. Store and projection seam.
+  1. Upload, projection and export, in #47.
   2. Journey view with the edit sidebar.
   3. Add flow.
   4. Delete.
