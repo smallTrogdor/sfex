@@ -19,8 +19,6 @@ describe('App composition', () => {
   it('loads the workspace page through its public lazy route entry', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
     const harness = await RouterTestingHarness.create('/');
-    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain(
-      'A little Lyne, live.',
-    );
+    expect(harness.routeNativeElement?.querySelector('app-journey-editor')).not.toBeNull();
   });
 });

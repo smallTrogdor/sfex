@@ -1,0 +1,25 @@
+<h2>Signal</h2>
+<dl>
+  <dt>signal_ID_Physical</dt>
+  <dd>{{ row().physicalId }}</dd>
+  <dt>SegmentProfile</dt>
+  <dd>{{ row().segmentProfileId }}</dd>
+  <dt>Location</dt>
+  <dd>{{ row().location }} m</dd>
+</dl>
+
+<fieldset>
+  <legend>Signal functions</legend>
+  @for (value of signalFunctions; track value) {
+    <label>
+      <input
+        type="checkbox"
+        [checked]="selected().has(value)"
+        (change)="toggle(value, $any($event.target).checked)"
+      />
+      {{ value }}
+    </label>
+  }
+</fieldset>
+
+<sbb-button type="button" (click)="submit()">Apply</sbb-button>

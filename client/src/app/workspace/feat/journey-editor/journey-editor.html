@@ -1,0 +1,153 @@
+<section class="intro">
+  <p class="eyebrow">Prototype</p>
+  <h1>Do Service Points and Signals hold up as projections over the XML?</h1>
+  <p>
+    Load the sample files or import your own bare JourneyProfile, SegmentProfile and
+    TrainCharacteristics files. Every edit changes the XML directly. The panel on the right shows
+    which lines each edit changed, in which files.
+  </p>
+</section>
+
+<div class="toolbar">
+  <sbb-button type="button" (click)="loadSamples()">Load sample files</sbb-button>
+  <label class="file-picker">
+    Import files
+    <input type="file" accept=".xml" multiple (change)="onFilesChosen($event)" />
+  </label>
+  <sbb-secondary-button
+    type="button"
+    [disabled]="store.documents().length === 0"
+    (click)="store.exportFiles()"
+  >
+    Export files
+  </sbb-secondary-button>
+  <div class="view-switch" role="group" aria-label="View">
+    <button type="button" [attr.aria-pressed]="view() === 'journey'" (click)="view.set('journey')">
+      Journey view
+    </button>
+    <button type="button" [attr.aria-pressed]="view() === 'segment'" (click)="view.set('segment')">
+      Segment view
+    </button>
+  </div>
+</div>
+
+@if (store.message(); as message) {
+  <p class="message" role="alert">{{ message }}</p>
+}
+@if (store.notices().length) {
+  <ul class="notices">
+    @for (notice of store.notices(); track $index) {
+      <li>{{ notice }}</li>
+    }
+  </ul>
+}
+
+<div class="workspace">
+  <div class="main">
+    @if (view() === 'journey') {
+      <div
+        class="palette"
+        cdkDropList
+        cdkDropListSortingDisabled
+        [cdkDropListEnterPredicate]="nothingEnters"
+        [cdkDropListConnectedTo]="[journeyList]"
+      >
+        @for (entry of newItems; track entry.label) {
+          <div class="palette-item" cdkDrag [cdkDragData]="entry.item">{{ entry.label }}</div>
+        }
+        <span class="hint">Drag into the journey</span>
+      </div>
+
+      <ol
+        class="rows"
+        cdkDropList
+        #journeyList="cdkDropList"
+        (cdkDropListDropped)="onJourneyDrop($event)"
+      >
+        @for (row of store.projection().rows; track row.key) {
+          <li cdkDrag [cdkDragData]="rowItem(row)" [class.selected]="row.key === selectedKey()">
+            <ng-container
+              [ngTemplateOutlet]="rowContent"
+              [ngTemplateOutletContext]="{ $implicit: row }"
+            />
+          </li>
+        } @empty {
+          <li class="empty">No Service Points or Signals yet.</li>
+        }
+      </ol>
+    } @else {
+      <div class="segments" cdkDropListGroup>
+        @for (segment of store.projection().segments; track segment.segmentIndex) {
+          <section class="segment-box">
+            <h2>
+              {{ segment.segmentProfileId }}
+              @if (segment.name) {
+                <span>{{ segment.name }}</span>
+              }
+              <span class="length">{{ segment.length }} m</span>
+            </h2>
+            <ul
+              cdkDropList
+              cdkDropListSortingDisabled
+              [cdkDropListData]="segment.segmentIndex"
+              (cdkDropListDropped)="onSegmentDrop($event)"
+            >
+              @for (row of segment.rows; track row.key) {
+                <li
+                  cdkDrag
+                  [cdkDragData]="rowItem(row)"
+                  [class.selected]="row.key === selectedKey()"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="rowContent"
+                    [ngTemplateOutletContext]="{ $implicit: row }"
+                  />
+                </li>
+              } @empty {
+                <li class="empty">Drop rows here</li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    }
+  </div>
+
+  <aside class="side">
+    @if (selected(); as row) {
+      @if (row.kind === 'servicePoint') {
+        <app-service-point-form [row]="row" (save)="saveServicePoint(row.key, $event)" />
+      } @else {
+        <app-signal-form [row]="row" (save)="saveSignal(row.key, $event)" />
+      }
+    } @else {
+      <p>Select a row to edit it.</p>
+    }
+    <app-xml-changes [changes]="store.lastChanges()" />
+  </aside>
+</div>
+
+<ng-template #rowContent let-row>
+  <button type="button" class="row" (click)="selectedKey.set(row.key)">
+    <span class="kind" [class.signal]="row.kind === 'signal'">
+      {{ row.kind === 'servicePoint' ? 'Service Point' : 'Signal' }}
+    </span>
+    @if (row.kind === 'servicePoint') {
+      <span class="label">
+        {{ row.name ?? '(no TAF_TAP_Location)' }}
+        @if (row.abbreviation) {
+          <small>{{ row.abbreviation }}</small>
+        }
+      </span>
+      <span class="stop">{{ stopLabel(row.stopSkipPass) }}</span>
+    } @else {
+      <span class="label">
+        {{ row.physicalId }}
+        <small>{{ row.functions.join(', ') }}</small>
+      </span>
+      <span class="stop"></span>
+    }
+    <span class="segment">{{ row.segmentProfileId }}</span>
+    <span class="location">{{ row.location }} m</span>
+  </button>
+</ng-template>

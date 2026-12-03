@@ -1,0 +1,43 @@
+<form (ngSubmit)="submit()">
+  <h2>Service Point</h2>
+  <dl>
+    <dt>TP_ID</dt>
+    <dd>{{ row().timingPointId }}</dd>
+    <dt>SegmentProfile</dt>
+    <dd>{{ row().segmentProfileId }}</dd>
+    <dt>Location</dt>
+    <dd>{{ row().location }} m</dd>
+  </dl>
+
+  <sbb-form-field>
+    <label for="sp-name">Name</label>
+    <input id="sp-name" name="name" [(ngModel)]="name" />
+  </sbb-form-field>
+
+  <sbb-form-field>
+    <label for="sp-abbreviation">Abbreviation</label>
+    <input id="sp-abbreviation" name="abbreviation" [(ngModel)]="abbreviation" />
+  </sbb-form-field>
+
+  <div class="code">
+    <sbb-form-field>
+      <label for="sp-country">Country code</label>
+      <input id="sp-country" name="countryCode" maxlength="2" [(ngModel)]="countryCode" />
+    </sbb-form-field>
+    <sbb-form-field>
+      <label for="sp-primary">Primary location code</label>
+      <input id="sp-primary" name="primaryCode" [(ngModel)]="primaryCode" />
+    </sbb-form-field>
+  </div>
+
+  <sbb-form-field>
+    <label for="sp-stop">Stop, skip or pass</label>
+    <select id="sp-stop" name="stopSkipPass" [(ngModel)]="stopSkipPass">
+      @for (value of stopSkipPassValues; track value) {
+        <option [value]="value">{{ value }}</option>
+      }
+    </select>
+  </sbb-form-field>
+
+  <sbb-button type="submit">Apply</sbb-button>
+</form>

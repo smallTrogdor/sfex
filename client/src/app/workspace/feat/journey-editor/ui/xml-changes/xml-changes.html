@@ -1,0 +1,12 @@
+<h2>XML changed by the last edit</h2>
+@for (change of changes(); track change.fileName) {
+  <section>
+    <h3>{{ change.fileName }}</h3>
+    @for (hunk of change.hunks; track $index) {
+      <pre>@for (line of hunk; track $index) {<span [class]="line.kind">{{ line.kind === 'added' ? '+' : line.kind === 'removed' ? '-' : ' ' }} {{ line.text }}
+</span>}</pre>
+    }
+  </section>
+} @empty {
+  <p>No edit yet.</p>
+}

@@ -1,66 +1,8 @@
 <header class="masthead">
   <span class="brand">SFEX</span>
-  <span>Design system demo</span>
+  <span>SFERA Explorer</span>
 </header>
 
 <main>
-  <section class="intro" aria-labelledby="page-title">
-    <p class="eyebrow">Angular + SBB Lyne</p>
-    <h1 id="page-title">A little Lyne, live.</h1>
-    <p>
-      Real Lyne components, using the lean off-brand theme. Try the controls below to see Angular
-      bindings in action.
-    </p>
-    <sbb-secondary-button-link href="https://lyne-elements.app.sbb.ch/">
-      Explore the Lyne components
-    </sbb-secondary-button-link>
-  </section>
-
-  <div class="demo-grid">
-    <sbb-card>
-      <section class="demo-content" aria-labelledby="form-title">
-        <h2 id="form-title">Make it yours</h2>
-        <p>A Lyne form field and checkbox, connected to Angular forms and signals.</p>
-
-        <sbb-form-field>
-          <label for="demo-name">Your name</label>
-          <input
-            id="demo-name"
-            name="demo-name"
-            autocomplete="given-name"
-            placeholder="Enter your name"
-            [(ngModel)]="name"
-          />
-        </sbb-form-field>
-
-        <sbb-checkbox [(ngModel)]="enthusiastic">Add a little enthusiasm</sbb-checkbox>
-
-        <div class="preview" aria-live="polite" aria-atomic="true">
-          <span class="eyebrow">Live preview</span>
-          <p class="greeting">{{ greeting() }}</p>
-        </div>
-      </section>
-    </sbb-card>
-
-    <sbb-card>
-      <section class="demo-content" aria-labelledby="buttons-title">
-        <h2 id="buttons-title">Give it a click</h2>
-        <p>Primary and secondary buttons, event handling, and a reactive disabled state.</p>
-
-        <p class="counter" role="status" aria-atomic="true">
-          <span class="count">{{ clicks() }}</span>
-          <span>{{ clicks() === 1 ? 'click' : 'clicks' }} counted</span>
-        </p>
-
-        <div class="actions">
-          <sbb-button type="button" (click)="countClick()">Try Lyne</sbb-button>
-          <sbb-secondary-button type="button" [disabled]="clicks() === 0" (click)="clicks.set(0)">
-            Reset
-          </sbb-secondary-button>
-        </div>
-      </section>
-    </sbb-card>
-  </div>
+  <app-journey-editor />
 </main>
-
-<footer>SFEX · Lyne integration playground</footer>
