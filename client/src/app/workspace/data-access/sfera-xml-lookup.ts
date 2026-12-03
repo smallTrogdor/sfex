@@ -1,0 +1,104 @@
+import type { JourneyFiles } from './journey-files';
+
+/** The nodes that make up one Service Point. Edits change these nodes together. */
+export interface ServicePointNodes {
+  readonly constraint: Element;
+  readonly timingPoint: Element;
+  /** Missing when no SegmentProfile of the Journey defines the referenced location. */
+  readonly tafTapLocation?: Element;
+}
+
+/** A SegmentProfileReference whose SegmentProfile was uploaded. */
+export interface SegmentNodes {
+  /** Position of the reference among all SegmentProfileReferences, matched or not. */
+  readonly segmentIndex: number;
+  readonly reference: Element;
+  readonly segmentProfile: Element;
+  /** The children of `SP_Points`, in document order. */
+  readonly points: readonly Element[];
+  readonly servicePoints: readonly ServicePointNodes[];
+  readonly signals: readonly Element[];
+}
+
+/** Finds the nodes of the Journey's Service Points and Signals. Returns nodes, never rows. */
+export function lookUpJourney(files: JourneyFiles): SegmentNodes[] {
+  if (!files.journeyProfile) {
+    return [];
+  }
+  const segmentProfiles = files.segmentProfiles.map((document) => document.xml.documentElement);
+  const segments: SegmentNodes[] = [];
+  children(files.journeyProfile.xml.documentElement, 'SegmentProfileReference').forEach(
+    (reference, segmentIndex) => {
+      const segmentProfile = segmentProfiles.find((profile) =>
+        sameSegmentProfile(reference, profile),
+      );
+      if (!segmentProfile) {
+        return;
+      }
+      const points = children(firstChild(segmentProfile, 'SP_Points'));
+      const timingPoints = points.filter((point) => point.localName === 'TimingPoint');
+      const servicePoints = children(reference, 'TimingPointConstraints').flatMap((constraint) => {
+        const id = constrainedTimingPointId(constraint);
+        const timingPoint = timingPoints.find((point) => point.getAttribute('TP_ID') === id);
+        if (!timingPoint) {
+          return [];
+        }
+        return [
+          {
+            constraint,
+            timingPoint,
+            tafTapLocation: findTafTapLocation(timingPoint, segmentProfiles),
+          },
+        ];
+      });
+      const signals = points.filter((point) => point.localName === 'Signal');
+      segments.push({ segmentIndex, reference, segmentProfile, points, servicePoints, signals });
+    },
+  );
+  return segments;
+}
+
+export function children(parent: Element | undefined, name?: string): Element[] {
+  return parent
+    ? Array.from(parent.children).filter((child) => name === undefined || child.localName === name)
+    : [];
+}
+
+export function firstChild(parent: Element | undefined, name: string): Element | undefined {
+  return children(parent, name)[0];
+}
+
+export function childText(parent: Element | undefined, name: string): string | undefined {
+  return firstChild(parent, name)?.textContent?.trim() || undefined;
+}
+
+function sameSegmentProfile(reference: Element, profile: Element): boolean {
+  return ['SP_ID', 'SP_VersionMajor', 'SP_VersionMinor'].every(
+    (name) => reference.getAttribute(name) === profile.getAttribute(name),
+  );
+}
+
+function constrainedTimingPointId(constraint: Element): string | null {
+  const reference = firstChild(firstChild(constraint, 'TimingPointReference'), 'TP_ID_Reference');
+  return reference?.getAttribute('TP_ID') ?? null;
+}
+
+/** Looks in every SegmentProfile of the Journey, not only the TimingPoint's own. */
+function findTafTapLocation(
+  timingPoint: Element,
+  segmentProfiles: readonly Element[],
+): Element | undefined {
+  const code = locationCode(firstChild(timingPoint, 'TAF_TAP_LocationReference'));
+  if (!code) {
+    return undefined;
+  }
+  return segmentProfiles
+    .flatMap((profile) => children(firstChild(profile, 'SP_Areas'), 'TAF_TAP_Location'))
+    .find((location) => locationCode(firstChild(location, 'TAF_TAP_LocationIdent')) === code);
+}
+
+function locationCode(element: Element | undefined): string | undefined {
+  const countryCode = childText(element, 'teltsi_CountryCodeISO');
+  const primaryLocationCode = childText(element, 'teltsi_LocationPrimaryCode');
+  return countryCode && primaryLocationCode ? `${countryCode}|${primaryLocationCode}` : undefined;
+}

@@ -1,9 +1,2 @@
-export {
-  createEmptyJourney,
-  type Journey,
-  type JourneyProfile,
-  type SegmentProfile,
-  type SegmentProfileReference,
-  type TrainCharacteristics,
-  type TrainCharacteristicsRef,
-} from './journey';
+export { compareJourneyOrder } from './journey-order';
+export type { JourneyPosition, JourneyRow, ServicePointRow, SignalRow } from './journey-rows';

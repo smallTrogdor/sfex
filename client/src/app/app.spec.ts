@@ -20,7 +20,7 @@ describe('App composition', () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
     const harness = await RouterTestingHarness.create('/');
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain(
-      'A little Lyne, live.',
+      'Journey editor',
     );
   });
 });

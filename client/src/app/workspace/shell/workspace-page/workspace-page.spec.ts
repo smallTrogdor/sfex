@@ -1,7 +1,44 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import type { SbbSecondaryButtonElement } from '@sbb-esta/lyne-elements/button.pure.js';
-import type { SbbCheckboxElement } from '@sbb-esta/lyne-elements/checkbox.pure.js';
+import type { SbbButtonElement } from '@sbb-esta/lyne-elements/button.pure.js';
+import { WorkspaceStore } from '../../data-access';
 import { WorkspacePage } from './workspace-page';
+
+const JOURNEY_PROFILE = `<?xml version="1.0" encoding="UTF-8"?>
+<JourneyProfile>
+  <SegmentProfileReference SP_ID="SP_1" SP_VersionMajor="1" SP_VersionMinor="0">
+    <TimingPointConstraints TP_StopSkipPass="Stopping_Point">
+      <TimingPointReference><TP_ID_Reference TP_ID="Alpwil"/></TimingPointReference>
+    </TimingPointConstraints>
+  </SegmentProfileReference>
+</JourneyProfile>
+`;
+
+const SEGMENT_PROFILE = `<?xml version="1.0" encoding="UTF-8"?>
+<SegmentProfile SP_ID="SP_1" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="1000">
+  <SP_Points>
+    <TimingPoint TP_ID="Alpwil" location="0">
+      <TAF_TAP_LocationReference>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>00001</teltsi_LocationPrimaryCode>
+      </TAF_TAP_LocationReference>
+    </TimingPoint>
+    <Signal>
+      <Signal_ID signal_ID_Physical="S1" location="400"/>
+      <SignalFunction>block</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="B400"/>
+    </Signal>
+  </SP_Points>
+  <SP_Areas>
+    <TAF_TAP_Location TAF_TAP_location_abbreviation="AW">
+      <TAF_TAP_LocationIdent>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>00001</teltsi_LocationPrimaryCode>
+        <teltsi_PrimaryLocationName>Alpwil</teltsi_PrimaryLocationName>
+      </TAF_TAP_LocationIdent>
+    </TAF_TAP_Location>
+  </SP_Areas>
+</SegmentProfile>
+`;
 
 describe('WorkspacePage', () => {
   let fixture: ComponentFixture<WorkspacePage>;
@@ -17,66 +54,31 @@ describe('WorkspacePage', () => {
     await fixture.whenStable();
   });
 
-  it('renders the Lyne demo with registered web components', () => {
-    expect(page.querySelector('h1')?.textContent).toContain('A little Lyne, live.');
-    for (const tag of ['sbb-card', 'sbb-form-field', 'sbb-checkbox', 'sbb-button']) {
+  it('shows that no Journey is loaded and offers no export before the first upload', () => {
+    expect(page.querySelector('h1')?.textContent).toContain('Journey editor');
+    expect(page.textContent).toContain('No Journey is loaded.');
+    expect(page.querySelector<SbbButtonElement>('sbb-button')?.disabled).toBe(true);
+    for (const tag of ['sbb-file-selector', 'sbb-button']) {
       expect(page.querySelector(tag)).toBeInstanceOf(customElements.get(tag));
     }
   });
 
-  it('updates the live greeting from the name input, with a fallback for blank names', async () => {
-    const input = page.querySelector('input');
-    if (!input) throw new Error('Expected the name input');
+  it('lists the rows of the uploaded Journey and enables export', async () => {
+    const store = fixture.debugElement.injector.get(WorkspaceStore);
 
-    expect(page.querySelector('.greeting')?.textContent).toBe('Hello, Lyne.');
-
-    input.value = '  Ada  ';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await store.upload([
+      new File([JOURNEY_PROFILE], 'SFERA_JP.xml'),
+      new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
+    ]);
     await fixture.whenStable();
-    expect(page.querySelector('.greeting')?.textContent).toBe('Hello, Ada.');
 
-    input.value = '   ';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    await fixture.whenStable();
-    expect(page.querySelector('.greeting')?.textContent).toBe('Hello, Lyne.');
-  });
-
-  it('connects the Lyne checkbox to Angular forms', async () => {
-    const checkbox = page.querySelector<SbbCheckboxElement>('sbb-checkbox');
-    if (!checkbox) throw new Error('Expected the enthusiasm checkbox');
-
-    checkbox.checked = true;
-    checkbox.dispatchEvent(new Event('change', { bubbles: true }));
-    await fixture.whenStable();
-    expect(page.querySelector('.greeting')?.textContent).toBe('Hello, Lyne!');
-
-    checkbox.checked = false;
-    checkbox.dispatchEvent(new Event('change', { bubbles: true }));
-    await fixture.whenStable();
-    expect(page.querySelector('.greeting')?.textContent).toBe('Hello, Lyne.');
-  });
-
-  it('counts button clicks and enables reset only when there is something to reset', async () => {
-    const button = page.querySelector<HTMLElement>('sbb-button');
-    const reset = page.querySelector<SbbSecondaryButtonElement>('sbb-secondary-button');
-    if (!button || !reset) throw new Error('Expected the demo buttons');
-
-    expect(reset.disabled).toBe(true);
-    expect(page.querySelector('.counter')?.textContent).toContain('clicks counted');
-
-    button.click();
-    await fixture.whenStable();
-    expect(page.querySelector('.count')?.textContent).toBe('1');
-    expect(page.querySelector('.counter')?.textContent).toContain('click counted');
-    expect(reset.disabled).toBe(false);
-
-    button.click();
-    await fixture.whenStable();
-    expect(page.querySelector('.count')?.textContent).toBe('2');
-
-    reset.click();
-    await fixture.whenStable();
-    expect(page.querySelector('.count')?.textContent).toBe('0');
-    expect(reset.disabled).toBe(true);
+    const rows = Array.from(page.querySelectorAll('tbody tr'), (row) =>
+      Array.from(row.querySelectorAll('td'), (cell) => cell.textContent?.trim()),
+    );
+    expect(rows).toEqual([
+      ['Service Point', 'Alpwil', 'AW', 'Stop', '', 'SP_1', '0'],
+      ['Signal', 'B400', '', '', 'block', 'SP_1', '400'],
+    ]);
+    expect(page.querySelector<SbbButtonElement>('sbb-button')?.disabled).toBe(false);
   });
 });
