@@ -2,7 +2,9 @@ import { expectTypeOf } from 'vitest';
 import {
   createEmptyJourney,
   type Journey,
+  type JourneyProfile,
   type SegmentProfile,
+  type TrainCharacteristics,
   type SegmentProfileReference,
 } from './journey';
 
@@ -32,6 +34,12 @@ describe('createEmptyJourney', () => {
 
 describe('Journey segment contract (compile-time, not reference validation)', () => {
   it('supports separate definitions, ordered repeated occurrences, and drafts', () => {
+    expectTypeOf<Journey['journeyProfile']>().toEqualTypeOf<JourneyProfile>();
+    expectTypeOf<Journey['segmentProfiles']>().toEqualTypeOf<SegmentProfile[]>();
+    expectTypeOf<Journey['trainCharacteristics']>().toEqualTypeOf<TrainCharacteristics[]>();
+    expectTypeOf<JourneyProfile['segmentProfileReferences']>().toEqualTypeOf<
+      SegmentProfileReference[]
+    >();
     expectTypeOf<SegmentProfile['id']>().toEqualTypeOf<string | undefined>();
     expectTypeOf<SegmentProfile['majorVersion']>().toEqualTypeOf<string | undefined>();
     expectTypeOf<SegmentProfile['minorVersion']>().toEqualTypeOf<string | undefined>();
