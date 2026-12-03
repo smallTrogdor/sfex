@@ -4,7 +4,7 @@ The lint package checks SFERA XML against SFERA v3.00 and reports what is wrong 
 
 ## What lint checks
 
-Lint runs three checks on each document, in this order. A check runs only when the checks before it give no diagnostic.
+Lint runs three checks on each document, in this order. A check reports diagnostics only when the checks before it give none.
 
 1. The well-formedness check decides whether the document is XML.
 2. The accepted-root check reports a root element that is not an accepted root. The glossary lists the accepted roots.

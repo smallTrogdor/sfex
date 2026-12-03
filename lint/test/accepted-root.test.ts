@@ -42,7 +42,7 @@ test('a root that the XSD does not know gives one accepted-root diagnostic and n
   ]);
 });
 
-test('schema validation does not run on a document whose root is not accepted', async () => {
+test('a document whose root is not accepted gives no schema-validation diagnostic', async () => {
   // The XSD declares `SP_Points` as a root. The timing point lacks the required attribute
   // `location`, which schema validation reports under an accepted root.
   const content = bytes('<SP_Points>', '  <TimingPoint TP_ID="TP-1"/>', '</SP_Points>');
