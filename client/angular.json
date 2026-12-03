@@ -80,7 +80,7 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
+            "lintFilePatterns": ["src/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}", "src/**/*.html"]
           }
         }
       }
