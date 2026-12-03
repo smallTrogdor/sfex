@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { lint } from '../src/index';
+import { lint, type Diagnostic } from '../src/index';
 
 /**
  * Builds a Segment Profile in code, because a fixture of this size does not belong in the
@@ -23,7 +23,10 @@ function segmentProfile(validPointCount: number, rest: string[]): Uint8Array {
 
 const closingLines = ['  </SP_Points>', '</SegmentProfile>'];
 
-async function lintedLines(content: Uint8Array): Promise<unknown> {
+/** Lints one document and returns the rule id and the line of each diagnostic. */
+async function ruleIdsAndLines(
+  content: Uint8Array,
+): Promise<{ ruleId: Diagnostic['ruleId']; line: number }[]> {
   const diagnostics = await lint([{ key: 'large.xml', content }]);
   return diagnostics.map(({ ruleId, line }) => ({ ruleId, line }));
 }
@@ -32,7 +35,7 @@ test('a schema violation after line 65 535 gives a diagnostic with the correct l
   // The 70 000 valid timing points end on line 70 003.
   const content = segmentProfile(70_000, ['    <TimingPoint TP_ID="broken"/>', ...closingLines]);
 
-  expect(await lintedLines(content)).toEqual([{ ruleId: 'schema-validation', line: 70_004 }]);
+  expect(await ruleIdsAndLines(content)).toEqual([{ ruleId: 'schema-validation', line: 70_004 }]);
 });
 
 test('schema violations on both sides of line 65 535 give the correct lines', async () => {
@@ -44,7 +47,7 @@ test('schema violations on both sides of line 65 535 give the correct lines', as
     ...closingLines,
   ]);
 
-  expect(await lintedLines(content)).toEqual([
+  expect(await ruleIdsAndLines(content)).toEqual([
     { ruleId: 'schema-validation', line: 65_534 },
     { ruleId: 'schema-validation', line: 65_535 },
     { ruleId: 'schema-validation', line: 65_536 },
@@ -67,7 +70,7 @@ test('the line after line 65 535 does not depend on the layout around the elemen
     ...closingLines,
   ]);
 
-  expect(await lintedLines(content)).toEqual([
+  expect(await ruleIdsAndLines(content)).toEqual([
     { ruleId: 'schema-validation', line: 70_006 },
     { ruleId: 'schema-validation', line: 70_009 },
     // The line of an element is the line where its start tag ends, as it is before line 65 535.
@@ -85,7 +88,7 @@ test('an element in a default namespace after line 65 535 gives the correct line
     ...closingLines,
   ]);
 
-  expect(await lintedLines(content)).toEqual([{ ruleId: 'schema-validation', line: 70_005 }]);
+  expect(await ruleIdsAndLines(content)).toEqual([{ ruleId: 'schema-validation', line: 70_005 }]);
 });
 
 test('an element with a namespace prefix after line 65 535 gives the correct line', async () => {
@@ -96,7 +99,7 @@ test('an element with a namespace prefix after line 65 535 gives the correct lin
     ...closingLines,
   ]);
 
-  expect(await lintedLines(content)).toEqual([{ ruleId: 'schema-validation', line: 70_005 }]);
+  expect(await ruleIdsAndLines(content)).toEqual([{ ruleId: 'schema-validation', line: 70_005 }]);
 });
 
 test('a document that stops being well-formed after line 65 535 gives the correct line', async () => {
@@ -106,16 +109,32 @@ test('a document that stops being well-formed after line 65 535 gives the correc
     ...closingLines,
   ]);
 
-  expect(await lintedLines(content)).toEqual([{ ruleId: 'well-formedness', line: 70_004 }]);
+  expect(await ruleIdsAndLines(content)).toEqual([{ ruleId: 'well-formedness', line: 70_004 }]);
 });
 
-test('a schema violation after line 65 535 in a UTF-16 document still gives a diagnostic', async () => {
+test('an element with a name outside ASCII after line 65 535 gives the correct line', async () => {
+  // The 70 000 valid timing points end on line 70 003.
+  const content = segmentProfile(70_000, ['    <B\u00e4r/>', '', ...closingLines]);
+
+  expect(await ruleIdsAndLines(content)).toEqual([{ ruleId: 'schema-validation', line: 70_004 }]);
+});
+
+test('a schema violation after line 65 535 in a document with a document type declaration gives the correct line', async () => {
+  const profile = segmentProfile(70_000, ['    <TimingPoint TP_ID="broken"/>', ...closingLines]);
+  // The identifier holds a `>`, which does not end the declaration.
+  const declaration = '<!DOCTYPE SegmentProfile SYSTEM "a>b.dtd">\n';
+  const content = Buffer.concat([Buffer.from(declaration), profile]);
+
+  // The declaration moves the violation from line 70 004 to line 70 005.
+  expect(await ruleIdsAndLines(content)).toEqual([{ ruleId: 'schema-validation', line: 70_005 }]);
+});
+
+test('a schema violation after line 65 535 in a UTF-16 document gives the correct line', async () => {
   const utf8 = segmentProfile(70_000, ['    <TimingPoint TP_ID="broken"/>', ...closingLines]);
+  // The XML declaration adds no line.
   const text = '\uFEFF<?xml version="1.0" encoding="UTF-16"?>' + new TextDecoder().decode(utf8);
-  const content = Buffer.from(text, 'utf16le');
 
-  const diagnostics = await lint([{ key: 'large.xml', content }]);
-
-  // Lint does not find the exact line in this encoding, so the test leaves the line open.
-  expect(diagnostics.map(({ ruleId }) => ruleId)).toEqual(['schema-validation']);
+  for (const content of [Buffer.from(text, 'utf16le'), Buffer.from(text, 'utf16le').swap16()]) {
+    expect(await ruleIdsAndLines(content)).toEqual([{ ruleId: 'schema-validation', line: 70_004 }]);
+  }
 });

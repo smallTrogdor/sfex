@@ -22,6 +22,7 @@ export interface LintDocument {
 /** The documents given to one lint run. The order carries no meaning. */
 export type DocumentSet = readonly LintDocument[];
 
+/** What every diagnostic has, whichever check reports it. */
 interface DiagnosticBase {
   /** The key of the document that has the problem. */
   readonly key: string;
@@ -67,7 +68,7 @@ function schemaValidator(): XsdValidator {
 }
 
 /** Removes the line break that the engine puts at the end of a message. */
-function engineMessage(message: string): string {
+function withoutTrailingLineBreak(message: string): string {
   return message.replace(/\r?\n$/, '');
 }
 
@@ -84,13 +85,41 @@ function validateSchema(key: string, xml: XmlDocument): SchemaValidationDiagnost
       key,
       ruleId: 'schema-validation',
       severity: 'error',
-      message: engineMessage(detail.message),
+      message: withoutTrailingLineBreak(detail.message),
       line: detail.line,
       // The engine's type allows a problem without a node. Schema validation of a parsed
       // document reports every problem on a node, so the fallback is not expected to occur.
       path: detail.xpath ?? '',
     }));
   }
+}
+
+/** The largest line that the engine stores for an element. */
+const LAST_LINE_FROM_ENGINE = 65_535;
+
+/**
+ * Replaces the line of each diagnostic past the last line that the engine stores for an element.
+ * A diagnostic keeps the engine's line, which is close to the element, when the second read of
+ * the bytes does not find the element.
+ */
+function withLinesOfLargeDocument(
+  content: Uint8Array,
+  diagnostics: SchemaValidationDiagnostic[],
+): SchemaValidationDiagnostic[] {
+  const isPastLastLine = ({ line }: SchemaValidationDiagnostic): boolean =>
+    line >= LAST_LINE_FROM_ENGINE;
+  if (!diagnostics.some(isPastLastLine)) {
+    return diagnostics;
+  }
+  const lines = elementLines(
+    content,
+    diagnostics.filter(isPastLastLine).map(({ path }) => path),
+  );
+  return diagnostics.map((diagnostic) =>
+    isPastLastLine(diagnostic)
+      ? { ...diagnostic, line: lines.get(diagnostic.path) ?? diagnostic.line }
+      : diagnostic,
+  );
 }
 
 /**
@@ -111,7 +140,7 @@ function lintDocument({ key, content }: LintDocument): Diagnostic[] {
       key,
       ruleId: 'well-formedness',
       severity: 'error',
-      message: engineMessage(detail.message),
+      message: withoutTrailingLineBreak(detail.message),
       line: detail.line,
       column: detail.col,
     }));
@@ -123,35 +152,9 @@ function lintDocument({ key, content }: LintDocument): Diagnostic[] {
   }
 }
 
-/** The largest line that the engine stores for an element. */
-const LAST_LINE_FROM_ENGINE = 65_535;
-
 /**
- * Replaces the line of each diagnostic past the last line that the engine stores for an element.
- * A diagnostic keeps the engine's line, which is close to the element, when the second read of
- * the bytes does not find the element.
- */
-function withLinesOfLargeDocument(
-  content: Uint8Array,
-  diagnostics: SchemaValidationDiagnostic[],
-): SchemaValidationDiagnostic[] {
-  const pastLastLine = diagnostics.filter(({ line }) => line >= LAST_LINE_FROM_ENGINE);
-  if (pastLastLine.length === 0) {
-    return diagnostics;
-  }
-  const lines = elementLines(
-    content,
-    pastLastLine.map(({ path }) => path),
-  );
-  return diagnostics.map((diagnostic) =>
-    diagnostic.line >= LAST_LINE_FROM_ENGINE
-      ? { ...diagnostic, line: lines.get(diagnostic.path) ?? diagnostic.line }
-      : diagnostic,
-  );
-}
-
-/**
- * Lints a document set against the SFERA v3.00 XSD and returns the diagnostics.
+ * Lints a document set and returns the diagnostics. Each document gets the well-formedness check
+ * and, if it is well-formed, schema validation against the SFERA v3.00 XSD.
  *
  * The function is asynchronous so that the work can move into a Web Worker later without a
  * change for the caller.

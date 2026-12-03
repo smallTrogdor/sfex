@@ -1,10 +1,18 @@
+const TAB = 0x09;
 const NEWLINE = 0x0a;
-const LESS_THAN = 0x3c;
-const GREATER_THAN = 0x3e;
-const SLASH = 0x2f;
+const CARRIAGE_RETURN = 0x0d;
+const SPACE = 0x20;
 const EXCLAMATION_MARK = 0x21;
-const QUESTION_MARK = 0x3f;
+const DOUBLE_QUOTE = 0x22;
+const SINGLE_QUOTE = 0x27;
+const SLASH = 0x2f;
+const LESS_THAN = 0x3c;
 const EQUALS = 0x3d;
+const GREATER_THAN = 0x3e;
+const QUESTION_MARK = 0x3f;
+const OPENING_BRACKET = 0x5b;
+/** Stands for any UTF-16 code unit outside ASCII. No markup contains this byte. */
+const OUTSIDE_ASCII = 0x80;
 
 const COMMENT_START = bytes('<!--');
 const COMMENT_END = bytes('-->');
@@ -20,19 +28,17 @@ function bytes(ascii: string): Uint8Array {
 }
 
 function isWhitespace(byte: number | undefined): boolean {
-  return byte === 0x20 || byte === NEWLINE || byte === 0x09 || byte === 0x0d;
+  return byte === SPACE || byte === NEWLINE || byte === TAB || byte === CARRIAGE_RETURN;
 }
 
-/** An element whose start tag the scan has passed and whose end tag it has not reached. */
-interface OpenElement {
-  /** The path of the element with an index on every step, or the empty string above the root. */
-  readonly path: string;
-  /** Whether a default namespace applies to child elements without a prefix. */
-  readonly inDefaultNamespace: boolean;
-  /** The number of child elements so far. */
-  childCount: number;
-  /** The number of child elements so far per name, for the children that the engine names. */
-  readonly childCountByName: Map<string, number>;
+/**
+ * Returns the UTF-8 bytes of a text as a string with one character per byte. An element name read
+ * from the bytes of a UTF-8 document has the same form.
+ */
+function utf8ByteString(text: string): string {
+  return encodeURIComponent(text).replace(/%([0-9A-F]{2})/g, (_, hex: string) =>
+    String.fromCharCode(parseInt(hex, 16)),
+  );
 }
 
 /**
@@ -48,6 +54,51 @@ function withIndexOnEveryStep(path: string): string {
 }
 
 /**
+ * Returns bytes in which every ASCII character of the document is one ASCII byte, or `undefined`
+ * for UTF-32. A UTF-16 document becomes one byte per code unit, which keeps the markup and the
+ * line breaks. Every other encoding that the engine reads stores ASCII in this way already.
+ */
+function withAsciiAsSingleBytes(content: Uint8Array): Uint8Array | undefined {
+  const [first, second, third, fourth] = content;
+  const isUtf32 =
+    (first === 0x00 && second === 0x00) || (third === 0x00 && fourth === 0x00 && first !== 0x00);
+  if (isUtf32) {
+    return undefined;
+  }
+  // UTF-16 starts with a byte order mark or with `<` in two bytes.
+  const isLittleEndian =
+    (first === 0xff && second === 0xfe) || (first === LESS_THAN && second === 0x00);
+  const isBigEndian =
+    (first === 0xfe && second === 0xff) || (first === 0x00 && second === LESS_THAN);
+  if (!isLittleEndian && !isBigEndian) {
+    return content;
+  }
+  const codeUnits = new Uint8Array(content.length >> 1);
+  for (let index = 0; index < codeUnits.length; index++) {
+    const low = content[2 * index + (isLittleEndian ? 0 : 1)]!;
+    const high = content[2 * index + (isLittleEndian ? 1 : 0)]!;
+    codeUnits[index] = high === 0x00 && low < OUTSIDE_ASCII ? low : OUTSIDE_ASCII;
+  }
+  return codeUnits;
+}
+
+/** An element whose start tag the scan has passed and whose end tag it has not reached. */
+interface OpenElement {
+  /** The path of the element with an index on every step, or the empty string above the root. */
+  readonly path: string;
+  /** Whether a default namespace applies to child elements without a prefix. */
+  readonly inDefaultNamespace: boolean;
+  /** The number of child elements so far. */
+  childCount: number;
+  /** The number of child elements so far per name, for the children that the engine names. */
+  readonly childCountByName: Map<string, number>;
+}
+
+function openElement(path: string, inDefaultNamespace: boolean): OpenElement {
+  return { path, inDefaultNamespace, childCount: 0, childCountByName: new Map() };
+}
+
+/**
  * Finds the line of each given element in the bytes of a well-formed document.
  *
  * The engine stores the line of an element in 16 bits. Past line 65 535 it reports the line of a
@@ -58,93 +109,112 @@ function withIndexOnEveryStep(path: string): string {
  * A line is the line where the start tag of the element ends, starting at 1. The engine uses the
  * same line up to line 65 535.
  *
- * The result has no entry for a path that the function cannot find. It finds no path in a document
- * with a document type declaration, because entities can add elements that the bytes do not show.
- * It finds no path in an encoding that does not store ASCII characters as single ASCII bytes, such
- * as UTF-16, and no path that has a character outside ASCII in an element name.
+ * The result has no entry for a path that the function cannot find. It finds no path in these
+ * documents:
+ *
+ * - A document whose document type declaration has an internal subset, because entities can add
+ *   elements that the bytes do not show.
+ * - A document in UTF-32.
+ *
+ * It also does not find an element whose name has a character outside ASCII, unless the document
+ * is in UTF-8.
  */
 export function elementLines(
-  content: Uint8Array,
+  document: Uint8Array,
   paths: Iterable<string>,
 ): ReadonlyMap<string, number> {
-  // UTF-16 and UTF-32 put a zero byte or a byte order mark in the first four bytes.
-  const start = content.subarray(0, 4);
-  if (start.includes(0x00) || start[0] === 0xfe || start[0] === 0xff) {
-    return new Map();
-  }
-  const pathsByIndexedPath = new Map<string, string>();
-  for (const path of paths) {
-    pathsByIndexedPath.set(withIndexOnEveryStep(path), path);
-  }
+  const content = withAsciiAsSingleBytes(document);
+  return content === undefined ? new Map() : scanForElementLines(content, paths);
+}
+
+/** Does the work of `elementLines` on bytes in which every ASCII character is one ASCII byte. */
+function scanForElementLines(content: Uint8Array, paths: Iterable<string>): Map<string, number> {
   const lines = new Map<string, number>();
-  const open: OpenElement[] = [
-    { path: '', inDefaultNamespace: false, childCount: 0, childCountByName: new Map() },
-  ];
+  /** The given paths, each under the form in which the scan builds the path of an element. */
+  const pathsByScannedPath = new Map<string, string>();
+  for (const path of paths) {
+    pathsByScannedPath.set(utf8ByteString(withIndexOnEveryStep(path)), path);
+  }
+  const openElements = [openElement('', false)];
   let position = 0;
   let line = 1;
 
-  function startsWith(text: Uint8Array): boolean {
-    return text.every((byte, offset) => content[position + offset] === byte);
+  function startsWith(text: Uint8Array, start = position): boolean {
+    return text.every((byte, offset) => content[start + offset] === byte);
   }
 
-  /** Moves to the byte after the next occurrence of the text and counts the lines on the way. */
+  /** Moves one byte ahead and counts the line if the byte is a line break. */
+  function advance(): void {
+    if (content[position] === NEWLINE) {
+      line++;
+    }
+    position++;
+  }
+
+  /** Moves to the byte after the next occurrence of the text. */
   function skipPast(text: Uint8Array): void {
     while (position < content.length && !startsWith(text)) {
-      if (content[position] === NEWLINE) {
-        line++;
-      }
-      position++;
+      advance();
     }
     position += text.length;
   }
 
   function skipWhitespace(): void {
     while (isWhitespace(content[position])) {
-      if (content[position] === NEWLINE) {
-        line++;
-      }
+      advance();
+    }
+  }
+
+  /** Moves to the first byte for which the test holds, or to the end of the bytes. */
+  function skipTo(isEnd: (byte: number | undefined) => boolean): void {
+    while (position < content.length && !isEnd(content[position])) {
       position++;
     }
+  }
+
+  /**
+   * Moves to the byte after the document type declaration at the current position. Returns false
+   * if the declaration has an internal subset.
+   */
+  function skipDocumentTypeWithoutInternalSubset(): boolean {
+    while (position < content.length && content[position] !== GREATER_THAN) {
+      const byte = content[position];
+      if (byte === OPENING_BRACKET) {
+        return false;
+      }
+      advance();
+      if (byte === DOUBLE_QUOTE || byte === SINGLE_QUOTE) {
+        skipPast(Uint8Array.of(byte));
+      }
+    }
+    position++;
+    return true;
   }
 
   /** Reads the start tag at the current position and moves to the byte after it. */
   function readStartTag(): void {
     // The array always holds the entry above the root, because a well-formed document closes
     // no more elements than it opens.
-    const parent = open[open.length - 1]!;
+    const parent = openElements[openElements.length - 1]!;
     position++;
     const nameStart = position;
-    while (
-      position < content.length &&
-      !isWhitespace(content[position]) &&
-      content[position] !== SLASH &&
-      content[position] !== GREATER_THAN
-    ) {
-      position++;
-    }
+    skipTo((byte) => isWhitespace(byte) || byte === SLASH || byte === GREATER_THAN);
     let name = '';
     for (const byte of content.subarray(nameStart, position)) {
       name += String.fromCharCode(byte);
     }
 
     let inDefaultNamespace = parent.inDefaultNamespace;
-    // The bounds on the position end the scan of bytes that are not ASCII markup.
+    // The bound on the position ends the scan of bytes that are not XML markup.
     while (position < content.length) {
       skipWhitespace();
       if (content[position] === SLASH || content[position] === GREATER_THAN) {
         break;
       }
       const attributeStart = position;
-      while (
-        position < content.length &&
-        !isWhitespace(content[position]) &&
-        content[position] !== EQUALS
-      ) {
-        position++;
-      }
+      skipTo((byte) => isWhitespace(byte) || byte === EQUALS);
       const isDefaultNamespaceDeclaration =
-        position - attributeStart === XMLNS.length &&
-        XMLNS.every((byte, offset) => content[attributeStart + offset] === byte);
+        position - attributeStart === XMLNS.length && startsWith(XMLNS, attributeStart);
       skipWhitespace();
       position++;
       skipWhitespace();
@@ -170,8 +240,8 @@ export function elementLines(
       parent.childCountByName.set(name, count);
       step = `${name}[${count}]`;
     }
-    const indexedPath = `${parent.path}/${step}`;
-    const path = pathsByIndexedPath.get(indexedPath);
+    const scannedPath = `${parent.path}/${step}`;
+    const path = pathsByScannedPath.get(scannedPath);
     if (path !== undefined) {
       lines.set(path, line);
     }
@@ -180,34 +250,25 @@ export function elementLines(
       position += 2;
     } else {
       position++;
-      open.push({
-        path: indexedPath,
-        inDefaultNamespace,
-        childCount: 0,
-        childCountByName: new Map(),
-      });
+      openElements.push(openElement(scannedPath, inDefaultNamespace));
     }
   }
 
-  while (position < content.length && lines.size < pathsByIndexedPath.size) {
-    const byte = content[position];
-    if (byte === NEWLINE) {
-      line++;
-      position++;
-    } else if (byte !== LESS_THAN) {
-      position++;
+  while (position < content.length && lines.size < pathsByScannedPath.size) {
+    if (content[position] !== LESS_THAN) {
+      advance();
     } else if (content[position + 1] === EXCLAMATION_MARK) {
       if (startsWith(COMMENT_START)) {
         skipPast(COMMENT_END);
       } else if (startsWith(CDATA_START)) {
         skipPast(CDATA_END);
-      } else {
+      } else if (!skipDocumentTypeWithoutInternalSubset()) {
         return new Map();
       }
     } else if (content[position + 1] === QUESTION_MARK) {
       skipPast(PROCESSING_INSTRUCTION_END);
     } else if (content[position + 1] === SLASH) {
-      open.pop();
+      openElements.pop();
       skipPast(TAG_END);
     } else {
       readStartTag();
