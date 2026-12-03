@@ -1,13 +1,4 @@
-import {
-  ParseOption,
-  XmlDocument,
-  type XmlElement,
-  XmlParseError,
-  XmlValidateError,
-  XsdValidator,
-} from 'libxml2-wasm';
-import { elementLines } from './element-lines';
-import xsdText from '../../SFERA_v3.00.xsd?raw';
+import { runEngine, type RootElement } from './engine';
 
 /**
  * One piece of SFERA XML given to lint. The glossary calls it a document. The type has a prefix
@@ -65,51 +56,6 @@ export interface AcceptedRootDiagnostic extends DiagnosticBase {
 export type Diagnostic =
   WellFormednessDiagnostic | AcceptedRootDiagnostic | SchemaValidationDiagnostic;
 
-let validator: XsdValidator | undefined;
-
-/** Compiles the bundled SFERA XSD on the first call and returns the same validator afterwards. */
-function schemaValidator(): XsdValidator {
-  if (validator === undefined) {
-    const xsd = XmlDocument.fromString(xsdText);
-    try {
-      validator = XsdValidator.fromDoc(xsd);
-    } finally {
-      xsd.dispose();
-    }
-  }
-  return validator;
-}
-
-/** Removes the line break that the engine puts at the end of a message. */
-function withoutTrailingLineBreak(message: string): string {
-  return message.replace(/\r?\n$/, '');
-}
-
-/** Runs schema validation on one parsed document. */
-function validateSchema(key: string, xml: XmlDocument): SchemaValidationDiagnostic[] {
-  try {
-    schemaValidator().validate(xml);
-    return [];
-  } catch (error) {
-    if (!(error instanceof XmlValidateError)) {
-      throw error;
-    }
-    return error.details.map((detail) => ({
-      key,
-      ruleId: 'schema-validation',
-      severity: 'error',
-      message: withoutTrailingLineBreak(detail.message),
-      line: detail.line,
-      // The engine's type allows a problem without a node. Schema validation of a parsed
-      // document reports every problem on a node, so the fallback is not expected to occur.
-      path: detail.xpath ?? '',
-    }));
-  }
-}
-
-/** The largest line that the engine stores for an element. */
-const LAST_LINE_FROM_ENGINE = 65_535;
-
 /**
  * The root elements that lint treats as a SFERA file, by their names in the SFERA XSD. The lint
  * glossary defines the accepted roots. The XSD has no target namespace, so an accepted root has
@@ -132,40 +78,13 @@ const ACCEPTED_ROOT_NAMES: ReadonlySet<string> = new Set([
   'RelatedTrainInformation',
 ]);
 
-/** Returns the path of the root element in the form that the engine reports for a diagnostic. */
-function rootPath(root: XmlElement): string {
-  if (root.namespaceUri === '') {
-    return `/${root.name}`;
-  }
-  // The engine names an element by its position when the element has a namespace and no prefix.
-  return root.prefix === '' ? '/*' : `/${root.prefix}:${root.name}`;
-}
-
 /**
- * Returns the line where the start tag of the root element ends. Past the last line that the
- * engine stores for an element, it reads the bytes a second time. It returns the engine's line,
- * which can be far from the root, when the second read does not find the root.
+ * Runs the accepted-root check on the root element of one well-formed document. Returns one
+ * diagnostic if the root is not an accepted root, and no diagnostic otherwise.
  */
-function rootLine(content: Uint8Array, root: XmlElement): number {
-  if (root.line < LAST_LINE_FROM_ENGINE) {
-    return root.line;
-  }
-  const path = rootPath(root);
-  return elementLines(content, [path]).get(path) ?? root.line;
-}
-
-/**
- * Runs the accepted-root check on one parsed document. Returns one diagnostic if the root is not
- * an accepted root, and no diagnostic otherwise.
- */
-function checkAcceptedRoot(
-  key: string,
-  content: Uint8Array,
-  xml: XmlDocument,
-): AcceptedRootDiagnostic[] {
-  const root = xml.root;
-  const namespace = root.namespaceUri;
-  if (namespace === '' && ACCEPTED_ROOT_NAMES.has(root.name)) {
+function checkAcceptedRoot(key: string, root: RootElement): AcceptedRootDiagnostic[] {
+  const { name, namespace } = root;
+  if (namespace === '' && ACCEPTED_ROOT_NAMES.has(name)) {
     return [];
   }
   const inNamespace = namespace === '' ? '' : ` in the namespace '${namespace}'`;
@@ -174,70 +93,42 @@ function checkAcceptedRoot(
       key,
       ruleId: 'accepted-root',
       severity: 'error',
-      message: `The root element '${root.name}'${inNamespace} is not an accepted root.`,
-      line: rootLine(content, root),
+      message: `The root element '${name}'${inNamespace} is not an accepted root.`,
+      line: root.line,
     },
   ];
 }
 
 /**
- * Replaces the line of each diagnostic past the last line that the engine stores for an element.
- * A diagnostic keeps the engine's line, which is close to the element, when the second read of
- * the bytes does not find the element.
- */
-function withLinesOfLargeDocument(
-  content: Uint8Array,
-  diagnostics: SchemaValidationDiagnostic[],
-): SchemaValidationDiagnostic[] {
-  const isPastLastLine = ({ line }: SchemaValidationDiagnostic): boolean =>
-    line >= LAST_LINE_FROM_ENGINE;
-  if (!diagnostics.some(isPastLastLine)) {
-    return diagnostics;
-  }
-  const lines = elementLines(
-    content,
-    diagnostics.filter(isPastLastLine).map(({ path }) => path),
-  );
-  return diagnostics.map((diagnostic) =>
-    isPastLastLine(diagnostic)
-      ? { ...diagnostic, line: lines.get(diagnostic.path) ?? diagnostic.line }
-      : diagnostic,
-  );
-}
-
-/**
  * Runs the checks on one document in this order: the well-formedness check, the accepted-root
- * check and schema validation. A check runs only if the checks before it give no diagnostic.
- * Releases the engine's memory for the document.
+ * check and schema validation. A check gives diagnostics only if the checks before it give none.
+ * The engine validates a document whatever its root is, and lint discards those findings when the
+ * root is not an accepted root.
  */
 function lintDocument({ key, content }: LintDocument): Diagnostic[] {
-  let xml: XmlDocument;
-  try {
-    // Without this option the engine reports 65 535 for every later line. With it the engine
-    // reports a line near the element, which `withLinesOfLargeDocument` then replaces.
-    xml = XmlDocument.fromBuffer(content, { option: ParseOption.XML_PARSE_BIG_LINES });
-  } catch (error) {
-    if (!(error instanceof XmlParseError)) {
-      throw error;
-    }
-    return error.details.map((detail) => ({
+  const result = runEngine(content);
+  if (!result.wellFormed) {
+    return result.findings.map(({ message, line, column }) => ({
       key,
       ruleId: 'well-formedness',
       severity: 'error',
-      message: withoutTrailingLineBreak(detail.message),
-      line: detail.line,
-      column: detail.col,
+      message,
+      line,
+      column,
     }));
   }
-  try {
-    const rootDiagnostics = checkAcceptedRoot(key, content, xml);
-    if (rootDiagnostics.length > 0) {
-      return rootDiagnostics;
-    }
-    return withLinesOfLargeDocument(content, validateSchema(key, xml));
-  } finally {
-    xml.dispose();
+  const rootDiagnostics = checkAcceptedRoot(key, result.root);
+  if (rootDiagnostics.length > 0) {
+    return rootDiagnostics;
   }
+  return result.findings.map(({ message, line, path }) => ({
+    key,
+    ruleId: 'schema-validation',
+    severity: 'error',
+    message,
+    line,
+    path,
+  }));
 }
 
 /** Throws if more than one document in the set has the same key, because a key names one document. */
@@ -253,8 +144,8 @@ function assertUniqueKeys(documents: DocumentSet): void {
 
 /**
  * Lints a document set and returns the diagnostics. Each document gets the well-formedness check,
- * then the accepted-root check if it is well-formed, then schema validation against the SFERA
- * v3.00 XSD if its root is an accepted root.
+ * then the accepted-root check if it is well-formed, then the diagnostics of schema validation
+ * against the SFERA v3.00 XSD if its root is an accepted root.
  *
  * The returned promise rejects if more than one document has the same key. The engine reports a
  * document that is not XML or that breaks the schema as a parse error or a validation error, and
