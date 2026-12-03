@@ -37,7 +37,26 @@ Every diagnostic has these fields:
 - `message`: what is wrong. The well-formedness check and schema validation give the English text of the engine, libxml2. The accepted-root check gives SFEX wording.
 - `line`: the line of the problem, starting at 1.
 
+A diagnostic can also have a `hint`, which says in SFEX wording what to change. The next section lists the problems that get one.
+
 A diagnostic from the well-formedness check also has a `column`, starting at 1. A diagnostic from schema validation has a `path` instead, the XPath of the element with the problem. For a problem with an attribute, the path names the element that has the attribute. For schema validation and the accepted-root check, `line` is the line where the start tag of the element ends.
+
+## Hints
+
+A hint is a sentence that says what to change to resolve one diagnostic. It names the element, the attribute or the allowed elements involved. The `message` stays the engine's text, so a hint does not replace it.
+
+In this version, a `schema-validation` diagnostic gets a hint for these problems:
+
+- A required attribute is missing.
+- An attribute is not allowed on the element.
+- An element is not expected at its position. The engine writes the same message for an unknown element, a repeated element and an element in the wrong order, so the hint lists the elements allowed at that position.
+- A required child element is missing.
+- An element that may contain only elements contains text.
+- An element that may contain only text contains elements.
+
+Lint builds a hint from the engine's message and nothing else. It looks nothing up in the XSD. A diagnostic without a hint is normal. It means that lint does not recognise the message, and the `hint` field is then absent. The field is never an empty string or `null`.
+
+Lint recognises a problem by matching the English text of the engine's message, because `libxml2-wasm` does not expose the engine's error code. [ADR 0001](./docs/adr/0001-libxml2-as-validation-engine.md) records this.
 
 ## Known limitations
 
