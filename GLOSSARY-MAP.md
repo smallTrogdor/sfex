@@ -1,6 +1,6 @@
 # Glossary map
 
-SFEX is a monorepo. Each component keeps its own glossary, and this file only points to them.
+Sfera Explorer is a monorepo. Each component keeps its own glossary, and this file only points to them.
 
 ## Contexts
 

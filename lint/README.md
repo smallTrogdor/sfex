@@ -49,11 +49,11 @@ Every diagnostic has these fields:
 - `key`: the key of the document with the problem, or `null` for a diagnostic about the Journey as a whole.
 - `ruleId`: the check that reported it, one of `well-formedness`, `accepted-root`, `schema-validation`, `segment-profile-reference-match`, `profile-version-integer`, `segment-profile-referenced` and `journey-profile-present`.
 - `severity`: `error`, or `warning` for content that is likely a mistake but leaves the Journey usable. Only `segment-profile-referenced` and `journey-profile-present` report warnings. A warning must not block the export.
-- `message`: what is wrong. The well-formedness check and schema validation give the English text of the engine, libxml2. The accepted-root check and the domain rules give SFEX wording.
+- `message`: what is wrong. The well-formedness check and schema validation give the English text of the engine, libxml2. The accepted-root check and the domain rules give Sfera Explorer wording.
 
 A diagnostic with a key also has a `line`, the line of the problem, starting at 1. A `journey-profile-present` diagnostic has `key: null` and no `line` or `path`, because the problem belongs to no document. Every other kind of diagnostic always has a key. [ADR 0006](./docs/adr/0006-a-journey-diagnostic-has-a-null-key.md) records this.
 
-A diagnostic can also have a `hint`, which says in SFEX wording what to change. The next section lists the problems that get one.
+A diagnostic can also have a `hint`, which says in Sfera Explorer wording what to change. The next section lists the problems that get one.
 
 A diagnostic from the well-formedness check also has a `column`, starting at 1. A diagnostic from schema validation or a domain rule other than `journey-profile-present` has a `path` instead, the XPath of the element with the problem. For a problem with an attribute, the path names the element that has the attribute. A domain rule writes the path in the same form as schema validation. For all checks except the well-formedness check, `line` is the line where the start tag of the element ends.
 

@@ -1,6 +1,6 @@
 # SFERA
 
-The SFERA vocabulary that more than one SFEX component uses. Terms that only one component uses live in that component's glossary.
+The SFERA vocabulary that more than one Sfera Explorer component uses. Terms that only one component uses live in that component's glossary.
 
 ## Language
 
