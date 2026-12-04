@@ -15,7 +15,6 @@ import {
 import { deleteJourneyPoint, previewDelete, type DeletePreview } from './journey-delete';
 import { zipJourney, type JourneyArchive } from './journey-archive';
 import {
-  moveJourneyPoint,
   setAbbreviation,
   setLocation,
   setLocationCode,
@@ -26,6 +25,7 @@ import {
   type ServicePointEntry,
   type SignalEntry,
 } from './journey-edits';
+import { moveJourneyPoint } from './journey-move';
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
 import {
   indexJourney,
@@ -167,10 +167,10 @@ export class WorkspaceStore {
 
   /**
    * Moves a JourneyPoint to a new position in the Journey view, counted as in the list after the
-   * move. It gets the midpoint location of its new neighbours.
+   * move. It gets the midpoint location of its new neighbours, in their SegmentProfile.
    */
   moveJourneyPoint(key: string, toIndex: number): void {
-    this.edit(key, (entry, _files, entries) => moveJourneyPoint(entry, entries, toIndex));
+    this.edit(key, (entry, files, entries) => moveJourneyPoint(entry, entries, toIndex, files));
   }
 
   /** Sets the Signal name. A blank one removes it. */
