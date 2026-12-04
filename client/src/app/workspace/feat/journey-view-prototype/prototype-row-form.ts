@@ -97,8 +97,8 @@ type Field = 'name' | 'abbreviation' | 'countryCode' | 'primaryLocationCode' | '
     }
     <sbb-form-field size="s">
       <label>Location (m)</label>
-      <input type="number" step="1" [value]="r.location" (input)="number('location', $event)" />
-      <sbb-hint>A drag recomputes it later.</sbb-hint>
+      <input type="number" step="1" [value]="r.location" (change)="number('location', $event)" />
+      <sbb-hint>Applies on Enter or when you leave the field. A drag recomputes it later.</sbb-hint>
     </sbb-form-field>
   `,
 })
@@ -108,6 +108,8 @@ export class PrototypeRowForm {
   readonly error = input<string | undefined>();
   /** The whole draft so far, as a patch against the row. Empty when nothing changed. */
   readonly draftChange = output<RowPatch>();
+  /** The one field that just changed, for edits that apply on every change. */
+  readonly fieldChange = output<{ field: string; value: unknown; same: boolean }>();
 
   protected readonly stopSkipPass = STOP_SKIP_PASS;
   private readonly draft = signal<Record<string, unknown>>({});
@@ -171,5 +173,6 @@ export class PrototypeRowForm {
     }
     this.draft.set(next);
     this.draftChange.emit(next as RowPatch);
+    this.fieldChange.emit({ field, value, same });
   }
 }
