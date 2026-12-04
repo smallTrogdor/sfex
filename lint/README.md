@@ -10,7 +10,18 @@ Lint runs three checks on each document, in this order. A check reports diagnost
 2. The accepted-root check reports a root element that is not an accepted root. The glossary lists the accepted roots.
 3. Schema validation checks the document against the unmodified SFERA v3.00 XSD, which the package bundles.
 
-This version has no domain rules. Lint checks each document on its own, so a problem that spans two documents of a document set gives no diagnostic.
+Then the domain rules run on the Journey. The Journey holds every document that is well-formed and has an accepted root. Schema diagnostics do not keep a document out of the Journey, so a document can get schema diagnostics and domain-rule diagnostics in the same run. The domain rules have no order among them. [ADR 0005](./docs/adr/0005-domain-rules-run-as-an-unordered-chain.md) records this.
+
+| Rule id                           | What it reports                                                                                                                                                                                                                           |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `segment-profile-reference-match` | A SegmentProfileReference in a JourneyProfile that matches no SegmentProfile in the Journey.                                                                                                                                              |
+| `profile-version-integer`         | A version attribute that is not an integer: `SP_VersionMajor` and `SP_VersionMinor` on a SegmentProfile or a SegmentProfileReference, and `TC_VersionMajor` and `TC_VersionMinor` on a TrainCharacteristics or a TrainCharacteristicsRef. |
+
+A SegmentProfileReference matches a SegmentProfile when `SP_ID` is the same string and both versions are equal. Two integers compare by value, so `01` matches `1`. A version that is not an integer matches only the same text, and `profile-version-integer` reports it. A reference without `SP_VersionMinor` matches only a SegmentProfile without one. `SP_Zone` is not part of the match. The rule reads JourneyProfiles and SegmentProfiles in bare profiles and inside SFERA messages, and it checks each JourneyProfile against all SegmentProfiles of the Journey.
+
+An integer is ASCII digits only. The XSD types the versions as strings, so `2.1`, `-1`, `+1`, ` 1` and `a` pass schema validation and get a `profile-version-integer` diagnostic. Each attribute gives its own diagnostic.
+
+The domain rules skip an element without `SP_ID`, `TC_ID` or the major version, because schema validation reports it.
 
 ## How to call lint
 
@@ -32,18 +43,23 @@ const diagnostics = await lint([{ key: 'segment-profile.xml', content: bytes }])
 Every diagnostic has these fields:
 
 - `key`: the key of the document with the problem.
-- `ruleId`: the check that reported it, one of `well-formedness`, `accepted-root` and `schema-validation`.
+- `ruleId`: the check that reported it, one of `well-formedness`, `accepted-root`, `schema-validation`, `segment-profile-reference-match` and `profile-version-integer`.
 - `severity`: always `error` in this version.
-- `message`: what is wrong. The well-formedness check and schema validation give the English text of the engine, libxml2. The accepted-root check gives SFEX wording.
+- `message`: what is wrong. The well-formedness check and schema validation give the English text of the engine, libxml2. The accepted-root check and the domain rules give SFEX wording.
 - `line`: the line of the problem, starting at 1.
 
 A diagnostic can also have a `hint`, which says in SFEX wording what to change. The next section lists the problems that get one.
 
-A diagnostic from the well-formedness check also has a `column`, starting at 1. A diagnostic from schema validation has a `path` instead, the XPath of the element with the problem. For a problem with an attribute, the path names the element that has the attribute. For schema validation and the accepted-root check, `line` is the line where the start tag of the element ends.
+A diagnostic from the well-formedness check also has a `column`, starting at 1. A diagnostic from schema validation or a domain rule has a `path` instead, the XPath of the element with the problem. For a problem with an attribute, the path names the element that has the attribute. A domain rule writes the path in the same form as schema validation. For all checks except the well-formedness check, `line` is the line where the start tag of the element ends.
 
 ## Hints
 
 A hint is a sentence that says what to change to resolve one diagnostic. It names the element or the attribute involved, and the allowed elements, values, pattern or bound. A hint does not replace the `message`.
+
+A diagnostic from a domain rule always has a hint:
+
+- `segment-profile-reference-match`: when the Journey has no SegmentProfile with the `SP_ID`, the hint says to add the SegmentProfile in the version of the reference, or to correct the reference. When the Journey has the `SP_ID` in other versions, the message lists them, and the hint says to change the versions of the reference or to add the missing version.
+- `profile-version-integer`: the hint names the attribute and says to write it as digits only.
 
 An `accepted-root` diagnostic always has a hint. The hint lists the eleven accepted roots and says that an accepted root has no namespace. It is the same for every root that is not accepted, because lint does not guess which root the user meant.
 

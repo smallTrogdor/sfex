@@ -5,8 +5,8 @@ interface DiagnosticBase {
   readonly severity: 'error';
   /**
    * What is wrong. The well-formedness check and schema validation give the engine's wording,
-   * without the line break that the engine puts at the end. The accepted-root check gives SFEX
-   * wording.
+   * without the line break that the engine puts at the end. The accepted-root check and the
+   * domain rules give SFEX wording.
    */
   readonly message: string;
   /**
@@ -43,6 +43,30 @@ export interface AcceptedRootDiagnostic extends DiagnosticBase {
   readonly hint: string;
 }
 
-/** One problem that lint reports about a document. The rule id tells the three kinds apart. */
+/** A diagnostic from the domain rule `segment-profile-reference-match`. */
+export interface SegmentProfileReferenceMatchDiagnostic extends DiagnosticBase {
+  readonly ruleId: 'segment-profile-reference-match';
+  /** The line where the start tag of the SegmentProfileReference ends, starting at 1. */
+  readonly line: number;
+  /** The XPath of the SegmentProfileReference. */
+  readonly path: string;
+  readonly hint: string;
+}
+
+/** A diagnostic from the domain rule `profile-version-integer`. */
+export interface ProfileVersionIntegerDiagnostic extends DiagnosticBase {
+  readonly ruleId: 'profile-version-integer';
+  /** The line where the start tag of the element with the version ends, starting at 1. */
+  readonly line: number;
+  /** The XPath of the element that has the version attribute. */
+  readonly path: string;
+  readonly hint: string;
+}
+
+/** One problem that lint reports about a document. The rule id tells the kinds apart. */
 export type Diagnostic =
-  WellFormednessDiagnostic | AcceptedRootDiagnostic | SchemaValidationDiagnostic;
+  | WellFormednessDiagnostic
+  | AcceptedRootDiagnostic
+  | SchemaValidationDiagnostic
+  | SegmentProfileReferenceMatchDiagnostic
+  | ProfileVersionIntegerDiagnostic;

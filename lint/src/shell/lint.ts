@@ -1,25 +1,48 @@
 import { checkAcceptedRoot } from '../check/accepted-root';
+import { checkProfileVersionInteger } from '../check/profile-version-integer';
 import { checkSchemaValidation } from '../check/schema-validation';
+import { checkSegmentProfileReferenceMatch } from '../check/segment-profile-reference-match';
 import { checkWellFormedness } from '../check/well-formedness';
 import { runEngine } from '../engine';
-import type { Diagnostic, DocumentSet, LintDocument } from '../model';
+import type { Diagnostic, DocumentSet, Journey, JourneyDocument, LintDocument } from '../model';
+
+/** The diagnostics of the per-document checks, and the facts if the document joins the Journey. */
+interface DocumentResult {
+  readonly diagnostics: Diagnostic[];
+  readonly journeyDocument?: JourneyDocument;
+}
 
 /**
  * Runs the checks on one document in this order: the well-formedness check, the accepted-root
  * check and schema validation. A check gives diagnostics only if the checks before it give none.
  * The engine validates a document whatever its root is, and lint discards those findings when the
- * root is not an accepted root.
+ * root is not an accepted root. A document with an accepted root joins the Journey, also when
+ * schema validation reports problems in it (ADR 0005).
  */
-function lintDocument({ key, content }: LintDocument): Diagnostic[] {
+function lintDocument({ key, content }: LintDocument): DocumentResult {
   const result = runEngine(content);
   if (!result.wellFormed) {
-    return checkWellFormedness(key, result.findings);
+    return { diagnostics: checkWellFormedness(key, result.findings) };
   }
   const rootDiagnostics = checkAcceptedRoot(key, result.root);
   if (rootDiagnostics.length > 0) {
-    return rootDiagnostics;
+    return { diagnostics: rootDiagnostics };
   }
-  return checkSchemaValidation(key, result.findings);
+  return {
+    diagnostics: checkSchemaValidation(key, result.findings),
+    journeyDocument: { key, ...result.facts },
+  };
+}
+
+/**
+ * Runs the domain rules on the Journey. The rules have no order among them (ADR 0005). A rule
+ * declares that it depends on another rule by taking that rule's result as a parameter, so it
+ * runs after that rule. No rule depends on another yet. Issue #44 will take the `resolved` result
+ * of `segment-profile-reference-match`.
+ */
+function runDomainRules(journey: Journey): Diagnostic[] {
+  const referenceMatch = checkSegmentProfileReferenceMatch(journey);
+  return [...referenceMatch.diagnostics, ...checkProfileVersionInteger(journey)];
 }
 
 /** Throws if more than one document in the set has the same key, because a key names one document. */
@@ -36,7 +59,9 @@ function assertUniqueKeys(documents: DocumentSet): void {
 /**
  * Lints a document set and returns the diagnostics. Each document gets the well-formedness check,
  * then the accepted-root check if it is well-formed, then the diagnostics of schema validation
- * against the SFERA v3.00 XSD if its root is an accepted root.
+ * against the SFERA v3.00 XSD if its root is an accepted root. Then the domain rules run on the
+ * Journey, which holds the facts of every document with an accepted root. The diagnostics of the
+ * domain rules follow those of the per-document checks.
  *
  * The returned promise rejects if more than one document has the same key. The engine reports a
  * document that is not XML or that breaks the schema as a parse error or a validation error, and
@@ -48,5 +73,9 @@ function assertUniqueKeys(documents: DocumentSet): void {
  */
 export async function lint(documents: DocumentSet): Promise<Diagnostic[]> {
   assertUniqueKeys(documents);
-  return documents.flatMap(lintDocument);
+  const results = documents.map(lintDocument);
+  const journey = results.flatMap(({ journeyDocument }) =>
+    journeyDocument === undefined ? [] : [journeyDocument],
+  );
+  return [...results.flatMap(({ diagnostics }) => diagnostics), ...runDomainRules(journey)];
 }

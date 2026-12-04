@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<JourneyProfile>
+  <TrainIdentification>
+    <OTN_ID>
+      <teltsi_Company>9999</teltsi_Company>
+      <teltsi_OperationalTrainNumber>1234</teltsi_OperationalTrainNumber>
+      <teltsi_StartDate>2026-01-01</teltsi_StartDate>
+    </OTN_ID>
+  </TrainIdentification>
+  <SegmentProfileReference SP_ID="SP-1" SP_VersionMajor="01">
+    <SP_Zone>
+      <IM_ID>ZZ98</IM_ID>
+    </SP_Zone>
+  </SegmentProfileReference>
+  <SegmentProfileReference SP_ID="SP-2" SP_VersionMajor="2" SP_VersionMinor="1">
+    <SP_Zone>
+      <IM_ID>ZZ99</IM_ID>
+    </SP_Zone>
+  </SegmentProfileReference>
+  <SegmentProfileReference SP_ID="SP-3" SP_VersionMajor="1">
+    <SP_Zone>
+      <IM_ID>ZZ99</IM_ID>
+    </SP_Zone>
+  </SegmentProfileReference>
+</JourneyProfile>
