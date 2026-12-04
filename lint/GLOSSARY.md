@@ -17,7 +17,7 @@ The part of **lint** that checks well-formed XML against the unmodified SFERA XS
 _Avoid_: XSD validation, XML validation
 
 **Domain rule**:
-A rule about SFERA content that the SFERA XSD cannot express, such as no two Segment Profiles with the same id and version in one **Journey**. Domain rules run in a fixed order, and a rule can skip what an earlier rule could not resolve.
+A rule about SFERA content that the SFERA XSD cannot express, such as no two Segment Profiles with the same id and version in one **Journey**. Domain rules have no order among them. A rule that uses the result of another rule runs after it and can skip what that rule could not resolve.
 _Avoid_: Business rule, project rule
 
 **Check**:
