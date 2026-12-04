@@ -1,0 +1,45 @@
+@if (!journeyLoaded()) {
+  <p class="empty">No Journey is loaded. Upload its files to start.</p>
+} @else if (rows().length === 0) {
+  <p class="empty">The Journey has no Service Points or Signals to show.</p>
+} @else {
+  <sbb-table-wrapper>
+    <table class="sbb-table">
+      <caption>
+        Service Points and Signals in journey order
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Type</th>
+          <th scope="col">Name</th>
+          <th scope="col">Abbreviation</th>
+          <th scope="col">Stop, skip or pass</th>
+          <th scope="col">Functions</th>
+          <th scope="col">SegmentProfile</th>
+          <th scope="col">Location (m)</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.key) {
+          <tr>
+            @if (row.kind === 'servicePoint') {
+              <td>Service Point</td>
+              <td>{{ row.name }}</td>
+              <td>{{ row.abbreviation }}</td>
+              <td>{{ stopSkipPassLabel(row.stopSkipPass) }}</td>
+              <td></td>
+            } @else {
+              <td>Signal</td>
+              <td>{{ row.signalName }}</td>
+              <td></td>
+              <td></td>
+              <td>{{ row.functions.join(', ') }}</td>
+            }
+            <td>{{ row.segmentProfileId }}</td>
+            <td class="location">{{ row.location }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </sbb-table-wrapper>
+}

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic JourneyProfile for the workspace store tests. -->
+<JourneyProfile xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" JP_Status="Valid" JP_Version="1">
+    <TrainIdentification>
+        <OTN_ID>
+            <teltsi_Company>1285</teltsi_Company>
+            <teltsi_OperationalTrainNumber>9901</teltsi_OperationalTrainNumber>
+            <teltsi_StartDate>2026-12-03</teltsi_StartDate>
+        </OTN_ID>
+    </TrainIdentification>
+
+    <SegmentProfileReference SP_ID="SP_LONG" SP_VersionMajor="1" SP_VersionMinor="0"
+                             SP_Direction="Nominal">
+        <SP_Zone>
+            <IM_ID>1285</IM_ID>
+        </SP_Zone>
+
+        <TimingPointConstraints TP_StopSkipPass="Stopping_Point" TP_latestArrivalTime="2026-12-03T08:00:00Z">
+            <TimingPointReference>
+                <TP_ID_Reference TP_ID="Alpwil"/>
+            </TimingPointReference>
+            <StoppingPointDepartureDetails departureTime="2026-12-03T08:01:00Z"/>
+        </TimingPointConstraints>
+
+        <TimingPointConstraints TP_StopSkipPass="Passing_Point">
+            <TimingPointReference>
+                <TP_ID_Reference TP_ID="Bachtal"/>
+            </TimingPointReference>
+        </TimingPointConstraints>
+
+        <TimingPointConstraints TP_StopSkipPass="Stopping_Point">
+            <TimingPointReference>
+                <TP_ID_Reference TP_ID="Ghost"/>
+            </TimingPointReference>
+        </TimingPointConstraints>
+
+        <TrainCharacteristicsRef TC_ID="TC_TEST" TC_VersionMajor="1" TC_VersionMinor="0" location="0">
+            <TC_RU_ID>1285</TC_RU_ID>
+        </TrainCharacteristicsRef>
+    </SegmentProfileReference>
+
+    <SegmentProfileReference SP_ID="SP_MISSING" SP_VersionMajor="1" SP_VersionMinor="0" SP_Direction="Nominal">
+        <SP_Zone>
+            <IM_ID>1285</IM_ID>
+        </SP_Zone>
+
+        <TimingPointConstraints TP_StopSkipPass="Stopping_Point">
+            <TimingPointReference>
+                <TP_ID_Reference TP_ID="Nowhere"/>
+            </TimingPointReference>
+        </TimingPointConstraints>
+    </SegmentProfileReference>
+
+    <SegmentProfileReference SP_ID="SP_SHORT" SP_VersionMajor="1" SP_VersionMinor="0" SP_Direction="Nominal">
+        <SP_Zone>
+            <IM_ID>1285</IM_ID>
+        </SP_Zone>
+
+        <TimingPointConstraints TP_StopSkipPass="Skipped_Stopping_Point">
+            <TimingPointReference>
+                <TP_ID_Reference TP_ID="Bachtal"/>
+            </TimingPointReference>
+        </TimingPointConstraints>
+
+        <TimingPointConstraints TP_StopSkipPass="Stopping_Point">
+            <TimingPointReference>
+                <TP_ID_Reference TP_ID="Chilchberg"/>
+            </TimingPointReference>
+        </TimingPointConstraints>
+    </SegmentProfileReference>
+
+    <General_JP_Information>
+        <General_JP_Information_NSP>
+            <teltsi_Company>1285</teltsi_Company>
+            <NSP_GroupName>testData</NSP_GroupName>
+            <NetworkSpecificParameter name="operatingDay" value="2026-12-03"/>
+        </General_JP_Information_NSP>
+    </General_JP_Information>
+</JourneyProfile>

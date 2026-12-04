@@ -1,0 +1,16 @@
+<sbb-file-selector
+  multiple
+  accept=".xml,application/xml,text/xml"
+  accessibilityLabel="Upload the JourneyProfile, SegmentProfile and TrainCharacteristics files of one Journey"
+  (fileChanged)="upload($event.files)"
+/>
+
+@if (notices().length > 0) {
+  <ul class="notices" aria-label="Skipped files">
+    @for (notice of notices(); track $index) {
+      <li>
+        <sbb-notification type="warn" readOnly>{{ notice }}</sbb-notification>
+      </li>
+    }
+  </ul>
+}

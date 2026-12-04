@@ -25,6 +25,7 @@
     "@angular/router": "^22.3.0",
     "@sbb-esta/lyne-angular": "^22.12.1",
     "@sbb-esta/lyne-elements": "^5.15.0",
+    "fflate": "^0.8.3",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
