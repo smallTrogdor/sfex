@@ -157,6 +157,23 @@ Every edit changes the XML documents directly. Content the editor does not model
 - New Service Points use country code CH.
 - Deleting a Service Point keeps its TAF_TAP_Location while another TimingPoint still refers to it.
 
+### Deleting
+
+- The user deletes with a destructive button at the bottom of the edit sidebar, or with the Delete key on a focused card. Both open the same confirmation. The card has no delete button.
+- A Lyne dialog asks before every delete and names the JourneyPoint and its location, for example "Delete Service Point Bachtal at 500 m?". A delete cannot be undone.
+- When the TAF_TAP_Location stays because another TimingPoint refers to it, the dialog says so in one line, for example "The location CH 00002 stays, because Bachtal in SP_LONG still uses it." No message follows the delete.
+- Deleting a Service Point removes the `TimingPointConstraints` of its card. Two cards with the same TP_ID in one SegmentProfileReference, `tp:X` and `tp:X#2`, are two constraints on one TimingPoint, and deleting one card leaves the other.
+- The TimingPoint goes with the last constraint on it: it is removed when no `TimingPointConstraints` in the SegmentProfileReference of its SegmentProfile references its TP_ID any more.
+- Only that SegmentProfileReference counts. The same TP_ID in another SegmentProfile and its constraints stay.
+- When the TimingPoint is removed, its TAF_TAP_Location is removed too, unless another TimingPoint in any uploaded SegmentProfile refers to it by country code and primary location code. TimingPoints without a constraint count too, so a delete never leaves a TimingPoint that refers to nothing.
+- Only TimingPoints count as references. A `To_TAF_TAP_Location` or other content the editor does not model may be left dangling, and lint reports it.
+- A Service Point whose TAF_TAP_Location was not found can be deleted. The delete removes its constraint and, if it was the last one, its TimingPoint.
+- Deleting a Signal removes its `Signal` element.
+- Containers left empty, such as `SP_Points`, `SP_Areas` or a SegmentProfileReference without constraints, stay. Removing a SegmentProfile belongs to the Segment view.
+- After a delete the sidebar closes, the selection and the search highlight clear, and focus moves to the next card, or to the previous card when the deleted card was last. A polite live region announces it, for example "Deleted Signal S2".
+- Delete is not available while a ghost card is being placed.
+- The store command is `deleteJourneyPoint(key)`. An unknown key changes nothing.
+
 ### Modules
 
 - **Domain:** JourneyPoint types, ordering, drop placement, ID and code generation, signal function values, stop, skip or pass values.
@@ -204,6 +221,6 @@ Every edit changes the XML documents directly. Content the editor does not model
   1. Upload, projection and export, in #47.
   2. Journey view with the edit sidebar.
   3. Add flow.
-  4. Delete.
+  4. Delete, decided under Deleting.
   5. Review step.
   6. Segment view, after its design session.
