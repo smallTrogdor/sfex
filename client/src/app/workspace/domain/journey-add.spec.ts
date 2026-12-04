@@ -1,4 +1,9 @@
-import { generateSignalId, generateTimingPointId, nextPrimaryLocationCode } from './journey-add';
+import {
+  generateSegmentProfileId,
+  generateSignalId,
+  generateTimingPointId,
+  nextPrimaryLocationCode,
+} from './journey-add';
 
 function sequence(...values: number[]): () => number {
   let index = 0;
@@ -8,6 +13,12 @@ function sequence(...values: number[]): () => number {
 describe('generateTimingPointId', () => {
   it('is TP_ followed by 20 letters and digits', () => {
     expect(generateTimingPointId(sequence(0, 0.5, 0.999))).toBe('TP_Af9Af9Af9Af9Af9Af9Af');
+  });
+});
+
+describe('generateSegmentProfileId', () => {
+  it('is SP_ followed by 20 letters and digits', () => {
+    expect(generateSegmentProfileId(sequence(0, 0.5, 0.999))).toBe('SP_Af9Af9Af9Af9Af9Af9Af');
   });
 });
 

@@ -35,14 +35,16 @@ export function projectSegmentProfiles(files: JourneyFiles): readonly JourneySeg
   if (!files.journeyProfile) {
     return [];
   }
-  const profiles = files.segmentProfiles.map((document) => document.xml.documentElement);
   return children(files.journeyProfile.xml.documentElement, 'SegmentProfileReference').map(
     (reference, segmentIndex): JourneySegmentProfile => {
       const segmentProfileId = reference.getAttribute('SP_ID') ?? '';
-      const profile = profiles.find((candidate) => sameSegmentProfile(reference, candidate));
-      if (!profile) {
+      const document = files.segmentProfiles.find((candidate) =>
+        sameSegmentProfile(reference, candidate.xml.documentElement),
+      );
+      if (!document) {
         return { segmentIndex, segmentProfileId, uploaded: false };
       }
+      const profile = document.xml.documentElement;
       const length = profile.hasAttribute('SP_Length')
         ? Number(profile.getAttribute('SP_Length'))
         : NaN;
@@ -50,6 +52,7 @@ export function projectSegmentProfiles(files: JourneyFiles): readonly JourneySeg
         segmentIndex,
         segmentProfileId,
         uploaded: true,
+        inserted: document.inserted === true,
         name: profile.getAttribute('SP_Name') ?? undefined,
         length: Number.isFinite(length) ? length : undefined,
       };

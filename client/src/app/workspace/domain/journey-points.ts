@@ -42,6 +42,8 @@ export type JourneySegmentProfile =
       readonly segmentIndex: number;
       readonly segmentProfileId: string;
       readonly uploaded: true;
+      /** Inserted in this session, so the user can remove it. */
+      readonly inserted: boolean;
       readonly name?: string;
       /** `SP_Length` in metres. Missing when the file has no valid one. */
       readonly length?: number;

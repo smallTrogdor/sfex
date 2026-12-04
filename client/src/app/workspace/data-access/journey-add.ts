@@ -289,7 +289,7 @@ export function timingPointLocation(timingPoint: Element): number {
   return Number(timingPoint.getAttribute('location') ?? NaN);
 }
 
-function uniqueId(
+export function uniqueId(
   generate: (random: () => number) => string,
   random: () => number,
   used: readonly (string | null | undefined)[],

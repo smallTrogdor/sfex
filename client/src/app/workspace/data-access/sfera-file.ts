@@ -13,6 +13,8 @@ export interface SferaDocument {
   readonly xml: Document;
   /** The XML declaration as uploaded. The DOM does not keep it. */
   readonly declaration?: string;
+  /** Set on a SegmentProfile that the user inserted since the last upload. */
+  readonly inserted?: boolean;
 }
 
 /** A file the editor cannot hold as a document. */
