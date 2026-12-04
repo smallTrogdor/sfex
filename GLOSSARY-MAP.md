@@ -6,7 +6,7 @@ SFEX is a monorepo. Each component keeps its own glossary, and this file only po
 
 - [SFERA](./GLOSSARY.md): SFERA terms that more than one component uses
 - [Lint](./lint/GLOSSARY.md): checks SFERA XML and reports diagnostics
-- [Client](./client/GLOSSARY.md): edits one test journey and imports and exports its SFERA files
+- [Client](./client/GLOSSARY.md): edits one Journey and imports and exports its SFERA files
 
 ## Relationships
 

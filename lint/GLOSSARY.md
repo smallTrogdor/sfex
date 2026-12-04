@@ -17,7 +17,7 @@ The part of **lint** that checks well-formed XML against the unmodified SFERA XS
 _Avoid_: XSD validation, XML validation
 
 **Domain rule**:
-A rule about SFERA content that the SFERA XSD cannot express, such as no two Segment Profiles with the same id and version in one **document set**.
+A rule about SFERA content that the SFERA XSD cannot express, such as no two Segment Profiles with the same id and version in one **Journey**. Domain rules run in a fixed order, and a rule can skip what an earlier rule could not resolve.
 _Avoid_: Business rule, project rule
 
 **Check**:
@@ -29,8 +29,8 @@ One piece of SFERA XML given to **lint**, identified by a key that the caller ch
 _Avoid_: File
 
 **Document set**:
-The **documents** given to one **lint** run. It has no order.
-_Avoid_: Bundle, workspace, files
+The **documents** given to one **lint** run. It has no order. The **domain rules** read the **Journey** from the documents that are well-formed and have an **accepted root**, also when **schema validation** reports problems in them.
+_Avoid_: Bundle, workspace, files, Journey when meaning the bytes
 
 **Diagnostic**:
 One problem that **lint** reports about a **document**.
