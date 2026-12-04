@@ -1,9 +1,4 @@
-import {
-  compareJourneyOrder,
-  type JourneyRow,
-  type ServicePointRow,
-  type SignalRow,
-} from '../domain';
+import { compareJourneyOrder, type JourneyPoint, type ServicePoint, type Signal } from '../domain';
 import type { JourneyFiles } from './journey-files';
 import {
   children,
@@ -14,43 +9,46 @@ import {
   type ServicePointNodes,
 } from './sfera-xml-lookup';
 
-/** A row with the nodes it was read from. Edits change these nodes. */
-export type IndexedRow =
+/** A JourneyPoint with the nodes it was read from. Edits change these nodes. */
+export type IndexedJourneyPoint =
   | {
-      readonly row: ServicePointRow;
+      readonly point: ServicePoint;
       readonly segment: SegmentNodes;
       readonly nodes: ServicePointNodes;
     }
-  | { readonly row: SignalRow; readonly segment: SegmentNodes; readonly signal: Element };
+  | { readonly point: Signal; readonly segment: SegmentNodes; readonly signal: Element };
 
-/** The Service Point and Signal rows of the Journey, in journey order. */
-export function projectJourney(files: JourneyFiles): readonly JourneyRow[] {
-  return indexJourney(files).map((entry) => entry.row);
+/** The Service Points and Signals of the Journey, in journey order. */
+export function projectJourney(files: JourneyFiles): readonly JourneyPoint[] {
+  return indexJourney(files).map((entry) => entry.point);
 }
 
-/** Every row with its nodes, in journey order. Keys are unique. */
-export function indexJourney(files: JourneyFiles): IndexedRow[] {
+/** Every JourneyPoint with its nodes, in journey order. Keys are unique. */
+export function indexJourney(files: JourneyFiles): IndexedJourneyPoint[] {
   const entries = lookUpJourney(files)
-    .flatMap((segment): IndexedRow[] => [
+    .flatMap((segment): IndexedJourneyPoint[] => [
       ...segment.servicePoints.map((nodes) => ({
-        row: servicePointRow(segment, nodes),
+        point: readServicePoint(segment, nodes),
         segment,
         nodes,
       })),
-      ...segment.signals.map((signal) => ({ row: signalRow(segment, signal), segment, signal })),
+      ...segment.signals.map((signal) => ({ point: readSignal(segment, signal), segment, signal })),
     ])
-    .sort((a, b) => compareJourneyOrder(a.row, b.row));
+    .sort((a, b) => compareJourneyOrder(a.point, b.point));
   const usedKeys = new Set<string>();
   return entries.map(
     (entry) =>
-      ({ ...entry, row: { ...entry.row, key: uniqueKey(entry.row.key, usedKeys) } }) as IndexedRow,
+      ({
+        ...entry,
+        point: { ...entry.point, key: uniqueKey(entry.point.key, usedKeys) },
+      }) as IndexedJourneyPoint,
   );
 }
 
-function servicePointRow(
+function readServicePoint(
   { segmentIndex, segmentProfile, points }: SegmentNodes,
   { constraint, timingPoint, tafTapLocation }: ServicePointNodes,
-): ServicePointRow {
+): ServicePoint {
   const timingPointId = timingPoint.getAttribute('TP_ID') ?? '';
   const reference = firstChild(timingPoint, 'TAF_TAP_LocationReference');
   const ident = firstChild(tafTapLocation, 'TAF_TAP_LocationIdent');
@@ -71,10 +69,10 @@ function servicePointRow(
   };
 }
 
-function signalRow(
+function readSignal(
   { segmentIndex, segmentProfile, points }: SegmentNodes,
   signal: Element,
-): SignalRow {
+): Signal {
   const id = firstChild(signal, 'Signal_ID');
   return {
     kind: 'signal',
@@ -92,7 +90,7 @@ function signalRow(
   };
 }
 
-/** A missing or invalid number reads as 0, so the row still shows. Lint reports the content. */
+/** A missing or invalid number reads as 0, so the JourneyPoint still shows. Lint reports it. */
 function numberAttribute(element: Element | undefined, name: string): number {
   const value = Number(element?.getAttribute(name));
   return Number.isFinite(value) ? value : 0;

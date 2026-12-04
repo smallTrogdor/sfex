@@ -1,6 +1,15 @@
 export { placeDrop, type DropTarget } from './journey-drop';
+export {
+  generateSignalId,
+  generateTimingPointId,
+  JOURNEY_POINT_KIND_LABELS,
+  NEW_SERVICE_POINT_COUNTRY,
+  nextPrimaryLocationCode,
+  type JourneyPointDraft,
+  type JourneyPointKind,
+} from './journey-add';
 export { compareJourneyOrder } from './journey-order';
-export type { JourneyPosition, JourneyRow, ServicePointRow, SignalRow } from './journey-rows';
+export type { JourneyPosition, JourneyPoint, ServicePoint, Signal } from './journey-points';
 export { matchesSearch } from './journey-search';
 export {
   SIGNAL_FUNCTIONS,

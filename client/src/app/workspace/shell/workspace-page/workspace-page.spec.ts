@@ -83,7 +83,7 @@ describe('WorkspacePage', () => {
     }
   });
 
-  it('shows a card per row of the uploaded Journey and edits the selected one', async () => {
+  it('shows a card per JourneyPoint of the uploaded Journey and edits the selected one', async () => {
     const store = fixture.debugElement.injector.get(WorkspaceStore);
 
     await store.upload([
@@ -108,7 +108,76 @@ describe('WorkspacePage', () => {
     name!.dispatchEvent(new Event('input'));
     await fixture.whenStable();
 
-    expect(store.rows()[0]).toMatchObject({ name: 'Alpwil Dorf' });
+    expect(store.journeyPoints()[0]).toMatchObject({ name: 'Alpwil Dorf' });
     expect(page.querySelector('app-journey-card sbb-title')?.textContent).toBe('Alpwil Dorf');
+  });
+
+  describe('adding a JourneyPoint', () => {
+    let store: WorkspaceStore;
+
+    beforeEach(async () => {
+      store = fixture.debugElement.injector.get(WorkspaceStore);
+      await store.upload([
+        new File([JOURNEY_PROFILE], 'SFERA_JP.xml'),
+        new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
+      ]);
+      await fixture.whenStable();
+    });
+
+    function button(tag: string, text: string): HTMLElement {
+      const found = Array.from(page.querySelectorAll<HTMLElement>(tag)).find((element) =>
+        element.textContent?.includes(text),
+      );
+      if (!found) {
+        throw new Error(`No ${tag} with ${text}`);
+      }
+      return found;
+    }
+
+    async function placeSignal(signalName: string): Promise<HTMLElement> {
+      button('sbb-secondary-button', 'Add').click();
+      await fixture.whenStable();
+      expect(page.querySelector('sbb-sidebar-title')?.textContent).toBe('Add a JourneyPoint');
+      button('app-journey-point-type-picker sbb-card-button', 'Add a Signal').click();
+      await fixture.whenStable();
+      const name = page.querySelector<HTMLInputElement>('#new-signal-name')!;
+      name.value = signalName;
+      name.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      button('sbb-button', 'Place in the Journey view').click();
+      await fixture.whenStable();
+      return page.querySelector<HTMLElement>('li.ghost')!;
+    }
+
+    async function press(element: HTMLElement, key: string): Promise<void> {
+      element.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      await fixture.whenStable();
+    }
+
+    it('places a ghost card with the arrow keys and inserts it at its gap', async () => {
+      const ghost = await placeSignal('P9');
+      await press(ghost, 'ArrowUp');
+      await press(ghost, 'ArrowUp');
+      await press(ghost, 'ArrowDown');
+
+      expect(texts(page.querySelector('li.ghost')!)).toContain('SP_1 · 200 m');
+
+      await press(page.querySelector<HTMLElement>('li.ghost')!, 'Enter');
+
+      expect(store.journeyPoints().map((point) => point.location)).toEqual([0, 200, 400]);
+      expect(store.journeyPoints()[1]).toMatchObject({ kind: 'signal', signalName: 'P9' });
+      expect(page.querySelector('li.ghost')).toBeNull();
+      expect(page.querySelector('sbb-sidebar-title')?.textContent).toBe('Signal: P9');
+    });
+
+    it('changes nothing when the user aborts the placement', async () => {
+      await placeSignal('P9');
+
+      button('sbb-secondary-button', 'Abort').click();
+      await fixture.whenStable();
+
+      expect(page.querySelector('li.ghost')).toBeNull();
+      expect(store.journeyPoints()).toHaveLength(2);
+    });
   });
 });

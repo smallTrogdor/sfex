@@ -20,7 +20,7 @@ export interface SegmentNodes {
   readonly signals: readonly Element[];
 }
 
-/** Finds the nodes of the Journey's Service Points and Signals. Returns nodes, never rows. */
+/** Finds the nodes of the Journey's JourneyPoints. Returns nodes, never JourneyPoints. */
 export function lookUpJourney(files: JourneyFiles): SegmentNodes[] {
   if (!files.journeyProfile) {
     return [];
@@ -56,6 +56,18 @@ export function lookUpJourney(files: JourneyFiles): SegmentNodes[] {
     },
   );
   return segments;
+}
+
+/** The SP_Length of each SegmentProfile by segment index, leaving out an invalid SP_Length. */
+export function segmentLengths(segments: readonly SegmentNodes[]): Map<number, number> {
+  return new Map(
+    segments
+      .map(({ segmentIndex, segmentProfile }): [number, number] => [
+        segmentIndex,
+        Number(segmentProfile.getAttribute('SP_Length') ?? NaN),
+      ])
+      .filter(([, length]) => Number.isFinite(length)),
+  );
 }
 
 export function children(parent: Element | undefined, name?: string): Element[] {

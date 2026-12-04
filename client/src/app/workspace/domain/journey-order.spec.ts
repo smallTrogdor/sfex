@@ -13,13 +13,13 @@ describe('compareJourneyOrder', () => {
     expect([far, near].sort(compareJourneyOrder)).toEqual([near, far]);
   });
 
-  it('keeps document order for rows at the same location', () => {
+  it('keeps document order for JourneyPoints at the same location', () => {
     const second = { segmentIndex: 0, location: 100, documentOrder: 3 };
     const first = { segmentIndex: 0, location: 100, documentOrder: 1 };
     expect([second, first].sort(compareJourneyOrder)).toEqual([first, second]);
   });
 
-  it('keeps a row beyond 100 km before every row of the next segment', () => {
+  it('keeps a JourneyPoint beyond 100 km before every JourneyPoint of the next segment', () => {
     const longSegmentEnd = { segmentIndex: 0, location: 240000, documentOrder: 0 };
     const nextSegmentStart = { segmentIndex: 1, location: 500, documentOrder: 0 };
     expect([nextSegmentStart, longSegmentEnd].sort(compareJourneyOrder)).toEqual([

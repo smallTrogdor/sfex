@@ -1,7 +1,7 @@
 import { matchesSearch } from './journey-search';
-import type { ServicePointRow, SignalRow } from './journey-rows';
+import type { ServicePoint, Signal } from './journey-points';
 
-const ALPWIL: ServicePointRow = {
+const ALPWIL: ServicePoint = {
   kind: 'servicePoint',
   key: 'tp:TP_AW',
   segmentIndex: 0,
@@ -17,7 +17,7 @@ const ALPWIL: ServicePointRow = {
   stopSkipPass: 'Stopping_Point',
 };
 
-const SIGNAL: SignalRow = {
+const SIGNAL: Signal = {
   kind: 'signal',
   key: 'sig:S1',
   segmentIndex: 0,

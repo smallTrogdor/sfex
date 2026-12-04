@@ -6,7 +6,7 @@ import {
   isLocation,
   STOP_SKIP_PASS,
   type LocationCode,
-  type ServicePointRow,
+  type ServicePoint,
   type StopSkipPass,
 } from '../../../../domain';
 
@@ -120,7 +120,7 @@ import {
   `,
 })
 export class ServicePointForm {
-  readonly servicePoint = input.required<ServicePointRow>();
+  readonly servicePoint = input.required<ServicePoint>();
   /** Why the last location code was refused. */
   readonly locationCodeError = input<string>();
   /** Names of the other Service Points that share the TAF_TAP_Location. */
@@ -136,7 +136,7 @@ export class ServicePointForm {
 
   /**
    * The values when this Service Point was selected. The text fields bind to these, not to the
-   * live row, so a stored edit never rewrites what the user is typing.
+   * live JourneyPoint, so a stored edit never rewrites what the user is typing.
    */
   protected readonly initial = computed(() => this.servicePoint(), {
     equal: (a, b) => a.key === b.key,

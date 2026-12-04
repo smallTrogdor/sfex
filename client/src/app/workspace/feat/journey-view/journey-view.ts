@@ -1,6 +1,7 @@
 import { CdkDrag, CdkDragPlaceholder, CdkDropList, type CdkDragDrop } from '@angular/cdk/drag-drop';
-import { Component, computed, ElementRef, inject, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { SbbAutocomplete } from '@sbb-esta/lyne-angular/autocomplete';
+import { SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
 import { SbbOption, SbbOptionHint } from '@sbb-esta/lyne-angular/option';
 import {
@@ -12,13 +13,18 @@ import {
 } from '@sbb-esta/lyne-angular/sidebar';
 import { WorkspaceStore } from '../../data-access';
 import {
+  JOURNEY_POINT_KIND_LABELS,
   matchesSearch,
   sharingLocationCode,
-  type JourneyRow,
+  type JourneyPoint,
+  type JourneyPointDraft,
+  type JourneyPointKind,
   type LocationCode,
   type LocationCodeRefusal,
 } from '../../domain';
-import { JourneyCard, rowLabel } from './ui/journey-card';
+import { JourneyCard, journeyPointLabel } from './ui/journey-card';
+import { JourneyPointTypePicker } from './ui/journey-point-type-picker';
+import { NewJourneyPointForm } from './ui/new-journey-point-form';
 import { ServicePointForm } from './ui/service-point-form';
 import { SignalForm } from './ui/signal-form';
 
@@ -26,9 +32,21 @@ const MAX_MATCHES = 12;
 /** How long a card must be pressed before it drags, in milliseconds. A shorter press selects it. */
 const LONG_PRESS = 400;
 
+/** The user picks a type, fills in the form, then places the ghost card in the list. */
+type AddStep =
+  | { readonly step: 'pickType' }
+  | { readonly step: 'fill' | 'place'; readonly kind: JourneyPointKind };
+
+/** A card of the list, or the ghost card of a JourneyPoint being placed when `point` is missing. */
+interface ListEntry {
+  readonly key: string;
+  readonly point?: JourneyPoint;
+}
+
 /**
- * The Journey view: a card per Service Point and Signal in journey order, a search that jumps to
- * a card, and a sidebar that edits the selected card. Every change applies to the XML at once.
+ * The Journey view: a card per JourneyPoint in journey order, a search that jumps to a card, and a
+ * sidebar that edits the selected card or adds a JourneyPoint. Every change applies to the XML at
+ * once.
  */
 @Component({
   imports: [
@@ -36,10 +54,14 @@ const LONG_PRESS = 400;
     CdkDragPlaceholder,
     CdkDropList,
     JourneyCard,
+    JourneyPointTypePicker,
+    NewJourneyPointForm,
     SbbAutocomplete,
+    SbbButton,
     SbbFormField,
     SbbOption,
     SbbOptionHint,
+    SbbSecondaryButton,
     SbbSidebar,
     SbbSidebarCloseButton,
     SbbSidebarContainer,
@@ -55,53 +77,86 @@ const LONG_PRESS = 400;
 export class JourneyView {
   protected readonly store = inject(WorkspaceStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly ghostCard = viewChild<ElementRef<HTMLElement>>('ghostCard');
 
   protected readonly journeyLoaded = this.store.journeyLoaded;
-  protected readonly rows = this.store.rows;
+  protected readonly journeyPoints = this.store.journeyPoints;
 
   protected readonly query = signal('');
   protected readonly selectedKey = signal<string | undefined>(undefined);
-  /** The card the last search jumped to. */
+  /** The card the last search or add jumped to. */
   protected readonly foundKey = signal<string | undefined>(undefined);
   protected readonly locationCodeError = signal<string | undefined>(undefined);
 
+  protected readonly adding = signal<AddStep | undefined>(undefined);
+  protected readonly draft = signal<JourneyPointDraft | undefined>(undefined);
+  protected readonly addError = signal<string | undefined>(undefined);
+  /** The ghost card sits in gap n, above JourneyPoint n. */
+  protected readonly gap = signal(0);
+  /** The gap under the pointer while the user drags the ghost card. */
+  protected readonly hoverGap = signal<number | undefined>(undefined);
+
   protected readonly selected = computed(() =>
-    this.rows().find((row) => row.key === this.selectedKey()),
+    this.journeyPoints().find((point) => point.key === this.selectedKey()),
   );
   protected readonly selectedServicePoint = computed(() => {
-    const row = this.selected();
-    return row?.kind === 'servicePoint' ? row : undefined;
+    const point = this.selected();
+    return point?.kind === 'servicePoint' ? point : undefined;
   });
   protected readonly selectedSignal = computed(() => {
-    const row = this.selected();
-    return row?.kind === 'signal' ? row : undefined;
+    const point = this.selected();
+    return point?.kind === 'signal' ? point : undefined;
   });
   protected readonly title = computed(() => {
-    const row = this.selected();
-    return row
-      ? `${row.kind === 'servicePoint' ? 'Service Point' : 'Signal'}: ${rowLabel(row)}`
-      : '';
+    const add = this.adding();
+    if (add) {
+      return add.step === 'pickType'
+        ? 'Add a JourneyPoint'
+        : `New ${JOURNEY_POINT_KIND_LABELS[add.kind]}`;
+    }
+    const point = this.selected();
+    return point ? `${JOURNEY_POINT_KIND_LABELS[point.kind]}: ${journeyPointLabel(point)}` : '';
   });
   protected readonly sharedWith = computed(() => {
     const servicePoint = this.selectedServicePoint();
     return servicePoint
-      ? sharingLocationCode(this.rows(), servicePoint).map(
-          (other) => `${rowLabel(other)} at ${other.location} m`,
+      ? sharingLocationCode(this.journeyPoints(), servicePoint).map(
+          (other) => `${journeyPointLabel(other)} at ${other.location} m`,
         )
       : [];
   });
 
   protected readonly matches = computed(() =>
-    this.rows()
-      .filter((row) => matchesSearch(row, this.query()))
+    this.journeyPoints()
+      .filter((point) => matchesSearch(point, this.query()))
       .slice(0, MAX_MATCHES),
   );
   protected readonly servicePointCount = computed(
-    () => this.rows().filter((row) => row.kind === 'servicePoint').length,
+    () => this.journeyPoints().filter((point) => point.kind === 'servicePoint').length,
   );
-  protected readonly signalCount = computed(() => this.rows().length - this.servicePointCount());
+  protected readonly signalCount = computed(
+    () => this.journeyPoints().length - this.servicePointCount(),
+  );
 
-  protected readonly label = rowLabel;
+  protected readonly listEntries = computed(() => {
+    const entries: ListEntry[] = this.journeyPoints().map((point) => ({ key: point.key, point }));
+    if (this.adding()?.step === 'place') {
+      entries.splice(this.gap(), 0, { key: 'ghost' });
+    }
+    return entries;
+  });
+  protected readonly preview = computed(() => this.store.previewAdd(this.hoverGap() ?? this.gap()));
+  protected readonly draftLabel = computed(() => {
+    const draft = this.draft();
+    if (draft?.kind === 'signal') {
+      return draft.signalName.trim() || '(no Signal name)';
+    }
+    return draft
+      ? `${draft.name.trim() || draft.abbreviation.trim() || 'Unnamed Service Point'} · ${draft.countryCode} ${draft.primaryLocationCode}`
+      : '';
+  });
+
+  protected readonly label = journeyPointLabel;
   protected readonly longPress = LONG_PRESS;
 
   protected cardId(key: string): string {
@@ -109,6 +164,9 @@ export class JourneyView {
   }
 
   protected select(key: string): void {
+    if (this.adding()) {
+      return;
+    }
     if (key !== this.selectedKey()) {
       this.locationCodeError.set(undefined);
       this.foundKey.set(undefined);
@@ -116,20 +174,21 @@ export class JourneyView {
     this.selectedKey.set(key);
   }
 
-  protected jumpTo(row: JourneyRow): void {
-    this.select(row.key);
-    this.foundKey.set(row.key);
-    // Wait for the sidebar to open, which narrows the list, before scrolling.
-    setTimeout(() =>
-      this.host.nativeElement
-        .querySelector(`[id="${this.cardId(row.key)}"]`)
-        ?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
-    );
+  protected jumpTo(point: JourneyPoint): void {
+    this.cancelAdd();
+    this.select(point.key);
+    this.foundKey.set(point.key);
+    this.scrollTo(point.key);
   }
 
-  protected drop(event: CdkDragDrop<unknown, unknown, string>): void {
-    if (event.previousIndex !== event.currentIndex) {
-      this.store.moveRow(event.item.data, event.currentIndex);
+  /** A JourneyPoint card carries its key. The ghost card carries nothing. */
+  protected drop(event: CdkDragDrop<unknown, unknown, string | undefined>): void {
+    this.hoverGap.set(undefined);
+    if (event.item.data === undefined) {
+      this.gap.set(event.currentIndex);
+      this.focusGhost();
+    } else if (event.previousIndex !== event.currentIndex) {
+      this.store.moveJourneyPoint(event.item.data, event.currentIndex);
     }
   }
 
@@ -142,6 +201,93 @@ export class JourneyView {
     this.selectedKey.set(undefined);
     this.foundKey.set(undefined);
     this.locationCodeError.set(undefined);
+    this.cancelAdd();
+  }
+
+  protected openAdd(): void {
+    this.selectedKey.set(undefined);
+    this.foundKey.set(undefined);
+    this.draft.set(undefined);
+    this.addError.set(undefined);
+    this.adding.set({ step: 'pickType' });
+  }
+
+  protected cancelAdd(): void {
+    this.adding.set(undefined);
+    this.draft.set(undefined);
+    this.addError.set(undefined);
+    this.hoverGap.set(undefined);
+  }
+
+  /** Puts the ghost card in the middle of the cards the user currently sees. */
+  protected placeGhost(kind: JourneyPointKind): void {
+    this.gap.set(this.middleVisibleGap());
+    this.adding.set({ step: 'place', kind });
+    this.focusGhost();
+  }
+
+  protected moveGhost(delta: number): void {
+    this.gap.set(Math.min(this.journeyPoints().length, Math.max(0, this.gap() + delta)));
+    this.focusGhost();
+  }
+
+  protected ghostKeydown(event: KeyboardEvent): void {
+    const actions: Record<string, () => void> = {
+      ArrowUp: () => this.moveGhost(-1),
+      ArrowDown: () => this.moveGhost(1),
+      Enter: () => this.insert(),
+      Escape: () => this.cancelAdd(),
+    };
+    if (event.target === event.currentTarget && actions[event.key]) {
+      event.preventDefault();
+      actions[event.key]();
+    }
+  }
+
+  /** Adds the draft at the ghost card and opens the new JourneyPoint in the edit sidebar. */
+  protected insert(): void {
+    const draft = this.draft();
+    if (!draft) {
+      return;
+    }
+    const result = this.store.addJourneyPoint(draft, this.gap());
+    if (result.ok) {
+      this.cancelAdd();
+      this.selectedKey.set(result.key);
+      this.foundKey.set(result.key);
+      this.scrollTo(result.key);
+    } else if (draft.kind === 'servicePoint' && result.refusal.reason !== 'noPlace') {
+      this.addError.set(describeRefusal(draft, result.refusal));
+    }
+  }
+
+  private middleVisibleGap(): number {
+    const host = this.host.nativeElement;
+    const frame = host.querySelector('.frame')?.getBoundingClientRect();
+    const top = Math.max(frame?.top ?? 0, 0);
+    const bottom = Math.min(frame?.bottom ?? window.innerHeight, window.innerHeight);
+    const visible = this.journeyPoints().flatMap((point, index) => {
+      const rect = host.querySelector(`[id="${this.cardId(point.key)}"]`)?.getBoundingClientRect();
+      return rect && rect.bottom > top && rect.top < bottom ? [index] : [];
+    });
+    return visible[Math.floor(visible.length / 2)] ?? 0;
+  }
+
+  private scrollTo(key: string): void {
+    // Wait for the sidebar to open, which narrows the list, before scrolling.
+    setTimeout(() =>
+      this.host.nativeElement
+        .querySelector(`[id="${this.cardId(key)}"]`)
+        ?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+    );
+  }
+
+  private focusGhost(): void {
+    setTimeout(() => {
+      const ghost = this.ghostCard()?.nativeElement;
+      ghost?.focus();
+      ghost?.scrollIntoView({ block: 'nearest' });
+    });
   }
 }
 
