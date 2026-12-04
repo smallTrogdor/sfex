@@ -84,7 +84,9 @@ import { stopSkipPassLabel, type JourneyPoint } from '../../../../domain';
   template: `
     @let r = journeyPoint();
     <sbb-card color="milk" [class.selected]="selected()" [class.found]="found()">
-      <sbb-card-button (click)="selectCard.emit()">Edit {{ label() }}</sbb-card-button>
+      <sbb-card-button (click)="selectCard.emit()" (keydown.delete)="requestDelete($event)"
+        >Edit {{ label() }}</sbb-card-button
+      >
       <div class="line">
         @if (r.kind === 'servicePoint') {
           <span class="marker" [class]="r.stopSkipPass ?? ''" aria-hidden="true"></span>
@@ -114,6 +116,13 @@ export class JourneyCard {
   /** The search result the user jumped to. */
   readonly found = input(false);
   readonly selectCard = output();
+  /** The user pressed the Delete key on the focused card. */
+  readonly deleteCard = output();
+
+  protected requestDelete(event: Event): void {
+    event.preventDefault();
+    this.deleteCard.emit();
+  }
 
   protected readonly label = computed(() => journeyPointLabel(this.journeyPoint()));
   protected readonly detail = computed(() => {

@@ -2,6 +2,13 @@ import { CdkDrag, CdkDragPlaceholder, CdkDropList, type CdkDragDrop } from '@ang
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { SbbAutocomplete } from '@sbb-esta/lyne-angular/autocomplete';
 import { SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
+import {
+  SbbDialog,
+  SbbDialogActions,
+  SbbDialogClose,
+  SbbDialogContent,
+  SbbDialogTitle,
+} from '@sbb-esta/lyne-angular/dialog';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
 import { SbbOption, SbbOptionHint } from '@sbb-esta/lyne-angular/option';
 import {
@@ -11,7 +18,7 @@ import {
   SbbSidebarContent,
   SbbSidebarTitle,
 } from '@sbb-esta/lyne-angular/sidebar';
-import { WorkspaceStore } from '../../data-access';
+import { WorkspaceStore, type DeletePreview } from '../../data-access';
 import {
   JOURNEY_POINT_KIND_LABELS,
   matchesSearch,
@@ -40,6 +47,15 @@ type AddStep =
   | { readonly step: 'pickType' }
   | { readonly step: 'fill' | 'place'; readonly kind: JourneyPointKind };
 
+/** The JourneyPoint the confirmation dialog asks about. */
+interface PendingDelete {
+  readonly point: JourneyPoint;
+  readonly preview: DeletePreview;
+}
+
+/** The result of the dialog button that confirms a delete. */
+const CONFIRM_DELETE = 'delete';
+
 /** A card of the list, or the ghost card of a JourneyPoint being placed when `point` is missing. */
 interface ListEntry {
   readonly key: string;
@@ -61,6 +77,11 @@ interface ListEntry {
     NewJourneyPointForm,
     SbbAutocomplete,
     SbbButton,
+    SbbDialog,
+    SbbDialogActions,
+    SbbDialogClose,
+    SbbDialogContent,
+    SbbDialogTitle,
     SbbFormField,
     SbbOption,
     SbbOptionHint,
@@ -81,6 +102,7 @@ export class JourneyView {
   protected readonly store = inject(WorkspaceStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly ghostCard = viewChild<ElementRef<HTMLElement>>('ghostCard');
+  private readonly deleteDialog = viewChild(SbbDialog);
 
   protected readonly journeyLoaded = this.store.journeyLoaded;
   protected readonly journeyPoints = this.store.journeyPoints;
@@ -98,6 +120,10 @@ export class JourneyView {
   protected readonly gap = signal(0);
   /** The gap under the pointer while the user drags the ghost card. */
   protected readonly hoverGap = signal<number | undefined>(undefined);
+
+  protected readonly pendingDelete = signal<PendingDelete | undefined>(undefined);
+  /** What the polite live region last announced. */
+  protected readonly announcement = signal('');
 
   protected readonly selected = computed(() =>
     this.journeyPoints().find((point) => point.key === this.selectedKey()),
@@ -159,8 +185,20 @@ export class JourneyView {
       : '';
   });
 
+  protected readonly deleteQuestion = computed(() => {
+    const pending = this.pendingDelete();
+    return pending ? `Delete ${describe(pending.point)} at ${pending.point.location} m?` : '';
+  });
+  protected readonly keptLocationNote = computed(() => {
+    const kept = this.pendingDelete()?.preview.keptLocation;
+    return kept
+      ? `The location ${kept.countryCode} ${kept.primaryLocationCode} stays, because ${kept.usedBy.timingPointId} in ${kept.usedBy.segmentProfileId} still uses it.`
+      : undefined;
+  });
+
   protected readonly label = journeyPointLabel;
   protected readonly dragStartDelay = DRAG_START_DELAY;
+  protected readonly confirmDelete = CONFIRM_DELETE;
 
   protected cardId(key: string): string {
     return `journey-card-${key}`;
@@ -264,6 +302,46 @@ export class JourneyView {
     }
   }
 
+  /** Asks before deleting. Not available while a ghost card is being placed. */
+  protected requestDelete(key: string): void {
+    const point = this.journeyPoints().find((candidate) => candidate.key === key);
+    const preview = this.store.previewDelete(key);
+    if (this.adding() || !point || !preview) {
+      return;
+    }
+    this.pendingDelete.set({ point, preview });
+    this.deleteDialog()?.open();
+  }
+
+  /**
+   * Runs once the dialog has closed and restored focus. A confirmed delete then closes the
+   * sidebar and moves focus to the next card, or the previous one when the deleted card was last.
+   */
+  protected deleteDialogClosed(result: unknown): void {
+    const pending = this.pendingDelete();
+    this.pendingDelete.set(undefined);
+    if (!pending || result !== CONFIRM_DELETE) {
+      return;
+    }
+    const index = this.journeyPoints().findIndex((point) => point.key === pending.point.key);
+    this.store.deleteJourneyPoint(pending.point.key);
+    this.close();
+    const points = this.journeyPoints();
+    const next = points[Math.min(index, points.length - 1)];
+    this.announcement.set(`Deleted ${describe(pending.point)}`);
+    if (next) {
+      this.focusCard(next.key);
+    }
+  }
+
+  private focusCard(key: string): void {
+    setTimeout(() =>
+      this.host.nativeElement
+        .querySelector<HTMLElement>(`[id="${this.cardId(key)}"] sbb-card-button`)
+        ?.focus(),
+    );
+  }
+
   private middleVisibleGap(): number {
     const host = this.host.nativeElement;
     const frame = host.querySelector('.frame')?.getBoundingClientRect();
@@ -292,6 +370,11 @@ export class JourneyView {
       ghost?.scrollIntoView({ block: 'nearest' });
     });
   }
+}
+
+/** The JourneyPoint type and label, such as "Service Point Bachtal". */
+function describe(point: JourneyPoint): string {
+  return `${JOURNEY_POINT_KIND_LABELS[point.kind]} ${journeyPointLabel(point)}`;
 }
 
 function describeRefusal(

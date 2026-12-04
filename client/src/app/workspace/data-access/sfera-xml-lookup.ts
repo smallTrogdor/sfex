@@ -90,7 +90,8 @@ function sameSegmentProfile(reference: Element, profile: Element): boolean {
   );
 }
 
-function constrainedTimingPointId(constraint: Element): string | null {
+/** The TP_ID that a TimingPointConstraints element references. */
+export function constrainedTimingPointId(constraint: Element): string | null {
   const reference = firstChild(firstChild(constraint, 'TimingPointReference'), 'TP_ID_Reference');
   return reference?.getAttribute('TP_ID') ?? null;
 }
@@ -109,7 +110,8 @@ function findTafTapLocation(
     .find((location) => locationCode(firstChild(location, 'TAF_TAP_LocationIdent')) === code);
 }
 
-function locationCode(element: Element | undefined): string | undefined {
+/** The country code and primary location code of an ident or reference as one string. */
+export function locationCode(element: Element | undefined): string | undefined {
   const countryCode = childText(element, 'teltsi_CountryCodeISO');
   const primaryLocationCode = childText(element, 'teltsi_LocationPrimaryCode');
   return countryCode && primaryLocationCode ? `${countryCode}|${primaryLocationCode}` : undefined;
