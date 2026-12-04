@@ -72,7 +72,7 @@ describe('WorkspacePage', () => {
   }
 
   it('starts at the import step and offers no next step before the first upload', () => {
-    expect(page.querySelector('h1')?.textContent).toContain('Journey editor');
+    expect(page.querySelector('h1')?.textContent).toContain('Sfera Explorer');
     expect(
       Array.from(page.querySelectorAll('sbb-step-label'), (label) => label.textContent?.trim()),
     ).toEqual(['Importieren', 'Bearbeiten', 'Überprüfen']);
