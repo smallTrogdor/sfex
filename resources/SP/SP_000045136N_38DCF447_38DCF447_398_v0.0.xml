@@ -1,1 +1,19 @@
-<?xml version="1.0"?><SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="78.9" SP_Name="45136N1432951_38DCF4477D42457A8AB4C823A33437B7_._." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000045136N_38DCF447_38DCF447_398"><SP_Zone><IM_ID>0085</IM_ID></SP_Zone><SP_Points><Signal><Signal_ID signal_ID_Physical="78047" location="26.6"/><SignalFunction>intermediate</SignalFunction><SignalPhysicalCharacteristics visualIdentifier="F43"/></Signal></SP_Points><SP_Areas/><SP_ContextInformation><KilometreReferencePoint location="26.6"><KM_Reference kmRef="200.2675" virtualMarker="true"/></KilometreReferencePoint></SP_ContextInformation></SegmentProfile>
+<?xml version="1.0"?>
+<SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="78.9" SP_Name="45136N1432951_38DCF4477D42457A8AB4C823A33437B7_._." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000045136N_38DCF447_38DCF447_398">
+  <SP_Zone>
+    <IM_ID>0085</IM_ID>
+  </SP_Zone>
+  <SP_Points>
+    <Signal>
+      <Signal_ID signal_ID_Physical="78047" location="26.6"/>
+      <SignalFunction>intermediate</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="F43"/>
+    </Signal>
+  </SP_Points>
+  <SP_Areas/>
+  <SP_ContextInformation>
+    <KilometreReferencePoint location="26.6">
+      <KM_Reference kmRef="200.2675" virtualMarker="true"/>
+    </KilometreReferencePoint>
+  </SP_ContextInformation>
+</SegmentProfile>

@@ -1,1 +1,32 @@
-<?xml version="1.0"?><SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="1166.3" SP_Name="29415R8795454_9BAF96021C7242F69EA12D9B66D307E1_._." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000029415R_9BAF9602_9BAF9602_881"><SP_Zone><IM_ID>0085</IM_ID></SP_Zone><SP_Points><Signal><Signal_ID signal_ID_Physical="36870" location="279.4"/><SignalFunction>block</SignalFunction><SignalPhysicalCharacteristics visualIdentifier="R93"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName><NetworkSpecificParameter name="km" value="17.5"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="36890" location="1038.4"/><SignalFunction>entry</SignalFunction><SignalPhysicalCharacteristics visualIdentifier="F87"/></Signal></SP_Points><SP_Areas/><SP_ContextInformation><KilometreReferencePoint location="279.4"><KM_Reference kmRef="17.4589" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="1038.4"><KM_Reference kmRef="16.701" virtualMarker="true"/></KilometreReferencePoint></SP_ContextInformation></SegmentProfile>
+<?xml version="1.0"?>
+<SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="1166.3" SP_Name="29415R8795454_9BAF96021C7242F69EA12D9B66D307E1_._." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000029415R_9BAF9602_9BAF9602_881">
+  <SP_Zone>
+    <IM_ID>0085</IM_ID>
+  </SP_Zone>
+  <SP_Points>
+    <Signal>
+      <Signal_ID signal_ID_Physical="36870" location="279.4"/>
+      <SignalFunction>block</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="R93"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="km" value="17.5"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="36890" location="1038.4"/>
+      <SignalFunction>entry</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="F87"/>
+    </Signal>
+  </SP_Points>
+  <SP_Areas/>
+  <SP_ContextInformation>
+    <KilometreReferencePoint location="279.4">
+      <KM_Reference kmRef="17.4589" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="1038.4">
+      <KM_Reference kmRef="16.701" virtualMarker="true"/>
+    </KilometreReferencePoint>
+  </SP_ContextInformation>
+</SegmentProfile>

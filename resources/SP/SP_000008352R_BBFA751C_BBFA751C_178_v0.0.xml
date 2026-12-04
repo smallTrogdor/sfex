@@ -1,1 +1,116 @@
-<?xml version="1.0"?><SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="1714.6" SP_Name="8352R9535018_BBFA751C49C54059B84A8787014633CB_DENB,LTD,LECR,LTN_." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000008352R_BBFA751C_BBFA751C_178"><SP_Zone><IM_ID>0085</IM_ID></SP_Zone><SP_Points><TimingPoint TP_ID="846" location="1483.6" TP_abbreviation="LTN"><TAF_TAP_LocationReference><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>1142</teltsi_LocationPrimaryCode></TAF_TAP_LocationReference></TimingPoint><TimingPoint TP_ID="518" location="878.9" TP_abbreviation="LECR"><TAF_TAP_LocationReference><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>1148</teltsi_LocationPrimaryCode></TAF_TAP_LocationReference></TimingPoint><TimingPoint TP_ID="2998" location="514.6" TP_abbreviation="LTD"><TAF_TAP_LocationReference><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>15341</teltsi_LocationPrimaryCode></TAF_TAP_LocationReference></TimingPoint><TimingPoint TP_ID="2598" location="207.2" TP_abbreviation="DENB"><TAF_TAP_LocationReference><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>15323</teltsi_LocationPrimaryCode></TAF_TAP_LocationReference></TimingPoint><Signal><Signal_ID signal_ID_Physical="78834" location="915.6"/><SignalFunction>intermediate</SignalFunction><SignalPhysicalCharacteristics visualIdentifier="G54"/></Signal><Signal><Signal_ID signal_ID_Physical="78837" location="1588.9"/><SignalFunction>intermediate</SignalFunction><SignalPhysicalCharacteristics visualIdentifier="D44"/></Signal></SP_Points><SP_Areas><TAF_TAP_Location TAF_TAP_location_abbreviation="LTN" TAF_TAP_location_type="station" startLocation="1483.6" endLocation="1483.6" startEndQualifier="StartsEnds"><TAF_TAP_LocationIdent><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>1142</teltsi_LocationPrimaryCode><teltsi_PrimaryLocationName>Lausanne-Triage Nord</teltsi_PrimaryLocationName></TAF_TAP_LocationIdent><TAF_TAP_Location_NSP><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName><NetworkSpecificParameter name="routeTableDataRelevant" value="false"/><NetworkSpecificParameter name="betweenBrackets" value="false"/></TAF_TAP_Location_NSP></TAF_TAP_Location><TAF_TAP_Location TAF_TAP_location_abbreviation="LECR" TAF_TAP_location_type="station" startLocation="878.9" endLocation="878.9" startEndQualifier="StartsEnds"><TAF_TAP_LocationIdent><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>1148</teltsi_LocationPrimaryCode><teltsi_PrimaryLocationName>Lécheires (bif)</teltsi_PrimaryLocationName></TAF_TAP_LocationIdent><TAF_TAP_Location_NSP><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName><NetworkSpecificParameter name="routeTableDataRelevant" value="false"/><NetworkSpecificParameter name="betweenBrackets" value="false"/></TAF_TAP_Location_NSP></TAF_TAP_Location><TAF_TAP_Location TAF_TAP_location_abbreviation="LTD" TAF_TAP_location_type="station" startLocation="514.6" endLocation="514.6" startEndQualifier="StartsEnds"><TAF_TAP_LocationIdent><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>15341</teltsi_LocationPrimaryCode><teltsi_PrimaryLocationName>Lausanne-Triage D</teltsi_PrimaryLocationName></TAF_TAP_LocationIdent><TAF_TAP_Location_NSP><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName><NetworkSpecificParameter name="routeTableDataRelevant" value="false"/><NetworkSpecificParameter name="betweenBrackets" value="false"/></TAF_TAP_Location_NSP></TAF_TAP_Location><TAF_TAP_Location TAF_TAP_location_abbreviation="DENB" TAF_TAP_location_type="station" startLocation="207.2" endLocation="207.2" startEndQualifier="StartsEnds"><TAF_TAP_LocationIdent><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>15323</teltsi_LocationPrimaryCode><teltsi_PrimaryLocationName>Denges B (bif)</teltsi_PrimaryLocationName></TAF_TAP_LocationIdent><TAF_TAP_Location_NSP><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName><NetworkSpecificParameter name="routeTableDataRelevant" value="false"/><NetworkSpecificParameter name="betweenBrackets" value="false"/></TAF_TAP_Location_NSP></TAF_TAP_Location></SP_Areas><SP_ContextInformation><KilometreReferencePoint location="514.6"><KM_Reference kmRef="7.7208" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="915.6"><KM_Reference kmRef="7.3208" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="1483.6"><KM_Reference kmRef="6.7508" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="1588.9"><KM_Reference kmRef="6.6508" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="207.2"><KM_Reference kmRef="8.0308" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="878.9"><KM_Reference kmRef="7.3608" virtualMarker="true"/></KilometreReferencePoint></SP_ContextInformation></SegmentProfile>
+<?xml version="1.0"?>
+<SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="1714.6" SP_Name="8352R9535018_BBFA751C49C54059B84A8787014633CB_DENB,LTD,LECR,LTN_." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000008352R_BBFA751C_BBFA751C_178">
+  <SP_Zone>
+    <IM_ID>0085</IM_ID>
+  </SP_Zone>
+  <SP_Points>
+    <TimingPoint TP_ID="846" location="1483.6" TP_abbreviation="LTN">
+      <TAF_TAP_LocationReference>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>1142</teltsi_LocationPrimaryCode>
+      </TAF_TAP_LocationReference>
+    </TimingPoint>
+    <TimingPoint TP_ID="518" location="878.9" TP_abbreviation="LECR">
+      <TAF_TAP_LocationReference>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>1148</teltsi_LocationPrimaryCode>
+      </TAF_TAP_LocationReference>
+    </TimingPoint>
+    <TimingPoint TP_ID="2998" location="514.6" TP_abbreviation="LTD">
+      <TAF_TAP_LocationReference>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>15341</teltsi_LocationPrimaryCode>
+      </TAF_TAP_LocationReference>
+    </TimingPoint>
+    <TimingPoint TP_ID="2598" location="207.2" TP_abbreviation="DENB">
+      <TAF_TAP_LocationReference>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>15323</teltsi_LocationPrimaryCode>
+      </TAF_TAP_LocationReference>
+    </TimingPoint>
+    <Signal>
+      <Signal_ID signal_ID_Physical="78834" location="915.6"/>
+      <SignalFunction>intermediate</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="G54"/>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="78837" location="1588.9"/>
+      <SignalFunction>intermediate</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="D44"/>
+    </Signal>
+  </SP_Points>
+  <SP_Areas>
+    <TAF_TAP_Location TAF_TAP_location_abbreviation="LTN" TAF_TAP_location_type="station" startLocation="1483.6" endLocation="1483.6" startEndQualifier="StartsEnds">
+      <TAF_TAP_LocationIdent>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>1142</teltsi_LocationPrimaryCode>
+        <teltsi_PrimaryLocationName>Lausanne-Triage Nord</teltsi_PrimaryLocationName>
+      </TAF_TAP_LocationIdent>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="routeTableDataRelevant" value="false"/>
+        <NetworkSpecificParameter name="betweenBrackets" value="false"/>
+      </TAF_TAP_Location_NSP>
+    </TAF_TAP_Location>
+    <TAF_TAP_Location TAF_TAP_location_abbreviation="LECR" TAF_TAP_location_type="station" startLocation="878.9" endLocation="878.9" startEndQualifier="StartsEnds">
+      <TAF_TAP_LocationIdent>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>1148</teltsi_LocationPrimaryCode>
+        <teltsi_PrimaryLocationName>L&#xE9;cheires (bif)</teltsi_PrimaryLocationName>
+      </TAF_TAP_LocationIdent>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="routeTableDataRelevant" value="false"/>
+        <NetworkSpecificParameter name="betweenBrackets" value="false"/>
+      </TAF_TAP_Location_NSP>
+    </TAF_TAP_Location>
+    <TAF_TAP_Location TAF_TAP_location_abbreviation="LTD" TAF_TAP_location_type="station" startLocation="514.6" endLocation="514.6" startEndQualifier="StartsEnds">
+      <TAF_TAP_LocationIdent>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>15341</teltsi_LocationPrimaryCode>
+        <teltsi_PrimaryLocationName>Lausanne-Triage D</teltsi_PrimaryLocationName>
+      </TAF_TAP_LocationIdent>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="routeTableDataRelevant" value="false"/>
+        <NetworkSpecificParameter name="betweenBrackets" value="false"/>
+      </TAF_TAP_Location_NSP>
+    </TAF_TAP_Location>
+    <TAF_TAP_Location TAF_TAP_location_abbreviation="DENB" TAF_TAP_location_type="station" startLocation="207.2" endLocation="207.2" startEndQualifier="StartsEnds">
+      <TAF_TAP_LocationIdent>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>15323</teltsi_LocationPrimaryCode>
+        <teltsi_PrimaryLocationName>Denges B (bif)</teltsi_PrimaryLocationName>
+      </TAF_TAP_LocationIdent>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="routeTableDataRelevant" value="false"/>
+        <NetworkSpecificParameter name="betweenBrackets" value="false"/>
+      </TAF_TAP_Location_NSP>
+    </TAF_TAP_Location>
+  </SP_Areas>
+  <SP_ContextInformation>
+    <KilometreReferencePoint location="514.6">
+      <KM_Reference kmRef="7.7208" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="915.6">
+      <KM_Reference kmRef="7.3208" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="1483.6">
+      <KM_Reference kmRef="6.7508" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="1588.9">
+      <KM_Reference kmRef="6.6508" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="207.2">
+      <KM_Reference kmRef="8.0308" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="878.9">
+      <KM_Reference kmRef="7.3608" virtualMarker="true"/>
+    </KilometreReferencePoint>
+  </SP_ContextInformation>
+</SegmentProfile>
