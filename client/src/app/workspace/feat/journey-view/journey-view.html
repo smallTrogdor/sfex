@@ -22,6 +22,13 @@
         }
       </sbb-autocomplete>
     </sbb-form-field>
+    <sbb-checkbox
+      class="segment-view-toggle"
+      [checked]="segmentView()"
+      (change)="segmentView.set($any($event.target).checked)"
+    >
+      Segment view
+    </sbb-checkbox>
     <p class="count">{{ servicePointCount() }} Service Points · {{ signalCount() }} Signals</p>
     <sbb-secondary-button
       size="m"
@@ -36,7 +43,7 @@
   <div class="frame">
     <sbb-sidebar-container>
       <sbb-sidebar-content>
-        @if (listEntries().length === 0) {
+        @if (journeyPoints().length === 0) {
           <p class="empty">The Journey has no Service Points or Signals to show.</p>
         }
         <ol
@@ -48,7 +55,11 @@
           (cdkDropListSorted)="hoverGap.set($event.currentIndex)"
         >
           @for (entry of listEntries(); track entry.key) {
-            @if (entry.point; as point) {
+            @if (entry.segmentProfile; as segmentProfile) {
+              <li class="segment-boundary">
+                <app-segment-boundary [segmentProfile]="segmentProfile" />
+              </li>
+            } @else if (entry.point; as point) {
               <li
                 [id]="cardId(point.key)"
                 cdkDrag

@@ -2,6 +2,7 @@ import { CdkDrag, CdkDragPlaceholder, CdkDropList, type CdkDragDrop } from '@ang
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { SbbAutocomplete } from '@sbb-esta/lyne-angular/autocomplete';
 import { SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
+import { SbbCheckbox } from '@sbb-esta/lyne-angular/checkbox';
 import {
   SbbDialog,
   SbbDialogActions,
@@ -26,12 +27,14 @@ import {
   type JourneyPoint,
   type JourneyPointDraft,
   type JourneyPointKind,
+  type JourneySegmentProfile,
   type LocationCode,
   type LocationCodeRefusal,
 } from '../../domain';
 import { JourneyCard, journeyPointLabel } from './ui/journey-card';
 import { JourneyPointTypePicker } from './ui/journey-point-type-picker';
 import { NewJourneyPointForm } from './ui/new-journey-point-form';
+import { SegmentBoundary } from './ui/segment-boundary';
 import { ServicePointForm } from './ui/service-point-form';
 import { SignalForm } from './ui/signal-form';
 
@@ -60,6 +63,8 @@ const CONFIRM_DELETE = 'delete';
 interface ListEntry {
   readonly key: string;
   readonly point?: JourneyPoint;
+  /** The Segment boundary of a SegmentProfileReference, in the Segment view. */
+  readonly segmentProfile?: JourneySegmentProfile;
 }
 
 /**
@@ -77,6 +82,7 @@ interface ListEntry {
     NewJourneyPointForm,
     SbbAutocomplete,
     SbbButton,
+    SbbCheckbox,
     SbbDialog,
     SbbDialogActions,
     SbbDialogClose,
@@ -91,6 +97,7 @@ interface ListEntry {
     SbbSidebarContainer,
     SbbSidebarContent,
     SbbSidebarTitle,
+    SegmentBoundary,
     ServicePointForm,
     SignalForm,
   ],
@@ -106,6 +113,9 @@ export class JourneyView {
 
   protected readonly journeyLoaded = this.store.journeyLoaded;
   protected readonly journeyPoints = this.store.journeyPoints;
+
+  /** The Segment view layer is off until the user switches it on, and then stays as set. */
+  protected readonly segmentView = signal(false);
 
   protected readonly query = signal('');
   protected readonly selectedKey = signal<string | undefined>(undefined);
@@ -168,11 +178,25 @@ export class JourneyView {
   );
 
   protected readonly listEntries = computed(() => {
-    const entries: ListEntry[] = this.journeyPoints().map((point) => ({ key: point.key, point }));
-    if (this.adding()?.step === 'place') {
-      entries.splice(this.gap(), 0, { key: 'ghost' });
+    const points = this.journeyPoints();
+    const cards: ListEntry[] = points.map((point) => ({ key: point.key, point }));
+    const ghost = this.adding()?.step === 'place';
+    if (ghost) {
+      cards.splice(this.gap(), 0, { key: 'ghost' });
     }
-    return entries;
+    if (!this.segmentView()) {
+      return cards;
+    }
+    // The ghost card joins the SegmentProfile of the JourneyPoint above it, or of the first one.
+    const ghostSegmentIndex = points[Math.max(this.gap() - 1, 0)]?.segmentIndex;
+    const segmentIndexOf = (entry: ListEntry): number | undefined =>
+      entry.point ? entry.point.segmentIndex : ghostSegmentIndex;
+    return this.store
+      .segmentProfiles()
+      .flatMap((segmentProfile): ListEntry[] => [
+        { key: `segment:${segmentProfile.segmentIndex}`, segmentProfile },
+        ...cards.filter((entry) => segmentIndexOf(entry) === segmentProfile.segmentIndex),
+      ]);
   });
   protected readonly preview = computed(() => this.store.previewAdd(this.hoverGap() ?? this.gap()));
   protected readonly draftLabel = computed(() => {
