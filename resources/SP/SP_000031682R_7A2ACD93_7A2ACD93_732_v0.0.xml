@@ -1,1 +1,19 @@
-<?xml version="1.0"?><SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="2515.1" SP_Name="31682R9924907_7A2ACD9360304305A0621F5D5AC36CD5_._." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000031682R_7A2ACD93_7A2ACD93_732"><SP_Zone><IM_ID>0085</IM_ID></SP_Zone><SP_Points><Signal><Signal_ID signal_ID_Physical="78235" location="2233.7"/><SignalFunction>intermediate</SignalFunction><SignalPhysicalCharacteristics visualIdentifier="E93"/></Signal></SP_Points><SP_Areas/><SP_ContextInformation><KilometreReferencePoint location="2233.7"><KM_Reference kmRef="91.0041" virtualMarker="true"/></KilometreReferencePoint></SP_ContextInformation></SegmentProfile>
+<?xml version="1.0"?>
+<SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="2515.1" SP_Name="31682R9924907_7A2ACD9360304305A0621F5D5AC36CD5_._." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000031682R_7A2ACD93_7A2ACD93_732">
+  <SP_Zone>
+    <IM_ID>0085</IM_ID>
+  </SP_Zone>
+  <SP_Points>
+    <Signal>
+      <Signal_ID signal_ID_Physical="78235" location="2233.7"/>
+      <SignalFunction>intermediate</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="E93"/>
+    </Signal>
+  </SP_Points>
+  <SP_Areas/>
+  <SP_ContextInformation>
+    <KilometreReferencePoint location="2233.7">
+      <KM_Reference kmRef="91.0041" virtualMarker="true"/>
+    </KilometreReferencePoint>
+  </SP_ContextInformation>
+</SegmentProfile>

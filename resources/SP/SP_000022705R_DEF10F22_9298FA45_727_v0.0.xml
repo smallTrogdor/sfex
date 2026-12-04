@@ -1,1 +1,299 @@
-<?xml version="1.0"?><SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="24294.3" SP_Name="22705R6805911_DEF10F22E1C14196A7B38C13F10622A4;9298FA45ACB64A0294F8A7714D9C7FFB,WANZ_WANZ_." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000022705R_DEF10F22_9298FA45_727"><SP_Zone><IM_ID>0085</IM_ID></SP_Zone><SP_Points><TimingPoint TP_ID="1907" location="23854.3" TP_abbreviation="WANZ"><TAF_TAP_LocationReference><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>8047</teltsi_LocationPrimaryCode></TAF_TAP_LocationReference></TimingPoint><Signal><Signal_ID signal_ID_Physical="83534" location="4720.6"/><SignalPhysicalCharacteristics visualIdentifier="16T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83536" location="23870.6"/><SignalPhysicalCharacteristics visualIdentifier="34T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83542" location="17236.1"/><SignalPhysicalCharacteristics visualIdentifier="27T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83552" location="5695.0"/><SignalPhysicalCharacteristics visualIdentifier="17T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83559" location="21166.4"/><SignalPhysicalCharacteristics visualIdentifier="31T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83562" location="7943.9"/><SignalPhysicalCharacteristics visualIdentifier="19T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83564" location="9991.2"/><SignalPhysicalCharacteristics visualIdentifier="21T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83566" location="3234.8"/><SignalPhysicalCharacteristics visualIdentifier="14T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83568" location="13651.6"/><SignalPhysicalCharacteristics visualIdentifier="24T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83570" location="22986.1"/><SignalPhysicalCharacteristics visualIdentifier="33T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83573" location="16112.9"/><SignalPhysicalCharacteristics visualIdentifier="26T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83572" location="22074.6"/><SignalPhysicalCharacteristics visualIdentifier="32T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83585" location="8807.2"/><SignalPhysicalCharacteristics visualIdentifier="20T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83584" location="1553.4"/><SignalPhysicalCharacteristics visualIdentifier="13T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83590" location="3868.0"/><SignalPhysicalCharacteristics visualIdentifier="15T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83597" location="14882.3"/><SignalPhysicalCharacteristics visualIdentifier="25T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83601" location="19771.5"/><SignalPhysicalCharacteristics visualIdentifier="30T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83602" location="12396.5"/><SignalPhysicalCharacteristics visualIdentifier="23T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83605" location="6860.6"/><SignalPhysicalCharacteristics visualIdentifier="18T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83608" location="11174.3"/><SignalPhysicalCharacteristics visualIdentifier="22T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="83610" location="18484.6"/><SignalPhysicalCharacteristics visualIdentifier="28T"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName><NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/></Signal_NSPs></Signal></SP_Points><SP_Areas><TAF_TAP_Location TAF_TAP_location_abbreviation="WANZ" TAF_TAP_location_type="station" startLocation="23854.3" endLocation="23854.3" startEndQualifier="StartsEnds"><TAF_TAP_LocationIdent><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>8047</teltsi_LocationPrimaryCode><teltsi_PrimaryLocationName>Wanzwil (Abzw)</teltsi_PrimaryLocationName></TAF_TAP_LocationIdent><TAF_TAP_Location_NSP><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName><NetworkSpecificParameter name="routeTableDataText" value="Wanzwil"/><NetworkSpecificParameter name="routeTableDataRelevant" value="true"/><NetworkSpecificParameter name="betweenBrackets" value="true"/><NetworkSpecificParameter name="km1" value="68.5"/><NetworkSpecificParameter name="km2" value="36.4"/></TAF_TAP_Location_NSP><TAF_TAP_Location_NSP><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">newLineSpeed</NSP_GroupName><NetworkSpecificParameter name="xmlNewLineSpeedOP" value="&lt;newLineSpeed xmlns=&quot;ch.sbb.tms.vad.imts.sferaapi.model.v0300.nsp.newlinespeed&quot;>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;105&quot; speed=&quot;100&quot;/>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;115&quot; speed=&quot;100&quot;/>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;125&quot; speed=&quot;100&quot;/>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;135&quot; speed=&quot;100&quot;/>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;150&quot; speed=&quot;100&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;50&quot; speed=&quot;80&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;60&quot; speed=&quot;85&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;65&quot; speed=&quot;85&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;70&quot; speed=&quot;90&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;75&quot; speed=&quot;90&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;80&quot; speed=&quot;95&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;85&quot; speed=&quot;95&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;95&quot; speed=&quot;95&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;105&quot; speed=&quot;95&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;115&quot; speed=&quot;95&quot;/>&lt;v trainSeries=&quot;D&quot; brakeSeries=&quot;30&quot; speed=&quot;80&quot;/>&lt;/newLineSpeed>"/></TAF_TAP_Location_NSP><TAF_TAP_Location_NSP><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">stationSpeed</NSP_GroupName><NetworkSpecificParameter name="xmlStationSpeed" value="&lt;stationSpeed xmlns=&quot;ch.sbb.tms.vad.imts.sferaapi.model.v0300.nsp.stationspeed&quot;>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;105&quot; speed=&quot;135/100&quot;/>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;115&quot; speed=&quot;140/100&quot;/>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;125&quot; speed=&quot;140/100&quot;/>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;135&quot; speed=&quot;160/100&quot;/>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;150&quot; speed=&quot;160/100&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;50&quot; speed=&quot;75/80&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;60&quot; speed=&quot;105/85&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;65&quot; speed=&quot;110/85&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;70&quot; speed=&quot;110/90&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;75&quot; speed=&quot;115/90&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;80&quot; speed=&quot;120/95&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;85&quot; speed=&quot;120/95&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;95&quot; speed=&quot;120/95&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;105&quot; speed=&quot;120/95&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;115&quot; speed=&quot;120/95&quot;/>&lt;v trainSeries=&quot;D&quot; brakeSeries=&quot;30&quot; speed=&quot;100/80&quot;/>&lt;/stationSpeed>"/></TAF_TAP_Location_NSP></TAF_TAP_Location></SP_Areas><SP_ContextInformation><KilometreReferencePoint location="16112.9"><KM_Reference kmRef="28.4316" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="9991.2"><KM_Reference kmRef="22.3134" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="23854.3"><KM_Reference kmRef="68.4153" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="22074.6"><KM_Reference kmRef="34.3917" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="3234.8"><KM_Reference kmRef="15.5519" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="13651.6"><KM_Reference kmRef="25.9729" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="6860.6"><KM_Reference kmRef="19.183" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="14882.3"><KM_Reference kmRef="27.2023" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="8807.2"><KM_Reference kmRef="21.1234" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="17236.1"><KM_Reference kmRef="29.5514" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="12396.5"><KM_Reference kmRef="24.7131" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="1553.4"><KM_Reference kmRef="13.8731" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="21166.4"><KM_Reference kmRef="33.482" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="18484.6"><KM_Reference kmRef="30.8018" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="3868.0"><KM_Reference kmRef="16.1817" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="19771.5"><KM_Reference kmRef="32.092" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="23870.6"><KM_Reference kmRef="36.1854" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="11174.3"><KM_Reference kmRef="23.4933" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="22986.1"><KM_Reference kmRef="35.3012" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="7943.9"><KM_Reference kmRef="20.2636" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="4720.6"><KM_Reference kmRef="17.042" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="5695.0"><KM_Reference kmRef="18.0126" virtualMarker="true"/></KilometreReferencePoint></SP_ContextInformation></SegmentProfile>
+<?xml version="1.0"?>
+<SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="24294.3" SP_Name="22705R6805911_DEF10F22E1C14196A7B38C13F10622A4;9298FA45ACB64A0294F8A7714D9C7FFB,WANZ_WANZ_." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000022705R_DEF10F22_9298FA45_727">
+  <SP_Zone>
+    <IM_ID>0085</IM_ID>
+  </SP_Zone>
+  <SP_Points>
+    <TimingPoint TP_ID="1907" location="23854.3" TP_abbreviation="WANZ">
+      <TAF_TAP_LocationReference>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>8047</teltsi_LocationPrimaryCode>
+      </TAF_TAP_LocationReference>
+    </TimingPoint>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83534" location="4720.6"/>
+      <SignalPhysicalCharacteristics visualIdentifier="16T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83536" location="23870.6"/>
+      <SignalPhysicalCharacteristics visualIdentifier="34T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83542" location="17236.1"/>
+      <SignalPhysicalCharacteristics visualIdentifier="27T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83552" location="5695.0"/>
+      <SignalPhysicalCharacteristics visualIdentifier="17T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83559" location="21166.4"/>
+      <SignalPhysicalCharacteristics visualIdentifier="31T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83562" location="7943.9"/>
+      <SignalPhysicalCharacteristics visualIdentifier="19T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83564" location="9991.2"/>
+      <SignalPhysicalCharacteristics visualIdentifier="21T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83566" location="3234.8"/>
+      <SignalPhysicalCharacteristics visualIdentifier="14T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83568" location="13651.6"/>
+      <SignalPhysicalCharacteristics visualIdentifier="24T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83570" location="22986.1"/>
+      <SignalPhysicalCharacteristics visualIdentifier="33T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83573" location="16112.9"/>
+      <SignalPhysicalCharacteristics visualIdentifier="26T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83572" location="22074.6"/>
+      <SignalPhysicalCharacteristics visualIdentifier="32T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83585" location="8807.2"/>
+      <SignalPhysicalCharacteristics visualIdentifier="20T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83584" location="1553.4"/>
+      <SignalPhysicalCharacteristics visualIdentifier="13T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83590" location="3868.0"/>
+      <SignalPhysicalCharacteristics visualIdentifier="15T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83597" location="14882.3"/>
+      <SignalPhysicalCharacteristics visualIdentifier="25T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83601" location="19771.5"/>
+      <SignalPhysicalCharacteristics visualIdentifier="30T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83602" location="12396.5"/>
+      <SignalPhysicalCharacteristics visualIdentifier="23T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83605" location="6860.6"/>
+      <SignalPhysicalCharacteristics visualIdentifier="18T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83608" location="11174.3"/>
+      <SignalPhysicalCharacteristics visualIdentifier="22T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="83610" location="18484.6"/>
+      <SignalPhysicalCharacteristics visualIdentifier="28T"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">sbbSpecific</NSP_GroupName>
+        <NetworkSpecificParameter name="sbbFunction" value="etcsStopSign"/>
+      </Signal_NSPs>
+    </Signal>
+  </SP_Points>
+  <SP_Areas>
+    <TAF_TAP_Location TAF_TAP_location_abbreviation="WANZ" TAF_TAP_location_type="station" startLocation="23854.3" endLocation="23854.3" startEndQualifier="StartsEnds">
+      <TAF_TAP_LocationIdent>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>8047</teltsi_LocationPrimaryCode>
+        <teltsi_PrimaryLocationName>Wanzwil (Abzw)</teltsi_PrimaryLocationName>
+      </TAF_TAP_LocationIdent>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="routeTableDataText" value="Wanzwil"/>
+        <NetworkSpecificParameter name="routeTableDataRelevant" value="true"/>
+        <NetworkSpecificParameter name="betweenBrackets" value="true"/>
+        <NetworkSpecificParameter name="km1" value="68.5"/>
+        <NetworkSpecificParameter name="km2" value="36.4"/>
+      </TAF_TAP_Location_NSP>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">newLineSpeed</NSP_GroupName>
+        <NetworkSpecificParameter name="xmlNewLineSpeedOP" value="&lt;newLineSpeed xmlns=&quot;ch.sbb.tms.vad.imts.sferaapi.model.v0300.nsp.newlinespeed&quot;&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;105&quot; speed=&quot;100&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;115&quot; speed=&quot;100&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;125&quot; speed=&quot;100&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;135&quot; speed=&quot;100&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;150&quot; speed=&quot;100&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;50&quot; speed=&quot;80&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;60&quot; speed=&quot;85&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;65&quot; speed=&quot;85&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;70&quot; speed=&quot;90&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;75&quot; speed=&quot;90&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;80&quot; speed=&quot;95&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;85&quot; speed=&quot;95&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;95&quot; speed=&quot;95&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;105&quot; speed=&quot;95&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;115&quot; speed=&quot;95&quot;/&gt;&lt;v trainSeries=&quot;D&quot; brakeSeries=&quot;30&quot; speed=&quot;80&quot;/&gt;&lt;/newLineSpeed&gt;"/>
+      </TAF_TAP_Location_NSP>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">stationSpeed</NSP_GroupName>
+        <NetworkSpecificParameter name="xmlStationSpeed" value="&lt;stationSpeed xmlns=&quot;ch.sbb.tms.vad.imts.sferaapi.model.v0300.nsp.stationspeed&quot;&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;105&quot; speed=&quot;135/100&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;115&quot; speed=&quot;140/100&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;125&quot; speed=&quot;140/100&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;135&quot; speed=&quot;160/100&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;150&quot; speed=&quot;160/100&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;50&quot; speed=&quot;75/80&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;60&quot; speed=&quot;105/85&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;65&quot; speed=&quot;110/85&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;70&quot; speed=&quot;110/90&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;75&quot; speed=&quot;115/90&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;80&quot; speed=&quot;120/95&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;85&quot; speed=&quot;120/95&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;95&quot; speed=&quot;120/95&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;105&quot; speed=&quot;120/95&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;115&quot; speed=&quot;120/95&quot;/&gt;&lt;v trainSeries=&quot;D&quot; brakeSeries=&quot;30&quot; speed=&quot;100/80&quot;/&gt;&lt;/stationSpeed&gt;"/>
+      </TAF_TAP_Location_NSP>
+    </TAF_TAP_Location>
+  </SP_Areas>
+  <SP_ContextInformation>
+    <KilometreReferencePoint location="16112.9">
+      <KM_Reference kmRef="28.4316" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="9991.2">
+      <KM_Reference kmRef="22.3134" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="23854.3">
+      <KM_Reference kmRef="68.4153" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="22074.6">
+      <KM_Reference kmRef="34.3917" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="3234.8">
+      <KM_Reference kmRef="15.5519" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="13651.6">
+      <KM_Reference kmRef="25.9729" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="6860.6">
+      <KM_Reference kmRef="19.183" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="14882.3">
+      <KM_Reference kmRef="27.2023" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="8807.2">
+      <KM_Reference kmRef="21.1234" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="17236.1">
+      <KM_Reference kmRef="29.5514" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="12396.5">
+      <KM_Reference kmRef="24.7131" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="1553.4">
+      <KM_Reference kmRef="13.8731" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="21166.4">
+      <KM_Reference kmRef="33.482" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="18484.6">
+      <KM_Reference kmRef="30.8018" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="3868.0">
+      <KM_Reference kmRef="16.1817" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="19771.5">
+      <KM_Reference kmRef="32.092" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="23870.6">
+      <KM_Reference kmRef="36.1854" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="11174.3">
+      <KM_Reference kmRef="23.4933" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="22986.1">
+      <KM_Reference kmRef="35.3012" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="7943.9">
+      <KM_Reference kmRef="20.2636" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="4720.6">
+      <KM_Reference kmRef="17.042" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="5695.0">
+      <KM_Reference kmRef="18.0126" virtualMarker="true"/>
+    </KilometreReferencePoint>
+  </SP_ContextInformation>
+</SegmentProfile>

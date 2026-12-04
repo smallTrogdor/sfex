@@ -1,1 +1,45 @@
-<?xml version="1.0"?><SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="2179.6" SP_Name="45561N9650074_084E92A4776241E790699140F1EB535C_._." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000045561N_084E92A4_084E92A4_951"><SP_Zone><IM_ID>0085</IM_ID></SP_Zone><SP_Points><Signal><Signal_ID signal_ID_Physical="78161" location="2034.2"/><SignalFunction>entry</SignalFunction><SignalPhysicalCharacteristics visualIdentifier="E116"/></Signal><Signal><Signal_ID signal_ID_Physical="78167" location="1122.2"/><SignalFunction>block</SignalFunction><SignalPhysicalCharacteristics visualIdentifier="P114"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName><NetworkSpecificParameter name="km" value="16.7"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="174419" location="278.8"/><SignalFunction>block</SignalFunction><SignalPhysicalCharacteristics visualIdentifier="P113"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName><NetworkSpecificParameter name="km" value="15.8"/></Signal_NSPs></Signal></SP_Points><SP_Areas/><SP_ContextInformation><KilometreReferencePoint location="2034.2"><KM_Reference kmRef="17.5826" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="1122.2"><KM_Reference kmRef="16.67" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="278.8"><KM_Reference kmRef="15.821" virtualMarker="true"/></KilometreReferencePoint></SP_ContextInformation></SegmentProfile>
+<?xml version="1.0"?>
+<SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="2179.6" SP_Name="45561N9650074_084E92A4776241E790699140F1EB535C_._." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000045561N_084E92A4_084E92A4_951">
+  <SP_Zone>
+    <IM_ID>0085</IM_ID>
+  </SP_Zone>
+  <SP_Points>
+    <Signal>
+      <Signal_ID signal_ID_Physical="78161" location="2034.2"/>
+      <SignalFunction>entry</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="E116"/>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="78167" location="1122.2"/>
+      <SignalFunction>block</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="P114"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="km" value="16.7"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="174419" location="278.8"/>
+      <SignalFunction>block</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="P113"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="km" value="15.8"/>
+      </Signal_NSPs>
+    </Signal>
+  </SP_Points>
+  <SP_Areas/>
+  <SP_ContextInformation>
+    <KilometreReferencePoint location="2034.2">
+      <KM_Reference kmRef="17.5826" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="1122.2">
+      <KM_Reference kmRef="16.67" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="278.8">
+      <KM_Reference kmRef="15.821" virtualMarker="true"/>
+    </KilometreReferencePoint>
+  </SP_ContextInformation>
+</SegmentProfile>

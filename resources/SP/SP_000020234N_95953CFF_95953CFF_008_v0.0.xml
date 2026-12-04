@@ -1,1 +1,137 @@
-<?xml version="1.0"?><SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="6241.1" SP_Name="20234N9626395_95953CFFDE0F482E9653D708EA68E4BA_AVRY,MTR,VG_." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000020234N_95953CFF_95953CFF_008"><SP_Zone><IM_ID>0085</IM_ID></SP_Zone><SP_Points><TimingPoint TP_ID="119216" location="1047.1" TP_abbreviation="AVRY"><TAF_TAP_LocationReference><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>1632</teltsi_LocationPrimaryCode></TAF_TAP_LocationReference></TimingPoint><TimingPoint TP_ID="499" location="2385.8" TP_abbreviation="MTR"><TAF_TAP_LocationReference><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>4029</teltsi_LocationPrimaryCode></TAF_TAP_LocationReference></TimingPoint><TimingPoint TP_ID="1166" location="4129.2" TP_abbreviation="VG"><TAF_TAP_LocationReference><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>4030</teltsi_LocationPrimaryCode></TAF_TAP_LocationReference></TimingPoint><Signal><Signal_ID signal_ID_Physical="37619" location="5143.3"/><SignalFunction>block</SignalFunction><SignalPhysicalCharacteristics visualIdentifier="P840"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName><NetworkSpecificParameter name="km" value="63.1"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="37621" location="6083.3"/><SignalFunction>entry</SignalFunction><SignalPhysicalCharacteristics visualIdentifier="Y841"/></Signal><Signal><Signal_ID signal_ID_Physical="39563" location="3318.1"/><SignalFunction>block</SignalFunction><SignalPhysicalCharacteristics visualIdentifier="P838"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName><NetworkSpecificParameter name="km" value="61.3"/></Signal_NSPs></Signal><Signal><Signal_ID signal_ID_Physical="39565" location="4259.2"/><SignalFunction>block</SignalFunction><SignalPhysicalCharacteristics visualIdentifier="P839"/><Signal_NSPs><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName><NetworkSpecificParameter name="km" value="62.2"/></Signal_NSPs></Signal></SP_Points><SP_Areas><TAF_TAP_Location TAF_TAP_location_abbreviation="AVRY" TAF_TAP_location_type="halt" startLocation="1047.1" endLocation="1047.1" startEndQualifier="StartsEnds"><TAF_TAP_LocationIdent><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>1632</teltsi_LocationPrimaryCode><teltsi_PrimaryLocationName>Avry-Matran</teltsi_PrimaryLocationName></TAF_TAP_LocationIdent><TAF_TAP_Location_NSP><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName><NetworkSpecificParameter name="routeTableDataRelevant" value="true"/><NetworkSpecificParameter name="betweenBrackets" value="false"/><NetworkSpecificParameter name="km1" value="59.0"/></TAF_TAP_Location_NSP><TAF_TAP_Location_NSP><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">newLineSpeed</NSP_GroupName><NetworkSpecificParameter name="xmlNewLineSpeedOP" value="&lt;newLineSpeed xmlns=&quot;ch.sbb.tms.vad.imts.sferaapi.model.v0300.nsp.newlinespeed&quot;>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;105&quot; speed=&quot;105&quot;/>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;115&quot; speed=&quot;105&quot;/>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;125&quot; speed=&quot;105&quot;/>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;135&quot; speed=&quot;105&quot;/>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;150&quot; speed=&quot;105&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;50&quot; speed=&quot;80&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;60&quot; speed=&quot;85&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;65&quot; speed=&quot;90&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;70&quot; speed=&quot;90&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;75&quot; speed=&quot;95&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;80&quot; speed=&quot;95&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;85&quot; speed=&quot;95&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;95&quot; speed=&quot;95&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;105&quot; speed=&quot;95&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;115&quot; speed=&quot;95&quot;/>&lt;v trainSeries=&quot;D&quot; brakeSeries=&quot;30&quot; speed=&quot;95&quot;/>&lt;/newLineSpeed>"/></TAF_TAP_Location_NSP></TAF_TAP_Location><TAF_TAP_Location TAF_TAP_location_abbreviation="MTR" TAF_TAP_location_type="station" startLocation="2385.8" endLocation="2385.8" startEndQualifier="StartsEnds"><TAF_TAP_LocationIdent><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>4029</teltsi_LocationPrimaryCode><teltsi_PrimaryLocationName>Matran</teltsi_PrimaryLocationName></TAF_TAP_LocationIdent><TAF_TAP_Location_NSP><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName><NetworkSpecificParameter name="routeTableDataRelevant" value="false"/><NetworkSpecificParameter name="betweenBrackets" value="false"/></TAF_TAP_Location_NSP></TAF_TAP_Location><TAF_TAP_Location TAF_TAP_location_abbreviation="VG" TAF_TAP_location_type="halt" startLocation="4129.2" endLocation="4129.2" startEndQualifier="StartsEnds"><TAF_TAP_LocationIdent><teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO><teltsi_LocationPrimaryCode>4030</teltsi_LocationPrimaryCode><teltsi_PrimaryLocationName>Villars-sur-Glâne</teltsi_PrimaryLocationName></TAF_TAP_LocationIdent><TAF_TAP_Location_NSP><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName><NetworkSpecificParameter name="routeTableDataRelevant" value="true"/><NetworkSpecificParameter name="betweenBrackets" value="false"/><NetworkSpecificParameter name="km1" value="62.1"/></TAF_TAP_Location_NSP><TAF_TAP_Location_NSP><teltsi_Company>0085</teltsi_Company><NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">newLineSpeed</NSP_GroupName><NetworkSpecificParameter name="xmlNewLineSpeedOP" value="&lt;newLineSpeed xmlns=&quot;ch.sbb.tms.vad.imts.sferaapi.model.v0300.nsp.newlinespeed&quot;>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;105&quot; speed=&quot;105&quot;/>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;115&quot; speed=&quot;105&quot;/>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;125&quot; speed=&quot;105&quot;/>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;135&quot; speed=&quot;105&quot;/>&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;150&quot; speed=&quot;105&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;50&quot; speed=&quot;55&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;60&quot; speed=&quot;70&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;65&quot; speed=&quot;70&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;70&quot; speed=&quot;75&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;75&quot; speed=&quot;75&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;80&quot; speed=&quot;80&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;85&quot; speed=&quot;80&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;95&quot; speed=&quot;85&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;105&quot; speed=&quot;95&quot;/>&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;115&quot; speed=&quot;95&quot;/>&lt;v trainSeries=&quot;D&quot; brakeSeries=&quot;30&quot; speed=&quot;80&quot;/>&lt;/newLineSpeed>"/></TAF_TAP_Location_NSP></TAF_TAP_Location></SP_Areas><SP_ContextInformation><KilometreReferencePoint location="4129.2"><KM_Reference kmRef="62.1219" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="2385.8"><KM_Reference kmRef="60.3737" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="4259.2"><KM_Reference kmRef="62.2517" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="6083.3"><KM_Reference kmRef="64.0735" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="5143.3"><KM_Reference kmRef="63.1338" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="3318.1"><KM_Reference kmRef="61.3128" virtualMarker="true"/></KilometreReferencePoint><KilometreReferencePoint location="1047.1"><KM_Reference kmRef="59.0344" virtualMarker="true"/></KilometreReferencePoint></SP_ContextInformation></SegmentProfile>
+<?xml version="1.0"?>
+<SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="6241.1" SP_Name="20234N9626395_95953CFFDE0F482E9653D708EA68E4BA_AVRY,MTR,VG_." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000020234N_95953CFF_95953CFF_008">
+  <SP_Zone>
+    <IM_ID>0085</IM_ID>
+  </SP_Zone>
+  <SP_Points>
+    <TimingPoint TP_ID="119216" location="1047.1" TP_abbreviation="AVRY">
+      <TAF_TAP_LocationReference>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>1632</teltsi_LocationPrimaryCode>
+      </TAF_TAP_LocationReference>
+    </TimingPoint>
+    <TimingPoint TP_ID="499" location="2385.8" TP_abbreviation="MTR">
+      <TAF_TAP_LocationReference>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>4029</teltsi_LocationPrimaryCode>
+      </TAF_TAP_LocationReference>
+    </TimingPoint>
+    <TimingPoint TP_ID="1166" location="4129.2" TP_abbreviation="VG">
+      <TAF_TAP_LocationReference>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>4030</teltsi_LocationPrimaryCode>
+      </TAF_TAP_LocationReference>
+    </TimingPoint>
+    <Signal>
+      <Signal_ID signal_ID_Physical="37619" location="5143.3"/>
+      <SignalFunction>block</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="P840"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="km" value="63.1"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="37621" location="6083.3"/>
+      <SignalFunction>entry</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="Y841"/>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="39563" location="3318.1"/>
+      <SignalFunction>block</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="P838"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="km" value="61.3"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="39565" location="4259.2"/>
+      <SignalFunction>block</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="P839"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="km" value="62.2"/>
+      </Signal_NSPs>
+    </Signal>
+  </SP_Points>
+  <SP_Areas>
+    <TAF_TAP_Location TAF_TAP_location_abbreviation="AVRY" TAF_TAP_location_type="halt" startLocation="1047.1" endLocation="1047.1" startEndQualifier="StartsEnds">
+      <TAF_TAP_LocationIdent>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>1632</teltsi_LocationPrimaryCode>
+        <teltsi_PrimaryLocationName>Avry-Matran</teltsi_PrimaryLocationName>
+      </TAF_TAP_LocationIdent>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="routeTableDataRelevant" value="true"/>
+        <NetworkSpecificParameter name="betweenBrackets" value="false"/>
+        <NetworkSpecificParameter name="km1" value="59.0"/>
+      </TAF_TAP_Location_NSP>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">newLineSpeed</NSP_GroupName>
+        <NetworkSpecificParameter name="xmlNewLineSpeedOP" value="&lt;newLineSpeed xmlns=&quot;ch.sbb.tms.vad.imts.sferaapi.model.v0300.nsp.newlinespeed&quot;&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;105&quot; speed=&quot;105&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;115&quot; speed=&quot;105&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;125&quot; speed=&quot;105&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;135&quot; speed=&quot;105&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;150&quot; speed=&quot;105&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;50&quot; speed=&quot;80&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;60&quot; speed=&quot;85&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;65&quot; speed=&quot;90&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;70&quot; speed=&quot;90&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;75&quot; speed=&quot;95&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;80&quot; speed=&quot;95&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;85&quot; speed=&quot;95&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;95&quot; speed=&quot;95&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;105&quot; speed=&quot;95&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;115&quot; speed=&quot;95&quot;/&gt;&lt;v trainSeries=&quot;D&quot; brakeSeries=&quot;30&quot; speed=&quot;95&quot;/&gt;&lt;/newLineSpeed&gt;"/>
+      </TAF_TAP_Location_NSP>
+    </TAF_TAP_Location>
+    <TAF_TAP_Location TAF_TAP_location_abbreviation="MTR" TAF_TAP_location_type="station" startLocation="2385.8" endLocation="2385.8" startEndQualifier="StartsEnds">
+      <TAF_TAP_LocationIdent>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>4029</teltsi_LocationPrimaryCode>
+        <teltsi_PrimaryLocationName>Matran</teltsi_PrimaryLocationName>
+      </TAF_TAP_LocationIdent>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="routeTableDataRelevant" value="false"/>
+        <NetworkSpecificParameter name="betweenBrackets" value="false"/>
+      </TAF_TAP_Location_NSP>
+    </TAF_TAP_Location>
+    <TAF_TAP_Location TAF_TAP_location_abbreviation="VG" TAF_TAP_location_type="halt" startLocation="4129.2" endLocation="4129.2" startEndQualifier="StartsEnds">
+      <TAF_TAP_LocationIdent>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>4030</teltsi_LocationPrimaryCode>
+        <teltsi_PrimaryLocationName>Villars-sur-Gl&#xE2;ne</teltsi_PrimaryLocationName>
+      </TAF_TAP_LocationIdent>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="routeTableDataRelevant" value="true"/>
+        <NetworkSpecificParameter name="betweenBrackets" value="false"/>
+        <NetworkSpecificParameter name="km1" value="62.1"/>
+      </TAF_TAP_Location_NSP>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">newLineSpeed</NSP_GroupName>
+        <NetworkSpecificParameter name="xmlNewLineSpeedOP" value="&lt;newLineSpeed xmlns=&quot;ch.sbb.tms.vad.imts.sferaapi.model.v0300.nsp.newlinespeed&quot;&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;105&quot; speed=&quot;105&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;115&quot; speed=&quot;105&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;125&quot; speed=&quot;105&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;135&quot; speed=&quot;105&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;150&quot; speed=&quot;105&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;50&quot; speed=&quot;55&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;60&quot; speed=&quot;70&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;65&quot; speed=&quot;70&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;70&quot; speed=&quot;75&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;75&quot; speed=&quot;75&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;80&quot; speed=&quot;80&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;85&quot; speed=&quot;80&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;95&quot; speed=&quot;85&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;105&quot; speed=&quot;95&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;115&quot; speed=&quot;95&quot;/&gt;&lt;v trainSeries=&quot;D&quot; brakeSeries=&quot;30&quot; speed=&quot;80&quot;/&gt;&lt;/newLineSpeed&gt;"/>
+      </TAF_TAP_Location_NSP>
+    </TAF_TAP_Location>
+  </SP_Areas>
+  <SP_ContextInformation>
+    <KilometreReferencePoint location="4129.2">
+      <KM_Reference kmRef="62.1219" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="2385.8">
+      <KM_Reference kmRef="60.3737" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="4259.2">
+      <KM_Reference kmRef="62.2517" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="6083.3">
+      <KM_Reference kmRef="64.0735" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="5143.3">
+      <KM_Reference kmRef="63.1338" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="3318.1">
+      <KM_Reference kmRef="61.3128" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="1047.1">
+      <KM_Reference kmRef="59.0344" virtualMarker="true"/>
+    </KilometreReferencePoint>
+  </SP_ContextInformation>
+</SegmentProfile>
