@@ -112,6 +112,71 @@ describe('WorkspacePage', () => {
     expect(page.querySelector('app-journey-card sbb-title')?.textContent).toBe('Alpwil Dorf');
   });
 
+  describe('moving a JourneyPoint', () => {
+    let store: WorkspaceStore;
+
+    beforeEach(async () => {
+      store = fixture.debugElement.injector.get(WorkspaceStore);
+      await store.upload([
+        new File([JOURNEY_PROFILE], 'SFERA_JP.xml'),
+        new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
+      ]);
+      await fixture.whenStable();
+      // A drag needs the cards laid out, so the Journey view must be the visible step.
+      weiter()!.click();
+      await fixture.whenStable();
+    });
+
+    function cards(): HTMLElement[] {
+      return Array.from(page.querySelectorAll<HTMLElement>('ol.card-list > li'));
+    }
+
+    /** `buttons` and `detail` keep Angular CDK from taking the event for a screen reader's. */
+    function dispatchMouse(target: EventTarget, type: string, x: number, y: number): void {
+      target.dispatchEvent(
+        new MouseEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          clientX: x,
+          clientY: y,
+          buttons: 1,
+          detail: 1,
+        }),
+      );
+    }
+
+    it('moves a card as soon as the user drags it', async () => {
+      const [first, second] = cards().map((card) => card.getBoundingClientRect());
+      const x = first.left + first.width / 2;
+      const y = first.top + first.height / 2;
+
+      dispatchMouse(cards()[0], 'mousedown', x, y);
+      dispatchMouse(document, 'mousemove', x, y + 10);
+      dispatchMouse(document, 'mousemove', x, second.bottom - 2);
+      dispatchMouse(document, 'mouseup', x, second.bottom - 2);
+
+      // The drop lands once the dragged card has animated back into the list.
+      await vi.waitFor(() =>
+        expect(store.journeyPoints().map((point) => point.location)).toEqual([400, 700]),
+      );
+      expect(store.journeyPoints()[1]).toMatchObject({ kind: 'servicePoint', name: 'Alpwil' });
+    });
+
+    it('selects a card the user clicks without moving the pointer', async () => {
+      const button = page.querySelector<HTMLElement>('app-journey-card sbb-card-button')!;
+      const { left, top } = cards()[0].getBoundingClientRect();
+      const [x, y] = [left + 10, top + 10];
+
+      dispatchMouse(button, 'mousedown', x, y);
+      dispatchMouse(document, 'mouseup', x, y);
+      dispatchMouse(button, 'click', x, y);
+      await fixture.whenStable();
+
+      expect(page.querySelector<HTMLInputElement>('#service-point-name')?.value).toBe('Alpwil');
+      expect(store.journeyPoints().map((point) => point.location)).toEqual([0, 400]);
+    });
+  });
+
   describe('adding a JourneyPoint', () => {
     let store: WorkspaceStore;
 
