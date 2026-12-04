@@ -25,6 +25,7 @@ export {
   stopSkipPassLabel,
   type StopSkipPass,
 } from './journey-values';
+export { spreadEvenly } from './journey-spread';
 export { sharingLocationCode } from './shared-location';
 export {
   completeLocationCode,

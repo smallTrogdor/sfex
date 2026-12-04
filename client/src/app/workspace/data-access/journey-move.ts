@@ -1,4 +1,4 @@
-import { placeDrop } from '../domain';
+import { placeDrop, spreadEvenly } from '../domain';
 import type { JourneyFiles } from './journey-files';
 import {
   AFTER_SIGNALS,
@@ -53,6 +53,46 @@ export function moveJourneyPoint(
   if (target && segment) {
     moveJourneyPoints([{ entry, location: target.location }], segment);
   }
+}
+
+/**
+ * Drags the Segment boundary above SegmentProfileReference `segmentIndex`, which separates it from
+ * the one above, past up to `cards` JourneyPoints. A negative count moves the last JourneyPoints
+ * of the SegmentProfile above to this one, a positive count the first JourneyPoints of this one
+ * to the SegmentProfile above. They keep their order and spread evenly over the free range of
+ * their new SegmentProfile. Returns how many JourneyPoints moved. Nothing moves when either
+ * SegmentProfile was not uploaded or has no valid `SP_Length`.
+ */
+export function moveSegmentBoundary(
+  entries: readonly IndexedJourneyPoint[],
+  files: JourneyFiles,
+  segmentIndex: number,
+  cards: number,
+): number {
+  const segments = lookUpJourney(files);
+  const above = segments.find((segment) => segment.segmentIndex === segmentIndex - 1);
+  const below = segments.find((segment) => segment.segmentIndex === segmentIndex);
+  const lengths = segmentLengths(segments);
+  if (!above || !below || cards === 0) {
+    return 0;
+  }
+  const inAbove = entries.filter(({ point }) => point.segmentIndex === above.segmentIndex);
+  const inBelow = entries.filter(({ point }) => point.segmentIndex === below.segmentIndex);
+  const up = cards < 0;
+  const moving = up ? inAbove.slice(Math.max(inAbove.length + cards, 0)) : inBelow.slice(0, cards);
+  const target = up ? below : above;
+  const length = lengths.get(target.segmentIndex);
+  if (length === undefined || moving.length === 0) {
+    return 0;
+  }
+  const start = up ? 0 : (inAbove.at(-1)?.point.location ?? 0);
+  const end = up ? (inBelow[0]?.point.location ?? length) : length;
+  const locations = spreadEvenly(moving.length, start, end);
+  moveJourneyPoints(
+    moving.map((entry, index) => ({ entry, location: locations[index] })),
+    target,
+  );
+  return moving.length;
 }
 
 /**

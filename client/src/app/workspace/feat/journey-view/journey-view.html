@@ -25,7 +25,7 @@
     <sbb-checkbox
       class="segment-view-toggle"
       [checked]="segmentView()"
-      (change)="segmentView.set($any($event.target).checked)"
+      (change)="setSegmentView($any($event.target).checked)"
     >
       Segment view
     </sbb-checkbox>
@@ -51,13 +51,29 @@
           aria-label="Journey view"
           cdkDropList
           cdkDropListLockAxis="y"
+          [cdkDropListSortPredicate]="staysBetweenBoundaries"
           (cdkDropListDropped)="drop($event)"
-          (cdkDropListSorted)="hoverGap.set($event.currentIndex)"
+          (cdkDropListSorted)="sorted($event)"
         >
           @for (entry of listEntries(); track entry.key) {
             @if (entry.segmentProfile; as segmentProfile) {
-              <li class="segment-boundary">
-                <app-segment-boundary [segmentProfile]="segmentProfile" />
+              <li
+                class="segment-boundary"
+                [id]="boundaryId(segmentProfile.segmentIndex)"
+                cdkDrag
+                [cdkDragData]="entry.key"
+                [cdkDragStartDelay]="dragStartDelay"
+                [cdkDragDisabled]="!boundaryMovable(entry)"
+              >
+                <div class="boundary-placeholder" *cdkDragPlaceholder></div>
+                <app-segment-boundary
+                  [segmentProfile]="segmentProfile"
+                  [movable]="boundaryMovable(entry)"
+                  [previewing]="boundaryPreview()?.segmentIndex === segmentProfile.segmentIndex"
+                  (nudge)="nudgeBoundary(segmentProfile.segmentIndex, $event)"
+                  (previewApply)="applyBoundaryPreview(segmentProfile.segmentIndex)"
+                  (previewCancel)="cancelBoundaryPreview(segmentProfile.segmentIndex)"
+                />
               </li>
             } @else if (entry.point; as point) {
               <li

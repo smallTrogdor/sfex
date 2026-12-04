@@ -1,4 +1,10 @@
-import { CdkDrag, CdkDragPlaceholder, CdkDropList, type CdkDragDrop } from '@angular/cdk/drag-drop';
+import {
+  CdkDrag,
+  CdkDragPlaceholder,
+  CdkDropList,
+  type CdkDragDrop,
+  type CdkDragSortEvent,
+} from '@angular/cdk/drag-drop';
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { SbbAutocomplete } from '@sbb-esta/lyne-angular/autocomplete';
 import { SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
@@ -54,6 +60,20 @@ type AddStep =
 interface PendingDelete {
   readonly point: JourneyPoint;
   readonly preview: DeletePreview;
+}
+
+/** A keyboard preview of dragging a Segment boundary: negative moves it up past that many cards. */
+interface BoundaryPreview {
+  readonly segmentIndex: number;
+  readonly cards: number;
+}
+
+/** The two SegmentProfiles a Segment boundary separates, and how many cards each has. */
+interface BoundaryRange {
+  readonly above: JourneySegmentProfile;
+  readonly below: JourneySegmentProfile;
+  readonly aboveCards: number;
+  readonly belowCards: number;
 }
 
 /** The result of the dialog button that confirms a delete. */
@@ -131,6 +151,8 @@ export class JourneyView {
   /** The gap under the pointer while the user drags the ghost card. */
   protected readonly hoverGap = signal<number | undefined>(undefined);
 
+  protected readonly boundaryPreview = signal<BoundaryPreview | undefined>(undefined);
+
   protected readonly pendingDelete = signal<PendingDelete | undefined>(undefined);
   /** What the polite live region last announced. */
   protected readonly announcement = signal('');
@@ -177,6 +199,30 @@ export class JourneyView {
     () => this.journeyPoints().length - this.servicePointCount(),
   );
 
+  /** The SegmentProfile each card shows under while a Segment boundary preview is showing. */
+  private readonly previewSegmentIndexes = computed(() => {
+    const preview = this.boundaryPreview();
+    const range = preview && this.boundaryRange(preview.segmentIndex);
+    const shown = new Map<string, number>();
+    if (!preview || !range) {
+      return shown;
+    }
+    const cards = clampCards(preview.cards, range);
+    const points = this.journeyPoints();
+    if (cards < 0) {
+      points
+        .filter((point) => point.segmentIndex === range.above.segmentIndex)
+        .slice(range.aboveCards + cards)
+        .forEach((point) => shown.set(point.key, range.below.segmentIndex));
+    } else {
+      points
+        .filter((point) => point.segmentIndex === range.below.segmentIndex)
+        .slice(0, cards)
+        .forEach((point) => shown.set(point.key, range.above.segmentIndex));
+    }
+    return shown;
+  });
+
   protected readonly listEntries = computed(() => {
     const points = this.journeyPoints();
     const cards: ListEntry[] = points.map((point) => ({ key: point.key, point }));
@@ -189,8 +235,9 @@ export class JourneyView {
     }
     // The ghost card joins the SegmentProfile of the JourneyPoint above it, or of the first one.
     const ghostSegmentIndex = points[Math.max(this.gap() - 1, 0)]?.segmentIndex;
+    const shown = this.previewSegmentIndexes();
     const segmentIndexOf = (entry: ListEntry): number | undefined =>
-      entry.point ? entry.point.segmentIndex : ghostSegmentIndex;
+      entry.point ? (shown.get(entry.key) ?? entry.point.segmentIndex) : ghostSegmentIndex;
     return this.store
       .segmentProfiles()
       .flatMap((segmentProfile): ListEntry[] => [
@@ -247,15 +294,126 @@ export class JourneyView {
     this.scrollTo(point.key);
   }
 
-  /** A JourneyPoint card carries its key. The ghost card carries nothing. */
+  /**
+   * The ghost card, a JourneyPoint card or a Segment boundary was dropped. The drop list counts
+   * Segment boundaries, so the positions become counts of cards before they reach the store.
+   */
   protected drop(event: CdkDragDrop<unknown, unknown, string | undefined>): void {
     this.hoverGap.set(undefined);
-    if (event.item.data === undefined) {
-      this.gap.set(event.currentIndex);
+    const entries = this.listEntries();
+    const entry = entries[event.previousIndex];
+    const cardsBefore = cardsBeforeAfterSort(entries, event.previousIndex, event.currentIndex);
+    if (entry?.segmentProfile) {
+      const unmoved = cardsBeforeAfterSort(entries, event.previousIndex, event.previousIndex);
+      this.moveBoundary(entry.segmentProfile.segmentIndex, cardsBefore - unmoved);
+    } else if (entry?.point) {
+      if (cardsBefore !== cardsBeforeAfterSort(entries, event.previousIndex, event.previousIndex)) {
+        this.store.moveJourneyPoint(entry.point.key, cardsBefore);
+      }
+    } else {
+      this.gap.set(cardsBefore);
       this.focusGhost();
-    } else if (event.previousIndex !== event.currentIndex) {
-      this.store.moveJourneyPoint(event.item.data, event.currentIndex);
     }
+  }
+
+  protected sorted(event: CdkDragSortEvent<unknown, unknown>): void {
+    this.hoverGap.set(
+      cardsBeforeAfterSort(this.listEntries(), event.previousIndex, event.currentIndex),
+    );
+  }
+
+  /** A Segment boundary moves only between its neighbouring Segment boundaries. */
+  protected readonly staysBetweenBoundaries = (index: number, drag: CdkDrag): boolean => {
+    const entries = this.listEntries();
+    const own = entries.findIndex((entry) => entry.key === drag.data);
+    if (!entries[own]?.segmentProfile) {
+      return true;
+    }
+    const boundaries = entries.flatMap((entry, i) => (entry.segmentProfile ? [i] : []));
+    const above = boundaries.filter((i) => i < own).at(-1) ?? -1;
+    const next = boundaries.find((i) => i > own) ?? -1;
+    return index > above && (next === -1 || index < next);
+  };
+
+  /** Whether the Segment boundary may be dragged: not the first, not next to a missing SegmentProfile. */
+  protected boundaryMovable(entry: ListEntry): boolean {
+    const segmentProfile = entry.segmentProfile;
+    return !this.adding() && !!segmentProfile && !!this.boundaryRange(segmentProfile.segmentIndex);
+  }
+
+  protected boundaryId(segmentIndex: number): string {
+    return `segment-boundary-${segmentIndex}`;
+  }
+
+  protected setSegmentView(on: boolean): void {
+    this.segmentView.set(on);
+    this.boundaryPreview.set(undefined);
+  }
+
+  /** Up or Down previews moving the Segment boundary past one more card. */
+  protected nudgeBoundary(segmentIndex: number, direction: -1 | 1): void {
+    const range = this.boundaryRange(segmentIndex);
+    const current = this.boundaryPreview();
+    if (!range || this.adding()) {
+      return;
+    }
+    const before = current?.segmentIndex === segmentIndex ? clampCards(current.cards, range) : 0;
+    this.boundaryPreview.set({
+      segmentIndex,
+      cards: clampCards(before + direction, range),
+    });
+    this.focusBoundary(segmentIndex);
+  }
+
+  protected applyBoundaryPreview(segmentIndex: number): void {
+    const preview = this.boundaryPreview();
+    this.boundaryPreview.set(undefined);
+    if (preview?.segmentIndex === segmentIndex) {
+      this.moveBoundary(segmentIndex, preview.cards);
+    }
+    this.focusBoundary(segmentIndex);
+  }
+
+  protected cancelBoundaryPreview(segmentIndex: number): void {
+    this.boundaryPreview.set(undefined);
+    this.focusBoundary(segmentIndex);
+  }
+
+  /** Applies the move to the XML and announces it. */
+  private moveBoundary(segmentIndex: number, cards: number): void {
+    const range = this.boundaryRange(segmentIndex);
+    if (!range || this.adding()) {
+      return;
+    }
+    const moved = this.store.moveSegmentBoundary(segmentIndex, cards);
+    if (moved > 0) {
+      const target = cards < 0 ? range.below : range.above;
+      this.announcement.set(
+        `Moved ${moved} ${moved === 1 ? 'JourneyPoint' : 'JourneyPoints'} to ${target.segmentProfileId}`,
+      );
+    }
+  }
+
+  /** Undefined for the first Segment boundary and one next to a SegmentProfile not uploaded. */
+  private boundaryRange(segmentIndex: number): BoundaryRange | undefined {
+    const segmentProfiles = this.store.segmentProfiles();
+    const above = segmentProfiles.find((candidate) => candidate.segmentIndex === segmentIndex - 1);
+    const below = segmentProfiles.find((candidate) => candidate.segmentIndex === segmentIndex);
+    if (!above?.uploaded || !below?.uploaded) {
+      return undefined;
+    }
+    const points = this.journeyPoints();
+    const count = (segmentProfile: JourneySegmentProfile): number =>
+      points.filter((point) => point.segmentIndex === segmentProfile.segmentIndex).length;
+    return { above, below, aboveCards: count(above), belowCards: count(below) };
+  }
+
+  private focusBoundary(segmentIndex: number): void {
+    setTimeout(() =>
+      this.host.nativeElement
+        .querySelector<HTMLElement>(`[id="${this.boundaryId(segmentIndex)}"] [tabindex="0"]`)
+        ?.focus(),
+    );
   }
 
   /** A refused code keeps its message until the code changes again. Other fields still apply. */
@@ -271,6 +429,7 @@ export class JourneyView {
   }
 
   protected openAdd(): void {
+    this.boundaryPreview.set(undefined);
     this.selectedKey.set(undefined);
     this.foundKey.set(undefined);
     this.draft.set(undefined);
@@ -395,6 +554,19 @@ export class JourneyView {
       ghost?.scrollIntoView({ block: 'nearest' });
     });
   }
+}
+
+/** A preview moves a Segment boundary at most past every card of its two SegmentProfiles. */
+function clampCards(cards: number, range: BoundaryRange): number {
+  return Math.min(range.belowCards, Math.max(-range.aboveCards, cards));
+}
+
+/** How many JourneyPoint cards lie above the dragged entry once it sits at `to`. */
+function cardsBeforeAfterSort(entries: readonly ListEntry[], from: number, to: number): number {
+  const order = [...entries];
+  const [dragged] = order.splice(from, 1);
+  order.splice(to, 0, dragged);
+  return order.slice(0, to).filter((entry) => entry.point).length;
 }
 
 /** The JourneyPoint type and label, such as "Service Point Bachtal". */
