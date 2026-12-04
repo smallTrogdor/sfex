@@ -1,0 +1,152 @@
+@if (!journeyLoaded()) {
+  <p class="empty">No Journey is loaded. Upload its files in the Importieren step.</p>
+} @else {
+  <div class="summary">
+    <div class="figures" aria-live="polite">
+      @if (lintRunning()) {
+        <sbb-status type="pending">Checking files with lint…</sbb-status>
+      } @else if (lintFailed()) {
+        <sbb-status type="warning">Lint could not check the files.</sbb-status>
+      } @else if (errorCount() > 0) {
+        <sbb-status type="error">
+          {{ errorCount() === 1 ? '1 error' : errorCount() + ' errors' }} in
+          {{ filesWithErrors() === 1 ? '1 file' : filesWithErrors() + ' files' }}.
+        </sbb-status>
+      } @else {
+        <sbb-status type="success">Lint found no errors.</sbb-status>
+      }
+      <span class="changes">
+        @if (changedCount() === 0) {
+          No changes at all.
+        } @else {
+          {{ changedCount() }} of {{ entries().length }} files changed.
+        }
+      </span>
+    </div>
+    <sbb-button type="button" (click)="requestExport(confirm)"> Export zip file </sbb-button>
+  </div>
+
+  @if (lintFailed()) {
+    <sbb-notification type="warn" readOnly>
+      Lint failed to run, so the files are not checked. You can still export them.
+    </sbb-notification>
+  }
+
+  <div class="layout">
+    <nav class="files" aria-label="Files of the Journey">
+      <div class="tools">
+        <sbb-form-field size="s">
+          <label for="review-search">Search files</label>
+          <input
+            #search
+            id="review-search"
+            type="search"
+            placeholder="File name"
+            (input)="query.set(search.value)"
+          />
+        </sbb-form-field>
+        <sbb-tag-group
+          size="s"
+          accessibilityLabel="Filter files"
+          [value]="filter()"
+          (change)="setFilter($event)"
+        >
+          <sbb-tag value="all" amount="{{ entries().length }}">All</sbb-tag>
+          <sbb-tag value="changed" amount="{{ changedCount() }}">Changed</sbb-tag>
+          <sbb-tag value="errors" amount="{{ filesWithErrors() }}">Errors</sbb-tag>
+        </sbb-tag-group>
+      </div>
+      @if (shownFiles().length === 0) {
+        <p class="empty">No file matches.</p>
+      }
+      <app-review-file-list
+        [files]="shownFiles()"
+        [selectedKey]="currentKey()"
+        (choose)="pick($event)"
+      />
+    </nav>
+
+    <sbb-divider orientation="vertical" />
+
+    <section class="detail" [attr.aria-label]="current()?.fileName ?? 'File'">
+      @if (current(); as file) {
+        <header class="detail-head">
+          <div class="heading">
+            <sbb-title level="2" visualLevel="4">{{ file.rootName }}</sbb-title>
+            <span class="file-name">{{ file.fileName }}</span>
+          </div>
+          @if (hunkCount() > 1) {
+            <span class="actions">
+              <sbb-secondary-button size="s" icon-name="arrow-up-small" (click)="moveToHunk(-1)">
+                Previous change
+              </sbb-secondary-button>
+              <sbb-secondary-button size="s" icon-name="arrow-down-small" (click)="moveToHunk(1)">
+                Next change
+              </sbb-secondary-button>
+            </span>
+          }
+        </header>
+        @if (problems().length > 0) {
+          <div class="problem-bar">
+            <span class="counts">
+              @if (fileErrors() > 0) {
+                <sbb-status type="error">
+                  {{ fileErrors() === 1 ? '1 error' : fileErrors() + ' errors' }}
+                </sbb-status>
+              }
+              @if (fileWarnings() > 0) {
+                <sbb-status type="warning">
+                  {{ fileWarnings() === 1 ? '1 warning' : fileWarnings() + ' warnings' }}
+                </sbb-status>
+              }
+            </span>
+            @if (problems().length > 1) {
+              <span class="actions">
+                <sbb-secondary-button
+                  size="s"
+                  icon-name="arrow-up-small"
+                  (click)="moveToProblem(-1)"
+                >
+                  Previous problem
+                </sbb-secondary-button>
+                <sbb-secondary-button
+                  size="s"
+                  icon-name="arrow-down-small"
+                  (click)="moveToProblem(1)"
+                >
+                  Next problem
+                </sbb-secondary-button>
+              </span>
+            }
+          </div>
+        }
+        <sbb-divider />
+        <div class="diff" tabindex="0" aria-label="Changes of {{ file.fileName }}">
+          @if (items().length === 0) {
+            <p class="empty">{{ file.changed ? 'No lines to show.' : 'No changes.' }}</p>
+          } @else {
+            <app-review-diff
+              [items]="items()"
+              [problems]="problemsByLine()"
+              (expand)="openGap($event)"
+            />
+          }
+        </div>
+      }
+    </section>
+  </div>
+
+  <sbb-dialog #confirm="sbbDialog" accessibilityLabel="Export with errors">
+    <sbb-dialog-title>Export with errors?</sbb-dialog-title>
+    <sbb-dialog-close-button />
+    <sbb-dialog-content>
+      {{ filesWithErrors() === 1 ? '1 file has' : filesWithErrors() + ' files have' }}
+      {{ errorCount() === 1 ? '1 error' : errorCount() + ' errors' }}. The export is not blocked,
+      but the files may not work in tests.
+    </sbb-dialog-content>
+    <sbb-dialog-actions>
+      <sbb-secondary-button (click)="confirm.close()">Back to review</sbb-secondary-button>
+      <sbb-button (click)="exportAnyway(confirm)">Export anyway</sbb-button>
+    </sbb-dialog-actions>
+  </sbb-dialog>
+}
