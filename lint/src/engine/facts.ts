@@ -40,6 +40,7 @@ function identifications(
  */
 export function extractFacts(xml: XmlDocument): DocumentFacts {
   return {
+    journeyProfiles: xml.root.find('//JourneyProfile').length,
     segmentProfiles: identifications(xml, '//SegmentProfile', 'SP'),
     segmentProfileReferences: identifications(
       xml,

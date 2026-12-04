@@ -12,6 +12,7 @@ function bytes(...lines: string[]): Uint8Array {
 }
 
 const noFacts = {
+  journeyProfiles: 0,
   segmentProfiles: [],
   segmentProfileReferences: [],
   trainCharacteristics: [],
@@ -98,6 +99,7 @@ test('a reply message gives the facts of its JourneyProfiles, SegmentProfiles an
   // The reference without `SP_ID` has no fact, because schema validation reports it.
   const payload = '/SFERA_G2B_ReplyMessage/G2B_ReplyPayload';
   expect(result.wellFormed && result.facts).toEqual({
+    journeyProfiles: 2,
     segmentProfiles: [
       {
         id: 'SP_A',
@@ -172,12 +174,46 @@ test('an element in a namespace gives no fact', () => {
     '<JourneyProfile>',
     '  <SegmentProfileReference xmlns="urn:example:other" SP_ID="SP_A" SP_VersionMajor="1"/>',
     '  <o:SegmentProfileReference xmlns:o="urn:example:other" SP_ID="SP_A" SP_VersionMajor="1"/>',
+    '  <JourneyProfile xmlns="urn:example:other"/>',
     '</JourneyProfile>',
   );
 
   const result = runEngine(content);
 
-  expect(result.wellFormed && result.facts).toEqual(noFacts);
+  expect(result.wellFormed && result.facts).toEqual({ ...noFacts, journeyProfiles: 1 });
+});
+
+test('a JourneyProfile without SegmentProfileReferences counts as a JourneyProfile', () => {
+  const content = bytes('<JourneyProfile>', '  <TrainIdentification/>', '</JourneyProfile>');
+
+  const result = runEngine(content);
+
+  expect(result.wellFormed && result.facts).toEqual({ ...noFacts, journeyProfiles: 1 });
+});
+
+test('a SegmentProfileReference inside an AlternativeItinerary gives a fact', () => {
+  const content = bytes(
+    '<JourneyProfile>',
+    '  <AlternativeItinerary name="detour">',
+    '    <SegmentProfileReference SP_ID="SP_A" SP_VersionMajor="1"/>',
+    '  </AlternativeItinerary>',
+    '</JourneyProfile>',
+  );
+
+  const result = runEngine(content);
+
+  expect(result.wellFormed && result.facts).toEqual({
+    ...noFacts,
+    journeyProfiles: 1,
+    segmentProfileReferences: [
+      {
+        id: 'SP_A',
+        versionMajor: '1',
+        line: 3,
+        path: '/JourneyProfile/AlternativeItinerary/SegmentProfileReference',
+      },
+    ],
+  });
 });
 
 test('a SegmentProfileReference outside a JourneyProfile gives no fact', () => {

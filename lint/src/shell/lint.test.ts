@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { runEngine, type EngineResult } from '../engine';
+import type { Diagnostic } from '../model';
 import { lint } from './lint';
 
 vi.mock('../engine', () => ({ runEngine: vi.fn() }));
@@ -22,6 +23,7 @@ const schemaFinding = {
 } as const;
 
 const noFacts = {
+  journeyProfiles: 0,
   segmentProfiles: [],
   segmentProfileReferences: [],
   trainCharacteristics: [],
@@ -32,13 +34,21 @@ function engineGives(result: EngineResult): void {
   engine.mockReturnValue(result);
 }
 
+/**
+ * Drops the diagnostic about the Journey as a whole. A Journey without a JourneyProfile gets one,
+ * and the tests that use this helper are about the documents.
+ */
+function aboutDocuments(diagnostics: Diagnostic[]): Diagnostic[] {
+  return diagnostics.filter(({ key }) => key !== null);
+}
+
 test('a document that is not well-formed gives only well-formedness diagnostics', async () => {
   engineGives({
     wellFormed: false,
     findings: [{ check: 'well-formedness', message: 'Document is empty', line: 1, column: 1 }],
   });
 
-  const diagnostics = await lint([{ key: 'a.xml', content }]);
+  const diagnostics = aboutDocuments(await lint([{ key: 'a.xml', content }]));
 
   expect(diagnostics.map(({ ruleId }) => ruleId)).toEqual(['well-formedness']);
 });
@@ -51,7 +61,7 @@ test('a root that is not accepted hides the findings of schema validation', asyn
     findings: [schemaFinding],
   });
 
-  const diagnostics = await lint([{ key: 'a.xml', content }]);
+  const diagnostics = aboutDocuments(await lint([{ key: 'a.xml', content }]));
 
   expect(diagnostics.map(({ ruleId }) => ruleId)).toEqual(['accepted-root']);
 });
@@ -64,7 +74,7 @@ test('an accepted root lets the findings of schema validation through', async ()
     findings: [schemaFinding, schemaFinding],
   });
 
-  const diagnostics = await lint([{ key: 'a.xml', content }]);
+  const diagnostics = aboutDocuments(await lint([{ key: 'a.xml', content }]));
 
   expect(diagnostics.map(({ ruleId, key }) => [ruleId, key])).toEqual([
     ['schema-validation', 'a.xml'],
@@ -75,7 +85,7 @@ test('an accepted root lets the findings of schema validation through', async ()
 test('an accepted root without findings gives no diagnostic', async () => {
   engineGives({ wellFormed: true, facts: noFacts, root: acceptedRoot, findings: [] });
 
-  expect(await lint([{ key: 'a.xml', content }])).toEqual([]);
+  expect(aboutDocuments(await lint([{ key: 'a.xml', content }]))).toEqual([]);
 });
 
 test('a duplicate key rejects before the engine reads any document', async () => {
@@ -93,19 +103,19 @@ test('a duplicate key rejects before the engine reads any document', async () =>
 test('keys that differ only in case are different keys', async () => {
   engineGives({ wellFormed: true, facts: noFacts, root: acceptedRoot, findings: [] });
 
-  await expect(
-    lint([
-      { key: 'a.xml', content },
-      { key: 'A.xml', content },
-    ]),
-  ).resolves.toEqual([]);
+  const diagnostics = await lint([
+    { key: 'a.xml', content },
+    { key: 'A.xml', content },
+  ]);
+
+  expect(aboutDocuments(diagnostics)).toEqual([]);
   expect(engine).toHaveBeenCalledTimes(2);
 });
 
 test('the empty string is a key like any other', async () => {
   engineGives({ wellFormed: true, facts: noFacts, root: acceptedRoot, findings: [schemaFinding] });
 
-  const diagnostics = await lint([{ key: '', content }]);
+  const diagnostics = aboutDocuments(await lint([{ key: '', content }]));
 
   expect(diagnostics.map(({ key }) => key)).toEqual(['']);
 });
@@ -133,7 +143,7 @@ test('the domain rules run on the facts of every document with an accepted root,
       wellFormed: true,
       root: { ...acceptedRoot, name: 'JourneyProfile', path: '/JourneyProfile' },
       findings: [],
-      facts: { ...noFacts, segmentProfileReferences: [missingReference] },
+      facts: { ...noFacts, journeyProfiles: 1, segmentProfileReferences: [missingReference] },
     })
     .mockReturnValueOnce({
       wellFormed: true,
@@ -151,6 +161,18 @@ test('the domain rules run on the facts of every document with an accepted root,
     ['schema-validation', 'sp.xml'],
     ['segment-profile-reference-match', 'jp.xml'],
     ['profile-version-integer', 'sp.xml'],
+    ['segment-profile-referenced', 'sp.xml'],
+  ]);
+});
+
+test('the diagnostic about a Journey without a JourneyProfile follows the diagnostics of the documents', async () => {
+  engineGives({ wellFormed: true, facts: noFacts, root: acceptedRoot, findings: [schemaFinding] });
+
+  const diagnostics = await lint([{ key: 'a.xml', content }]);
+
+  expect(diagnostics.map(({ ruleId, key }) => [ruleId, key])).toEqual([
+    ['schema-validation', 'a.xml'],
+    ['journey-profile-present', null],
   ]);
 });
 
@@ -160,7 +182,7 @@ test('a SegmentProfile in another document resolves a reference', async () => {
       wellFormed: true,
       root: { ...acceptedRoot, name: 'JourneyProfile', path: '/JourneyProfile' },
       findings: [],
-      facts: { ...noFacts, segmentProfileReferences: [missingReference] },
+      facts: { ...noFacts, journeyProfiles: 1, segmentProfileReferences: [missingReference] },
     })
     .mockReturnValueOnce({
       wellFormed: true,
@@ -183,7 +205,7 @@ test('a document whose root is not accepted adds no facts to the Journey', async
       wellFormed: true,
       root: { ...acceptedRoot, name: 'JourneyProfile', path: '/JourneyProfile' },
       findings: [],
-      facts: { ...noFacts, segmentProfileReferences: [missingReference] },
+      facts: { ...noFacts, journeyProfiles: 1, segmentProfileReferences: [missingReference] },
     })
     .mockReturnValueOnce({
       wellFormed: true,

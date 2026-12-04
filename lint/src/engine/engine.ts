@@ -149,7 +149,10 @@ export function runEngine(content: Uint8Array): EngineResult {
     const correctLine = lineCorrection(content, [
       root,
       ...findings,
-      ...Object.values(facts).flat(),
+      ...facts.segmentProfiles,
+      ...facts.segmentProfileReferences,
+      ...facts.trainCharacteristics,
+      ...facts.trainCharacteristicsRefs,
     ]);
     const withCorrectLines = (
       identifications: readonly ProfileIdentification[],
@@ -163,6 +166,7 @@ export function runEngine(content: Uint8Array): EngineResult {
       root: { ...root, line: correctLine(root) },
       findings: findings.map((finding) => ({ ...finding, line: correctLine(finding) })),
       facts: {
+        journeyProfiles: facts.journeyProfiles,
         segmentProfiles: withCorrectLines(facts.segmentProfiles),
         segmentProfileReferences: withCorrectLines(facts.segmentProfileReferences),
         trainCharacteristics: withCorrectLines(facts.trainCharacteristics),

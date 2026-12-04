@@ -23,7 +23,7 @@ export interface ProfileIdentification {
 /** A SegmentProfile, as a bare profile or inside a SFERA message. */
 export type SegmentProfile = ProfileIdentification;
 
-/** A SegmentProfileReference inside a JourneyProfile. */
+/** A SegmentProfileReference inside a JourneyProfile, also inside an AlternativeItinerary. */
 export type SegmentProfileReference = ProfileIdentification;
 
 /** A TrainCharacteristics, as a bare profile or inside a SFERA message. */
@@ -34,6 +34,8 @@ export type TrainCharacteristicsRef = ProfileIdentification;
 
 /** The facts that the engine extracts from one document. */
 export interface DocumentFacts {
+  /** The number of JourneyProfile elements in the document. */
+  readonly journeyProfiles: number;
   readonly segmentProfiles: readonly SegmentProfile[];
   readonly segmentProfileReferences: readonly SegmentProfileReference[];
   readonly trainCharacteristics: readonly TrainCharacteristics[];

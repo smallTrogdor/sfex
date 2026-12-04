@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { lint, type Diagnostic } from '../src/index';
+import { lint } from '../src/index';
+import { errors } from './errors';
 import { fixture } from './fixtures';
 
 /** The hint of every accepted-root diagnostic. */
@@ -10,8 +11,8 @@ function bytes(...lines: string[]): Uint8Array {
   return new TextEncoder().encode(lines.join('\n'));
 }
 
-async function lintOne(content: Uint8Array): Promise<Diagnostic[]> {
-  return lint([{ key: 'document.xml', content }]);
+async function lintOne(content: Uint8Array): Promise<ReturnType<typeof errors>> {
+  return errors(await lint([{ key: 'document.xml', content }]));
 }
 
 test('a root that the XSD declares but that is not an accepted root gives one diagnostic', async () => {

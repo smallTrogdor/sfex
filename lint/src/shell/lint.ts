@@ -1,7 +1,9 @@
 import { checkAcceptedRoot } from '../check/accepted-root';
+import { checkJourneyProfilePresent } from '../check/journey-profile-present';
 import { checkProfileVersionInteger } from '../check/profile-version-integer';
 import { checkSchemaValidation } from '../check/schema-validation';
 import { checkSegmentProfileReferenceMatch } from '../check/segment-profile-reference-match';
+import { checkSegmentProfileReferenced } from '../check/segment-profile-referenced';
 import { checkWellFormedness } from '../check/well-formedness';
 import { runEngine } from '../engine';
 import type { Diagnostic, DocumentSet, Journey, JourneyDocument, LintDocument } from '../model';
@@ -42,7 +44,12 @@ function lintDocument({ key, content }: LintDocument): DocumentResult {
  */
 function runDomainRules(journey: Journey): Diagnostic[] {
   const referenceMatch = checkSegmentProfileReferenceMatch(journey);
-  return [...referenceMatch.diagnostics, ...checkProfileVersionInteger(journey)];
+  return [
+    ...referenceMatch.diagnostics,
+    ...checkProfileVersionInteger(journey),
+    ...checkSegmentProfileReferenced(journey),
+    ...checkJourneyProfilePresent(journey),
+  ];
 }
 
 /** Throws if more than one document in the set has the same key, because a key names one document. */
@@ -61,7 +68,8 @@ function assertUniqueKeys(documents: DocumentSet): void {
  * then the accepted-root check if it is well-formed, then the diagnostics of schema validation
  * against the SFERA v3.00 XSD if its root is an accepted root. Then the domain rules run on the
  * Journey, which holds the facts of every document with an accepted root. The diagnostics of the
- * domain rules follow those of the per-document checks.
+ * domain rules follow those of the per-document checks. An empty document set gives an empty
+ * Journey, which gets the warning that it has no JourneyProfile.
  *
  * The returned promise rejects if more than one document has the same key. The engine reports a
  * document that is not XML or that breaks the schema as a parse error or a validation error, and
