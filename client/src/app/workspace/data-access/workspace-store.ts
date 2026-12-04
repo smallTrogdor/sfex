@@ -25,7 +25,7 @@ import {
   type ServicePointEntry,
   type SignalEntry,
 } from './journey-edits';
-import { moveJourneyPoint } from './journey-move';
+import { moveJourneyPoint, moveSegmentBoundary } from './journey-move';
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
 import {
   indexJourney,
@@ -171,6 +171,22 @@ export class WorkspaceStore {
    */
   moveJourneyPoint(key: string, toIndex: number): void {
     this.edit(key, (entry, files, entries) => moveJourneyPoint(entry, entries, toIndex, files));
+  }
+
+  /**
+   * Drags the Segment boundary above SegmentProfileReference `segmentIndex` past `cards` cards. A
+   * negative count moves JourneyPoints up to this SegmentProfile, a positive one down to the
+   * SegmentProfile above. `SP_Length` stays. Returns how many JourneyPoints moved. The first
+   * Segment boundary and one next to a SegmentProfile that was not uploaded move nothing.
+   */
+  moveSegmentBoundary(segmentIndex: number, cards: number): number {
+    const copies = this.copyDocuments();
+    const files = sortJourneyFiles(copies);
+    const moved = moveSegmentBoundary(indexJourney(files), files, segmentIndex, cards);
+    if (moved > 0) {
+      this.documents.set(copies);
+    }
+    return moved;
   }
 
   /** Sets the Signal name. A blank one removes it. */

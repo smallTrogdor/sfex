@@ -661,6 +661,266 @@ describe('WorkspaceStore', () => {
     });
   });
 
+  describe('dragging a Segment boundary', () => {
+    const BOUNDARY_JP = `<JourneyProfile>
+    <SegmentProfileReference SP_ID="SP_A" SP_VersionMajor="1" SP_VersionMinor="0">
+        <TimingPointConstraints TP_StopSkipPass="Stopping_Point">
+            <TimingPointReference>
+                <TP_ID_Reference TP_ID="Aa"/>
+            </TimingPointReference>
+        </TimingPointConstraints>
+    </SegmentProfileReference>
+    <SegmentProfileReference SP_ID="SP_B" SP_VersionMajor="1" SP_VersionMinor="0">
+        <TimingPointConstraints TP_StopSkipPass="Passing_Point">
+            <TimingPointReference>
+                <TP_ID_Reference TP_ID="Bb"/>
+            </TimingPointReference>
+        </TimingPointConstraints>
+    </SegmentProfileReference>
+    <SegmentProfileReference SP_ID="SP_EMPTY" SP_VersionMajor="1" SP_VersionMinor="0"/>
+</JourneyProfile>
+`;
+    const BOUNDARY_SP_A = `<SegmentProfile SP_ID="SP_A" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="1000">
+    <SP_Points>
+        <TimingPoint TP_ID="Aa" location="100">
+            <TAF_TAP_LocationReference>
+                <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+                <teltsi_LocationPrimaryCode>00001</teltsi_LocationPrimaryCode>
+            </TAF_TAP_LocationReference>
+        </TimingPoint>
+
+        <Signal>
+            <Signal_ID signal_ID_Physical="sA1" location="300"/>
+        </Signal>
+
+        <Signal>
+            <Signal_ID signal_ID_Physical="sA2" location="400"/>
+        </Signal>
+    </SP_Points>
+    <SP_Areas>
+        <Tunnel startEndQualifier="StartsEnds" startLocation="50" endLocation="60" tunnelCategory="DoubleTrack"/>
+        <TAF_TAP_Location startEndQualifier="StartsEnds" startLocation="100" endLocation="100">
+            <TAF_TAP_LocationIdent>
+                <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+                <teltsi_LocationPrimaryCode>00001</teltsi_LocationPrimaryCode>
+                <teltsi_PrimaryLocationName>Alpha</teltsi_PrimaryLocationName>
+            </TAF_TAP_LocationIdent>
+        </TAF_TAP_Location>
+    </SP_Areas>
+</SegmentProfile>
+`;
+    const BOUNDARY_SP_B = `<SegmentProfile SP_ID="SP_B" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="800">
+    <SP_Points>
+        <TimingPoint TP_ID="Bb" location="500">
+            <TAF_TAP_LocationReference>
+                <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+                <teltsi_LocationPrimaryCode>00002</teltsi_LocationPrimaryCode>
+            </TAF_TAP_LocationReference>
+        </TimingPoint>
+
+        <Signal>
+            <Signal_ID signal_ID_Physical="sB1" location="200"/>
+        </Signal>
+    </SP_Points>
+    <SP_Areas>
+        <TAF_TAP_Location startEndQualifier="StartsEnds" startLocation="480" endLocation="520">
+            <TAF_TAP_LocationIdent>
+                <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+                <teltsi_LocationPrimaryCode>00002</teltsi_LocationPrimaryCode>
+                <teltsi_PrimaryLocationName>Beta</teltsi_PrimaryLocationName>
+            </TAF_TAP_LocationIdent>
+        </TAF_TAP_Location>
+    </SP_Areas>
+</SegmentProfile>
+`;
+    const BOUNDARY_SP_EMPTY = `<SegmentProfile SP_ID="SP_EMPTY" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="600">
+    <SP_Points/>
+</SegmentProfile>
+`;
+
+    beforeEach(() =>
+      store.upload([
+        new File([BOUNDARY_JP], 'SFERA_JP_B.xml'),
+        new File([BOUNDARY_SP_A], 'SFERA_SP_A.xml'),
+        new File([BOUNDARY_SP_B], 'SFERA_SP_B.xml'),
+        new File([BOUNDARY_SP_EMPTY], 'SFERA_SP_EMPTY.xml'),
+      ]),
+    );
+
+    function placed(): string[] {
+      return store
+        .journeyPoints()
+        .map((candidate) => `${candidate.segmentProfileId} ${candidate.key} ${candidate.location}`);
+    }
+
+    it('starts from a Journey with the cards in their SegmentProfiles', () => {
+      expect(placed()).toEqual([
+        'SP_A tp:Aa 100',
+        'SP_A sig:sA1 300',
+        'SP_A sig:sA2 400',
+        'SP_B sig:sB1 200',
+        'SP_B tp:Bb 500',
+      ]);
+    });
+
+    it('moves the last cards up to the next SegmentProfile, spread over its start', async () => {
+      expect(store.moveSegmentBoundary(1, -2)).toBe(2);
+
+      expect(placed()).toEqual([
+        'SP_A tp:Aa 100',
+        'SP_B sig:sA1 67',
+        'SP_B sig:sA2 133',
+        'SP_B sig:sB1 200',
+        'SP_B tp:Bb 500',
+      ]);
+      const [lengthA, lengthB] = store
+        .segmentProfiles()
+        .map((segment) => segment.uploaded && segment.length);
+      expect([lengthA, lengthB]).toEqual([1000, 800]);
+      expect(await exported('SFERA_SP_A.xml')).toBe(
+        joinStartTags(BOUNDARY_SP_A).replace(
+          [
+            '',
+            '',
+            '        <Signal>',
+            '            <Signal_ID signal_ID_Physical="sA1" location="300"/>',
+            '        </Signal>',
+            '',
+            '        <Signal>',
+            '            <Signal_ID signal_ID_Physical="sA2" location="400"/>',
+            '        </Signal>',
+          ].join('\n'),
+          '',
+        ),
+      );
+      expect(await exported('SFERA_SP_B.xml')).toContain(
+        [
+          '        </TimingPoint>',
+          '',
+          '        <Signal>',
+          '            <Signal_ID signal_ID_Physical="sA1" location="67"/>',
+          '        </Signal>',
+          '',
+          '        <Signal>',
+          '            <Signal_ID signal_ID_Physical="sA2" location="133"/>',
+          '        </Signal>',
+          '',
+          '        <Signal>',
+          '            <Signal_ID signal_ID_Physical="sB1" location="200"/>',
+          '        </Signal>',
+          '    </SP_Points>',
+        ].join('\n'),
+      );
+      expect(await exported('SFERA_JP_B.xml')).toBe(joinStartTags(BOUNDARY_JP));
+    });
+
+    it('moves a Service Point with its TimingPoint, constraint and TAF_TAP_Location, and leaves the rest', async () => {
+      expect(store.moveSegmentBoundary(1, -3)).toBe(3);
+
+      expect(placed()).toEqual([
+        'SP_B tp:Aa 50',
+        'SP_B sig:sA1 100',
+        'SP_B sig:sA2 150',
+        'SP_B sig:sB1 200',
+        'SP_B tp:Bb 500',
+      ]);
+      const profileA = await exported('SFERA_SP_A.xml');
+      expect(profileA).toContain('<Tunnel startEndQualifier="StartsEnds" startLocation="50"');
+      expect(profileA).not.toContain('TP_ID="Aa"');
+      expect(profileA).not.toContain('<TAF_TAP_Location');
+      expect(profileA).toContain('<SP_Points>');
+      const profileB = await exported('SFERA_SP_B.xml');
+      expect(profileB).toContain('<TimingPoint TP_ID="Aa" location="50">');
+      expect(profileB).toContain(
+        '<TAF_TAP_Location startEndQualifier="StartsEnds" startLocation="50" endLocation="50">',
+      );
+      const journey = await exported('SFERA_JP_B.xml');
+      expect(journey.indexOf('TP_ID="Aa"')).toBeGreaterThan(journey.indexOf('SP_ID="SP_B"'));
+      expect(journey.indexOf('TP_ID="Aa"')).toBeLessThan(journey.indexOf('TP_ID="Bb"'));
+    });
+
+    it('moves the first cards down to the previous SegmentProfile, spread over its end', async () => {
+      expect(store.moveSegmentBoundary(1, 2)).toBe(2);
+
+      expect(placed()).toEqual([
+        'SP_A tp:Aa 100',
+        'SP_A sig:sA1 300',
+        'SP_A sig:sA2 400',
+        'SP_A sig:sB1 600',
+        'SP_A tp:Bb 800',
+      ]);
+      const profileA = await exported('SFERA_SP_A.xml');
+      expect(profileA).toContain(
+        ['        </TimingPoint>', '        <TimingPoint TP_ID="Bb" location="800">'].join('\n'),
+      );
+      expect(profileA).toContain(
+        [
+          '        </Signal>',
+          '',
+          '        <Signal>',
+          '            <Signal_ID signal_ID_Physical="sB1" location="600"/>',
+          '        </Signal>',
+          '    </SP_Points>',
+        ].join('\n'),
+      );
+      const journey = await exported('SFERA_JP_B.xml');
+      expect(journey.indexOf('TP_ID="Bb"')).toBeLessThan(journey.indexOf('SP_ID="SP_B"'));
+      expect(journey).toContain('TP_StopSkipPass="Passing_Point"');
+    });
+
+    it('moves the cards into an empty SegmentProfile, spread over its whole length', async () => {
+      expect(store.moveSegmentBoundary(2, -2)).toBe(2);
+
+      expect(placed()).toEqual([
+        'SP_A tp:Aa 100',
+        'SP_A sig:sA1 300',
+        'SP_A sig:sA2 400',
+        'SP_EMPTY sig:sB1 200',
+        'SP_EMPTY tp:Bb 400',
+      ]);
+      const empty = await exported('SFERA_SP_EMPTY.xml');
+      expect(empty).toContain('<TimingPoint TP_ID="Bb" location="400">');
+      expect(empty).toContain('<Signal_ID signal_ID_Physical="sB1" location="200"/>');
+      expect(await exported('SFERA_SP_B.xml')).not.toContain('<TimingPoint');
+    });
+
+    it('moves only the cards a SegmentProfile has', () => {
+      expect(store.moveSegmentBoundary(1, 9)).toBe(2);
+      expect(store.moveSegmentBoundary(2, 0)).toBe(0);
+    });
+
+    it('refuses the first Segment boundary and an unknown one, and changes nothing', async () => {
+      const before = placed();
+
+      expect(store.moveSegmentBoundary(0, 1)).toBe(0);
+      expect(store.moveSegmentBoundary(7, -1)).toBe(0);
+
+      expect(placed()).toEqual(before);
+      expect(store.reviewFiles().every((file) => !file.changed)).toBe(true);
+    });
+
+    it('refuses a Segment boundary next to a SegmentProfile that was not uploaded', async () => {
+      await store.upload([
+        new File(
+          [
+            BOUNDARY_JP.replace(
+              '<SegmentProfileReference SP_ID="SP_EMPTY"',
+              '<SegmentProfileReference SP_ID="SP_GONE" SP_VersionMajor="1" SP_VersionMinor="0"/>\n    <SegmentProfileReference SP_ID="SP_EMPTY"',
+            ),
+          ],
+          'SFERA_JP_B.xml',
+        ),
+        new File([BOUNDARY_SP_A], 'SFERA_SP_A.xml'),
+        new File([BOUNDARY_SP_B], 'SFERA_SP_B.xml'),
+        new File([BOUNDARY_SP_EMPTY], 'SFERA_SP_EMPTY.xml'),
+      ]);
+
+      expect(store.moveSegmentBoundary(2, -1)).toBe(0);
+      expect(store.moveSegmentBoundary(3, -1)).toBe(0);
+      expect(store.reviewFiles().every((file) => !file.changed)).toBe(true);
+    });
+  });
+
   describe('editing a Signal', () => {
     beforeEach(() => store.upload([JP, SP_LONG, SP_SHORT, TC]));
 
