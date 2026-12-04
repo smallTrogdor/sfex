@@ -1,20 +1,13 @@
 import {
   completeLocationCode,
   isLocation,
-  placeDrop,
   type LocationCode,
   type LocationCodeRefusal,
   type StopSkipPass,
 } from '../domain';
 import type { JourneyFiles } from './journey-files';
 import type { IndexedJourneyPoint } from './journey-projection';
-import {
-  children,
-  childText,
-  firstChild,
-  readLocationCode,
-  segmentLengths,
-} from './sfera-xml-lookup';
+import { children, childText, firstChild, readLocationCode } from './sfera-xml-lookup';
 import { insertChild, removeElement, setOrRemoveAttribute } from './xml-edit';
 
 export type ServicePointEntry = Extract<IndexedJourneyPoint, { nodes: unknown }>;
@@ -43,27 +36,6 @@ export function setLocation(entry: IndexedJourneyPoint, location: number): void 
         tafTapLocation.setAttribute(name, String(value + distance));
       }
     }
-  }
-}
-
-/**
- * Moves a JourneyPoint to a new position in the Journey view. It gets the midpoint location of
- * its new neighbours, which replaces any location the user typed. A JourneyPoint the drop rule
- * puts in another SegmentProfile stays where it is: moving it there is not supported.
- */
-export function moveJourneyPoint(
-  entry: IndexedJourneyPoint,
-  entries: readonly IndexedJourneyPoint[],
-  toIndex: number,
-): void {
-  const others = entries.filter((other) => other !== entry);
-  const target = placeDrop(
-    others[toIndex - 1]?.point,
-    others[toIndex]?.point,
-    segmentLengths(entries.map(({ segment }) => segment)),
-  );
-  if (target?.segmentIndex === entry.point.segmentIndex) {
-    setLocation(entry, target.location);
   }
 }
 

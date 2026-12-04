@@ -76,6 +76,37 @@ export function removeElement(element: Element): void {
   element.remove();
 }
 
+/**
+ * Moves an element, together with the whitespace before it, to the parent and before `next`, or
+ * after the last child. It keeps its own whitespace, and the siblings keep theirs. The element may
+ * come from another document.
+ */
+export function moveElement(element: Element, parent: Element, next: Element | undefined): void {
+  const document = parent.ownerDocument;
+  const indent = precedingWhitespace(element);
+  indent?.remove();
+  element.remove();
+  const moved = [indent, element]
+    .filter((node): node is Text | Element => node !== undefined)
+    .map((node) => document.adoptNode(node));
+  if (next) {
+    const anchor = precedingWhitespace(next) ?? next;
+    moved.forEach((node) => parent.insertBefore(node, anchor));
+  } else if (parent.lastElementChild) {
+    parent.lastElementChild.after(...moved);
+  } else {
+    parent.replaceChildren(...moved, `\n${lineIndent(parent)}`);
+  }
+}
+
+/** The whitespace-only text node right before the node, if there is one. */
+function precedingWhitespace(node: Node): Text | undefined {
+  const previous = node.previousSibling;
+  return previous?.nodeType === Node.TEXT_NODE && !previous.textContent?.trim()
+    ? (previous as Text)
+    : undefined;
+}
+
 /** The whitespace text right before the node, such as a line break and spaces. */
 function whitespaceBefore(node: Node | null | undefined): string {
   const previous = node?.previousSibling;

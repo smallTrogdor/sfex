@@ -15,6 +15,7 @@ import {
   allPoints,
   children,
   childText,
+  constrainedTimingPointId,
   firstChild,
   lookUpJourney,
   readLocationCode,
@@ -40,23 +41,28 @@ type ServicePointDraft = Extract<JourneyPointDraft, { kind: 'servicePoint' }>;
 type SignalDraft = Extract<JourneyPointDraft, { kind: 'signal' }>;
 
 // The children that the XSD sequences put after the element being added.
-const AFTER_SP_POINTS = ['SP_Areas', 'SP_Characteristics', 'SP_ContextInformation', 'SP_NextSP'];
-const AFTER_SP_AREAS = AFTER_SP_POINTS.slice(1);
-const AFTER_TIMING_POINTS = [
+export const AFTER_SP_POINTS = [
+  'SP_Areas',
+  'SP_Characteristics',
+  'SP_ContextInformation',
+  'SP_NextSP',
+];
+export const AFTER_SP_AREAS = AFTER_SP_POINTS.slice(1);
+export const AFTER_TIMING_POINTS = [
   'Signal',
   'BaliseGroup',
   'VirtualBalise',
   'UnprotectedLevelCrossingStop',
   'NetworkSpecificPoint',
 ];
-const AFTER_SIGNALS = AFTER_TIMING_POINTS.slice(1);
-const AFTER_TAF_TAP_LOCATIONS = [
+export const AFTER_SIGNALS = AFTER_TIMING_POINTS.slice(1);
+export const AFTER_TAF_TAP_LOCATIONS = [
   'GuardRails',
   'BatteryChargingArea',
   'NoAdvicePresentedToDriver',
   'NetworkSpecificArea',
 ];
-const AFTER_TIMING_POINT_CONSTRAINTS = [
+export const AFTER_TIMING_POINT_CONSTRAINTS = [
   'TemporaryConstraints',
   'TemporarySignalConstraints',
   'TrainCharacteristicsRef',
@@ -187,13 +193,6 @@ function addServicePoint(
     ),
   );
 
-  const constrainedLocation = (constraint: Element) => {
-    const reference = firstChild(firstChild(constraint, 'TimingPointReference'), 'TP_ID_Reference');
-    const timingPoint = children(points, 'TimingPoint').find(
-      (candidate) => candidate.getAttribute('TP_ID') === reference?.getAttribute('TP_ID'),
-    );
-    return timingPoint ? timingPointLocation(timingPoint) : NaN;
-  };
   insertTree(
     segment.reference,
     {
@@ -209,7 +208,7 @@ function addServicePoint(
     firstAfter(
       segment.reference,
       'TimingPointConstraints',
-      constrainedLocation,
+      (constraint) => constraintLocation(constraint, points),
       location,
       AFTER_TIMING_POINT_CONSTRAINTS,
     ),
@@ -260,8 +259,16 @@ function addSignal(
   return id;
 }
 
+/** The location of the TimingPoint in `points` that the constraint references, else NaN. */
+export function constraintLocation(constraint: Element, points: Element): number {
+  const timingPoint = children(points, 'TimingPoint').find(
+    (candidate) => candidate.getAttribute('TP_ID') === constrainedTimingPointId(constraint),
+  );
+  return timingPoint ? timingPointLocation(timingPoint) : NaN;
+}
+
 /** The first sibling of the same name at a greater location, or else the first later sibling. */
-function firstAfter(
+export function firstAfter(
   parent: Element,
   name: string,
   locationOf: (sibling: Element) => number,
@@ -274,11 +281,11 @@ function firstAfter(
   );
 }
 
-function ensureChild(parent: Element, name: string, later: readonly string[]): Element {
+export function ensureChild(parent: Element, name: string, later: readonly string[]): Element {
   return firstChild(parent, name) ?? insertChild(parent, name, later);
 }
 
-function timingPointLocation(timingPoint: Element): number {
+export function timingPointLocation(timingPoint: Element): number {
   return Number(timingPoint.getAttribute('location') ?? NaN);
 }
 

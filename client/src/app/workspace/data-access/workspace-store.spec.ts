@@ -404,14 +404,228 @@ describe('WorkspaceStore', () => {
       expect(keys().at(-1)).toBe('tp:Bachtal#2');
       expect(servicePoint('tp:Bachtal#2').location).toBe(900);
     });
+  });
 
-    it('changes nothing when the drop would put the JourneyPoint in another SegmentProfile', async () => {
-      const before = await exported('SFERA_SP_SHORT.xml');
+  describe('dragging a JourneyPoint to another SegmentProfile', () => {
+    const S3_BLOCK = [
+      '',
+      '',
+      '        <Signal>',
+      '            <Signal_ID signal_ID_Physical="S3" location="240000"/>',
+      '            <SignalFunction>entry</SignalFunction>',
+      '        </Signal>',
+    ].join('\n');
 
-      store.moveJourneyPoint('tp:Bachtal#2', 5);
+    beforeEach(() => store.upload([JP, SP_LONG, SP_SHORT, TC]));
 
-      expect(servicePoint('tp:Bachtal#2')).toMatchObject({ segmentIndex: 2, location: 500 });
-      expect(await exported('SFERA_SP_SHORT.xml')).toBe(before);
+    function keys(): string[] {
+      return store.journeyPoints().map((candidate) => candidate.key);
+    }
+
+    it('moves a Signal down to the SegmentProfile of the JourneyPoint above it', async () => {
+      store.moveJourneyPoint('sig:S3', 5);
+
+      expect(keys()).toEqual([
+        'tp:Alpwil',
+        'sig:S1',
+        'tp:Bachtal',
+        'sig:S2',
+        'sig:S1#2',
+        'sig:S3',
+        'tp:Bachtal#2',
+        'tp:Chilchberg',
+      ]);
+      expect(signal('sig:S3')).toMatchObject({ segmentProfileId: 'SP_SHORT', location: 400 });
+      expect(await exported('SFERA_SP_LONG.xml')).toBe(
+        joinStartTags(longSegment).replace(S3_BLOCK, ''),
+      );
+      expect(await exported('SFERA_SP_SHORT.xml')).toContain(
+        [
+          '        </Signal>',
+          '',
+          '        <Signal>',
+          '            <Signal_ID signal_ID_Physical="S3" location="400"/>',
+          '            <SignalFunction>entry</SignalFunction>',
+          '        </Signal>',
+          '    </SP_Points>',
+        ].join('\n'),
+      );
+      expect(await exported('SFERA_JP_TEST.xml')).toBe(joinStartTags(journeyProfile));
+    });
+
+    it('moves a Signal up to the SegmentProfile of the JourneyPoint above it', async () => {
+      store.moveJourneyPoint('sig:S1#2', 5);
+
+      expect(signal('sig:S1#2')).toMatchObject({ segmentProfileId: 'SP_LONG', location: 245000 });
+      expect(keys().slice(0, 7)).toEqual([
+        'tp:Alpwil',
+        'sig:S1',
+        'tp:Bachtal',
+        'sig:S2',
+        'sig:S3',
+        'sig:S1#2',
+        'tp:Bachtal#2',
+      ]);
+      expect(await exported('SFERA_SP_LONG.xml')).toContain(
+        [
+          '        </Signal>',
+          '',
+          '        <Signal>',
+          '            <Signal_ID signal_ID_Physical="S1" location="245000"/>',
+          '            <SignalFunction>entry</SignalFunction>',
+          '            <SignalPhysicalCharacteristics visualIdentifier="C300"/>',
+          '        </Signal>',
+          '    </SP_Points>',
+        ].join('\n'),
+      );
+      expect(await exported('SFERA_SP_SHORT.xml')).not.toContain('<Signal>');
+    });
+
+    it('moves a Service Point down with its TimingPoint, constraint and TAF_TAP_Location', async () => {
+      store.moveJourneyPoint('tp:Alpwil', 5);
+
+      expect(servicePoint('tp:Alpwil')).toMatchObject({
+        segmentProfileId: 'SP_SHORT',
+        location: 400,
+        tafTapLocationFound: true,
+        name: 'Alpwil',
+        stopSkipPass: 'Stopping_Point',
+      });
+      const shortProfile = await exported('SFERA_SP_SHORT.xml');
+      expect(shortProfile).toContain(
+        [
+          '    <SP_Points>',
+          '        <TimingPoint TP_ID="Alpwil" location="400">',
+          '            <TAF_TAP_LocationReference>',
+          '                <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>',
+          '                <teltsi_LocationPrimaryCode>00001</teltsi_LocationPrimaryCode>',
+          '            </TAF_TAP_LocationReference>',
+          '        </TimingPoint>',
+          '        <TimingPoint TP_ID="Bachtal" location="500">',
+        ].join('\n'),
+      );
+      expect(shortProfile).toContain('startLocation="400" endLocation="400"');
+      expect(shortProfile).toContain(
+        '<teltsi_PrimaryLocationName>Alpwil</teltsi_PrimaryLocationName>',
+      );
+      const longProfile = await exported('SFERA_SP_LONG.xml');
+      expect(longProfile).not.toContain('TP_ID="Alpwil"');
+      expect(longProfile).not.toContain('<teltsi_PrimaryLocationName>Alpwil<');
+      expect(longProfile).toContain('<SP_Areas>\n        <Tunnel');
+      const journey = await exported('SFERA_JP_TEST.xml');
+      expect(journey).toContain(
+        [
+          '        <SP_Zone>',
+          '            <IM_ID>1285</IM_ID>',
+          '        </SP_Zone>',
+          '',
+          '        <TimingPointConstraints TP_StopSkipPass="Stopping_Point" TP_latestArrivalTime="2026-12-03T08:00:00Z">',
+          '            <TimingPointReference>',
+          '                <TP_ID_Reference TP_ID="Alpwil"/>',
+          '            </TimingPointReference>',
+          '            <StoppingPointDepartureDetails departureTime="2026-12-03T08:01:00Z"/>',
+          '        </TimingPointConstraints>',
+          '',
+          '        <TimingPointConstraints TP_StopSkipPass="Skipped_Stopping_Point">',
+        ].join('\n'),
+      );
+      expect(journey.indexOf('TP_ID="Alpwil"')).toBeGreaterThan(
+        journey.indexOf('SP_ID="SP_SHORT"'),
+      );
+    });
+
+    it('moves a Service Point up to the XSD position in location order', async () => {
+      store.moveJourneyPoint('tp:Chilchberg', 5);
+
+      expect(servicePoint('tp:Chilchberg')).toMatchObject({
+        segmentProfileId: 'SP_LONG',
+        location: 245000,
+        tafTapLocationFound: false,
+      });
+      const longProfile = await exported('SFERA_SP_LONG.xml');
+      expect(longProfile).toContain(
+        [
+          '        </TimingPoint>',
+          '',
+          '        <TimingPoint TP_ID="Chilchberg" location="245000">',
+          '            <TAF_TAP_LocationReference>',
+          '                <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>',
+          '                <teltsi_LocationPrimaryCode>00099</teltsi_LocationPrimaryCode>',
+          '            </TAF_TAP_LocationReference>',
+          '        </TimingPoint>',
+          '',
+          '        <Signal>',
+        ].join('\n'),
+      );
+      expect(await exported('SFERA_SP_SHORT.xml')).not.toContain('TP_ID="Chilchberg"');
+      const journey = await exported('SFERA_JP_TEST.xml');
+      expect(journey).toContain(
+        [
+          '                <TP_ID_Reference TP_ID="Ghost"/>',
+          '            </TimingPointReference>',
+          '        </TimingPointConstraints>',
+          '',
+          '        <TimingPointConstraints TP_StopSkipPass="Stopping_Point">',
+          '            <TimingPointReference>',
+          '                <TP_ID_Reference TP_ID="Chilchberg"/>',
+          '            </TimingPointReference>',
+          '        </TimingPointConstraints>',
+          '',
+          '        <TrainCharacteristicsRef',
+        ].join('\n'),
+      );
+    });
+
+    it('turns a TAF_TAP_Location from another SegmentProfile into a point at the new location', async () => {
+      store.moveJourneyPoint('tp:Bachtal', 5);
+
+      expect(servicePoint('tp:Bachtal')).toMatchObject({
+        segmentProfileId: 'SP_SHORT',
+        location: 400,
+        tafTapLocationFound: true,
+      });
+      const shortProfile = await exported('SFERA_SP_SHORT.xml');
+      expect(shortProfile).toContain('startLocation="400" endLocation="400"');
+      expect(shortProfile).not.toContain('endLocation="600"');
+    });
+
+    describe('with a TimingPoint of its own in SP_SHORT', () => {
+      beforeEach(() => {
+        const renamedShort = shortSegment.replaceAll('TP_ID="Bachtal"', 'TP_ID="Bachtal_S"');
+        const last = journeyProfile.lastIndexOf('TP_ID="Bachtal"');
+        const renamedJourney =
+          journeyProfile.slice(0, last) +
+          'TP_ID="Bachtal_S"' +
+          journeyProfile.slice(last + 'TP_ID="Bachtal"'.length);
+        return store.upload([
+          new File([renamedJourney], 'SFERA_JP_TEST.xml'),
+          SP_LONG,
+          new File([renamedShort], 'SFERA_SP_SHORT.xml'),
+          TC,
+        ]);
+      });
+
+      it('keeps the offset of a TAF_TAP_Location from the same SegmentProfile', async () => {
+        store.moveJourneyPoint('tp:Bachtal_S', 5);
+
+        expect(servicePoint('tp:Bachtal_S')).toMatchObject({
+          segmentProfileId: 'SP_LONG',
+          location: 245000,
+          tafTapLocationFound: true,
+        });
+        const longProfile = await exported('SFERA_SP_LONG.xml');
+        expect(longProfile).toContain('startLocation="244900" endLocation="245100"');
+        expect(longProfile).toContain(
+          [
+            '        </TAF_TAP_Location>',
+            '        <TAF_TAP_Location startEndQualifier="StartsEnds" startLocation="244900" endLocation="245100" TAF_TAP_location_abbreviation="BT" TAF_TAP_location_type="station">',
+          ].join('\n'),
+        );
+        const shortProfile = await exported('SFERA_SP_SHORT.xml');
+        expect(shortProfile).not.toContain('TP_ID="Bachtal_S"');
+        expect(shortProfile).not.toContain('<teltsi_PrimaryLocationName>');
+        expect(shortProfile).toContain('<SP_Areas>\n    </SP_Areas>');
+      });
     });
   });
 
@@ -755,14 +969,20 @@ describe('WorkspaceStore', () => {
 
     it('reports a problem that an edit introduced, with its line in the exported file', async () => {
       await store.upload([JP, SP_LONG, SP_SHORT, TC]);
-      expect([...(await store.lintJourney()).values()].flat()).toEqual([]);
+      // The fixture's reference to SP_MISSING is a known problem, so the test ignores that rule.
+      const knownRule = 'segment-profile-reference-match';
+      const introduced = <P extends { ruleId: string }>(problems: readonly P[] = []) =>
+        problems.filter((problem) => problem.ruleId !== knownRule);
+      expect(
+        [...(await store.lintJourney()).values()].flatMap((problems) => introduced(problems)),
+      ).toEqual([]);
 
       store.setLocationCode('tp:Alpwil', { countryCode: 'CH', primaryLocationCode: 'TOOLONGCODE' });
 
       const problems = await store.lintJourney();
       expect([...problems.keys()]).toEqual(['0', '1', '2', '3']);
-      expect(problems.get('0')).toEqual([]);
-      const found = problems.get('1') ?? [];
+      expect(introduced(problems.get('0'))).toEqual([]);
+      const found = introduced(problems.get('1'));
       expect(found.length).toBeGreaterThan(0);
       const exportedLines = (await exported('SFERA_SP_LONG.xml')).split('\n');
       for (const problem of found) {
