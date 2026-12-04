@@ -10,11 +10,11 @@ interface DiagnosticBase {
   /**
    * What is wrong. The well-formedness check and schema validation give the engine's wording,
    * without the line break that the engine puts at the end. The accepted-root check and the
-   * domain rules give SFEX wording.
+   * domain rules give Sfera Explorer wording.
    */
   readonly message: string;
   /**
-   * Advice in SFEX wording on what to change to resolve the diagnostic. The field is absent when
+   * Advice in Sfera Explorer wording on what to change to resolve the diagnostic. The field is absent when
    * lint has no hint for the problem, which is normal. It is never an empty string.
    */
   readonly hint?: string;

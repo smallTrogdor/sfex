@@ -1,15 +1,26 @@
-# SFEX
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/sfex-logo-dark.svg" />
+  <img src="docs/brand/sfex-logo.svg" alt="Sfera Explorer" height="56" />
+</picture>
 
-SFEX is a client-side GUI for files that follow the SFERA protocol, specified in UIC IRS 90940. It runs in the browser and has four jobs:
+# Sfera Explorer
+
+Sfera Explorer (SFEX) is a client-side GUI for files that follow the SFERA protocol, specified in UIC IRS 90940. It runs in the browser and has four jobs:
 
 - View SFERA messages such as Journey Profiles, Segment Profiles and Train Characteristics in a readable form.
 - Edit them, for example to build test fixtures.
 - Search them for elements such as signals, stopping points or speed restrictions.
 - Lint them against the SFERA XSD and report what is invalid and where.
 
-SFEX processes files locally. It does not send them to a server.
+Sfera Explorer processes files locally. It does not send them to a server.
 
 The project is in an early stage. Nothing is implemented yet.
+
+## Product name
+
+The product is called Sfera Explorer. Use that name in the user interface and in prose. Write "Sfera" with one capital letter. "SFERA" in capitals names the protocol, not the product.
+
+SFEX is the short name. It stays in the repository name `smallTrogdor/sfex`, the package names `sfex-client` and `sfex-lint`, the deploy path `/sfex/` and the logo files in `docs/brand`. The directories `client` and `lint` keep their names.
 
 ## Use of the SFERA specification
 
@@ -23,8 +34,8 @@ For contributors this means:
 - Do not copy text from the IRS 90940 specification or the XSD annotations into this project's documentation. Write your own wording and refer to the specification by section.
 - Download the specification from the [UIC shop](https://shop.uic.org/en/15061-digitalisation-data-emerging-innovations-exchange-of-data-data-exchange-with-driver-advisory-systems-das-following-the-sfera-protocol.html) and read it before you implement against it.
 
-SFEX is not an official UIC product, and UIC does not endorse it.
+Sfera Explorer is not an official UIC product, and UIC does not endorse it.
 
 ## License
 
-The SFEX source code is licensed under the [GNU General Public License v3.0](LICENSE). The SFERA XSD files remain under UIC copyright and are not covered by this license.
+The Sfera Explorer source code is licensed under the [GNU General Public License v3.0](LICENSE). The SFERA XSD files remain under UIC copyright and are not covered by this license.

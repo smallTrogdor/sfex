@@ -1,4 +1,4 @@
-# Research: the SFEX lint engine
+# Research: the Sfera Explorer lint engine
 
 Date: 2026-12-03. Schema under test: `SFERA_v3.00.xsd` at commit `4d5aff0`.
 
@@ -28,7 +28,7 @@ This file collects facts for the design of the lint component. It makes no desig
 - For well-formedness errors `col` is set. It is 1-based, counts Unicode code points, and points behind the token the parser consumed [M3].
 - `line` stops at 65 535 unless the document is parsed with `ParseOption.XML_PARSE_BIG_LINES`. With that option the same error reported line 101 512 correctly [M4]. The cause is that libxml2 stores the node line in an `unsigned short` and keeps larger values elsewhere only when the option is set [S10].
 - Correction from the work on issue #4: with the option, libxml2 reports the line where a text node near the element ends. The line is wrong when a line break lies between the element and the end of that text. The match in [M4] came from the layout of that file. ADR 0003 of the lint component has the measurements and records what lint does about it.
-- The libxml2 error structure also holds a numeric error code and three string parameters [S11]. `libxml2-wasm` 0.7.2 does not copy them into `details` [S8]. SFEX would have to parse the English message to get the expected element names or the violated facet.
+- The libxml2 error structure also holds a numeric error code and three string parameters [S11]. `libxml2-wasm` 0.7.2 does not copy them into `details` [S8]. Sfera Explorer would have to parse the English message to get the expected element names or the violated facet.
 - It reports several errors per file but not all. After an unexpected child element, libxml2 skips the remaining children of that parent. In a test file with seven faults, libxml2 reported three. Xerces-C++ and Python `xmlschema` reported all seven, and Xerces-J reported six [M5].
 - Timings are in the section "Web Worker".
 
@@ -213,7 +213,7 @@ A rule such as a cross-reference between a Journey Profile and its Segment Profi
 
 ## Test corpus
 
-- The repository `SchweizerischeBundesbahnen/DAS` is under GPL-3.0, the same licence as SFEX [S41]. Its directory `sfera_mock/src/main/resources/static_sfera_resources` holds 1 389 XML files, 4.3 MB in total [M12].
+- The repository `SchweizerischeBundesbahnen/DAS` is under GPL-3.0, the same licence as Sfera Explorer [S41]. Its directory `sfera_mock/src/main/resources/static_sfera_resources` holds 1 389 XML files, 4.3 MB in total [M12].
 - The files are written for SFERA 4.00. The repository carries a `SFERA_4.00.xsd` with `version="4.00"` [M12]. The 40 sampled files are also valid against v3.00.
 - The sampled files have the roots `G2B_EventPayload`, `SegmentProfile`, `TrainCharacteristics`, `RelatedTrainInformation` and `JourneyProfile`. None has one of the six message roots [M12].
 - A GitHub code search also finds `Tylland/transition`, which holds SFERA v3 sample messages in a folder named after an appendix of the specification. That repository has no licence [S42]. I did not open the files.
@@ -232,16 +232,16 @@ A rule such as a cross-reference between a Journey Profile and its Segment Profi
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | XSD version | 1.0 | 1.0 | 1.0 | 1.0 and 1.1 | 1.0 and 1.1 | none | whatever is built |
 | Loads the SFERA schema | yes | yes | yes | only in 1.1 mode | only in 1.1 mode | no | not applicable |
-| Position of a schema error | line, XPath | line | line, column after the tag | element path | line, column after the tag | none | chosen by SFEX |
-| Errors per file | 3 of 7 faults, skips siblings after a content error | same as libxml2-wasm | 7 of 7 | 7 of 7 | 6 of 7 | none | chosen by SFEX |
-| Error code | no | no | no | no | rule key in the message | none | chosen by SFEX |
-| Keeps a tree for a second pass | yes, with lines | no | no | yes, in Python | not tested | no | chosen by SFEX |
+| Position of a schema error | line, XPath | line | line, column after the tag | element path | line, column after the tag | none | chosen by Sfera Explorer |
+| Errors per file | 3 of 7 faults, skips siblings after a content error | same as libxml2-wasm | 7 of 7 | 7 of 7 | 6 of 7 | none | chosen by Sfera Explorer |
+| Error code | no | no | no | no | rule key in the message | none | chosen by Sfera Explorer |
+| Keeps a tree for a second pass | yes, with lines | no | no | yes, in Python | not tested | no | chosen by Sfera Explorer |
 | Download after gzip | 0.42 MB plus wrapper | 0.27 MB plus 34 kB | 0.64 MB plus loader | about 7 MB | 3 MB of jars plus the runtime | not applicable | smallest |
 | Schema compile | 6 ms | on every call | 24 ms | 490 ms | not measured in a browser | none | at build time |
 | 5.9 MB file | 90 ms | 160 ms per call | 280 ms | about 1.7 s by extrapolation | not measured in a browser | none | unknown |
 | Licence | MIT | MIT | MIT and Apache-2.0 | MIT on MPL-2.0 | Apache-2.0 on a proprietary runtime | proprietary | open question |
 | GPL-3.0 compatible | yes [S43] | yes [S43] | yes [S43] | yes [S43] | Xerces yes, runtime no | no | open question |
-| Maintenance | release 2026-09, one author | release 2026-08 | first release 2026-04, one author | release 2026-06 | Xerces-J 2.12.2 | not applicable | SFEX |
+| Maintenance | release 2026-09, one author | release 2026-08 | first release 2026-04, one author | release 2026-06 | Xerces-J 2.12.2 | not applicable | Sfera Explorer |
 | Known wrong results | whitespace on date types, `PT1.S`, `1e` | same as libxml2-wasm | leap second, string length in UTF-16 units | `1 000`, non-ASCII digits, `NaN` in ranges | string length in UTF-16 units | none | unknown |
 
 The 1.7 s figure for Pyodide scales the measured 0.87 s for 2.9 MB linearly. It is an estimate.
@@ -254,7 +254,7 @@ The 1.7 s figure for Pyodide scales the measured 0.87 s for 2.9 MB linearly. It 
 4. Whether libxml2 and an XSD 1.1 validator disagree on any content model in the schema. The 40 SBB files and my synthetic files gave the same results, but I did not test each of the 340 element declarations with invalid content.
 5. Whether Xerces-J runs under CheerpJ or TeaVM, and what it costs in load time and memory.
 6. Whether a validator or data model generated from the XSD counts as a modified copy under the SFERA Core Group statement. This is for the user and UIC.
-7. Whether SFEX may copy the SBB mock files into its repository as fixtures. The repository licence is GPL-3.0, but I did not check for separate notices on the data.
+7. Whether Sfera Explorer may copy the SBB mock files into its repository as fixtures. The repository licence is GPL-3.0, but I did not check for separate notices on the data.
 8. Which rules IRS 90940 states that the XSD cannot express. I did not read the specification.
 9. How large real SFERA files get. The largest SBB mock file is 55 kB.
 10. Whether UIC publishes sample messages, and under what terms.

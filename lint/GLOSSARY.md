@@ -5,7 +5,7 @@ The lint component checks SFERA XML and reports what is wrong and where. It runs
 ## Language
 
 **Lint**:
-The whole check SFEX runs on SFERA XML. It runs on a **document set** and consists of the **well-formedness check**, **schema validation** and the **domain rules**. Each problem it finds is a **diagnostic**.
+The whole check Sfera Explorer runs on SFERA XML. It runs on a **document set** and consists of the **well-formedness check**, **schema validation** and the **domain rules**. Each problem it finds is a **diagnostic**.
 _Avoid_: Validate, verify
 
 **Well-formedness check**:
@@ -41,7 +41,7 @@ A **diagnostic** about content that is likely a mistake but leaves the **Journey
 _Avoid_: Info, notice, soft error
 
 **Hint**:
-Advice in SFEX wording on what to change to resolve one **diagnostic**. A **diagnostic** has one hint or none.
+Advice in Sfera Explorer wording on what to change to resolve one **diagnostic**. A **diagnostic** has one hint or none.
 _Avoid_: Recommended action, fix, quick fix, suggestion
 
 **Bare profile**:
