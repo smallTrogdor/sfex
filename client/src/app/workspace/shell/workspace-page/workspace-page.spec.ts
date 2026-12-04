@@ -830,7 +830,7 @@ describe('WorkspacePage', () => {
 
       const lengths = store
         .segmentProfiles()
-        .map((segmentProfile) => segmentProfile.uploaded && segmentProfile.length);
+        .map((segmentProfile) => segmentProfile.resolved && segmentProfile.length);
       expect(lengths).toEqual([100, 1000, 500, 200]);
     });
 
