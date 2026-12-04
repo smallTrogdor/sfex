@@ -11,6 +11,13 @@ function bytes(...lines: string[]): Uint8Array {
   return new TextEncoder().encode(lines.join('\n'));
 }
 
+const noFacts = {
+  segmentProfiles: [],
+  segmentProfileReferences: [],
+  trainCharacteristics: [],
+  trainCharacteristicsRefs: [],
+};
+
 test('a document that is not well-formed gives well-formedness findings and no root', async () => {
   const content = await fixture('segment-profile-mismatched-tag.xml');
 
@@ -41,6 +48,10 @@ test('a well-formed document gives schema findings and the root element', async 
         path: '/SegmentProfile/SP_Points/TimingPoint[2]',
       },
     ],
+    facts: {
+      ...noFacts,
+      segmentProfiles: [{ id: 'SP-1', versionMajor: '1', line: 2, path: '/SegmentProfile' }],
+    },
   });
 });
 
@@ -59,7 +70,122 @@ test('schema validation runs on a document whose root is not an accepted root', 
         path: '/SP_Points/TimingPoint',
       },
     ],
+    facts: noFacts,
   });
+});
+
+test('a reply message gives the facts of its JourneyProfiles, SegmentProfiles and TrainCharacteristics', () => {
+  const content = bytes(
+    '<SFERA_G2B_ReplyMessage>',
+    '  <G2B_ReplyPayload>',
+    '    <JourneyProfile>',
+    '      <SegmentProfileReference SP_ID="SP_A" SP_VersionMajor="1" SP_VersionMinor="0">',
+    '        <TrainCharacteristicsRef TC_ID="TC_A" TC_VersionMajor=" 2"/>',
+    '      </SegmentProfileReference>',
+    '      <SegmentProfileReference SP_VersionMajor="1"/>',
+    '    </JourneyProfile>',
+    '    <JourneyProfile>',
+    '      <SegmentProfileReference SP_ID="SP_B" SP_VersionMajor="03"/>',
+    '    </JourneyProfile>',
+    '    <SegmentProfile SP_ID="SP_A" SP_VersionMajor="1" SP_VersionMinor="0"/>',
+    '    <TrainCharacteristics TC_ID="TC_A" TC_VersionMajor="2" TC_VersionMinor="1"/>',
+    '  </G2B_ReplyPayload>',
+    '</SFERA_G2B_ReplyMessage>',
+  );
+
+  const result = runEngine(content);
+
+  // The reference without `SP_ID` has no fact, because schema validation reports it.
+  const payload = '/SFERA_G2B_ReplyMessage/G2B_ReplyPayload';
+  expect(result.wellFormed && result.facts).toEqual({
+    segmentProfiles: [
+      {
+        id: 'SP_A',
+        versionMajor: '1',
+        versionMinor: '0',
+        line: 12,
+        path: `${payload}/SegmentProfile`,
+      },
+    ],
+    segmentProfileReferences: [
+      {
+        id: 'SP_A',
+        versionMajor: '1',
+        versionMinor: '0',
+        line: 4,
+        path: `${payload}/JourneyProfile[1]/SegmentProfileReference[1]`,
+      },
+      {
+        id: 'SP_B',
+        versionMajor: '03',
+        line: 10,
+        path: `${payload}/JourneyProfile[2]/SegmentProfileReference`,
+      },
+    ],
+    trainCharacteristics: [
+      {
+        id: 'TC_A',
+        versionMajor: '2',
+        versionMinor: '1',
+        line: 13,
+        path: `${payload}/TrainCharacteristics`,
+      },
+    ],
+    trainCharacteristicsRefs: [
+      {
+        id: 'TC_A',
+        versionMajor: ' 2',
+        line: 5,
+        path: `${payload}/JourneyProfile[1]/SegmentProfileReference[1]/TrainCharacteristicsRef`,
+      },
+    ],
+  });
+});
+
+test('the path of a fact is the path that schema validation writes for the same element', () => {
+  // Each JourneyProfile lacks `TrainIdentification`, so schema validation reports its reference.
+  const content = bytes(
+    '<G2B_EventPayload>',
+    '  <JourneyProfile>',
+    '    <SegmentProfileReference SP_ID="SP_A" SP_VersionMajor="1"/>',
+    '  </JourneyProfile>',
+    '  <JourneyProfile>',
+    '    <SegmentProfileReference SP_ID="SP_B" SP_VersionMajor="1"/>',
+    '  </JourneyProfile>',
+    '</G2B_EventPayload>',
+  );
+
+  const result = runEngine(content);
+
+  const paths = result.wellFormed
+    ? result.facts.segmentProfileReferences.map(({ path }) => path)
+    : [];
+  expect(paths).toEqual([
+    '/G2B_EventPayload/JourneyProfile[1]/SegmentProfileReference',
+    '/G2B_EventPayload/JourneyProfile[2]/SegmentProfileReference',
+  ]);
+  expect(result.findings.map((finding) => 'path' in finding && finding.path)).toEqual(paths);
+});
+
+test('an element in a namespace gives no fact', () => {
+  const content = bytes(
+    '<JourneyProfile>',
+    '  <SegmentProfileReference xmlns="urn:example:other" SP_ID="SP_A" SP_VersionMajor="1"/>',
+    '  <o:SegmentProfileReference xmlns:o="urn:example:other" SP_ID="SP_A" SP_VersionMajor="1"/>',
+    '</JourneyProfile>',
+  );
+
+  const result = runEngine(content);
+
+  expect(result.wellFormed && result.facts).toEqual(noFacts);
+});
+
+test('a SegmentProfileReference outside a JourneyProfile gives no fact', () => {
+  const content = bytes('<SegmentProfileReference SP_ID="SP_A" SP_VersionMajor="1"/>');
+
+  const result = runEngine(content);
+
+  expect(result.wellFormed && result.facts).toEqual(noFacts);
 });
 
 test.each([
@@ -92,6 +218,9 @@ test('the root and the schema findings after line 65 535 have the correct lines'
 
   expect(result.wellFormed && result.root.line).toBe(70_002);
   expect(result.findings.map(({ line }) => line)).toEqual([70_002, 70_002]);
+  expect(result.wellFormed && result.facts.segmentProfiles.map(({ line }) => line)).toEqual([
+    70_002,
+  ]);
 });
 
 test('an engine fault is thrown and the memory of the document is released', async () => {

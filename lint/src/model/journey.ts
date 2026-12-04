@@ -1,0 +1,64 @@
+/*
+ * The facts that the domain rules read. The engine extracts them from each document, and the shell
+ * puts the facts of all documents together into the Journey, which the root glossary defines.
+ */
+
+/**
+ * The id and the version that identify a SegmentProfile or a TrainCharacteristics, as the file
+ * writes them, and where the element is in its document.
+ */
+export interface ProfileIdentification {
+  /** The value of `SP_ID` or `TC_ID`. */
+  readonly id: string;
+  /** The value of `SP_VersionMajor` or `TC_VersionMajor`. */
+  readonly versionMajor: string;
+  /** The value of `SP_VersionMinor` or `TC_VersionMinor`, absent when the element has none. */
+  readonly versionMinor?: string;
+  /** The line where the start tag of the element ends, starting at 1. */
+  readonly line: number;
+  /** The path of the element in the form that the engine writes in a schema finding. */
+  readonly path: string;
+}
+
+/** A SegmentProfile, as a bare profile or inside a SFERA message. */
+export type SegmentProfile = ProfileIdentification;
+
+/** A SegmentProfileReference inside a JourneyProfile. */
+export type SegmentProfileReference = ProfileIdentification;
+
+/** A TrainCharacteristics, as a bare profile or inside a SFERA message. */
+export type TrainCharacteristics = ProfileIdentification;
+
+/** A TrainCharacteristicsRef inside a SegmentProfileReference. */
+export type TrainCharacteristicsRef = ProfileIdentification;
+
+/** The facts that the engine extracts from one document. */
+export interface DocumentFacts {
+  readonly segmentProfiles: readonly SegmentProfile[];
+  readonly segmentProfileReferences: readonly SegmentProfileReference[];
+  readonly trainCharacteristics: readonly TrainCharacteristics[];
+  readonly trainCharacteristicsRefs: readonly TrainCharacteristicsRef[];
+}
+
+/** The facts of one document of the Journey, with the key of that document. */
+export interface JourneyDocument extends DocumentFacts {
+  readonly key: string;
+}
+
+/**
+ * The facts of every document that is well-formed and has an accepted root, also when schema
+ * validation reports problems in it. The order carries no meaning.
+ */
+export type Journey = readonly JourneyDocument[];
+
+/**
+ * What `segment-profile-reference-match` establishes: the SegmentProfile that each resolved
+ * SegmentProfileReference matches. A reference that matches no SegmentProfile has no entry, and
+ * the rules that depend on this result skip it.
+ */
+export type ResolvedSegmentProfileReferences = ReadonlyMap<SegmentProfileReference, SegmentProfile>;
+
+/** Whether a version is an integer, which is ASCII digits only. */
+export function isIntegerVersion(version: string): boolean {
+  return /^[0-9]+$/.test(version);
+}
