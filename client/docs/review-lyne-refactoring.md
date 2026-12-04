@@ -16,19 +16,19 @@ Limits you should know about:
 
 ## What the Review step is made of today
 
-| Part | Today | Lyne already? |
-| --- | --- | --- |
-| Export button, "Back to review", "Export anyway" | `sbb-button`, `sbb-secondary-button` | yes |
-| Confirm dialog | `sbb-dialog` | yes |
-| "Lint failed" message | `sbb-notification` | yes |
-| File search | `sbb-form-field` + input | yes |
-| All / Changed / Errors filter | `sbb-radio-button-group` | yes, but see below |
-| Summary line ("1 of 4 files changed. 1 error in 1 file.") | `<p>` with `<strong>` | no |
-| File list with sections, selection, counts | `ReviewFileList`: hand-built `ul` of `button`s, own header rows, own selected and hover styles | no |
-| Lint problems | `ReviewProblems`: hand-built buttons with a red left border | no |
-| File heading | `<h2>` with custom size | no |
-| Diff | `ReviewDiff`: CSS grid, own colors, own "Show N unchanged lines" button | no |
-| Master/detail frame | CSS grid with 1px borders, `calc(100vh - 22rem)` | no |
+| Part                                                      | Today                                                                                          | Lyne already?      |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------ |
+| Export button, "Back to review", "Export anyway"          | `sbb-button`, `sbb-secondary-button`                                                           | yes                |
+| Confirm dialog                                            | `sbb-dialog`                                                                                   | yes                |
+| "Lint failed" message                                     | `sbb-notification`                                                                             | yes                |
+| File search                                               | `sbb-form-field` + input                                                                       | yes                |
+| All / Changed / Errors filter                             | `sbb-radio-button-group`                                                                       | yes, but see below |
+| Summary line ("1 of 4 files changed. 1 error in 1 file.") | `<p>` with `<strong>`                                                                          | no                 |
+| File list with sections, selection, counts                | `ReviewFileList`: hand-built `ul` of `button`s, own header rows, own selected and hover styles | no                 |
+| Lint problems                                             | `ReviewProblems`: hand-built buttons with a red left border                                    | no                 |
+| File heading                                              | `<h2>` with custom size                                                                        | no                 |
+| Diff                                                      | `ReviewDiff`: CSS grid, own colors, own "Show N unchanged lines" button                        | no                 |
+| Master/detail frame                                       | CSS grid with 1px borders, `calc(100vh - 22rem)`                                               | no                 |
 
 About 430 lines of the feature (`review-file-list.ts`, `review-problems.ts`, `review-diff.ts`, `journey-review.scss`) are custom UI. Most of that has a Lyne equivalent.
 
@@ -118,13 +118,13 @@ Per D3. `ReviewFileList` keeps its role as the presentational `ui` component. It
 
 ## Files touched
 
-| File | Change |
-| --- | --- |
-| `journey-review.html`, `.ts`, `.scss` | summary, filter, tokens, remove section state (D3 recommended) |
-| `ui/review-file-list/review-file-list.ts` | rebuild on radio panels (or accordion) |
-| `ui/review-problems/review-problems.ts` | rebuild on `sbb-notification` |
-| `ui/review-diff/review-diff.ts` | link button, tokens, problem marker |
-| `ui/*/index.ts` | export types that moved (`ReviewListRow` may disappear) |
+| File                                      | Change                                                         |
+| ----------------------------------------- | -------------------------------------------------------------- |
+| `journey-review.html`, `.ts`, `.scss`     | summary, filter, tokens, remove section state (D3 recommended) |
+| `ui/review-file-list/review-file-list.ts` | rebuild on radio panels (or accordion)                         |
+| `ui/review-problems/review-problems.ts`   | rebuild on `sbb-notification`                                  |
+| `ui/review-diff/review-diff.ts`           | link button, tokens, problem marker                            |
+| `ui/*/index.ts`                           | export types that moved (`ReviewListRow` may disappear)        |
 
 Imports are all from `@sbb-esta/lyne-angular/...`, as in the rest of the repo: `tag` (`SbbTag`, `SbbTagGroup`), `radio-button-panel`, `card` (`SbbCardBadge`), `status`, `notification`, `link` (`SbbBlockLinkButton`), `title`. Verified to exist in 22.12.1. No new dependencies.
 
