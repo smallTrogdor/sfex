@@ -52,29 +52,12 @@ sbb-sidebar {
   list-style: none;
 }
 
+// Moving the pointer during the long press would otherwise select card text.
 .card-list li {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-
-  app-journey-card {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-}
-
-// A grip of two dot columns. The CDK moves the whole card while the user drags it.
-.handle {
-  flex: none;
-  width: 0.75rem;
-  height: 1.5rem;
-  cursor: grab;
-  background: radial-gradient(circle, var(--sbb-color-4) 1.5px, transparent 2px) 0 0 / 0.375rem
-    0.375rem;
+  user-select: none;
 }
 
 .placeholder {
-  flex: 1 1 auto;
   height: 3.5rem;
   border: 2px dashed var(--sbb-color-4);
   border-radius: 1rem;
