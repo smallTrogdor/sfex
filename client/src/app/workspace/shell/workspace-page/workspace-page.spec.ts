@@ -40,6 +40,19 @@ const SEGMENT_PROFILE = `<?xml version="1.0" encoding="UTF-8"?>
 </SegmentProfile>
 `;
 
+/** The non-blank text nodes of an element, in document order. */
+function texts(element: Element): string[] {
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const result: string[] = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.textContent?.replace(/\s+/g, ' ').trim();
+    if (text) {
+      result.push(text);
+    }
+  }
+  return result;
+}
+
 describe('WorkspacePage', () => {
   let fixture: ComponentFixture<WorkspacePage>;
   let page: HTMLElement;
@@ -54,16 +67,23 @@ describe('WorkspacePage', () => {
     await fixture.whenStable();
   });
 
-  it('shows that no Journey is loaded and offers no export before the first upload', () => {
+  function weiter(): SbbButtonElement | null {
+    return page.querySelector<SbbButtonElement>('sbb-button[sbb-stepper-next]');
+  }
+
+  it('starts at the import step and offers no next step before the first upload', () => {
     expect(page.querySelector('h1')?.textContent).toContain('Journey editor');
+    expect(
+      Array.from(page.querySelectorAll('sbb-step-label'), (label) => label.textContent?.trim()),
+    ).toEqual(['Importieren', 'Bearbeiten', 'Exportieren']);
     expect(page.textContent).toContain('No Journey is loaded.');
-    expect(page.querySelector<SbbButtonElement>('sbb-button')?.disabled).toBe(true);
-    for (const tag of ['sbb-file-selector', 'sbb-button']) {
+    expect(weiter()?.disabled).toBe(true);
+    for (const tag of ['sbb-stepper', 'sbb-file-selector', 'sbb-button']) {
       expect(page.querySelector(tag)).toBeInstanceOf(customElements.get(tag));
     }
   });
 
-  it('lists the rows of the uploaded Journey and enables export', async () => {
+  it('shows a card per row of the uploaded Journey and edits the selected one', async () => {
     const store = fixture.debugElement.injector.get(WorkspaceStore);
 
     await store.upload([
@@ -72,13 +92,23 @@ describe('WorkspacePage', () => {
     ]);
     await fixture.whenStable();
 
-    const rows = Array.from(page.querySelectorAll('tbody tr'), (row) =>
-      Array.from(row.querySelectorAll('td'), (cell) => cell.textContent?.trim()),
-    );
-    expect(rows).toEqual([
-      ['Service Point', 'Alpwil', 'AW', 'Stop', '', 'SP_1', '0'],
-      ['Signal', 'B400', '', '', 'block', 'SP_1', '400'],
+    expect(weiter()?.disabled).toBe(false);
+    const cards = Array.from(page.querySelectorAll('app-journey-card sbb-card'), texts);
+    expect(cards).toEqual([
+      ['Edit Alpwil', 'Alpwil', 'AW · Stop', '0 m'],
+      ['Edit B400', 'B400', 'block', '400 m'],
     ]);
-    expect(page.querySelector<SbbButtonElement>('sbb-button')?.disabled).toBe(false);
+
+    page.querySelector<HTMLElement>('app-journey-card sbb-card-button')?.click();
+    await fixture.whenStable();
+    const name = page.querySelector<HTMLInputElement>('#service-point-name');
+    expect(name?.value).toBe('Alpwil');
+
+    name!.value = 'Alpwil Dorf';
+    name!.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(store.rows()[0]).toMatchObject({ name: 'Alpwil Dorf' });
+    expect(page.querySelector('app-journey-card sbb-title')?.textContent).toBe('Alpwil Dorf');
   });
 });

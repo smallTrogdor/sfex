@@ -1,4 +1,9 @@
-import { compareJourneyOrder, type JourneyRow } from '../domain';
+import {
+  compareJourneyOrder,
+  type JourneyRow,
+  type ServicePointRow,
+  type SignalRow,
+} from '../domain';
 import type { JourneyFiles } from './journey-files';
 import {
   children,
@@ -9,23 +14,45 @@ import {
   type ServicePointNodes,
 } from './sfera-xml-lookup';
 
+/** A row with the nodes it was read from. Edits change these nodes. */
+export type IndexedRow =
+  | {
+      readonly row: ServicePointRow;
+      readonly segment: SegmentNodes;
+      readonly nodes: ServicePointNodes;
+    }
+  | { readonly row: SignalRow; readonly segment: SegmentNodes; readonly signal: Element };
+
 /** The Service Point and Signal rows of the Journey, in journey order. */
 export function projectJourney(files: JourneyFiles): readonly JourneyRow[] {
-  const rows = lookUpJourney(files)
-    .flatMap((segment) => [
-      ...segment.servicePoints.map((nodes) => servicePointRow(segment, nodes)),
-      ...segment.signals.map((signal) => signalRow(segment, signal)),
+  return indexJourney(files).map((entry) => entry.row);
+}
+
+/** Every row with its nodes, in journey order. Keys are unique. */
+export function indexJourney(files: JourneyFiles): IndexedRow[] {
+  const entries = lookUpJourney(files)
+    .flatMap((segment): IndexedRow[] => [
+      ...segment.servicePoints.map((nodes) => ({
+        row: servicePointRow(segment, nodes),
+        segment,
+        nodes,
+      })),
+      ...segment.signals.map((signal) => ({ row: signalRow(segment, signal), segment, signal })),
     ])
-    .sort(compareJourneyOrder);
+    .sort((a, b) => compareJourneyOrder(a.row, b.row));
   const usedKeys = new Set<string>();
-  return rows.map((row) => ({ ...row, key: uniqueKey(row.key, usedKeys) }));
+  return entries.map(
+    (entry) =>
+      ({ ...entry, row: { ...entry.row, key: uniqueKey(entry.row.key, usedKeys) } }) as IndexedRow,
+  );
 }
 
 function servicePointRow(
   { segmentIndex, segmentProfile, points }: SegmentNodes,
   { constraint, timingPoint, tafTapLocation }: ServicePointNodes,
-): JourneyRow {
+): ServicePointRow {
   const timingPointId = timingPoint.getAttribute('TP_ID') ?? '';
+  const reference = firstChild(timingPoint, 'TAF_TAP_LocationReference');
   const ident = firstChild(tafTapLocation, 'TAF_TAP_LocationIdent');
   return {
     kind: 'servicePoint',
@@ -35,10 +62,11 @@ function servicePointRow(
     location: numberAttribute(timingPoint, 'location'),
     documentOrder: points.indexOf(timingPoint),
     timingPointId,
+    tafTapLocationFound: tafTapLocation !== undefined,
     name: childText(ident, 'teltsi_PrimaryLocationName'),
     abbreviation: tafTapLocation?.getAttribute('TAF_TAP_location_abbreviation') ?? undefined,
-    countryCode: childText(ident, 'teltsi_CountryCodeISO'),
-    primaryLocationCode: childText(ident, 'teltsi_LocationPrimaryCode'),
+    countryCode: childText(reference, 'teltsi_CountryCodeISO'),
+    primaryLocationCode: childText(reference, 'teltsi_LocationPrimaryCode'),
     stopSkipPass: constraint.getAttribute('TP_StopSkipPass') ?? undefined,
   };
 }
@@ -46,7 +74,7 @@ function servicePointRow(
 function signalRow(
   { segmentIndex, segmentProfile, points }: SegmentNodes,
   signal: Element,
-): JourneyRow {
+): SignalRow {
   const id = firstChild(signal, 'Signal_ID');
   return {
     kind: 'signal',

@@ -37,13 +37,24 @@ main {
   padding: clamp(1.5rem, 5vw, 3rem) 1.25rem;
 }
 
-.files {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 1.5rem;
+.steps {
+  width: 100%;
 }
 
-app-journey-upload {
-  flex: 1 1 24rem;
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding-block: 1.5rem;
+}
+
+.hint {
+  margin: 0;
+  color: var(--sbb-color-4);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
 }
