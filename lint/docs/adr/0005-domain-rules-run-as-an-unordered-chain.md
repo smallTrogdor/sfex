@@ -11,7 +11,7 @@ Compilers handle name resolution the same way. An unresolved name gives one diag
 ## Considered options
 
 - A plain chain of responsibility, where a rule that reports a problem stops the rest. We rejected it because one missing SegmentProfile would hide an unrelated problem, such as a duplicate physical signal id from #46. The user would fix one problem per lint run.
-- A fixed order of all rules, declared as one list. We rejected it because most rules depend on nothing, and a list order suggests dependencies that do not exist. For example, `segment-profile-version-integer` and `segment-profile-reference-match` from #42 do not depend on each other.
+- A fixed order of all rules, declared as one list. We rejected it because most rules depend on nothing, and a list order suggests dependencies that do not exist. For example, `profile-version-integer` and `segment-profile-reference-match` from #42 do not depend on each other.
 - Independent rules with no shared results, as ESLint runs them. We rejected it because #44 would report every TimingPointConstraints of a reference that #42 already reports, which gives many diagnostics for one cause.
 - Run the domain rules only when schema validation reports nothing, either for the whole document set or per document. We rejected it because an unrelated schema problem in a SegmentProfile file, such as a bad `SP_Length`, would leave that SegmentProfile out of the Journey. The JourneyProfile would then get a false diagnostic that the SegmentProfile is missing. The client also accepts files with invalid content, because fixing them is one reason to use the editor.
 
