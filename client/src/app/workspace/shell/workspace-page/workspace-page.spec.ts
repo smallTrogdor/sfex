@@ -371,7 +371,7 @@ describe('WorkspacePage', () => {
     });
 
     function toggle(): HTMLElement {
-      return page.querySelector<HTMLElement>('sbb-checkbox.segment-view-toggle')!;
+      return page.querySelector<HTMLElement>('sbb-toggle-check.segment-view-toggle')!;
     }
 
     function rows(): string[] {
@@ -470,7 +470,7 @@ describe('WorkspacePage', () => {
         new File([THIRD_SEGMENT_PROFILE], 'SFERA_SP_3.xml'),
       ]);
       await fixture.whenStable();
-      page.querySelector<HTMLElement>('sbb-checkbox.segment-view-toggle')!.click();
+      page.querySelector<HTMLElement>('sbb-toggle-check.segment-view-toggle')!.click();
       await fixture.whenStable();
     });
 
@@ -605,7 +605,8 @@ describe('WorkspacePage', () => {
       expect(disabled).toEqual([true, false, true, true]);
     });
 
-    it('cannot be dragged while a ghost card is being placed', async () => {
+    /** Opens the add sidebar and fills in a Signal, stopping before the ghost card is placed. */
+    async function fillSignal(): Promise<void> {
       Array.from(page.querySelectorAll<HTMLElement>('sbb-secondary-button'))
         .find((element) => element.textContent?.includes('Add'))!
         .click();
@@ -620,10 +621,28 @@ describe('WorkspacePage', () => {
       name.value = 'P9';
       name.dispatchEvent(new Event('input'));
       await fixture.whenStable();
+    }
+
+    async function placeFilledSignal(): Promise<void> {
       Array.from(page.querySelectorAll<HTMLElement>('sbb-button'))
         .find((element) => element.textContent?.includes('Place in the Journey view'))!
         .click();
       await fixture.whenStable();
+    }
+
+    it('can still be moved while the user fills in a new JourneyPoint', async () => {
+      await fillSignal();
+
+      expect(disabledBoundaries()).toEqual([true, false, true, true]);
+      await press(boundary('SP_2'), 'ArrowUp');
+      await press(boundary('SP_2'), 'Enter');
+
+      expect(placed()).toEqual(['SP_1 0', 'SP_2 100', 'SP_2 200']);
+    });
+
+    it('cannot be dragged while a ghost card is being placed', async () => {
+      await fillSignal();
+      await placeFilledSignal();
       expect(page.querySelector('li.ghost')).not.toBeNull();
       const before = placed();
       const disabledBefore = disabledBoundaries();
@@ -635,6 +654,20 @@ describe('WorkspacePage', () => {
       expect(page.querySelector('li.ghost')).not.toBeNull();
       expect(disabledBefore).toEqual([true, true, true, true]);
       expect(disabledBoundaries()).toEqual([true, true, true, true]);
+    });
+
+    it('locks Insert SegmentProfile only while a ghost card is being placed', async () => {
+      const insertDisabled = (): boolean[] =>
+        Array.from(
+          page.querySelectorAll<HTMLButtonElement>('.segment-insert sbb-secondary-button'),
+          (b) => b.disabled,
+        );
+
+      await fillSignal();
+      expect(insertDisabled()).toEqual(Array(5).fill(false));
+
+      await placeFilledSignal();
+      expect(insertDisabled()).toEqual(Array(5).fill(true));
     });
 
     describe('with the pointer', () => {
@@ -727,7 +760,7 @@ describe('WorkspacePage', () => {
       // Focus can only move to a Segment boundary of the visible step.
       weiter()!.click();
       await fixture.whenStable();
-      page.querySelector<HTMLElement>('sbb-checkbox.segment-view-toggle')!.click();
+      page.querySelector<HTMLElement>('sbb-toggle-check.segment-view-toggle')!.click();
       await fixture.whenStable();
     });
 
@@ -780,7 +813,7 @@ describe('WorkspacePage', () => {
         'insert',
       ]);
 
-      page.querySelector<HTMLElement>('sbb-checkbox.segment-view-toggle')!.click();
+      page.querySelector<HTMLElement>('sbb-toggle-check.segment-view-toggle')!.click();
       await fixture.whenStable();
 
       expect(inserts()).toHaveLength(0);
@@ -844,6 +877,22 @@ describe('WorkspacePage', () => {
           boundary.querySelector('.remove') ? 'removable' : 'fixed',
         ),
       ).toEqual(['fixed', 'fixed', 'removable']);
+    });
+
+    it('offers no Remove when its JourneyPoints cannot move to the SegmentProfile above', async () => {
+      await store.upload([
+        new File([TWO_JOURNEY_PROFILE], 'SFERA_JP.xml'),
+        new File([SEGMENT_PROFILE.replace(' SP_Length="1000"', '')], 'SFERA_SP.xml'),
+        new File([SECOND], 'SFERA_SP_2.xml'),
+      ]);
+      await fixture.whenStable();
+      await insertAt(1, '100');
+      store.moveSegmentBoundary(1, -1);
+      await fixture.whenStable();
+      const before = store.segmentProfiles();
+
+      expect(removeButtons()).toHaveLength(0);
+      expect(store.segmentProfiles()).toEqual(before);
     });
 
     it('removes an empty inserted SegmentProfile without a dialog', async () => {

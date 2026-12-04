@@ -22,13 +22,13 @@
         }
       </sbb-autocomplete>
     </sbb-form-field>
-    <sbb-checkbox
+    <sbb-toggle-check
       class="segment-view-toggle"
       [checked]="segmentView()"
       (change)="setSegmentView($any($event.target).checked)"
     >
       Segment view
-    </sbb-checkbox>
+    </sbb-toggle-check>
     <p class="count">{{ servicePointCount() }} Service Points · {{ signalCount() }} Signals</p>
     <sbb-secondary-button
       size="m"
@@ -56,28 +56,30 @@
           (cdkDropListSorted)="sorted($event)"
         >
           @for (entry of listEntries(); track entry.key) {
-            @if (entry.segmentProfile; as segmentProfile) {
+            @if (entry.kind === 'boundary') {
+              @let segmentProfile = entry.segmentProfile;
               <li
                 class="segment-boundary"
                 [id]="boundaryId(segmentProfile.segmentIndex)"
                 cdkDrag
                 [cdkDragData]="entry.key"
                 [cdkDragStartDelay]="dragStartDelay"
-                [cdkDragDisabled]="!boundaryMovable(entry)"
+                [cdkDragDisabled]="!boundaryMovable(segmentProfile.segmentIndex)"
               >
                 <div class="boundary-placeholder" *cdkDragPlaceholder></div>
                 <app-segment-boundary
                   [segmentProfile]="segmentProfile"
-                  [movable]="boundaryMovable(entry)"
+                  [movable]="boundaryMovable(segmentProfile.segmentIndex)"
                   [previewing]="boundaryPreview()?.segmentIndex === segmentProfile.segmentIndex"
-                  [removable]="boundaryRemovable(entry)"
+                  [removable]="boundaryRemovable(segmentProfile.segmentIndex)"
                   (remove)="requestRemove(segmentProfile)"
                   (nudge)="nudgeBoundary(segmentProfile.segmentIndex, $event)"
                   (previewApply)="applyBoundaryPreview(segmentProfile.segmentIndex)"
                   (previewCancel)="cancelBoundaryPreview(segmentProfile.segmentIndex)"
                 />
               </li>
-            } @else if (entry.point; as point) {
+            } @else if (entry.kind === 'card') {
+              @let point = entry.point;
               <li
                 [id]="cardId(point.key)"
                 cdkDrag
@@ -94,13 +96,13 @@
                   (deleteCard)="requestDelete(point.key)"
                 />
               </li>
-            } @else if (entry.insertAt !== undefined; as insertAt) {
+            } @else if (entry.kind === 'insert') {
               <li class="segment-insert">
                 <sbb-secondary-button
                   size="s"
                   icon-name="plus-small"
-                  [disabled]="!!adding()"
-                  (click)="openInsert(entry.insertAt)"
+                  [disabled]="placing()"
+                  (click)="openInsert(entry.position)"
                 >
                   Insert SegmentProfile
                 </sbb-secondary-button>

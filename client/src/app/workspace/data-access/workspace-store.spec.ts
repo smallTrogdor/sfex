@@ -1765,6 +1765,25 @@ describe('WorkspaceStore', () => {
       expect(await unzipExport()).toEqual(before);
     });
 
+    it('removes nothing when its JourneyPoints cannot move to a SegmentProfile without a valid SP_Length', async () => {
+      await store.upload([
+        JP,
+        new File([longSegment.replace(/ SP_Length="[^"]*"/, '')], 'SFERA_SP_LONG.xml'),
+        SP_SHORT,
+        TC,
+      ]);
+      const id = insert(1);
+      store.moveSegmentBoundary(1, -1);
+      expect(placement().some(([, sp]) => sp === id)).toBe(true);
+      const before = await unzipExport();
+      const placed = placement();
+
+      expect(store.removeSegmentProfile(id)).toBe(false);
+
+      expect(placement()).toEqual(placed);
+      expect(await unzipExport()).toEqual(before);
+    });
+
     it('counts a SegmentProfile as uploaded once an exported one is uploaded again', async () => {
       const id = insert(3);
       store.moveSegmentBoundary(3, -1);
