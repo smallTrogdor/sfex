@@ -53,7 +53,7 @@
                 [id]="cardId(point.key)"
                 cdkDrag
                 [cdkDragData]="point.key"
-                [cdkDragStartDelay]="longPress"
+                [cdkDragStartDelay]="dragStartDelay"
                 [cdkDragDisabled]="!!adding()"
               >
                 <div class="placeholder" *cdkDragPlaceholder></div>

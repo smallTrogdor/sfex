@@ -29,8 +29,11 @@ import { ServicePointForm } from './ui/service-point-form';
 import { SignalForm } from './ui/signal-form';
 
 const MAX_MATCHES = 12;
-/** How long a card must be pressed before it drags, in milliseconds. A shorter press selects it. */
-const LONG_PRESS = 400;
+/**
+ * How long a card must be pressed before it drags, in milliseconds. A mouse drags at once. A
+ * finger holds the card first, so that a swipe still scrolls the list.
+ */
+const DRAG_START_DELAY = { mouse: 0, touch: 400 };
 
 /** The user picks a type, fills in the form, then places the ghost card in the list. */
 type AddStep =
@@ -157,7 +160,7 @@ export class JourneyView {
   });
 
   protected readonly label = journeyPointLabel;
-  protected readonly longPress = LONG_PRESS;
+  protected readonly dragStartDelay = DRAG_START_DELAY;
 
   protected cardId(key: string): string {
     return `journey-card-${key}`;

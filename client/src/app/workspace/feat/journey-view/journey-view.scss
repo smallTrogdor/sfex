@@ -53,7 +53,7 @@ sbb-sidebar {
   list-style: none;
 }
 
-// Moving the pointer during the long press would otherwise select card text.
+// Holding a card on a touch screen would otherwise select its text.
 .card-list li {
   user-select: none;
 }
