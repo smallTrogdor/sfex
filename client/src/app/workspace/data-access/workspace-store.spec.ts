@@ -812,6 +812,204 @@ describe('WorkspaceStore', () => {
     });
   });
 
+  describe('deleting a JourneyPoint', () => {
+    beforeEach(() => store.upload([JP, SP_LONG, SP_SHORT, TC]));
+
+    function keys(): string[] {
+      return store.journeyPoints().map((candidate) => candidate.key);
+    }
+
+    it('keeps a TAF_TAP_Location that a TimingPoint in another SegmentProfile still uses', async () => {
+      expect(store.previewDelete('tp:Bachtal#2')).toEqual({
+        keptLocation: {
+          countryCode: 'CH',
+          primaryLocationCode: '00002',
+          usedBy: { timingPointId: 'Bachtal', segmentProfileId: 'SP_LONG' },
+        },
+      });
+
+      store.deleteJourneyPoint('tp:Bachtal#2');
+
+      expect(keys()).toEqual([
+        'tp:Alpwil',
+        'sig:S1',
+        'tp:Bachtal',
+        'sig:S2',
+        'sig:S3',
+        'sig:S1#2',
+        'tp:Chilchberg',
+      ]);
+      expect(servicePoint('tp:Bachtal')).toMatchObject({
+        tafTapLocationFound: true,
+        name: 'Bachtal',
+      });
+      const segmentProfile = await exported('SFERA_SP_SHORT.xml');
+      expect(segmentProfile).not.toContain('TP_ID="Bachtal"');
+      expect(segmentProfile).toContain(
+        '<teltsi_PrimaryLocationName>Bachtal</teltsi_PrimaryLocationName>',
+      );
+      expect(segmentProfile).toContain(
+        ['    <SP_Points>', '', '        <TimingPoint TP_ID="Chilchberg" location="800">'].join(
+          '\n',
+        ),
+      );
+      const journeyProfile = await exported('SFERA_JP_TEST.xml');
+      expect(journeyProfile).toContain(
+        [
+          '            <IM_ID>1285</IM_ID>',
+          '        </SP_Zone>',
+          '',
+          '        <TimingPointConstraints TP_StopSkipPass="Stopping_Point">',
+          '            <TimingPointReference>',
+          '                <TP_ID_Reference TP_ID="Chilchberg"/>',
+        ].join('\n'),
+      );
+      expect(journeyProfile).not.toContain('Skipped_Stopping_Point');
+      expect(journeyProfile).toContain('<TP_ID_Reference TP_ID="Bachtal"/>');
+    });
+
+    it('removes the TAF_TAP_Location when no other TimingPoint refers to it', async () => {
+      store.deleteJourneyPoint('tp:Bachtal#2');
+      expect(store.previewDelete('tp:Bachtal')).toEqual({});
+
+      store.deleteJourneyPoint('tp:Bachtal');
+
+      expect(keys()).toEqual([
+        'tp:Alpwil',
+        'sig:S1',
+        'sig:S2',
+        'sig:S3',
+        'sig:S1#2',
+        'tp:Chilchberg',
+      ]);
+      expect(await exported('SFERA_SP_SHORT.xml')).toContain(
+        ['    <SP_Areas>', '    </SP_Areas>'].join('\n'),
+      );
+      expect(await exported('SFERA_SP_LONG.xml')).not.toContain('TP_ID="Bachtal"');
+      expect(await exported('SFERA_JP_TEST.xml')).not.toContain('TP_ID="Bachtal"');
+    });
+
+    it('keeps a TAF_TAP_Location that a TimingPoint without a constraint still uses', async () => {
+      expect(store.previewDelete('tp:Alpwil')).toEqual({
+        keptLocation: {
+          countryCode: 'CH',
+          primaryLocationCode: '00001',
+          usedBy: { timingPointId: 'Gleisdreieck', segmentProfileId: 'SP_LONG' },
+        },
+      });
+
+      store.deleteJourneyPoint('tp:Alpwil');
+
+      const segmentProfile = await exported('SFERA_SP_LONG.xml');
+      expect(segmentProfile).not.toContain('TP_ID="Alpwil"');
+      expect(segmentProfile).toContain(
+        '<teltsi_PrimaryLocationName>Alpwil</teltsi_PrimaryLocationName>',
+      );
+      expect(segmentProfile).toContain('TP_ID="Gleisdreieck"');
+    });
+
+    it('removes only the constraint of the card when another card constrains the same TimingPoint', async () => {
+      await store.upload([
+        new File(
+          [
+            journeyProfile.replace(
+              '        <TimingPointConstraints TP_StopSkipPass="Passing_Point">',
+              [
+                '        <TimingPointConstraints TP_StopSkipPass="Passing_Point">',
+                '            <TimingPointReference>',
+                '                <TP_ID_Reference TP_ID="Alpwil"/>',
+                '            </TimingPointReference>',
+                '        </TimingPointConstraints>',
+                '',
+                '        <TimingPointConstraints TP_StopSkipPass="Passing_Point">',
+              ].join('\n'),
+            ),
+          ],
+          'SFERA_JP_TEST.xml',
+        ),
+        SP_LONG,
+        SP_SHORT,
+      ]);
+      expect(servicePoint('tp:Alpwil#2').stopSkipPass).toBe('Passing_Point');
+      expect(store.previewDelete('tp:Alpwil#2')).toEqual({});
+
+      store.deleteJourneyPoint('tp:Alpwil#2');
+
+      expect(servicePoint('tp:Alpwil').stopSkipPass).toBe('Stopping_Point');
+      expect(keys()).not.toContain('tp:Alpwil#2');
+      expect(await exported('SFERA_SP_LONG.xml')).toContain('TP_ID="Alpwil"');
+      expect(await exported('SFERA_JP_TEST.xml')).toBe(joinStartTags(journeyProfile));
+
+      store.deleteJourneyPoint('tp:Alpwil');
+
+      expect(await exported('SFERA_SP_LONG.xml')).not.toContain('TP_ID="Alpwil"');
+    });
+
+    it('deletes a Service Point whose TAF_TAP_Location is missing', async () => {
+      expect(store.previewDelete('tp:Chilchberg')).toEqual({});
+
+      store.deleteJourneyPoint('tp:Chilchberg');
+
+      expect(keys()).not.toContain('tp:Chilchberg');
+      expect(await exported('SFERA_SP_SHORT.xml')).not.toContain('TP_ID="Chilchberg"');
+      expect(await exported('SFERA_JP_TEST.xml')).not.toContain('TP_ID="Chilchberg"');
+    });
+
+    it('deletes a Signal from its SegmentProfile only', async () => {
+      store.deleteJourneyPoint('sig:S2');
+
+      expect(keys()).toEqual([
+        'tp:Alpwil',
+        'sig:S1',
+        'tp:Bachtal',
+        'sig:S3',
+        'sig:S1#2',
+        'tp:Bachtal#2',
+        'tp:Chilchberg',
+      ]);
+      expect(await exported('SFERA_SP_LONG.xml')).toContain(
+        [
+          '            <SignalPhysicalCharacteristics visualIdentifier="A1"/>',
+          '        </Signal>',
+          '',
+          '        <Signal>',
+          '            <Signal_ID signal_ID_Physical="S3" location="240000"/>',
+        ].join('\n'),
+      );
+      expect(await exported('SFERA_SP_SHORT.xml')).toBe(joinStartTags(shortSegment));
+      expect(await exported('SFERA_JP_TEST.xml')).toBe(joinStartTags(journeyProfile));
+    });
+
+    it('keeps an emptied SP_Points', async () => {
+      for (const key of ['sig:S1#2', 'tp:Bachtal#2', 'tp:Chilchberg']) {
+        store.deleteJourneyPoint(key);
+      }
+
+      expect(await exported('SFERA_SP_SHORT.xml')).toContain(
+        ['    <SP_Points>', '    </SP_Points>'].join('\n'),
+      );
+      expect(await exported('SFERA_JP_TEST.xml')).toContain(
+        [
+          '    <SegmentProfileReference SP_ID="SP_SHORT" SP_VersionMajor="1" SP_VersionMinor="0" SP_Direction="Nominal">',
+          '        <SP_Zone>',
+          '            <IM_ID>1285</IM_ID>',
+          '        </SP_Zone>',
+          '    </SegmentProfileReference>',
+        ].join('\n'),
+      );
+    });
+
+    it('changes nothing for an unknown key', async () => {
+      const before = await unzip(store.exportArchive().blob);
+
+      expect(store.previewDelete('tp:Nowhere')).toBeUndefined();
+      store.deleteJourneyPoint('tp:Nowhere');
+
+      expect(store.journeyPoints()).toHaveLength(8);
+      expect(await unzip(store.exportArchive().blob)).toEqual(before);
+    });
+  });
+
   describe('export archive', () => {
     it('is named journey.zip without a JourneyProfile', async () => {
       await store.upload([SP_LONG, TC]);

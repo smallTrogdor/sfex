@@ -12,6 +12,7 @@ import {
   suggestPrimaryLocationCode,
   type AddResult,
 } from './journey-add';
+import { deleteJourneyPoint, previewDelete, type DeletePreview } from './journey-delete';
 import { zipJourney, type JourneyArchive } from './journey-archive';
 import {
   moveJourneyPoint,
@@ -170,6 +171,24 @@ export class WorkspaceStore {
 
   setSignalFunctions(key: string, functions: readonly string[]): void {
     this.editSignal(key, (entry) => setSignalFunctions(entry, functions));
+  }
+
+  /**
+   * What deleting the JourneyPoint would keep, for the confirmation. Undefined when no JourneyPoint
+   * has the key. Changes nothing.
+   */
+  previewDelete(key: string): DeletePreview | undefined {
+    const files = sortJourneyFiles(this.documents());
+    const entry = indexJourney(files).find((candidate) => candidate.point.key === key);
+    return entry && previewDelete(entry, files);
+  }
+
+  /**
+   * Deletes a Service Point or Signal from every file it is in. A TAF_TAP_Location that another
+   * TimingPoint still refers to stays. An unknown key changes nothing.
+   */
+  deleteJourneyPoint(key: string): void {
+    this.edit(key, (entry, files) => deleteJourneyPoint(entry, files));
   }
 
   /**

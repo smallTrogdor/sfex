@@ -62,6 +62,7 @@
                   [selected]="point.key === selectedKey()"
                   [found]="point.key === foundKey()"
                   (selectCard)="select(point.key)"
+                  (deleteCard)="requestDelete(point.key)"
                 />
               </li>
             } @else {
@@ -186,8 +187,36 @@
             Changes apply as you type. The location code and the location apply on Enter or when you
             leave the field.
           </p>
+          @if (selected(); as point) {
+            <sbb-secondary-button
+              size="m"
+              icon-name="trash-small"
+              class="delete"
+              (click)="requestDelete(point.key)"
+            >
+              Delete {{ kindLabels[point.kind] }}
+            </sbb-secondary-button>
+          }
         }
       </sbb-sidebar>
     </sbb-sidebar-container>
   </div>
+
+  <sbb-dialog (close)="deleteDialogClosed($event.result)">
+    <sbb-dialog-title>{{ deleteQuestion() }}</sbb-dialog-title>
+    <sbb-dialog-content>
+      <p>This cannot be undone.</p>
+      @if (keptLocationNote(); as note) {
+        <p class="kept-location">{{ note }}</p>
+      }
+    </sbb-dialog-content>
+    <sbb-dialog-actions>
+      <sbb-secondary-button size="m" sbb-dialog-close>Cancel</sbb-secondary-button>
+      <sbb-button size="m" icon-name="trash-small" [sbb-dialog-close]="confirmDelete">
+        Delete
+      </sbb-button>
+    </sbb-dialog-actions>
+  </sbb-dialog>
 }
+
+<p class="sbb-screen-reader-only" aria-live="polite">{{ announcement() }}</p>

@@ -12,10 +12,12 @@ import {
 import type { JourneyFiles } from './journey-files';
 import type { IndexedJourneyPoint } from './journey-projection';
 import {
+  allPoints,
   children,
   childText,
   firstChild,
   lookUpJourney,
+  readLocationCode,
   segmentLengths,
   type SegmentNodes,
 } from './sfera-xml-lookup';
@@ -292,25 +294,15 @@ function uniqueId(
   return id;
 }
 
-function allPoints(files: JourneyFiles, name: string): Element[] {
-  return files.segmentProfiles.flatMap((document) =>
-    children(firstChild(document.xml.documentElement, 'SP_Points'), name),
-  );
-}
-
 /** Every location code in the Journey's SegmentProfiles, with the name of what uses it. */
 function locationCodes(files: JourneyFiles): (LocationCode & { readonly usedBy: string })[] {
-  const read = (element: Element | undefined): LocationCode => ({
-    countryCode: childText(element, 'teltsi_CountryCodeISO') ?? '',
-    primaryLocationCode: childText(element, 'teltsi_LocationPrimaryCode') ?? '',
-  });
   const areas = files.segmentProfiles.flatMap(({ xml }) =>
     children(firstChild(xml.documentElement, 'SP_Areas'), 'TAF_TAP_Location'),
   );
   return [
     ...areas.map((area) => {
       const ident = firstChild(area, 'TAF_TAP_LocationIdent');
-      const code = read(ident);
+      const code = readLocationCode(ident);
       return {
         ...code,
         usedBy:
@@ -319,7 +311,7 @@ function locationCodes(files: JourneyFiles): (LocationCode & { readonly usedBy: 
       };
     }),
     ...allPoints(files, 'TimingPoint').map((timingPoint) => ({
-      ...read(firstChild(timingPoint, 'TAF_TAP_LocationReference')),
+      ...readLocationCode(firstChild(timingPoint, 'TAF_TAP_LocationReference')),
       usedBy: timingPoint.getAttribute('TP_ID') ?? '',
     })),
   ];

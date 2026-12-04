@@ -1,3 +1,4 @@
+import type { LocationCode } from '../domain';
 import type { JourneyFiles } from './journey-files';
 
 /** The nodes that make up one Service Point. Edits change these nodes together. */
@@ -70,6 +71,21 @@ export function segmentLengths(segments: readonly SegmentNodes[]): Map<number, n
   );
 }
 
+/** Every child of `SP_Points` with the given name, across the Journey's SegmentProfiles. */
+export function allPoints(files: JourneyFiles, name: string): Element[] {
+  return files.segmentProfiles.flatMap((document) =>
+    children(firstChild(document.xml.documentElement, 'SP_Points'), name),
+  );
+}
+
+/** The location code of a TAF_TAP_LocationIdent or TAF_TAP_LocationReference. Blank parts read as ''. */
+export function readLocationCode(element: Element | undefined): LocationCode {
+  return {
+    countryCode: childText(element, 'teltsi_CountryCodeISO') ?? '',
+    primaryLocationCode: childText(element, 'teltsi_LocationPrimaryCode') ?? '',
+  };
+}
+
 export function children(parent: Element | undefined, name?: string): Element[] {
   return parent
     ? Array.from(parent.children).filter((child) => name === undefined || child.localName === name)
@@ -90,7 +106,8 @@ function sameSegmentProfile(reference: Element, profile: Element): boolean {
   );
 }
 
-function constrainedTimingPointId(constraint: Element): string | null {
+/** The TP_ID that a TimingPointConstraints element references. */
+export function constrainedTimingPointId(constraint: Element): string | null {
   const reference = firstChild(firstChild(constraint, 'TimingPointReference'), 'TP_ID_Reference');
   return reference?.getAttribute('TP_ID') ?? null;
 }
@@ -109,7 +126,8 @@ function findTafTapLocation(
     .find((location) => locationCode(firstChild(location, 'TAF_TAP_LocationIdent')) === code);
 }
 
-function locationCode(element: Element | undefined): string | undefined {
+/** The country code and primary location code of an ident or reference as one string. */
+export function locationCode(element: Element | undefined): string | undefined {
   const countryCode = childText(element, 'teltsi_CountryCodeISO');
   const primaryLocationCode = childText(element, 'teltsi_LocationPrimaryCode');
   return countryCode && primaryLocationCode ? `${countryCode}|${primaryLocationCode}` : undefined;

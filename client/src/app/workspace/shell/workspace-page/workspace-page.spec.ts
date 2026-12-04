@@ -177,6 +177,82 @@ describe('WorkspacePage', () => {
     });
   });
 
+  describe('deleting a JourneyPoint', () => {
+    let store: WorkspaceStore;
+
+    beforeEach(async () => {
+      store = fixture.debugElement.injector.get(WorkspaceStore);
+      await store.upload([
+        new File([JOURNEY_PROFILE], 'SFERA_JP.xml'),
+        new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
+      ]);
+      await fixture.whenStable();
+      // Focus can only move to a card of the visible step.
+      weiter()!.click();
+      await fixture.whenStable();
+    });
+
+    function dialog(): HTMLElement & { isOpen: boolean } {
+      return page.querySelector('sbb-dialog')!;
+    }
+
+    async function openFromSidebar(): Promise<void> {
+      page.querySelector<HTMLElement>('app-journey-card sbb-card-button')?.click();
+      await fixture.whenStable();
+      page.querySelector<HTMLElement>('sbb-sidebar sbb-secondary-button.delete')!.click();
+      await fixture.whenStable();
+      await vi.waitFor(() => expect(dialog().isOpen).toBe(true));
+    }
+
+    it('asks first, then deletes, closes the sidebar and announces it', async () => {
+      await openFromSidebar();
+      expect(page.querySelector<HTMLElement & { opened: boolean }>('sbb-sidebar')?.opened).toBe(
+        true,
+      );
+
+      expect(page.querySelector('sbb-dialog-title')?.textContent?.trim()).toBe(
+        'Delete Service Point Alpwil at 0 m?',
+      );
+
+      page.querySelector<HTMLElement>('sbb-dialog-actions sbb-button')!.click();
+      await vi.waitFor(() => expect(store.journeyPoints()).toHaveLength(1));
+      await fixture.whenStable();
+
+      expect(store.journeyPoints()[0]).toMatchObject({ kind: 'signal', signalName: 'B400' });
+      expect(page.querySelector<HTMLElement & { opened: boolean }>('sbb-sidebar')?.opened).toBe(
+        false,
+      );
+      expect(page.querySelector('[aria-live="polite"]')?.textContent).toBe(
+        'Deleted Service Point Alpwil',
+      );
+      await vi.waitFor(() =>
+        expect(document.activeElement?.closest('li')?.id).toBe('journey-card-sig:S1'),
+      );
+    });
+
+    it('changes nothing when the user cancels', async () => {
+      await openFromSidebar();
+
+      page.querySelector<HTMLElement>('sbb-dialog-actions sbb-secondary-button')!.click();
+      await vi.waitFor(() => expect(dialog().isOpen).toBe(false));
+      await fixture.whenStable();
+
+      expect(store.journeyPoints()).toHaveLength(2);
+    });
+
+    it('opens the same confirmation with the Delete key on a focused card', async () => {
+      page
+        .querySelectorAll('app-journey-card sbb-card-button')[1]
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+      await fixture.whenStable();
+
+      await vi.waitFor(() => expect(dialog().isOpen).toBe(true));
+      expect(page.querySelector('sbb-dialog-title')?.textContent?.trim()).toBe(
+        'Delete Signal B400 at 400 m?',
+      );
+    });
+  });
+
   describe('adding a JourneyPoint', () => {
     let store: WorkspaceStore;
 
@@ -233,6 +309,18 @@ describe('WorkspacePage', () => {
       expect(store.journeyPoints()[1]).toMatchObject({ kind: 'signal', signalName: 'P9' });
       expect(page.querySelector('li.ghost')).toBeNull();
       expect(page.querySelector('sbb-sidebar-title')?.textContent).toBe('Signal: P9');
+    });
+
+    it('offers no delete while a ghost card is being placed', async () => {
+      await placeSignal('P9');
+
+      page
+        .querySelector('app-journey-card sbb-card-button')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+      await fixture.whenStable();
+
+      expect(page.querySelector('sbb-dialog')?.isOpen).toBe(false);
+      expect(store.journeyPoints()).toHaveLength(2);
     });
 
     it('changes nothing when the user aborts the placement', async () => {
