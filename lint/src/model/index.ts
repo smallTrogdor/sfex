@@ -17,6 +17,4 @@ export {
   type ResolvedSegmentProfileReferences,
   type SegmentProfile,
   type SegmentProfileReference,
-  type TrainCharacteristics,
-  type TrainCharacteristicsRef,
 } from './journey';

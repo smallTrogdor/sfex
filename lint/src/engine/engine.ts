@@ -1,8 +1,8 @@
 /**
  * The engine facade. This is the only module that uses `libxml2-wasm`. It turns the bytes of one
- * document into what the engine found and the facts for the domain rules, and it hides how the engine gets there: compiling the
- * schema, releasing the engine's memory, the parse option for large documents and the line
- * correction past line 65 535 (ADR 0003).
+ * document into what the engine found and into the facts for the domain rules. It hides how the
+ * engine gets there: compiling the schema, releasing the engine's memory, the parse option for
+ * large documents and the line correction past line 65 535 (ADR 0003).
  */
 import {
   ParseOption,
@@ -19,7 +19,8 @@ import type {
   WellFormednessFinding,
 } from '../model';
 import { elementLines } from './element-lines';
-import { elementPath, extractFacts } from './facts';
+import { elementPath } from './element-path';
+import { extractFacts } from './facts';
 import xsdText from '../../../SFERA_v3.00.xsd?raw';
 
 /** What the engine found in the bytes of one document. */

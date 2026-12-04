@@ -160,7 +160,7 @@ test('a document that is not well-formed or has no accepted root adds nothing to
   );
 });
 
-test('each version that is not an integer gives one diagnostic at the line and path of its element', async () => {
+test('each of the eight version attributes that is not an integer gives one diagnostic at the line and path of its element', async () => {
   const content = encode(
     '<SFERA_G2B_ReplyMessage>',
     '  <G2B_ReplyPayload>',
@@ -169,8 +169,8 @@ test('each version that is not an integer gives one diagnostic at the line and p
     '        <TrainCharacteristicsRef TC_ID="TC_A" TC_VersionMajor="+1" TC_VersionMinor=" 1"/>',
     '      </SegmentProfileReference>',
     '    </JourneyProfile>',
-    '    <SegmentProfile SP_ID="SP_A" SP_VersionMajor="a" SP_VersionMinor="1"/>',
-    '    <TrainCharacteristics TC_ID="TC_A" TC_VersionMajor="1" TC_VersionMinor="1.0"/>',
+    '    <SegmentProfile SP_ID="SP_A" SP_VersionMajor="a" SP_VersionMinor="1 "/>',
+    '    <TrainCharacteristics TC_ID="TC_A" TC_VersionMajor="x1" TC_VersionMinor="1.0"/>',
     '  </G2B_ReplyPayload>',
     '</SFERA_G2B_ReplyMessage>',
   );
@@ -197,6 +197,13 @@ test('each version that is not an integer gives one diagnostic at the line and p
     },
     {
       key: 'reply.xml',
+      line: 8,
+      path: `${payload}/SegmentProfile`,
+      message: "SP_VersionMinor '1 ' of SegmentProfile 'SP_A' is not an integer.",
+      hint: 'Write SP_VersionMinor as digits only, such as 2.',
+    },
+    {
+      key: 'reply.xml',
       line: 4,
       path: reference,
       message: "SP_VersionMajor '2.1' of the SegmentProfileReference to 'SP_A' is not an integer.",
@@ -208,6 +215,13 @@ test('each version that is not an integer gives one diagnostic at the line and p
       path: reference,
       message: "SP_VersionMinor '-1' of the SegmentProfileReference to 'SP_A' is not an integer.",
       hint: 'Write SP_VersionMinor as digits only, such as 2.',
+    },
+    {
+      key: 'reply.xml',
+      line: 9,
+      path: `${payload}/TrainCharacteristics`,
+      message: "TC_VersionMajor 'x1' of TrainCharacteristics 'TC_A' is not an integer.",
+      hint: 'Write TC_VersionMajor as digits only, such as 2.',
     },
     {
       key: 'reply.xml',
