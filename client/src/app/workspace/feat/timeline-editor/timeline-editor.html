@@ -1,0 +1,147 @@
+<app-panel label="Timeline" [count]="rows().length === 0 ? null : rows().length + ' points'">
+  <ng-container slot="actions">
+    @if (rows().length > 0 && !imported()) {
+      <sbb-button #addTrigger icon-name="plus-small" size="s" type="button" [sbbMenu]="addMenu">
+        Add point
+      </sbb-button>
+      <sbb-menu #addMenu="sbbMenu">
+        @for (kind of editableKinds; track kind) {
+          <sbb-menu-button type="button" icon-name="context-menu-small" (click)="addKind(kind)">
+            {{ kindLabels[kind] }}
+          </sbb-menu-button>
+        }
+      </sbb-menu>
+    }
+  </ng-container>
+
+  <p id="timeline-reorder-hint" class="timeline-editor__sr-only">
+    Press Space to pick up, arrow keys to move, Space to drop, Escape to cancel.
+  </p>
+  <div class="timeline-editor__sr-only" aria-live="polite" aria-atomic="true">
+    {{ announcement() }}
+  </div>
+
+  @if (error(); as message) {
+    <sbb-notification type="error" readonly="true" role="alert" size="s">
+      {{ message }}
+    </sbb-notification>
+  }
+
+  @if (rows().length === 0) {
+    <div class="timeline-editor__empty">
+      <p class="timeline-editor__empty-hint">
+        Timeline points are the signals, balises, service points and other elements along the route.
+      </p>
+      @if (!imported()) {
+        <sbb-button
+          #emptyTrigger
+          icon-name="plus-small"
+          size="s"
+          type="button"
+          [sbbMenu]="emptyMenu"
+        >
+          Add first point
+        </sbb-button>
+        <sbb-menu #emptyMenu="sbbMenu">
+          @for (kind of editableKinds; track kind) {
+            <sbb-menu-button type="button" (click)="addKind(kind)">
+              {{ kindLabels[kind] }}
+            </sbb-menu-button>
+          }
+        </sbb-menu>
+      }
+    </div>
+  } @else {
+    <div class="timeline-editor__header-row" aria-hidden="true">
+      <span></span>
+      <span>Type</span>
+      <span>Kilometre</span>
+      <span>Details</span>
+      <span></span>
+    </div>
+    <div
+      class="timeline-editor__rows"
+      cdkScrollable
+      [style.grid-template-rows]="'repeat(' + rows().length + ', auto)'"
+    >
+      <app-timeline-pearl-chain [rows]="rows()" />
+      <ol
+        class="timeline-editor__list"
+        aria-label="Timeline"
+        cdkDropList
+        [cdkDropListDisabled]="keyboardDrag() !== null"
+        (cdkDropListDropped)="dropPoint($event)"
+      >
+        @for (row of rows(); track trackById($index, row)) {
+          <li
+            class="timeline-editor__row"
+            cdkDrag
+            [cdkDragData]="row.point.id"
+            [class.timeline-editor__row--grabbed]="keyboardDrag()?.id === row.point.id"
+            [class.timeline-editor__row--target]="keyboardDrag()?.targetIndex === $index"
+            [class.timeline-editor__row--target-after]="
+              (keyboardDrag()?.targetIndex ?? 0) > (keyboardDrag()?.originalIndex ?? 0)
+            "
+            [attr.data-selected]="isSelected(row.point.id)"
+            [attr.data-order]="row.order"
+          >
+            <button
+              type="button"
+              class="timeline-editor__drag-handle"
+              cdkDragHandle
+              [attr.data-point-id]="row.point.id"
+              [attr.aria-label]="
+                'Reorder ' + shortLabelForKind(row.point.kind) + ' ' + summariseRow(row.point)
+              "
+              aria-describedby="timeline-reorder-hint"
+              (keydown)="handleReorderKeydown($event, row.point.id, $index)"
+              (blur)="cancelKeyboardDrag()"
+            >
+              <sbb-icon name="dragbar-small" aria-hidden="true"></sbb-icon>
+            </button>
+            <button
+              type="button"
+              class="timeline-editor__row-select"
+              [attr.aria-pressed]="isSelected(row.point.id)"
+              (click)="selectPoint(row.point.id)"
+            >
+              <sbb-chip-label size="s" [attr.data-kind]="row.point.kind">
+                {{ shortLabelForKind(row.point.kind) }}
+              </sbb-chip-label>
+              <span class="timeline-editor__km">{{ row.point.kilometre.join(', ') || '—' }}</span>
+              <span class="timeline-editor__summary">{{ summariseRow(row.point) }}</span>
+            </button>
+            <sbb-mini-button
+              icon-name="context-menu-small"
+              [attr.aria-label]="
+                'Actions for ' + shortLabelForKind(row.point.kind) + ' ' + summariseRow(row.point)
+              "
+              [sbbMenu]="rowMenu"
+            ></sbb-mini-button>
+            <sbb-menu #rowMenu="sbbMenu">
+              @if (row.referenced) {
+                <sbb-menu-button type="button" icon-name="trash-small" disabled>
+                  Delete (referenced by a segment)
+                </sbb-menu-button>
+              } @else {
+                <sbb-menu-button
+                  type="button"
+                  icon-name="trash-small"
+                  (click)="deletePoint(row.point.id)"
+                >
+                  Delete
+                </sbb-menu-button>
+              }
+            </sbb-menu>
+          </li>
+        }
+      </ol>
+    </div>
+  }
+
+  @if (imported()) {
+    <p class="timeline-editor__note">
+      Imported source data is retained. Use Full SFERA mode to add or delete points and ranges.
+    </p>
+  }
+</app-panel>

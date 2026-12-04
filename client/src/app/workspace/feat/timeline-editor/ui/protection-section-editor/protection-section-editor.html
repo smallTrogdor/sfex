@@ -1,0 +1,24 @@
+<div class="protection-section-editor" role="group" aria-label="Protection section editor">
+  <sbb-form-field>
+    <label slot="label" [for]="'ps-designation-' + point().id">Designation</label>
+    <input
+      [id]="'ps-designation-' + point().id"
+      type="text"
+      autocomplete="off"
+      [ngModel]="point().designation ?? ''"
+      (ngModelChange)="updateDesignation($event)"
+      [name]="'ps-designation-' + point().id"
+    />
+  </sbb-form-field>
+  <sbb-form-field>
+    <label slot="label" [for]="'ps-length-' + point().id">Length (m)</label>
+    <input
+      [id]="'ps-length-' + point().id"
+      type="number"
+      min="0"
+      [ngModel]="point().lengthMeters ?? ''"
+      (ngModelChange)="updateLength($event)"
+      [name]="'ps-length-' + point().id"
+    />
+  </sbb-form-field>
+</div>

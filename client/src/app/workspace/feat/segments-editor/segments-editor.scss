@@ -1,0 +1,91 @@
+@use '@sbb-esta/lyne-elements/core/styles/mixins/mediaqueries' as mq;
+
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.segments-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--workspace-panel-gap, var(--sbb-spacing-fixed-3x));
+}
+
+.segments-editor__help {
+  color: var(--sbb-color-charcoal, inherit);
+  font-style: italic;
+  margin: 0;
+  font-size: var(--sbb-typo-scale-01-font-size, 0.875rem);
+}
+
+.segments-editor__empty {
+  color: var(--sbb-color-charcoal, inherit);
+  margin: 0;
+}
+
+.segments-editor__rows {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-1x);
+}
+
+.segments-editor__row {
+  border-block-end: var(--sbb-border-width-1x) dashed var(--sbb-border-color-4);
+  padding-block: var(--sbb-spacing-fixed-1x);
+
+  &:last-child {
+    border-block-end: none;
+  }
+}
+
+.segments-editor__summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sbb-spacing-fixed-2x);
+  align-items: center;
+  min-block-size: 44px;
+}
+
+.segments-editor__summary-text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.segments-editor__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-2x);
+  padding: var(--sbb-spacing-fixed-2x) 0;
+}
+
+.segments-editor__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sbb-spacing-fixed-2x);
+  align-items: start;
+
+  @include mq.mq($from: large) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  // Fill the grid cell so Lyne's 300 px max-width default does not leave
+  // awkward gaps inside the segments form.
+  sbb-form-field {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin: 0;
+  }
+}
+
+.segments-editor__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sbb-spacing-fixed-2x);
+}

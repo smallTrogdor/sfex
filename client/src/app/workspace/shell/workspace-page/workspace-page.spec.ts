@@ -1,82 +1,127 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import type { SbbSecondaryButtonElement } from '@sbb-esta/lyne-elements/button.pure.js';
-import type { SbbCheckboxElement } from '@sbb-esta/lyne-elements/checkbox.pure.js';
+import { FixtureStore, WorkspaceStore } from '../../data-access';
 import { WorkspacePage } from './workspace-page';
 
-describe('WorkspacePage', () => {
-  let fixture: ComponentFixture<WorkspacePage>;
-  let page: HTMLElement;
+async function render(): Promise<{
+  fixture: ComponentFixture<WorkspacePage>;
+  page: HTMLElement;
+  fixtureStore: FixtureStore;
+  workspaceStore: WorkspaceStore;
+}> {
+  await TestBed.configureTestingModule({ imports: [WorkspacePage] }).compileComponents();
+  const fixture = TestBed.createComponent(WorkspacePage);
+  await fixture.whenStable();
+  return {
+    fixture,
+    page: fixture.nativeElement,
+    fixtureStore: fixture.componentRef.injector.get(FixtureStore),
+    workspaceStore: fixture.componentRef.injector.get(WorkspaceStore),
+  };
+}
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [WorkspacePage],
-    }).compileComponents();
+function toggleView(page: HTMLElement, value: 'fixture' | 'advanced'): void {
+  const toggle = page.querySelector<HTMLElement>('sbb-toggle');
+  if (!toggle) throw new Error('Expected view toggle');
+  // Lyne toggles emit native change events with a `value` property on the host.
+  (toggle as unknown as { value: string }).value = value;
+  toggle.dispatchEvent(new Event('change', { bubbles: true }));
+  // Fall back to a ngModelChange event for the custom-value accessor in tests.
+  toggle.dispatchEvent(new CustomEvent('change', { bubbles: true, detail: value }));
+}
 
-    fixture = TestBed.createComponent(WorkspacePage);
-    page = fixture.nativeElement;
-    await fixture.whenStable();
+describe('WorkspacePage composition', () => {
+  it('shows the unified empty state on first load', async () => {
+    const { page } = await render();
+
+    expect(page.textContent).toContain('No journey loaded');
+    expect(page.querySelector('app-train-config')).toBeNull();
+    expect(page.querySelector('app-timeline-editor')).toBeNull();
+    expect(page.querySelector('app-status-bar')).not.toBeNull();
+    expect(page.querySelector('app-context-bar')).not.toBeNull();
   });
 
-  it('renders the Lyne demo with registered web components', () => {
-    expect(page.querySelector('h1')?.textContent).toContain('A little Lyne, live.');
-    for (const tag of ['sbb-card', 'sbb-form-field', 'sbb-checkbox', 'sbb-button']) {
-      expect(page.querySelector(tag)).toBeInstanceOf(customElements.get(tag));
-    }
+  it('reveals the guided panels once a timeline point exists', async () => {
+    const { fixture, page, fixtureStore } = await render();
+    fixtureStore.addTimelinePoint({
+      kind: 'servicePoint',
+      kilometre: [0],
+      abbreviation: 'Olten',
+    });
+    await fixture.whenStable();
+
+    expect(page.querySelector('app-timeline-editor')).not.toBeNull();
+    expect(page.querySelector('app-point-inspector')).not.toBeNull();
+    expect(page.querySelector('app-segments-editor')).not.toBeNull();
   });
 
-  it('updates the live greeting from the name input, with a fallback for blank names', async () => {
-    const input = page.querySelector('input');
-    if (!input) throw new Error('Expected the name input');
+  it('switches to Full SFERA and exposes the three SFERA tabs', async () => {
+    const { fixture, page, fixtureStore } = await render();
 
-    expect(page.querySelector('.greeting')?.textContent).toBe('Hello, Lyne.');
-
-    input.value = '  Ada  ';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+    // Make the fixture projectable so the switch succeeds.
+    fixtureStore.updateTrainConfig({
+      trainIdentification: {
+        otn: { company: '1085', operationalTrainNumber: '1513', startDate: '2024-01-01' },
+      },
+    });
+    fixtureStore.addTimelinePoint({
+      kind: 'servicePoint',
+      kilometre: [0],
+      abbreviation: 'Olten',
+    });
     await fixture.whenStable();
-    expect(page.querySelector('.greeting')?.textContent).toBe('Hello, Ada.');
 
-    input.value = '   ';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+    toggleView(page, 'advanced');
     await fixture.whenStable();
-    expect(page.querySelector('.greeting')?.textContent).toBe('Hello, Lyne.');
+
+    expect(page.querySelector('sbb-tab-group')).not.toBeNull();
+    expect(page.querySelector('app-route-editor')).not.toBeNull();
+    expect(page.querySelector('app-segment-profile-library')).not.toBeNull();
+    expect(page.querySelector('app-train-characteristics-library')).not.toBeNull();
   });
 
-  it('connects the Lyne checkbox to Angular forms', async () => {
-    const checkbox = page.querySelector<SbbCheckboxElement>('sbb-checkbox');
-    if (!checkbox) throw new Error('Expected the enthusiasm checkbox');
+  it('round-trips a simple fixture through a mode switch', async () => {
+    const { fixture, page, fixtureStore } = await render();
 
-    checkbox.checked = true;
-    checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+    fixtureStore.updateTrainConfig({
+      trainIdentification: {
+        otn: { company: '1085', operationalTrainNumber: '1513', startDate: '2024-01-01' },
+      },
+    });
+    fixtureStore.addTimelinePoint({
+      kind: 'servicePoint',
+      kilometre: [0],
+      abbreviation: 'Olten',
+    });
+    fixtureStore.addTimelinePoint({
+      kind: 'servicePoint',
+      kilometre: [10],
+      abbreviation: 'Aarau',
+    });
     await fixture.whenStable();
-    expect(page.querySelector('.greeting')?.textContent).toBe('Hello, Lyne!');
 
-    checkbox.checked = false;
-    checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+    toggleView(page, 'advanced');
     await fixture.whenStable();
-    expect(page.querySelector('.greeting')?.textContent).toBe('Hello, Lyne.');
+    toggleView(page, 'fixture');
+    await fixture.whenStable();
+
+    expect(fixtureStore.timeline().map((point) => point.kind)).toEqual([
+      'servicePoint',
+      'servicePoint',
+    ]);
+    expect(fixtureStore.trainConfig().trainIdentification.otn.operationalTrainNumber).toBe('1513');
   });
 
-  it('counts button clicks and enables reset only when there is something to reset', async () => {
-    const button = page.querySelector<HTMLElement>('sbb-button');
-    const reset = page.querySelector<SbbSecondaryButtonElement>('sbb-secondary-button');
-    if (!button || !reset) throw new Error('Expected the demo buttons');
+  it('refuses to switch to Full SFERA when the fixture cannot be projected', async () => {
+    const { fixture, page, fixtureStore } = await render();
 
-    expect(reset.disabled).toBe(true);
-    expect(page.querySelector('.counter')?.textContent).toContain('clicks counted');
-
-    button.click();
+    // Leading intermediate point is a ProjectionError.
+    fixtureStore.addTimelinePoint({ kind: 'signal', kilometre: [0] });
     await fixture.whenStable();
-    expect(page.querySelector('.count')?.textContent).toBe('1');
-    expect(page.querySelector('.counter')?.textContent).toContain('click counted');
-    expect(reset.disabled).toBe(false);
 
-    button.click();
+    toggleView(page, 'advanced');
     await fixture.whenStable();
-    expect(page.querySelector('.count')?.textContent).toBe('2');
 
-    reset.click();
-    await fixture.whenStable();
-    expect(page.querySelector('.count')?.textContent).toBe('0');
-    expect(reset.disabled).toBe(true);
+    expect(page.textContent).toContain('Cannot switch to Full SFERA');
+    expect(page.querySelector('sbb-tab-group')).toBeNull();
   });
 });

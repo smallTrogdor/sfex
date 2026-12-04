@@ -1,0 +1,19 @@
+<header class="app-panel__header">
+  @if (level() === 2) {
+    <h2 class="app-panel__title" [id]="headingId()">{{ label() }}</h2>
+  } @else {
+    <h3 class="app-panel__title" [id]="headingId()">{{ label() }}</h3>
+  }
+  @if (countLabel(); as count) {
+    <span class="app-panel__count" aria-hidden="true">{{ count }}</span>
+  }
+  <span class="app-panel__header-aside">
+    <ng-content select="[slot=header-aside]"></ng-content>
+  </span>
+  <span class="app-panel__actions">
+    <ng-content select="[slot=actions]"></ng-content>
+  </span>
+</header>
+<div class="app-panel__body">
+  <ng-content></ng-content>
+</div>

@@ -1,0 +1,15 @@
+<div class="speed-change-editor" role="group" aria-label="Speed change editor">
+  <sbb-form-field>
+    <label slot="label" [for]="'speed-change-text-' + point().id">
+      Speeds (series:speed, comma-separated)
+    </label>
+    <input
+      [id]="'speed-change-text-' + point().id"
+      type="text"
+      autocomplete="off"
+      [ngModel]="textValue()"
+      (ngModelChange)="updateSpeeds($event)"
+      [name]="'speed-change-text-' + point().id"
+    />
+  </sbb-form-field>
+</div>

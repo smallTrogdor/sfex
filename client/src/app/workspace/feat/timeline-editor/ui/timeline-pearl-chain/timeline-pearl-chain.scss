@@ -1,0 +1,20 @@
+:host {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-column: 1;
+  grid-row: 1 / -1;
+  inline-size: var(--sbb-spacing-fixed-6x);
+  pointer-events: none;
+}
+
+:host(.timeline-pearl-chain--hidden) {
+  display: none;
+}
+
+sbb-pearl-chain {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: 1 / -1;
+  justify-items: center;
+  align-items: center;
+}

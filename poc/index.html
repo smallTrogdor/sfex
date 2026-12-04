@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SFEX POC — Journey Editor</title>
+
+    <!--
+      Lyne design system (SBB). The POC pins to the same version the real
+      client app uses, from client/node_modules. Serve this POC from the
+      repo root so these relative paths resolve.
+    -->
+    <link
+      rel="stylesheet"
+      href="../client/node_modules/@sbb-esta/lyne-elements/standard-theme.css"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+
+    <!--
+      Lyne's compiled JS contains bare specifiers (import { html } from "lit",
+      from "tslib", from "@lit-labs/observers/..."). Node and bundlers resolve
+      those through node_modules; a plain browser needs an import map. This map
+      points every bare name Lyne reaches for at the package already installed
+      under client/node_modules. Trailing-slash entries handle subpath imports
+      like "lit/decorators.js" or "lit-html/directives/ref.js".
+    -->
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "../client/node_modules/lit/index.js",
+          "lit/": "../client/node_modules/lit/",
+          "lit-html": "../client/node_modules/lit-html/lit-html.js",
+          "lit-html/": "../client/node_modules/lit-html/",
+          "lit-element": "../client/node_modules/lit-element/index.js",
+          "lit-element/": "../client/node_modules/lit-element/",
+          "@lit/reactive-element": "../client/node_modules/@lit/reactive-element/reactive-element.js",
+          "@lit/reactive-element/": "../client/node_modules/@lit/reactive-element/",
+          "@lit-labs/observers/": "../client/node_modules/@lit-labs/observers/",
+          "tslib": "../client/node_modules/tslib/tslib.es6.js"
+        }
+      }
+    </script>
+
+    <!-- Register the Lyne custom elements we use. Each import self-defines. -->
+    <script type="module">
+      import "../client/node_modules/@sbb-esta/lyne-elements/button.js";
+      import "../client/node_modules/@sbb-esta/lyne-elements/header.js";
+      import "../client/node_modules/@sbb-esta/lyne-elements/container.js";
+      import "../client/node_modules/@sbb-esta/lyne-elements/title.js";
+      import "../client/node_modules/@sbb-esta/lyne-elements/divider.js";
+      import "../client/node_modules/@sbb-esta/lyne-elements/action-group.js";
+      import "../client/node_modules/@sbb-esta/lyne-elements/tabs.js";
+      import "../client/node_modules/@sbb-esta/lyne-elements/card.js";
+      import "../client/node_modules/@sbb-esta/lyne-elements/form-field.js";
+      import "../client/node_modules/@sbb-esta/lyne-elements/select.js";
+      import "../client/node_modules/@sbb-esta/lyne-elements/option.js";
+      import "../client/node_modules/@sbb-esta/lyne-elements/chip-label.js";
+      import "../client/node_modules/@sbb-esta/lyne-elements/notification.js";
+    </script>
+
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <sbb-header size="s" expanded>
+      <sbb-title level="4" visual-level="5" style="margin: 0">
+        SFEX POC
+      </sbb-title>
+      <span class="header-subtitle">Journey editor</span>
+    </sbb-header>
+
+    <sbb-container color="milk" expanded>
+      <main id="app" aria-live="polite"></main>
+    </sbb-container>
+
+    <div id="toast-slot" aria-live="polite"></div>
+  </body>
+</html>

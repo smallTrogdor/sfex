@@ -1,0 +1,54 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.point-inspector__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-4x);
+}
+
+.point-inspector__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-2x);
+
+  // Form fields sit directly in the section's flex column; fill the available
+  // width so Lyne's 300 px max-width default does not clip against the panel.
+  sbb-form-field {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin: 0;
+  }
+}
+
+.point-inspector__subheading {
+  margin: 0;
+  font-size: var(--sbb-typo-scale-01-font-size, 0.875rem);
+  font-weight: var(--sbb-font-weight-bold, 700);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.point-inspector__label {
+  margin: 0;
+  color: var(--sbb-color-charcoal, inherit);
+  font-size: var(--sbb-typo-scale-01-font-size, 0.875rem);
+}
+
+.point-inspector__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sbb-spacing-fixed-2x);
+  padding: var(--sbb-spacing-fixed-4x) var(--sbb-spacing-fixed-2x);
+  text-align: center;
+  color: var(--sbb-color-charcoal, inherit);
+}
+
+.point-inspector__empty p {
+  margin: 0;
+}

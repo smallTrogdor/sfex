@@ -1,66 +1,177 @@
-<header class="masthead">
-  <span class="brand">SFEX</span>
-  <span>Design system demo</span>
-</header>
+<a class="workspace-skip-link" href="#workspace-content">Skip to main content</a>
 
-<main>
-  <section class="intro" aria-labelledby="page-title">
-    <p class="eyebrow">Angular + SBB Lyne</p>
-    <h1 id="page-title">A little Lyne, live.</h1>
-    <p>
-      Real Lyne components, using the lean off-brand theme. Try the controls below to see Angular
-      bindings in action.
-    </p>
-    <sbb-secondary-button-link href="https://lyne-elements.app.sbb.ch/">
-      Explore the Lyne components
-    </sbb-secondary-button-link>
-  </section>
+<sbb-header expanded="true" size="s">
+  <span class="sbb-header-info">
+    <strong>SFEX</strong>
+  </span>
+  <div class="sbb-header-spacer"></div>
+  @if (!hasJourney()) {
+    <sbb-header-button
+      type="button"
+      size="s"
+      icon-name="plus-small"
+      (click)="startBlankJourneyProfile()"
+    >
+      New
+    </sbb-header-button>
+  }
+  <app-import (toast)="onToast($event)" (warnings)="onWarnings($event)"></app-import>
+  <app-export (toast)="onToast($event)"></app-export>
+</sbb-header>
 
-  <div class="demo-grid">
-    <sbb-card>
-      <section class="demo-content" aria-labelledby="form-title">
-        <h2 id="form-title">Make it yours</h2>
-        <p>A Lyne form field and checkbox, connected to Angular forms and signals.</p>
+<app-context-bar
+  [switchError]="switchError()"
+  (switchMode)="switchTo($event)"
+  (focusFirstIdentityField)="focusFirstIdentityField()"
+  (showDiagnostics)="requestDiagnostics()"
+></app-context-bar>
 
-        <sbb-form-field>
-          <label for="demo-name">Your name</label>
-          <input
-            id="demo-name"
-            name="demo-name"
-            autocomplete="given-name"
-            placeholder="Enter your name"
-            [(ngModel)]="name"
-          />
-        </sbb-form-field>
+<main class="workspace-main" id="workspace-content" tabindex="-1">
+  <h1 class="workspace-main__heading">Journey editor</h1>
 
-        <sbb-checkbox [(ngModel)]="enthusiastic">Add a little enthusiasm</sbb-checkbox>
-
-        <div class="preview" aria-live="polite" aria-atomic="true">
-          <span class="eyebrow">Live preview</span>
-          <p class="greeting">{{ greeting() }}</p>
+  @if (toast(); as current) {
+    <div
+      class="workspace-toast"
+      [attr.data-severity]="current.severity"
+      [attr.role]="current.severity === 'error' ? 'alert' : null"
+      [attr.aria-live]="current.severity === 'error' ? null : 'polite'"
+    >
+      <sbb-notification
+        [type]="current.severity === 'success' ? 'success' : 'error'"
+        readonly="true"
+        size="s"
+      >
+        <div class="workspace-toast__body">
+          <span>{{ current.message }}</span>
+          <sbb-transparent-button
+            size="s"
+            type="button"
+            icon-name="cross-small"
+            aria-label="Dismiss"
+            (click)="clearToast()"
+          ></sbb-transparent-button>
         </div>
-      </section>
-    </sbb-card>
+      </sbb-notification>
+    </div>
+  }
 
-    <sbb-card>
-      <section class="demo-content" aria-labelledby="buttons-title">
-        <h2 id="buttons-title">Give it a click</h2>
-        <p>Primary and secondary buttons, event handling, and a reactive disabled state.</p>
-
-        <p class="counter" role="status" aria-atomic="true">
-          <span class="count">{{ clicks() }}</span>
-          <span>{{ clicks() === 1 ? 'click' : 'clicks' }} counted</span>
-        </p>
-
-        <div class="actions">
-          <sbb-button type="button" (click)="countClick()">Try Lyne</sbb-button>
-          <sbb-secondary-button type="button" [disabled]="clicks() === 0" (click)="clicks.set(0)">
-            Reset
-          </sbb-secondary-button>
+  @if (importWarningsOpen()) {
+    <sbb-notification
+      type="warn"
+      readonly="true"
+      size="s"
+      class="workspace-main__banner"
+    >
+      <div class="workspace-main__warnings">
+        <div class="workspace-main__warnings-header">
+          <span>Imported with {{ importWarnings().length }} warning(s).</span>
+          <sbb-transparent-button
+            size="s"
+            type="button"
+            (click)="toggleImportWarnings()"
+          >
+            {{ showImportWarnings() ? 'Hide details' : 'Show details' }}
+          </sbb-transparent-button>
+          <sbb-transparent-button
+            size="s"
+            type="button"
+            icon-name="cross-small"
+            aria-label="Dismiss import warnings"
+            (click)="dismissImportWarnings()"
+          ></sbb-transparent-button>
         </div>
-      </section>
-    </sbb-card>
-  </div>
+        @if (showImportWarnings()) {
+          <ul>
+            @for (warning of importWarnings(); track $index) {
+              <li>{{ warning.message }}</li>
+            }
+          </ul>
+        }
+      </div>
+    </sbb-notification>
+  }
+
+  @if (showNoJourneyEmptyState()) {
+    <section
+      class="workspace-empty-state"
+      role="group"
+      aria-label="Start a journey"
+    >
+      <h2 class="workspace-empty-state__title">No journey loaded</h2>
+      <p class="workspace-empty-state__hint">
+        Create a new journey, or import a SFERA file to edit it.
+      </p>
+      <div class="workspace-empty-state__actions">
+        <sbb-button type="button" size="s" icon-name="plus-small" (click)="startBlankJourneyProfile()">
+          New journey
+        </sbb-button>
+        <sbb-secondary-button
+          type="button"
+          size="s"
+          icon-name="upload-small"
+          (click)="triggerImport()"
+        >
+          Import file
+        </sbb-secondary-button>
+      </div>
+    </section>
+  } @else if (mode() === 'advanced') {
+    <sbb-tab-group size="s">
+      <sbb-tab-label>Route</sbb-tab-label>
+      <sbb-tab>
+        <app-route-editor></app-route-editor>
+      </sbb-tab>
+
+      <sbb-tab-label>Segment Profiles</sbb-tab-label>
+      <sbb-tab>
+        <app-segment-profile-library></app-segment-profile-library>
+      </sbb-tab>
+
+      <sbb-tab-label>Train Characteristics</sbb-tab-label>
+      <sbb-tab>
+        <app-train-characteristics-library></app-train-characteristics-library>
+      </sbb-tab>
+    </sbb-tab-group>
+  } @else {
+    <section class="workspace-fixture" aria-label="Guided editor">
+      <!-- zero breakpoint: tabbed single column -->
+      <div class="workspace-fixture__narrow">
+        <sbb-tab-group size="s">
+          <sbb-tab-label>Timeline</sbb-tab-label>
+          <sbb-tab>
+            <app-timeline-editor></app-timeline-editor>
+          </sbb-tab>
+
+          <sbb-tab-label>Train</sbb-tab-label>
+          <sbb-tab>
+            <app-train-config></app-train-config>
+          </sbb-tab>
+
+          <sbb-tab-label>Details</sbb-tab-label>
+          <sbb-tab>
+            <div class="workspace-fixture__details">
+              <app-point-inspector></app-point-inspector>
+              <app-segments-editor></app-segments-editor>
+            </div>
+          </sbb-tab>
+        </sbb-tab-group>
+      </div>
+
+      <!-- small and up: two or three columns. Train becomes a dialog at `small`. -->
+      <div class="workspace-fixture__wide">
+        <aside class="workspace-fixture__train" aria-label="Train">
+          <app-train-config></app-train-config>
+        </aside>
+        <section class="workspace-fixture__timeline" aria-label="Timeline">
+          <app-timeline-editor></app-timeline-editor>
+        </section>
+        <aside class="workspace-fixture__details" aria-label="Details">
+          <app-point-inspector></app-point-inspector>
+          <app-segments-editor></app-segments-editor>
+        </aside>
+      </div>
+    </section>
+  }
 </main>
 
-<footer>SFEX · Lyne integration playground</footer>
+<app-status-bar></app-status-bar>

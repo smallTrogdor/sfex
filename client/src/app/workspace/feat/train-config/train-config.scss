@@ -1,0 +1,125 @@
+@use '@sbb-esta/lyne-elements/core/styles/mixins/mediaqueries' as mq;
+
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.train-config__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-4x);
+}
+
+.train-config__subgroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-2x);
+}
+
+.train-config__subheading {
+  margin: 0;
+  font-size: var(--sbb-typo-scale-01-font-size, 0.875rem);
+  font-weight: var(--sbb-font-weight-bold, 700);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.train-config__hint {
+  color: var(--sbb-color-charcoal, inherit);
+  margin: 0;
+  font-size: var(--sbb-typo-scale-01-font-size, 0.875rem);
+}
+
+.train-config__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sbb-spacing-fixed-3x);
+  align-items: start;
+
+  @include mq.mq($from: large) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  // Lyne's sbb-form-field defaults to max-width: 300px and min-width: 150px.
+  // Inside a grid cell that already constrains width we want the field to
+  // fill the cell, so grid gap is the only spacing between fields.
+  sbb-form-field {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin: 0;
+  }
+}
+
+// Standalone form fields (outside the grid, e.g. Infrastructure manager ID)
+// stay block-level and full-width inside their flex-column group so the
+// group's `gap` is the only spacing between them.
+.train-config__group > sbb-form-field,
+.train-config__subgroup > sbb-form-field {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: min(100%, 24rem);
+  margin: 0;
+}
+
+.train-config__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-1x);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.train-config__list-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--sbb-spacing-fixed-2x);
+  align-items: center;
+  padding-block: var(--sbb-spacing-fixed-1x);
+  border-block-end: var(--sbb-border-width-1x) dashed var(--sbb-border-color-4);
+}
+
+.train-config__list-primary {
+  display: inline-flex;
+  gap: var(--sbb-spacing-fixed-2x);
+  align-items: baseline;
+}
+
+.train-config__list-secondary {
+  color: var(--sbb-color-charcoal, inherit);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.train-config__list-empty {
+  color: var(--sbb-color-charcoal, inherit);
+  font-style: italic;
+  padding-block: var(--sbb-spacing-fixed-1x);
+}
+
+.train-config__actions {
+  display: flex;
+  gap: var(--sbb-spacing-fixed-2x);
+  justify-content: flex-end;
+}
+
+.train-config__status {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  font-weight: normal;
+  font-size: var(--sbb-typo-scale-01-font-size, 0.875rem);
+
+  &[data-tone='error'] {
+    color: var(--sbb-color-red);
+  }
+
+  &[data-tone='ok'] {
+    color: var(--sbb-color-green, var(--sbb-color-charcoal));
+  }
+}

@@ -1,0 +1,159 @@
+<section class="segment-profile-library">
+  @if (error(); as message) {
+    <sbb-notification type="error" readonly="true" role="alert">{{ message }}</sbb-notification>
+  }
+
+  <sbb-table-wrapper>
+    <table class="library-table" aria-label="Segment Profile library">
+      <thead>
+        <tr>
+          <th scope="col">SP_ID</th>
+          <th scope="col">Major</th>
+          <th scope="col">Minor</th>
+          <th scope="col">SP_Name</th>
+          <th scope="col">SP_Length (m)</th>
+          <th scope="col">Refs</th>
+          <th scope="col" class="library-table__actions">
+            <span class="library-table__actions-label">Actions</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.segmentProfile.id ?? $index) {
+          @if (isEditing(row.segmentProfile.id)) {
+            <tr class="library-table__row library-table__row--editing">
+              <td colspan="7">
+                <ng-container
+                  *ngTemplateOutlet="editor; context: { $implicit: draft()! }"
+                ></ng-container>
+              </td>
+            </tr>
+          } @else {
+            <tr class="library-table__row">
+              <td>{{ row.segmentProfile.id }}</td>
+              <td>{{ row.segmentProfile.majorVersion }}</td>
+              <td>{{ row.segmentProfile.minorVersion }}</td>
+              <td>{{ row.segmentProfile.name }}</td>
+              <td>{{ row.segmentProfile.lengthMeters }}</td>
+              <td>{{ row.referenceCount }}</td>
+              <td class="library-table__actions">
+                <sbb-mini-button
+                  icon-name="pen-small"
+                  aria-label="Edit Segment Profile"
+                  (click)="startEdit(row.segmentProfile)"
+                ></sbb-mini-button>
+                @if (row.referenceCount > 0) {
+                  <sbb-mini-button
+                    icon-name="trash-small"
+                    aria-label="Delete Segment Profile (still referenced)"
+                    [title]="
+                      'Cannot delete: still referenced ' +
+                      row.referenceCount +
+                      ' time(s) in the route.'
+                    "
+                    disabled="true"
+                  ></sbb-mini-button>
+                } @else {
+                  <sbb-mini-button
+                    icon-name="trash-small"
+                    aria-label="Delete Segment Profile"
+                    (click)="deleteRow(row.segmentProfile)"
+                  ></sbb-mini-button>
+                }
+              </td>
+            </tr>
+          }
+        } @empty {
+          @if (!draft() || draft()!.originalId !== null) {
+            <tr>
+              <td colspan="7" class="library-table__empty">No Segment Profiles defined yet.</td>
+            </tr>
+          }
+        }
+
+        @if (draft() && draft()!.originalId === null) {
+          <tr class="library-table__row library-table__row--editing">
+            <td colspan="7">
+              <ng-container
+                *ngTemplateOutlet="editor; context: { $implicit: draft()! }"
+              ></ng-container>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </sbb-table-wrapper>
+
+  <div class="library-table__footer">
+    <sbb-button icon-name="plus-small" size="s" (click)="startAdd()" [disabled]="draft() !== null">
+      Add Segment Profile
+    </sbb-button>
+  </div>
+
+  <ng-template #editor let-current>
+    <form class="library-editor" (ngSubmit)="saveDraft()" aria-label="Segment Profile editor">
+      <sbb-form-field>
+        <label slot="label" for="sp-id">SP_ID</label>
+        <input
+          id="sp-id"
+          type="text"
+          autocomplete="off"
+          [ngModel]="current.id"
+          (ngModelChange)="updateDraft('id', $event)"
+          name="sp-id"
+          required
+        />
+      </sbb-form-field>
+      <sbb-form-field>
+        <label slot="label" for="sp-major">Major</label>
+        <input
+          id="sp-major"
+          type="text"
+          autocomplete="off"
+          [ngModel]="current.majorVersion"
+          (ngModelChange)="updateDraft('majorVersion', $event)"
+          name="sp-major"
+        />
+      </sbb-form-field>
+      <sbb-form-field>
+        <label slot="label" for="sp-minor">Minor</label>
+        <input
+          id="sp-minor"
+          type="text"
+          autocomplete="off"
+          [ngModel]="current.minorVersion"
+          (ngModelChange)="updateDraft('minorVersion', $event)"
+          name="sp-minor"
+        />
+      </sbb-form-field>
+      <sbb-form-field>
+        <label slot="label" for="sp-name">SP_Name</label>
+        <input
+          id="sp-name"
+          type="text"
+          autocomplete="off"
+          [ngModel]="current.name"
+          (ngModelChange)="updateDraft('name', $event)"
+          name="sp-name"
+        />
+      </sbb-form-field>
+      <sbb-form-field>
+        <label slot="label" for="sp-length">SP_Length (m)</label>
+        <input
+          id="sp-length"
+          type="number"
+          min="0"
+          [ngModel]="current.lengthMeters"
+          (ngModelChange)="updateDraft('lengthMeters', $event)"
+          name="sp-length"
+        />
+      </sbb-form-field>
+      <div class="library-editor__actions">
+        <sbb-button type="submit" size="s">Save</sbb-button>
+        <sbb-secondary-button type="button" size="s" (click)="cancelDraft()"
+          >Cancel</sbb-secondary-button
+        >
+      </div>
+    </form>
+  </ng-template>
+</section>

@@ -1,0 +1,95 @@
+<section id="diagnostics-panel" aria-labelledby="diagnostics-heading" [hidden]="!open()">
+  <div class="panel-controls">
+    <div class="heading">
+      <h2 id="diagnostics-heading" tabindex="-1">Diagnostics</h2>
+      <sbb-transparent-button size="m" (click)="close()">Hide diagnostics</sbb-transparent-button>
+    </div>
+    <p>
+      Scope: {{ scope() }} · Check:
+      {{ state() === 'complete' ? 'Complete' : state() === 'failed' ? 'Failed' : 'Checking…' }}
+    </p>
+    @if (fixtureMode()) {
+      <p>Fixture checks only. SFERA lint results are shown in Full SFERA mode.</p>
+    }
+    <sbb-form-field size="m">
+      <label for="diagnostics-severity">Severity</label>
+      <sbb-select
+        id="diagnostics-severity"
+        [ngModel]="filter()"
+        (ngModelChange)="setFilter($event)"
+      >
+        <sbb-option value="all">All severities</sbb-option>
+        <sbb-option value="error">Errors</sbb-option>
+        <sbb-option value="warning">Warnings</sbb-option>
+        <sbb-option value="info">Information</sbb-option>
+      </sbb-select>
+    </sbb-form-field>
+    <p>F8: next diagnostic. Shift+F8: previous diagnostic.</p>
+  </div>
+  <div class="results">
+    @if (!hasContent()) {
+      <p>Create or import a journey to start checking.</p>
+    } @else {
+      @if (state() === 'failed') {
+        <p>The check could not finish. Try again.</p>
+        <sbb-transparent-button size="m" (click)="retry()">Retry check</sbb-transparent-button>
+      }
+      @if (previous()) {
+        <p><strong>Previous results shown</strong></p>
+      }
+      @if (filter() !== 'all') {
+        <p>Showing {{ visible().length }} of {{ rows().length }} diagnostics</p>
+      }
+      @if (visible().length) {
+        <ul>
+          @for (row of visible(); track row.id) {
+            <li tabindex="-1" (focus)="focusedRow.set(row.id)">
+              <strong>{{
+                row.severity === 'info'
+                  ? 'Information'
+                  : row.severity === 'error'
+                    ? 'Error'
+                    : 'Warning'
+              }}</strong>
+              <div>
+                <p>{{ row.message }}</p>
+                <p>{{ row.source }}</p>
+                @if (row.position) {
+                  <p>{{ row.position }}</p>
+                }
+                @if (row.hint) {
+                  <p><strong>Hint:</strong> {{ row.hint }}</p>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      } @else if (filter() !== 'all') {
+        <p>{{ noMatches() }}</p>
+        <sbb-transparent-button size="m" (click)="filter.set('all')"
+          >Show all</sbb-transparent-button
+        >
+      } @else if (state() === 'complete') {
+        <p>No diagnostics from the latest check.</p>
+      } @else if (state() === 'checking') {
+        <p>Checks start automatically. Checking…</p>
+      }
+    }
+  </div>
+</section>
+<div class="summary">
+  <strong>Diagnostics</strong><span>{{ summary() }}</span>
+  @if (spinner()) {
+    <sbb-loading-indicator aria-label="Checking"></sbb-loading-indicator>
+  }
+  <sbb-transparent-button
+    id="diagnostics-disclosure"
+    size="m"
+    [attr.aria-expanded]="open()"
+    aria-controls="diagnostics-panel"
+    (click)="toggle()"
+  >
+    {{ open() ? 'Hide diagnostics' : 'Show diagnostics' }}
+  </sbb-transparent-button>
+</div>
+<div class="sr-only" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>

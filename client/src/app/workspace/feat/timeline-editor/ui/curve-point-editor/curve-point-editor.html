@@ -1,0 +1,38 @@
+<div class="curve-point-editor" role="group" aria-label="Curve point editor">
+  <sbb-form-field>
+    <label slot="label" [for]="'curve-type-marker-' + point().id">Curve point type</label>
+    <select
+      [id]="'curve-type-marker-' + point().id"
+      [ngModel]="point().curvePointType"
+      (ngModelChange)="updateCurvePointType($event)"
+      [name]="'curve-type-marker-' + point().id"
+    >
+      <option value="begin">begin</option>
+      <option value="end">end</option>
+    </select>
+  </sbb-form-field>
+  <sbb-form-field>
+    <label slot="label" [for]="'curve-type-' + point().id">Curve type</label>
+    <input
+      [id]="'curve-type-' + point().id"
+      type="text"
+      autocomplete="off"
+      [ngModel]="point().curveType ?? ''"
+      (ngModelChange)="updateCurveType($event)"
+      [name]="'curve-type-' + point().id"
+    />
+  </sbb-form-field>
+  <sbb-form-field>
+    <label slot="label" [for]="'curve-speeds-' + point().id">
+      Speeds (series:speed, comma-separated)
+    </label>
+    <input
+      [id]="'curve-speeds-' + point().id"
+      type="text"
+      autocomplete="off"
+      [ngModel]="speedsText()"
+      (ngModelChange)="updateSpeeds($event)"
+      [name]="'curve-speeds-' + point().id"
+    />
+  </sbb-form-field>
+</div>

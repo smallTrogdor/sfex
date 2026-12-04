@@ -1,0 +1,13 @@
+<sbb-header-button type="button" size="s" icon-name="upload-small" (click)="pickFiles()">
+  Import
+</sbb-header-button>
+<input
+  #fileInput
+  type="file"
+  accept=".xml,.zip"
+  multiple
+  class="import-feature__input"
+  aria-hidden="true"
+  tabindex="-1"
+  (change)="onFiles($event)"
+/>

@@ -1,0 +1,23 @@
+<div class="balise-editor" role="group" aria-label="Balise editor">
+  <sbb-form-field>
+    <label slot="label" [for]="'balise-group-' + point().id">Group designation</label>
+    <input
+      [id]="'balise-group-' + point().id"
+      type="text"
+      autocomplete="off"
+      [ngModel]="point().groupDesignation ?? ''"
+      (ngModelChange)="update('groupDesignation', $event)"
+      [name]="'balise-group-' + point().id"
+    />
+  </sbb-form-field>
+  <sbb-form-field>
+    <label slot="label" [for]="'balise-number-' + point().id">Number</label>
+    <input
+      [id]="'balise-number-' + point().id"
+      type="number"
+      [ngModel]="point().number ?? ''"
+      (ngModelChange)="updateNumber($event)"
+      [name]="'balise-number-' + point().id"
+    />
+  </sbb-form-field>
+</div>

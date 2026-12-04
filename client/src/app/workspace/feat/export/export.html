@@ -1,0 +1,20 @@
+<sbb-header-button
+  type="button"
+  size="s"
+  icon-name="download-small"
+  [attr.disabled]="disabledReason() !== null ? true : null"
+  [attr.title]="disabledReason() ?? ''"
+  (click)="exportJourney()"
+>
+  Export
+</sbb-header-button>
+<sbb-header-button
+  type="button"
+  size="s"
+  icon-name="copy-small"
+  hide-label-below="large"
+  [attr.disabled]="disabledReason() !== null ? true : null"
+  (click)="copyJourneyProfile()"
+>
+  Copy JP
+</sbb-header-button>

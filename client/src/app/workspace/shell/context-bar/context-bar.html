@@ -1,0 +1,70 @@
+<div class="context-bar__row">
+  <div class="context-bar__identity">
+    @if (identityLabel(); as label) {
+      <sbb-chip-label size="s" aria-label="Loaded journey">{{ label }}</sbb-chip-label>
+    } @else {
+      <span class="context-bar__identity-placeholder">Untitled journey</span>
+      @if (hasJourney() && mode() === 'fixture') {
+        <sbb-transparent-button
+          size="s"
+          type="button"
+          icon-name="pen-small"
+          (click)="onIdentityClick()"
+        >
+          Add train identification
+        </sbb-transparent-button>
+      }
+    }
+  </div>
+
+  <div class="context-bar__view">
+    <sbb-toggle
+      aria-label="Editor view"
+      size="s"
+      [ngModel]="mode()"
+      (ngModelChange)="onToggle($event)"
+    >
+      <sbb-toggle-option value="fixture" title="Edit the train, timeline and segments.">
+        Guided
+      </sbb-toggle-option>
+      <sbb-toggle-option value="advanced" title="Edit the raw SFERA Journey Profile.">
+        Full SFERA
+      </sbb-toggle-option>
+    </sbb-toggle>
+  </div>
+
+  <div class="context-bar__validation">
+    @if (validationSummary(); as summary) {
+      <sbb-transparent-button
+        type="button"
+        size="s"
+        [attr.data-tone]="summary.tone"
+        [attr.aria-label]="'Diagnostics: ' + summary.label"
+        (click)="onShowDiagnostics()"
+      >
+        @switch (summary.tone) {
+          @case ('ok') {
+            <sbb-icon slot="icon" name="circle-tick-small" aria-hidden="true"></sbb-icon>
+          }
+          @case ('error') {
+            <sbb-icon
+              slot="icon"
+              name="circle-exclamation-point-small"
+              aria-hidden="true"
+            ></sbb-icon>
+          }
+          @case ('warn') {
+            <sbb-icon slot="icon" name="sign-exclamation-point-small" aria-hidden="true"></sbb-icon>
+          }
+        }
+        {{ summary.label }}
+      </sbb-transparent-button>
+    }
+  </div>
+</div>
+
+@if (switchError(); as message) {
+  <sbb-notification type="error" readonly="true" role="alert" size="s">
+    {{ message }}
+  </sbb-notification>
+}

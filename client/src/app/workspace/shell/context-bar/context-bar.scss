@@ -1,0 +1,73 @@
+@use '@sbb-esta/lyne-elements/core/styles/mixins/mediaqueries' as mq;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-2x);
+  padding: var(--sbb-spacing-fixed-2x) var(--workspace-gutter);
+  background: var(--sbb-background-color-1);
+  border-block-end: var(--sbb-border-width-1x) solid var(--sbb-border-color-4);
+}
+
+.context-bar__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--sbb-spacing-fixed-3x);
+  align-items: center;
+
+  @include mq.mq($to: small) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'identity validation'
+      'view view';
+
+    .context-bar__identity {
+      grid-area: identity;
+    }
+
+    .context-bar__view {
+      grid-area: view;
+      justify-self: stretch;
+    }
+
+    .context-bar__validation {
+      grid-area: validation;
+      justify-self: end;
+    }
+  }
+}
+
+.context-bar__identity {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sbb-spacing-fixed-2x);
+  min-inline-size: 0;
+}
+
+.context-bar__identity-placeholder {
+  color: var(--sbb-color-charcoal, inherit);
+  font-style: italic;
+}
+
+.context-bar__view {
+  justify-self: center;
+}
+
+.context-bar__validation {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sbb-spacing-fixed-2x);
+}
+
+[data-tone='error'] {
+  color: var(--sbb-color-red);
+}
+
+[data-tone='warn'] {
+  color: var(--sbb-color-peach, var(--sbb-color-charcoal));
+}
+
+[data-tone='ok'] {
+  color: var(--sbb-color-green, var(--sbb-color-charcoal));
+}

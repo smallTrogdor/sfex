@@ -1,0 +1,149 @@
+<section class="train-characteristics-library">
+  @if (error(); as message) {
+    <sbb-notification type="error" readonly="true" role="alert">{{ message }}</sbb-notification>
+  }
+
+  <sbb-table-wrapper>
+    <table class="library-table" aria-label="Train Characteristics library">
+      <thead>
+        <tr>
+          <th scope="col">TC_ID</th>
+          <th scope="col">Major</th>
+          <th scope="col">Minor</th>
+          <th scope="col">datePublished</th>
+          <th scope="col">Refs</th>
+          <th scope="col" class="library-table__actions">
+            <span class="library-table__actions-label">Actions</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.trainCharacteristics.id ?? $index) {
+          @if (isEditing(row.trainCharacteristics.id)) {
+            <tr class="library-table__row library-table__row--editing">
+              <td colspan="6">
+                <ng-container
+                  *ngTemplateOutlet="editor; context: { $implicit: draft()! }"
+                ></ng-container>
+              </td>
+            </tr>
+          } @else {
+            <tr class="library-table__row">
+              <td>{{ row.trainCharacteristics.id }}</td>
+              <td>{{ row.trainCharacteristics.majorVersion }}</td>
+              <td>{{ row.trainCharacteristics.minorVersion }}</td>
+              <td>{{ row.trainCharacteristics.datePublished }}</td>
+              <td>{{ row.referenceCount }}</td>
+              <td class="library-table__actions">
+                <sbb-mini-button
+                  icon-name="pen-small"
+                  aria-label="Edit Train Characteristics"
+                  (click)="startEdit(row.trainCharacteristics)"
+                ></sbb-mini-button>
+                @if (row.referenceCount > 0) {
+                  <sbb-mini-button
+                    icon-name="trash-small"
+                    aria-label="Delete Train Characteristics (still referenced)"
+                    [title]="
+                      'Cannot delete: still referenced ' +
+                      row.referenceCount +
+                      ' time(s) in the route.'
+                    "
+                    disabled="true"
+                  ></sbb-mini-button>
+                } @else {
+                  <sbb-mini-button
+                    icon-name="trash-small"
+                    aria-label="Delete Train Characteristics"
+                    (click)="deleteRow(row.trainCharacteristics)"
+                  ></sbb-mini-button>
+                }
+              </td>
+            </tr>
+          }
+        } @empty {
+          @if (!draft() || draft()!.originalId !== null) {
+            <tr>
+              <td colspan="6" class="library-table__empty">
+                No Train Characteristics defined yet.
+              </td>
+            </tr>
+          }
+        }
+
+        @if (draft() && draft()!.originalId === null) {
+          <tr class="library-table__row library-table__row--editing">
+            <td colspan="6">
+              <ng-container
+                *ngTemplateOutlet="editor; context: { $implicit: draft()! }"
+              ></ng-container>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </sbb-table-wrapper>
+
+  <div class="library-table__footer">
+    <sbb-button icon-name="plus-small" size="s" (click)="startAdd()" [disabled]="draft() !== null">
+      Add Train Characteristics
+    </sbb-button>
+  </div>
+
+  <ng-template #editor let-current>
+    <form class="library-editor" (ngSubmit)="saveDraft()" aria-label="Train Characteristics editor">
+      <sbb-form-field>
+        <label slot="label" for="tc-id">TC_ID</label>
+        <input
+          id="tc-id"
+          type="text"
+          autocomplete="off"
+          [ngModel]="current.id"
+          (ngModelChange)="updateDraft('id', $event)"
+          name="tc-id"
+          required
+        />
+      </sbb-form-field>
+      <sbb-form-field>
+        <label slot="label" for="tc-major">Major</label>
+        <input
+          id="tc-major"
+          type="text"
+          autocomplete="off"
+          [ngModel]="current.majorVersion"
+          (ngModelChange)="updateDraft('majorVersion', $event)"
+          name="tc-major"
+        />
+      </sbb-form-field>
+      <sbb-form-field>
+        <label slot="label" for="tc-minor">Minor</label>
+        <input
+          id="tc-minor"
+          type="text"
+          autocomplete="off"
+          [ngModel]="current.minorVersion"
+          (ngModelChange)="updateDraft('minorVersion', $event)"
+          name="tc-minor"
+        />
+      </sbb-form-field>
+      <sbb-form-field>
+        <label slot="label" for="tc-date">datePublished</label>
+        <input
+          id="tc-date"
+          type="text"
+          autocomplete="off"
+          [ngModel]="current.datePublished"
+          (ngModelChange)="updateDraft('datePublished', $event)"
+          name="tc-date"
+          placeholder="YYYY-MM-DDTHH:MM:SSZ"
+        />
+      </sbb-form-field>
+      <div class="library-editor__actions">
+        <sbb-button type="submit" size="s">Save</sbb-button>
+        <sbb-secondary-button type="button" size="s" (click)="cancelDraft()"
+          >Cancel</sbb-secondary-button
+        >
+      </div>
+    </form>
+  </ng-template>
+</section>

@@ -1,0 +1,339 @@
+<div class="segments-editor">
+  @if (error(); as message) {
+    <sbb-notification type="error" readonly="true" role="alert" size="s">
+      {{ message }}
+    </sbb-notification>
+  }
+
+  <!-- ASR panel ----------------------------------------------------------- -->
+  <app-panel
+    label="Speed restrictions"
+    [count]="asrs().length === 0 ? null : asrs().length"
+    [level]="3"
+  >
+    <ng-container slot="actions">
+      <sbb-secondary-button
+        size="s"
+        type="button"
+        icon-name="plus-small"
+        [attr.disabled]="pointOptions().length < 2 ? true : null"
+        (click)="startAsrDraft()"
+      >
+        Add
+      </sbb-secondary-button>
+    </ng-container>
+
+    @if (pointOptions().length < 2) {
+      <p class="segments-editor__help">
+        Add at least two timeline points first.
+      </p>
+    }
+
+    @if (asrs().length === 0 && asrDraft() === null) {
+      <p class="segments-editor__empty">
+        No additional speed restrictions (ASR) yet.
+      </p>
+    }
+
+    <ul class="segments-editor__rows" aria-label="Additional speed restrictions">
+      @for (asr of asrs(); track asr.index) {
+        <li class="segments-editor__row">
+          @if (editingIndex() === asr.index) {
+            <div class="segments-editor__form" role="group" aria-label="Edit ASR">
+              <div class="segments-editor__grid">
+                <sbb-form-field>
+                  <label slot="label" [for]="'asr-start-' + asr.index">Start</label>
+                  <select
+                    [id]="'asr-start-' + asr.index"
+                    [ngModel]="asr.segment.startPointId"
+                    (ngModelChange)="updateAsrEndpoint(asr.index, 'startPointId', $event)"
+                    [name]="'asr-start-' + asr.index"
+                  >
+                    @for (option of pointOptions(); track option.id) {
+                      <option [value]="option.id">{{ option.label }}</option>
+                    }
+                  </select>
+                </sbb-form-field>
+                <sbb-form-field>
+                  <label slot="label" [for]="'asr-end-' + asr.index">End</label>
+                  <select
+                    [id]="'asr-end-' + asr.index"
+                    [ngModel]="asr.segment.endPointId"
+                    (ngModelChange)="updateAsrEndpoint(asr.index, 'endPointId', $event)"
+                    [name]="'asr-end-' + asr.index"
+                  >
+                    @for (option of pointOptions(); track option.id) {
+                      <option [value]="option.id">{{ option.label }}</option>
+                    }
+                  </select>
+                </sbb-form-field>
+                <sbb-form-field>
+                  <label slot="label" [for]="'asr-speed-' + asr.index">Speed (km/h)</label>
+                  <input
+                    [id]="'asr-speed-' + asr.index"
+                    type="number"
+                    min="0"
+                    [ngModel]="asr.segment.speed ?? ''"
+                    (ngModelChange)="updateAsrSpeed(asr.index, $event)"
+                    [name]="'asr-speed-' + asr.index"
+                  />
+                </sbb-form-field>
+                <sbb-form-field>
+                  <label slot="label" [for]="'asr-reason-' + asr.index">Reason</label>
+                  <input
+                    [id]="'asr-reason-' + asr.index"
+                    type="text"
+                    autocomplete="off"
+                    [ngModel]="asr.segment.reason ?? ''"
+                    (ngModelChange)="updateAsrReason(asr.index, $event)"
+                    [name]="'asr-reason-' + asr.index"
+                  />
+                </sbb-form-field>
+              </div>
+              <div class="segments-editor__actions">
+                <sbb-button type="button" size="s" (click)="finishEditing()">Done</sbb-button>
+              </div>
+            </div>
+          } @else {
+            <div class="segments-editor__summary">
+              <span class="segments-editor__summary-text">
+                {{ labelForPoint(asr.segment.startPointId) }} →
+                {{ labelForPoint(asr.segment.endPointId) }}
+                @if (asr.segment.speed !== undefined) {
+                  · {{ asr.segment.speed }} km/h
+                }
+                @if (asr.segment.reason) {
+                  · {{ asr.segment.reason }}
+                }
+              </span>
+              <sbb-mini-button
+                icon-name="context-menu-small"
+                [attr.aria-label]="'Actions for ASR ' + (asr.index + 1)"
+                [sbbMenu]="asrMenu"
+              ></sbb-mini-button>
+              <sbb-menu #asrMenu="sbbMenu">
+                <sbb-menu-button
+                  type="button"
+                  icon-name="pen-small"
+                  (click)="startEditing(asr.index)"
+                >
+                  Edit
+                </sbb-menu-button>
+                <sbb-menu-button
+                  type="button"
+                  icon-name="trash-small"
+                  (click)="removeSegment(asr.index)"
+                >
+                  Delete
+                </sbb-menu-button>
+              </sbb-menu>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (asrDraft(); as draft) {
+      <div class="segments-editor__form" role="group" aria-label="New ASR">
+        <div class="segments-editor__grid">
+          <sbb-form-field>
+            <label slot="label" for="asr-draft-start">Start</label>
+            <select
+              id="asr-draft-start"
+              [ngModel]="draft.startPointId"
+              (ngModelChange)="updateAsrDraft('startPointId', $event)"
+              name="asr-draft-start"
+            >
+              <option value=""></option>
+              @for (option of pointOptions(); track option.id) {
+                <option [value]="option.id">{{ option.label }}</option>
+              }
+            </select>
+          </sbb-form-field>
+          <sbb-form-field>
+            <label slot="label" for="asr-draft-end">End</label>
+            <select
+              id="asr-draft-end"
+              [ngModel]="draft.endPointId"
+              (ngModelChange)="updateAsrDraft('endPointId', $event)"
+              name="asr-draft-end"
+            >
+              <option value=""></option>
+              @for (option of pointOptions(); track option.id) {
+                <option [value]="option.id">{{ option.label }}</option>
+              }
+            </select>
+          </sbb-form-field>
+          <sbb-form-field>
+            <label slot="label" for="asr-draft-speed">Speed (km/h)</label>
+            <input
+              id="asr-draft-speed"
+              type="number"
+              min="0"
+              [ngModel]="draft.speed"
+              (ngModelChange)="updateAsrDraft('speed', $event)"
+              name="asr-draft-speed"
+            />
+          </sbb-form-field>
+          <sbb-form-field>
+            <label slot="label" for="asr-draft-reason">Reason</label>
+            <input
+              id="asr-draft-reason"
+              type="text"
+              autocomplete="off"
+              [ngModel]="draft.reason"
+              (ngModelChange)="updateAsrDraft('reason', $event)"
+              name="asr-draft-reason"
+            />
+          </sbb-form-field>
+        </div>
+        <div class="segments-editor__actions">
+          <sbb-button type="button" size="s" (click)="saveAsrDraft()">Save</sbb-button>
+          <sbb-secondary-button type="button" size="s" (click)="cancelAsrDraft()">
+            Cancel
+          </sbb-secondary-button>
+        </div>
+      </div>
+    }
+  </app-panel>
+
+  <!-- Bracket stations ---------------------------------------------------- -->
+  <app-panel
+    label="Bracket stations"
+    [count]="brackets().length === 0 ? null : brackets().length"
+    [level]="3"
+  >
+    <ng-container slot="actions">
+      <sbb-secondary-button
+        size="s"
+        type="button"
+        icon-name="plus-small"
+        [attr.disabled]="pointOptions().length < 2 ? true : null"
+        (click)="startBracketDraft()"
+      >
+        Add
+      </sbb-secondary-button>
+    </ng-container>
+
+    @if (pointOptions().length < 2) {
+      <p class="segments-editor__help">
+        Add at least two timeline points first.
+      </p>
+    }
+
+    @if (brackets().length === 0 && bracketDraft() === null) {
+      <p class="segments-editor__empty">No bracket stations yet.</p>
+    }
+
+    <ul class="segments-editor__rows" aria-label="Bracket stations">
+      @for (bracket of brackets(); track bracket.index) {
+        <li class="segments-editor__row">
+          @if (editingIndex() === bracket.index) {
+            <div class="segments-editor__form" role="group" aria-label="Edit bracket station">
+              <div class="segments-editor__grid">
+                <sbb-form-field>
+                  <label slot="label" [for]="'bracket-start-' + bracket.index">Start</label>
+                  <select
+                    [id]="'bracket-start-' + bracket.index"
+                    [ngModel]="bracket.segment.startPointId"
+                    (ngModelChange)="updateBracketEndpoint(bracket.index, 'startPointId', $event)"
+                    [name]="'bracket-start-' + bracket.index"
+                  >
+                    @for (option of pointOptions(); track option.id) {
+                      <option [value]="option.id">{{ option.label }}</option>
+                    }
+                  </select>
+                </sbb-form-field>
+                <sbb-form-field>
+                  <label slot="label" [for]="'bracket-end-' + bracket.index">End</label>
+                  <select
+                    [id]="'bracket-end-' + bracket.index"
+                    [ngModel]="bracket.segment.endPointId"
+                    (ngModelChange)="updateBracketEndpoint(bracket.index, 'endPointId', $event)"
+                    [name]="'bracket-end-' + bracket.index"
+                  >
+                    @for (option of pointOptions(); track option.id) {
+                      <option [value]="option.id">{{ option.label }}</option>
+                    }
+                  </select>
+                </sbb-form-field>
+              </div>
+              <div class="segments-editor__actions">
+                <sbb-button type="button" size="s" (click)="finishEditing()">Done</sbb-button>
+              </div>
+            </div>
+          } @else {
+            <div class="segments-editor__summary">
+              <span class="segments-editor__summary-text">
+                {{ labelForPoint(bracket.segment.startPointId) }} →
+                {{ labelForPoint(bracket.segment.endPointId) }}
+              </span>
+              <sbb-mini-button
+                icon-name="context-menu-small"
+                [attr.aria-label]="'Actions for bracket station ' + (bracket.index + 1)"
+                [sbbMenu]="bracketMenu"
+              ></sbb-mini-button>
+              <sbb-menu #bracketMenu="sbbMenu">
+                <sbb-menu-button
+                  type="button"
+                  icon-name="pen-small"
+                  (click)="startEditing(bracket.index)"
+                >
+                  Edit
+                </sbb-menu-button>
+                <sbb-menu-button
+                  type="button"
+                  icon-name="trash-small"
+                  (click)="removeSegment(bracket.index)"
+                >
+                  Delete
+                </sbb-menu-button>
+              </sbb-menu>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (bracketDraft(); as draft) {
+      <div class="segments-editor__form" role="group" aria-label="New bracket station">
+        <div class="segments-editor__grid">
+          <sbb-form-field>
+            <label slot="label" for="bracket-draft-start">Start</label>
+            <select
+              id="bracket-draft-start"
+              [ngModel]="draft.startPointId"
+              (ngModelChange)="updateBracketDraft('startPointId', $event)"
+              name="bracket-draft-start"
+            >
+              <option value=""></option>
+              @for (option of pointOptions(); track option.id) {
+                <option [value]="option.id">{{ option.label }}</option>
+              }
+            </select>
+          </sbb-form-field>
+          <sbb-form-field>
+            <label slot="label" for="bracket-draft-end">End</label>
+            <select
+              id="bracket-draft-end"
+              [ngModel]="draft.endPointId"
+              (ngModelChange)="updateBracketDraft('endPointId', $event)"
+              name="bracket-draft-end"
+            >
+              <option value=""></option>
+              @for (option of pointOptions(); track option.id) {
+                <option [value]="option.id">{{ option.label }}</option>
+              }
+            </select>
+          </sbb-form-field>
+        </div>
+        <div class="segments-editor__actions">
+          <sbb-button type="button" size="s" (click)="saveBracketDraft()">Save</sbb-button>
+          <sbb-secondary-button type="button" size="s" (click)="cancelBracketDraft()">
+            Cancel
+          </sbb-secondary-button>
+        </div>
+      </div>
+    }
+  </app-panel>
+</div>

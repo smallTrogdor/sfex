@@ -1,0 +1,146 @@
+/*
+ * SFEX POC — layout styles.
+ *
+ * Only custom layout lives here. All typography, color, spacing tokens and
+ * component chrome come from the Lyne standard theme and the Lyne components
+ * themselves.
+ */
+
+body {
+  min-height: 100vh;
+  background: var(--sbb-color-milk);
+  color: var(--sbb-color-charcoal);
+  font-family: var(--sbb-typo-type-face-sbb);
+}
+
+.header-subtitle {
+  margin-inline-start: var(--sbb-spacing-fixed-4x);
+  color: var(--sbb-color-metal);
+  font-size: var(--sbb-font-size-text-s);
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-6x);
+  padding-block: var(--sbb-spacing-fixed-6x);
+  max-width: 1120px;
+  margin-inline: auto;
+}
+
+.journey-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sbb-spacing-fixed-4x);
+  align-items: end;
+}
+
+.journey-meta__stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-3x);
+  align-items: flex-end;
+}
+
+.route-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-4x);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.route-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--sbb-spacing-fixed-4x);
+  align-items: start;
+}
+
+.route-item__index {
+  font-size: var(--sbb-font-size-text-xxl);
+  font-weight: var(--sbb-typo-font-weight-bold);
+  color: var(--sbb-color-granite);
+  min-width: 2ch;
+  text-align: right;
+}
+
+.route-item__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-3x);
+}
+
+.route-item__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-2x);
+}
+
+.route-item__tc-label {
+  font-size: var(--sbb-font-size-text-xs);
+  color: var(--sbb-color-metal);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.library-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--sbb-spacing-fixed-4x);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.library-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-2x);
+}
+
+.library-item__meta {
+  font-size: var(--sbb-font-size-text-s);
+  color: var(--sbb-color-metal);
+}
+
+.library-item__ref-count {
+  font-size: var(--sbb-font-size-text-xs);
+  color: var(--sbb-color-granite);
+}
+
+.library-form {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  gap: var(--sbb-spacing-fixed-3x);
+  align-items: end;
+  margin-block-end: var(--sbb-spacing-fixed-4x);
+}
+
+.library-form--wide {
+  grid-template-columns: 2fr 3fr auto;
+}
+
+.section-title {
+  margin: 0 0 var(--sbb-spacing-fixed-3x);
+}
+
+.empty-hint {
+  color: var(--sbb-color-granite);
+  font-style: italic;
+}
+
+#toast-slot {
+  position: fixed;
+  inset-block-end: var(--sbb-spacing-fixed-4x);
+  inset-inline-end: var(--sbb-spacing-fixed-4x);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-2x);
+  z-index: 1000;
+}
+
+#toast-slot sbb-notification {
+  min-width: 280px;
+}

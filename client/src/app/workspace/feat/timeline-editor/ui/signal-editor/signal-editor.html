@@ -1,0 +1,24 @@
+<div class="signal-editor" role="group" aria-label="Signal editor">
+  <sbb-form-field>
+    <label slot="label" [for]="'signal-designation-' + point().id">System designation</label>
+    <input
+      [id]="'signal-designation-' + point().id"
+      type="text"
+      autocomplete="off"
+      [ngModel]="point().systemDesignation ?? ''"
+      (ngModelChange)="update('systemDesignation', $event)"
+      [name]="'signal-designation-' + point().id"
+    />
+  </sbb-form-field>
+  <sbb-form-field>
+    <label slot="label" [for]="'signal-type-' + point().id">Signal type</label>
+    <input
+      [id]="'signal-type-' + point().id"
+      type="text"
+      autocomplete="off"
+      [ngModel]="point().signalType ?? ''"
+      (ngModelChange)="update('signalType', $event)"
+      [name]="'signal-type-' + point().id"
+    />
+  </sbb-form-field>
+</div>

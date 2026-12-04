@@ -1,0 +1,106 @@
+:host {
+  display: block;
+}
+
+.route-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-3x);
+}
+
+.route-editor__empty {
+  padding: var(--sbb-spacing-fixed-6x);
+  text-align: center;
+  color: var(--sbb-color-metal);
+}
+
+.route-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-2x);
+}
+
+.route-item {
+  border: 1px solid var(--sbb-color-cloud);
+  border-radius: var(--sbb-border-radius-4x);
+  padding: var(--sbb-spacing-fixed-2x);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--sbb-spacing-fixed-2x);
+  outline: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--sbb-color-charcoal);
+    outline-offset: 2px;
+  }
+}
+
+.route-item__index {
+  font-variant-numeric: tabular-nums;
+  min-width: 2ch;
+  text-align: right;
+  color: var(--sbb-color-metal);
+}
+
+.route-item__actions {
+  display: flex;
+  gap: var(--sbb-spacing-fixed-1x);
+}
+
+.route-item__tc-summary {
+  color: var(--sbb-color-metal);
+  font-size: var(--sbb-typo-scale-01-font-size);
+}
+
+.route-item__tc-list {
+  grid-column: 1 / -1;
+  list-style: none;
+  padding-inline-start: var(--sbb-spacing-fixed-6x);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-1x);
+}
+
+.route-item__tc-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sbb-spacing-fixed-2x);
+  padding-block: var(--sbb-spacing-fixed-1x);
+}
+
+.route-item__tc-row-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.route-item__tc-footer {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  padding-inline-start: var(--sbb-spacing-fixed-6x);
+}
+
+.tc-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--sbb-spacing-fixed-2x);
+  align-items: end;
+  padding: var(--sbb-spacing-fixed-2x);
+  background: var(--sbb-color-milk);
+  border-radius: var(--sbb-border-radius-4x);
+}
+
+.tc-editor__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--sbb-spacing-fixed-2x);
+  justify-content: flex-end;
+}

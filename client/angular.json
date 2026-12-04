@@ -73,9 +73,7 @@
         },
         "test": {
           "builder": "@angular/build:unit-test",
-          "options": {
-            "browsers": ["ChromiumHeadless"]
-          }
+          "options": {}
         },
         "lint": {
           "builder": "@angular-eslint/builder:lint",

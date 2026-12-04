@@ -1,0 +1,101 @@
+:host {
+  display: block;
+  min-width: 0;
+  background: var(--sbb-background-color-1);
+  color: var(--sbb-color-2);
+  font-size: 1rem;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+section,
+.summary {
+  border-top: var(--sbb-border-width-1x) solid var(--sbb-border-color-4-inverted);
+}
+section:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  height: 34dvh;
+  max-height: 45dvh;
+}
+.panel-controls {
+  overflow: auto;
+  flex-shrink: 0;
+  max-height: 65%;
+  padding: var(--sbb-spacing-fixed-2x) var(--sbb-spacing-fixed-4x);
+}
+.heading,
+.summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sbb-spacing-fixed-3x);
+}
+.heading {
+  justify-content: space-between;
+}
+h2,
+p {
+  margin: 0 0 var(--sbb-spacing-fixed-1x);
+}
+h2 {
+  font-size: 1.125rem;
+}
+.summary {
+  padding: var(--sbb-spacing-fixed-1x) var(--sbb-spacing-fixed-4x);
+}
+.summary sbb-transparent-button {
+  margin-inline-start: auto;
+}
+.results {
+  overflow: auto;
+  min-height: 0;
+  padding: var(--sbb-spacing-fixed-2x) var(--sbb-spacing-fixed-4x);
+  overflow-wrap: anywhere;
+}
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+li {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--sbb-spacing-fixed-2x);
+  padding-block: var(--sbb-spacing-fixed-2x);
+  border-bottom: var(--sbb-border-width-1x) solid var(--sbb-border-color-4-inverted);
+}
+li:focus-visible,
+h2:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+sbb-form-field {
+  width: min(100%, 22rem);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  sbb-loading-indicator {
+    display: none;
+  }
+}
+@media (max-width: 40rem) {
+  li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .summary sbb-transparent-button {
+    margin-inline-start: 0;
+  }
+  sbb-form-field {
+    width: 100%;
+  }
+  .panel-controls,
+  .results,
+  .summary {
+    padding-inline: var(--sbb-spacing-fixed-2x);
+  }
+}

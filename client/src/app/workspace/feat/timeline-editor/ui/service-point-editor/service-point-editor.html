@@ -1,0 +1,24 @@
+<div class="service-point-editor" role="group" aria-label="Service point editor">
+  <sbb-form-field>
+    <label slot="label" [for]="'sp-name-' + point().id">Name</label>
+    <input
+      [id]="'sp-name-' + point().id"
+      type="text"
+      autocomplete="off"
+      [ngModel]="point().name ?? ''"
+      (ngModelChange)="update('name', $event)"
+      [name]="'sp-name-' + point().id"
+    />
+  </sbb-form-field>
+  <sbb-form-field>
+    <label slot="label" [for]="'sp-abbr-' + point().id">Abbreviation</label>
+    <input
+      [id]="'sp-abbr-' + point().id"
+      type="text"
+      autocomplete="off"
+      [ngModel]="point().abbreviation ?? ''"
+      (ngModelChange)="update('abbreviation', $event)"
+      [name]="'sp-abbr-' + point().id"
+    />
+  </sbb-form-field>
+</div>

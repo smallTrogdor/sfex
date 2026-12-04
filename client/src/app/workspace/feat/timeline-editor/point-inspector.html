@@ -1,0 +1,119 @@
+@if (point(); as current) {
+  <app-panel [label]="labelForKind(current.kind) + (positionLabel() ? ' · ' + positionLabel() : '')">
+    <ng-container slot="actions">
+      <sbb-transparent-button
+        size="s"
+        icon-name="cross-small"
+        aria-label="Close inspector"
+        (click)="clear()"
+      ></sbb-transparent-button>
+    </ng-container>
+    <div class="point-inspector__body">
+      @if (error(); as message) {
+        <sbb-notification type="error" readonly="true" role="alert" size="s">
+          {{ message }}
+        </sbb-notification>
+      }
+
+      <section aria-label="Context" class="point-inspector__section">
+        <p class="point-inspector__label">
+          Owning segment: <strong>{{ ownerLabel() }}</strong>
+        </p>
+        @if (current.locationAssociation) {
+          <p role="status">
+            Location identity is {{ current.locationAssociation }}. No location name has been
+            associated; source locations are retained in Full SFERA mode.
+          </p>
+        }
+      </section>
+
+      <section aria-label="Position" class="point-inspector__section">
+        <h3 class="point-inspector__subheading">Position</h3>
+        <sbb-form-field>
+          <label slot="label" for="point-position">Local position (m)</label>
+          <input
+            id="point-position"
+            type="number"
+            min="0"
+            step="1"
+            [value]="current.localPositionMeters ?? ''"
+            (change)="setNumber(current.id, 'localPositionMeters', $any($event.target).value)"
+          />
+        </sbb-form-field>
+        @if (current.kind === 'servicePoint') {
+          <sbb-form-field>
+            <label slot="label" for="segment-length">Segment length (m)</label>
+            <input
+              id="segment-length"
+              type="number"
+              min="0"
+              step="1"
+              [value]="current.segmentLengthMeters ?? ''"
+              (change)="setNumber(current.id, 'segmentLengthMeters', $any($event.target).value)"
+            />
+          </sbb-form-field>
+        }
+      </section>
+
+      <section aria-label="Fields" class="point-inspector__section">
+        @switch (current.kind) {
+          @case ('servicePoint') {
+            <app-service-point-editor
+              [point]="asServicePoint(current)"
+              (patch)="applyPatch(current.id, $event)"
+            ></app-service-point-editor>
+          }
+          @case ('signal') {
+            <app-signal-editor
+              [point]="asSignal(current)"
+              (patch)="applyPatch(current.id, $event)"
+            ></app-signal-editor>
+          }
+          @case ('balise') {
+            <app-balise-editor
+              [point]="asBalise(current)"
+              (patch)="applyPatch(current.id, $event)"
+            ></app-balise-editor>
+          }
+          @case ('speedChange') {
+            <app-speed-change-editor
+              [point]="asSpeedChange(current)"
+              (patch)="applyPatch(current.id, $event)"
+            ></app-speed-change-editor>
+          }
+          @case ('curvePoint') {
+            <app-curve-point-editor
+              [point]="asCurvePoint(current)"
+              (patch)="applyPatch(current.id, $event)"
+            ></app-curve-point-editor>
+          }
+          @case ('protectionSection') {
+            <app-protection-section-editor
+              [point]="asProtectionSection(current)"
+              (patch)="applyPatch(current.id, $event)"
+            ></app-protection-section-editor>
+          }
+          @case ('kilometreReference') {
+            <sbb-form-field>
+              <label slot="label" for="point-kilometrage">Railway kilometrage (km)</label>
+              <input
+                id="point-kilometrage"
+                type="number"
+                step="any"
+                [value]="current.value ?? ''"
+                (change)="setNumber(current.id, 'value', $any($event.target).value)"
+              />
+            </sbb-form-field>
+          }
+        }
+      </section>
+    </div>
+  </app-panel>
+} @else {
+  <app-panel label="Inspector">
+    <div class="point-inspector__empty">
+      <sbb-icon name="pin-small" aria-hidden="true"></sbb-icon>
+      <p>Select a point in the timeline to edit its details.</p>
+    </div>
+  </app-panel>
+}

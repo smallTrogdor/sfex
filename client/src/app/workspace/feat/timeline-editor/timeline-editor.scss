@@ -1,0 +1,203 @@
+@use '@sbb-esta/lyne-elements/core/styles/mixins/mediaqueries' as mq;
+
+:host {
+  display: block;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.timeline-editor__empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-2x);
+  align-items: center;
+  padding: var(--sbb-spacing-fixed-6x) var(--sbb-spacing-fixed-4x);
+  text-align: center;
+}
+
+.timeline-editor__empty-hint {
+  color: var(--sbb-color-charcoal, inherit);
+  max-inline-size: 28rem;
+  margin: 0;
+}
+
+.timeline-editor__header-row {
+  display: none;
+  grid-template-columns: 44px 7rem 5rem minmax(0, 1fr) 44px;
+  gap: var(--sbb-spacing-fixed-2x);
+  padding: 0 var(--sbb-spacing-fixed-1x);
+  font-size: var(--sbb-typo-scale-01-font-size, 0.875rem);
+  color: var(--sbb-color-charcoal, inherit);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+
+  @include mq.mq($from: small) {
+    display: grid;
+  }
+}
+
+// Both columns share the actual row tracks, including any content-driven height.
+.timeline-editor__rows {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: 2px;
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  align-content: start;
+}
+
+:host:has(sbb-pearl-chain) .timeline-editor__header-row {
+  margin-inline-start: var(--sbb-spacing-fixed-6x);
+}
+
+.timeline-editor__list {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  min-inline-size: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-rows: subgrid;
+}
+
+.timeline-editor__row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: var(--sbb-spacing-fixed-1x);
+  align-items: center;
+  padding: 2px var(--sbb-spacing-fixed-1x);
+  border-radius: var(--sbb-border-radius-2x);
+  border: var(--sbb-border-width-1x) solid transparent;
+  min-block-size: 44px;
+  position: relative;
+}
+
+.timeline-editor__row[data-selected='true'] {
+  background: var(--sbb-background-color-2, transparent);
+  border-color: var(--sbb-border-color-5, var(--sbb-color-charcoal));
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 3px;
+    background: var(--sbb-color-charcoal);
+    border-start-start-radius: inherit;
+    border-end-start-radius: inherit;
+  }
+}
+
+.timeline-editor__row-select {
+  display: grid;
+  grid-template-columns: 7rem 5rem minmax(0, 1fr);
+  gap: var(--sbb-spacing-fixed-2x);
+  align-items: center;
+  background: none;
+  border: none;
+  padding: var(--sbb-spacing-fixed-1x) var(--sbb-spacing-fixed-2x);
+  cursor: pointer;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  inline-size: 100%;
+  min-block-size: 44px;
+
+  @include mq.mq($to: small) {
+    grid-template-columns: 5rem minmax(0, 1fr);
+
+    .timeline-editor__km {
+      display: none;
+    }
+  }
+}
+
+.timeline-editor__row-select:focus-visible {
+  outline: 2px solid var(--sbb-color-charcoal);
+  outline-offset: 2px;
+}
+
+.timeline-editor__km {
+  font-variant-numeric: tabular-nums;
+  color: var(--sbb-color-charcoal);
+  font-size: var(--sbb-typo-scale-01-font-size);
+}
+
+.timeline-editor__summary {
+  color: var(--sbb-color-charcoal, inherit);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--sbb-typo-scale-01-font-size);
+}
+
+.timeline-editor__drag-handle {
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  cursor: grab;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.timeline-editor__drag-handle:focus-visible {
+  outline: 2px solid var(--sbb-color-charcoal);
+  outline-offset: -2px;
+}
+
+.timeline-editor__row--grabbed {
+  opacity: 0.5;
+}
+
+.timeline-editor__row--target {
+  border-block-start-color: var(--sbb-color-charcoal);
+}
+
+.timeline-editor__row--target.timeline-editor__row--target-after {
+  border-block-start-color: transparent;
+  border-block-end-color: var(--sbb-color-charcoal);
+}
+
+.timeline-editor__row.cdk-drag-placeholder {
+  opacity: 0.35;
+  border-block-start: 2px solid var(--sbb-color-charcoal);
+}
+
+.timeline-editor__row.cdk-drag-preview {
+  background: var(--sbb-background-color-1);
+  box-sizing: border-box;
+}
+
+.cdk-drag-animating {
+  transition: transform 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cdk-drag-animating {
+    transition: none;
+  }
+}
+
+.timeline-editor__note {
+  margin: 0;
+  color: var(--sbb-color-charcoal, inherit);
+  font-size: var(--sbb-typo-scale-01-font-size);
+}
+
+.timeline-editor__sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

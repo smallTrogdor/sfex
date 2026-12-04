@@ -1,0 +1,11 @@
+@if (stops().length >= 2) {
+  <sbb-pearl-chain>
+    @for (stop of stops(); track stop.point.id; let first = $first; let last = $last) {
+      <sbb-pearl-chain-node
+        [type]="first ? 'start' : last ? 'end' : 'stop'"
+        [style.grid-row]="stop.row"
+        [attr.data-point-id]="stop.point.id"
+      ></sbb-pearl-chain-node>
+    }
+  </sbb-pearl-chain>
+}

@@ -1,0 +1,57 @@
+@use '@sbb-esta/lyne-elements/core/styles/mixins/a11y' as a11y;
+
+:host {
+  display: block;
+}
+
+.train-characteristics-library {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-4x);
+}
+
+.library-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.library-table__row--editing {
+  background: var(--sbb-color-milk);
+}
+
+.library-table__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sbb-spacing-fixed-2x);
+  white-space: nowrap;
+}
+
+.library-table__actions-label {
+  @include a11y.screen-reader-only;
+}
+
+.library-table__empty {
+  text-align: center;
+  color: var(--sbb-color-metal);
+  padding-block: var(--sbb-spacing-fixed-6x);
+}
+
+.library-table__footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.library-editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--sbb-spacing-fixed-3x);
+  align-items: end;
+  padding-block: var(--sbb-spacing-fixed-2x);
+}
+
+.library-editor__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--sbb-spacing-fixed-2x);
+  justify-content: flex-end;
+}

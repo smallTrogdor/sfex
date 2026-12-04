@@ -1,0 +1,262 @@
+<section class="route-editor" aria-label="Route editor">
+  @if (error(); as message) {
+    <sbb-notification type="error" readonly="true" role="alert">{{ message }}</sbb-notification>
+  }
+
+  @if (isEmpty()) {
+    <div class="route-editor__empty">
+      <sbb-button icon-name="plus-small" size="s" (click)="appendReference()">
+        Start a Journey Profile
+      </sbb-button>
+    </div>
+  } @else {
+    <ol class="route-list">
+      @for (reference of references(); track $index; let sprIndex = $index) {
+        <li
+          class="route-item"
+          tabindex="0"
+          [attr.aria-label]="'Segment Profile Reference ' + (sprIndex + 1)"
+          (keydown)="onKey($event, sprIndex)"
+        >
+          <span class="route-item__index">{{ sprIndex + 1 }}</span>
+
+          <sbb-form-field>
+            <label slot="label" [attr.for]="'spr-target-' + sprIndex">Segment Profile</label>
+            <select
+              [id]="'spr-target-' + sprIndex"
+              [value]="reference.targetId ?? ''"
+              (change)="changeTarget(sprIndex, $any($event.target).value)"
+              aria-label="Target Segment Profile"
+            >
+              <option value="" disabled>— choose —</option>
+              @for (sp of segmentProfiles(); track sp.id) {
+                <option [value]="sp.id ?? ''">
+                  {{ sp.id }}
+                  @if (sp.name) {
+                    — {{ sp.name }}
+                  }
+                </option>
+              }
+            </select>
+          </sbb-form-field>
+
+          <sbb-form-field>
+            <label slot="label" [attr.for]="'spr-dir-' + sprIndex">SP_Direction</label>
+            <select
+              [id]="'spr-dir-' + sprIndex"
+              [value]="reference.direction ?? ''"
+              (change)="setDirection(sprIndex, $any($event.target).value)"
+            >
+              <option value="">—</option>
+              <option value="nominal">nominal</option>
+              <option value="reverse">reverse</option>
+            </select>
+          </sbb-form-field>
+
+          <button
+            type="button"
+            class="route-item__tc-summary"
+            (click)="toggleExpanded(sprIndex)"
+            [attr.aria-expanded]="isExpanded(sprIndex)"
+          >
+            {{ reference.trainCharacteristicsRefs.length }} TCRef(s)
+            {{ isExpanded(sprIndex) ? '▾' : '▸' }}
+          </button>
+
+          <div class="route-item__actions">
+            <sbb-mini-button
+              icon-name="arrow-long-up-small"
+              aria-label="Move reference earlier"
+              [disabled]="sprIndex === 0 ? true : null"
+              (click)="moveReference(sprIndex, -1)"
+            ></sbb-mini-button>
+            <sbb-mini-button
+              icon-name="arrow-long-down-small"
+              aria-label="Move reference later"
+              [disabled]="sprIndex === references().length - 1 ? true : null"
+              (click)="moveReference(sprIndex, 1)"
+            ></sbb-mini-button>
+            <sbb-mini-button
+              icon-name="trash-small"
+              aria-label="Remove reference"
+              (click)="removeReference(sprIndex)"
+            ></sbb-mini-button>
+          </div>
+
+          @if (isExpanded(sprIndex)) {
+            <ul class="route-item__tc-list" aria-label="TrainCharacteristicsRefs">
+              @for (
+                tcRef of reference.trainCharacteristicsRefs;
+                track $index;
+                let refIndex = $index
+              ) {
+                @if (isEditingTcRef(sprIndex, refIndex)) {
+                  <li>
+                    <ng-container
+                      *ngTemplateOutlet="tcEditor; context: { $implicit: editor()!.draft }"
+                    ></ng-container>
+                  </li>
+                } @else {
+                  <li class="route-item__tc-row">
+                    <span class="route-item__tc-row-text">
+                      {{ tcRef.targetId }}
+                      @if (tcRef.location) {
+                        · loc {{ tcRef.location }}
+                      }
+                      @if (tcRef.trainLength !== undefined) {
+                        · L {{ tcRef.trainLength }}
+                      }
+                      @if (tcRef.trainWeight !== undefined) {
+                        · W {{ tcRef.trainWeight }}
+                      }
+                      @if (tcRef.trainMaxSpeed !== undefined) {
+                        · v<sub>max</sub> {{ tcRef.trainMaxSpeed }}
+                      }
+                    </span>
+                    <div class="route-item__actions">
+                      <sbb-mini-button
+                        icon-name="arrow-long-up-small"
+                        aria-label="Move TrainCharacteristicsRef earlier"
+                        [disabled]="refIndex === 0 ? true : null"
+                        (click)="moveTcRef(sprIndex, refIndex, -1)"
+                      ></sbb-mini-button>
+                      <sbb-mini-button
+                        icon-name="arrow-long-down-small"
+                        aria-label="Move TrainCharacteristicsRef later"
+                        [disabled]="
+                          refIndex === reference.trainCharacteristicsRefs.length - 1 ? true : null
+                        "
+                        (click)="moveTcRef(sprIndex, refIndex, 1)"
+                      ></sbb-mini-button>
+                      <sbb-mini-button
+                        icon-name="pen-small"
+                        aria-label="Edit TrainCharacteristicsRef"
+                        (click)="startEditTcRef(sprIndex, refIndex)"
+                      ></sbb-mini-button>
+                      <sbb-mini-button
+                        icon-name="trash-small"
+                        aria-label="Remove TrainCharacteristicsRef"
+                        (click)="removeTcRef(sprIndex, refIndex)"
+                      ></sbb-mini-button>
+                    </div>
+                  </li>
+                }
+              }
+              @if (isEditingTcRef(sprIndex, null)) {
+                <li>
+                  <ng-container
+                    *ngTemplateOutlet="tcEditor; context: { $implicit: editor()!.draft }"
+                  ></ng-container>
+                </li>
+              }
+            </ul>
+            <div class="route-item__tc-footer">
+              <sbb-secondary-button
+                icon-name="plus-small"
+                size="s"
+                (click)="startAddTcRef(sprIndex)"
+              >
+                Add TrainCharacteristicsRef
+              </sbb-secondary-button>
+            </div>
+          }
+        </li>
+      }
+    </ol>
+
+    <div>
+      <sbb-button icon-name="plus-small" size="s" (click)="appendReference()">
+        Append SegmentProfileReference
+      </sbb-button>
+    </div>
+  }
+
+  <ng-template #tcEditor let-current>
+    <form class="tc-editor" (ngSubmit)="saveDraft()" aria-label="TrainCharacteristicsRef editor">
+      <sbb-form-field>
+        <label slot="label" for="tcref-id">TC_ID</label>
+        <input
+          id="tcref-id"
+          type="text"
+          [ngModel]="current.targetId"
+          (ngModelChange)="updateDraft('targetId', $event)"
+          name="tcref-id"
+          autocomplete="off"
+          required
+        />
+      </sbb-form-field>
+      <sbb-form-field>
+        <label slot="label" for="tcref-major">Major</label>
+        <input
+          id="tcref-major"
+          type="text"
+          [ngModel]="current.majorVersion"
+          (ngModelChange)="updateDraft('majorVersion', $event)"
+          name="tcref-major"
+          autocomplete="off"
+        />
+      </sbb-form-field>
+      <sbb-form-field>
+        <label slot="label" for="tcref-minor">Minor</label>
+        <input
+          id="tcref-minor"
+          type="text"
+          [ngModel]="current.minorVersion"
+          (ngModelChange)="updateDraft('minorVersion', $event)"
+          name="tcref-minor"
+          autocomplete="off"
+        />
+      </sbb-form-field>
+      <sbb-form-field>
+        <label slot="label" for="tcref-location">location</label>
+        <input
+          id="tcref-location"
+          type="text"
+          [ngModel]="current.location"
+          (ngModelChange)="updateDraft('location', $event)"
+          name="tcref-location"
+          autocomplete="off"
+        />
+      </sbb-form-field>
+      <sbb-form-field>
+        <label slot="label" for="tcref-length">trainLength</label>
+        <input
+          id="tcref-length"
+          type="number"
+          min="0"
+          [ngModel]="current.trainLength"
+          (ngModelChange)="updateDraft('trainLength', $event)"
+          name="tcref-length"
+        />
+      </sbb-form-field>
+      <sbb-form-field>
+        <label slot="label" for="tcref-weight">trainWeight</label>
+        <input
+          id="tcref-weight"
+          type="number"
+          min="0"
+          [ngModel]="current.trainWeight"
+          (ngModelChange)="updateDraft('trainWeight', $event)"
+          name="tcref-weight"
+        />
+      </sbb-form-field>
+      <sbb-form-field>
+        <label slot="label" for="tcref-speed">trainMaxSpeed</label>
+        <input
+          id="tcref-speed"
+          type="number"
+          min="0"
+          [ngModel]="current.trainMaxSpeed"
+          (ngModelChange)="updateDraft('trainMaxSpeed', $event)"
+          name="tcref-speed"
+        />
+      </sbb-form-field>
+      <div class="tc-editor__actions">
+        <sbb-button type="submit" size="s">Save</sbb-button>
+        <sbb-secondary-button type="button" size="s" (click)="cancelDraft()">
+          Cancel
+        </sbb-secondary-button>
+      </div>
+    </form>
+  </ng-template>
+</section>

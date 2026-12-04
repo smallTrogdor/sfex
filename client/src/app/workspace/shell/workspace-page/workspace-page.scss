@@ -1,125 +1,221 @@
+@use '@sbb-esta/lyne-elements/core/styles/mixins/mediaqueries' as mq;
+
 :host {
-  display: block;
-  min-height: 100vh;
-  background: var(--sbb-background-color-3);
-  color: var(--sbb-color-3);
-}
+  // Workspace-wide tokens derived from Lyne tokens. Every workspace panel and
+  // the context bar consume these so spacing, radii and surfaces stay in one
+  // place.
+  --workspace-gutter: var(--sbb-spacing-responsive-s);
+  --workspace-panel-gap: var(--sbb-spacing-fixed-3x);
+  --workspace-panel-padding: var(--sbb-spacing-fixed-4x);
+  --workspace-panel-radius: var(--sbb-border-radius-4x);
+  --workspace-panel-surface: var(--sbb-background-color-1);
+  --workspace-panel-border: var(--sbb-border-color-4);
+  --workspace-sticky-top: 0;
+  --workspace-max-inline: 120rem;
 
-.masthead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1.5rem;
-  padding: 1.25rem clamp(1.25rem, 5vw, 4rem);
-  border-bottom: 1px solid var(--sbb-border-color-4);
-  background: var(--sbb-background-color-1);
-}
-
-.brand {
-  color: var(--sbb-color-primary);
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-}
-
-main {
-  max-width: 70rem;
-  margin-inline: auto;
-  padding: clamp(1.5rem, 5vw, 4rem) 1.25rem;
-}
-
-.intro {
-  max-width: 42rem;
-  margin-bottom: 2.5rem;
-}
-
-h1 {
-  margin-block: 0.5rem 1rem;
-  font-size: clamp(2rem, 5vw, 3.5rem);
-  font-weight: 300;
-  line-height: 1.15;
-}
-
-h2 {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 400;
-}
-
-p {
-  margin: 0;
-}
-
-.intro > p:not(.eyebrow) {
-  margin-bottom: 1.5rem;
-}
-
-.eyebrow {
-  color: var(--sbb-color-primary);
-  font-size: 0.875rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.demo-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.5rem;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  min-block-size: 100dvh;
+  overflow: hidden;
 }
 
-sbb-card {
-  min-width: 0;
+sbb-header {
+  --sbb-header-height: var(--sbb-spacing-fixed-10x);
 }
 
-.demo-content {
+.workspace-skip-link {
+  position: absolute;
+  inset-inline-start: var(--sbb-spacing-fixed-2x);
+  inset-block-start: var(--sbb-spacing-fixed-2x);
+  padding: var(--sbb-spacing-fixed-1x) var(--sbb-spacing-fixed-2x);
+  background: var(--sbb-color-white, #fff);
+  color: inherit;
+  clip-path: inset(50%);
+  z-index: 1;
+
+  &:focus-visible {
+    clip-path: none;
+  }
+}
+
+.workspace-main {
+  min-block-size: 0;
+  overflow: auto;
+  padding: var(--sbb-spacing-fixed-3x) var(--workspace-gutter);
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  padding: 0.5rem;
+  gap: var(--sbb-spacing-fixed-3x);
+  outline: none;
 }
 
-.preview {
-  padding: 1.25rem;
-  border-radius: 0.5rem;
-  background: var(--sbb-background-color-3);
-  overflow-wrap: anywhere;
+.workspace-main__heading {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.greeting {
-  margin-top: 0.5rem;
-  font-size: 1.5rem;
+.workspace-main__banner {
+  margin: 0;
 }
 
-.counter {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.5rem;
-}
-
-.count {
-  color: var(--sbb-color-primary);
-  font-size: 4rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-footer {
-  max-width: 70rem;
+.workspace-toast {
+  position: sticky;
+  inset-block-end: var(--sbb-spacing-fixed-2x);
   margin-inline: auto;
-  padding: 0 1.25rem 2rem;
-  font-size: 0.875rem;
+  inline-size: min(100%, 36rem);
+  z-index: 2;
+  pointer-events: none;
 }
 
-@media (max-width: 42rem) {
-  .demo-grid {
-    grid-template-columns: 1fr;
+.workspace-toast sbb-notification {
+  pointer-events: auto;
+}
+
+.workspace-toast__body {
+  display: flex;
+  align-items: center;
+  gap: var(--sbb-spacing-fixed-2x);
+  justify-content: space-between;
+}
+
+.workspace-main__warnings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-1x);
+  max-block-size: 18rem;
+  overflow: auto;
+}
+
+.workspace-main__warnings-header {
+  display: flex;
+  align-items: center;
+  gap: var(--sbb-spacing-fixed-2x);
+  flex-wrap: wrap;
+}
+
+.workspace-main__warnings ul {
+  margin: 0;
+  padding-inline-start: var(--sbb-spacing-fixed-4x);
+}
+
+// -- Empty state -------------------------------------------------------------
+
+.workspace-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sbb-spacing-fixed-3x);
+  padding: var(--sbb-spacing-fixed-10x) var(--sbb-spacing-fixed-4x);
+  margin: auto;
+  max-inline-size: 36rem;
+  text-align: center;
+}
+
+.workspace-empty-state__title {
+  margin: 0;
+  font-size: var(--sbb-typo-scale-07-font-size, 1.5rem);
+  font-weight: var(--sbb-font-weight-bold, 700);
+}
+
+.workspace-empty-state__hint {
+  margin: 0;
+  color: var(--sbb-color-charcoal, inherit);
+}
+
+.workspace-empty-state__actions {
+  display: flex;
+  gap: var(--sbb-spacing-fixed-3x);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+// -- Fixture layout ----------------------------------------------------------
+
+.workspace-fixture {
+  display: contents;
+}
+
+// Narrow single-column tab layout
+.workspace-fixture__narrow {
+  display: block;
+
+  @include mq.mq($from: small) {
+    display: none;
+  }
+}
+
+.workspace-fixture__narrow .workspace-fixture__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--workspace-panel-gap);
+}
+
+// Wide multi-column layout
+.workspace-fixture__wide {
+  display: none;
+
+  @include mq.mq($from: small) {
+    display: grid;
+    gap: var(--workspace-panel-gap);
+    min-block-size: 0;
+    margin-inline: auto;
+    inline-size: min(100%, var(--workspace-max-inline));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+    grid-template-areas:
+      'timeline details';
+
+    .workspace-fixture__train {
+      display: none;
+    }
+
+    .workspace-fixture__timeline {
+      grid-area: timeline;
+    }
+
+    .workspace-fixture__details {
+      grid-area: details;
+    }
+  }
+
+  @include mq.mq($from: large) {
+    grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr) minmax(18rem, 24rem);
+    grid-template-areas: 'train timeline details';
+
+    .workspace-fixture__train {
+      display: block;
+      grid-area: train;
+    }
+  }
+
+  @include mq.mq($from: ultra) {
+    grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr) minmax(20rem, 28rem);
+  }
+}
+
+.workspace-fixture__train,
+.workspace-fixture__timeline {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.workspace-fixture__details {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--workspace-panel-gap);
+
+  @include mq.mq($from: large) {
+    position: sticky;
+    inset-block-start: var(--workspace-sticky-top);
+    align-self: start;
+    max-block-size: calc(100dvh - var(--sbb-spacing-fixed-10x) - var(--sbb-spacing-fixed-8x));
+    overflow: auto;
   }
 }

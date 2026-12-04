@@ -1,0 +1,377 @@
+<app-panel label="Train">
+  <sbb-accordion size="s" multi="true">
+    <!-- 1. Identification --------------------------------------------- -->
+    <sbb-expansion-panel [expanded]="true">
+      <sbb-expansion-panel-header>
+        Identification
+        @if (identificationStatus() === 'error') {
+          <sbb-icon
+            class="train-config__status"
+            data-tone="error"
+            name="circle-exclamation-point-small"
+            role="img"
+            aria-label="Missing required fields"
+          ></sbb-icon>
+        } @else if (identificationStatus() === 'ok') {
+          <sbb-icon
+            class="train-config__status"
+            data-tone="ok"
+            name="circle-tick-small"
+            aria-hidden="true"
+          ></sbb-icon>
+        }
+      </sbb-expansion-panel-header>
+      <sbb-expansion-panel-content>
+        <div class="train-config__group">
+          <sbb-form-field>
+            <label slot="label" for="infrastructure-manager">Infrastructure manager ID</label>
+            <input
+              id="infrastructure-manager"
+              type="text"
+              name="infrastructure-manager"
+              [ngModel]="infrastructureManagerId() ?? ''"
+              (ngModelChange)="updateInfrastructureManager($event)"
+            />
+          </sbb-form-field>
+
+          <section aria-labelledby="otn-heading" class="train-config__subgroup">
+            <h4 id="otn-heading" class="train-config__subheading">Operational train number</h4>
+            <p class="train-config__hint" id="train-id-hint">
+              Provide an operational train number, a TAF/TAP identifier, or both.
+            </p>
+            <div class="train-config__grid">
+              <sbb-form-field [attr.data-error]="hasIdentificationError() ? true : null">
+                <label slot="label" for="otn-company">Company</label>
+                <input
+                  id="otn-company"
+                  type="text"
+                  autocomplete="off"
+                  aria-describedby="train-id-hint"
+                  [ngModel]="otn().company"
+                  (ngModelChange)="updateOtn('company', $event)"
+                  name="otn-company"
+                />
+                @if (hasIdentificationError()) {
+                  <sbb-error> Enter an operational train number or a TAF/TAP core ID. </sbb-error>
+                }
+              </sbb-form-field>
+              <sbb-form-field>
+                <label slot="label" for="otn-number">Operational train number</label>
+                <input
+                  id="otn-number"
+                  type="text"
+                  autocomplete="off"
+                  aria-describedby="train-id-hint"
+                  [ngModel]="otn().operationalTrainNumber"
+                  (ngModelChange)="updateOtn('operationalTrainNumber', $event)"
+                  name="otn-number"
+                />
+              </sbb-form-field>
+              <sbb-form-field>
+                <label slot="label" for="otn-startDate">Start date</label>
+                <input
+                  id="otn-startDate"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="DD.MM.YYYY"
+                  [ngModel]="formatIsoDate(otn().startDate)"
+                  (ngModelChange)="updateOtn('startDate', parseDate($event))"
+                  name="otn-startDate"
+                />
+              </sbb-form-field>
+            </div>
+          </section>
+
+          <section aria-labelledby="taftap-heading" class="train-config__subgroup">
+            <h4 id="taftap-heading" class="train-config__subheading">TAF/TAP</h4>
+            <div class="train-config__grid">
+              <sbb-form-field>
+                <label slot="label" for="taftap-coreId">Core ID</label>
+                <input
+                  id="taftap-coreId"
+                  type="text"
+                  autocomplete="off"
+                  aria-describedby="train-id-hint"
+                  [ngModel]="tafTap()?.coreId ?? ''"
+                  (ngModelChange)="updateTafTap('coreId', $event)"
+                  name="taftap-coreId"
+                />
+              </sbb-form-field>
+              <sbb-form-field>
+                <label slot="label" for="taftap-variant">Variant</label>
+                <input
+                  id="taftap-variant"
+                  type="text"
+                  autocomplete="off"
+                  [ngModel]="tafTap()?.variant ?? ''"
+                  (ngModelChange)="updateTafTap('variant', $event)"
+                  name="taftap-variant"
+                />
+              </sbb-form-field>
+              <sbb-form-field>
+                <label slot="label" for="taftap-year">Timetable year</label>
+                <input
+                  id="taftap-year"
+                  type="text"
+                  autocomplete="off"
+                  [ngModel]="tafTap()?.timetableYear ?? ''"
+                  (ngModelChange)="updateTafTap('timetableYear', $event)"
+                  name="taftap-year"
+                />
+              </sbb-form-field>
+              <sbb-form-field>
+                <label slot="label" for="taftap-startDate">Start date</label>
+                <input
+                  id="taftap-startDate"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="DD.MM.YYYY"
+                  [ngModel]="formatIsoDate(tafTap()?.startDate ?? '')"
+                  (ngModelChange)="updateTafTap('startDate', parseDate($event))"
+                  name="taftap-startDate"
+                />
+              </sbb-form-field>
+            </div>
+          </section>
+        </div>
+      </sbb-expansion-panel-content>
+    </sbb-expansion-panel>
+
+    <!-- 2. Brakes ----------------------------------------------------- -->
+    <sbb-expansion-panel>
+      <sbb-expansion-panel-header>Brakes</sbb-expansion-panel-header>
+      <sbb-expansion-panel-content>
+        <div class="train-config__group">
+          @if (error(); as message) {
+            <sbb-notification type="error" readonly="true" role="alert" size="s">
+              {{ message }}
+            </sbb-notification>
+          }
+          <div class="train-config__grid">
+            <sbb-form-field>
+              <label slot="label" for="brake-series">Train series</label>
+              <select
+                id="brake-series"
+                [ngModel]="brakeSeries().trainSeries"
+                (ngModelChange)="updateBrakeSeries('trainSeries', $event)"
+                name="brake-series"
+              >
+                <option value=""></option>
+                @for (code of brakeSeriesCodes; track code) {
+                  <option [value]="code">{{ code }}</option>
+                }
+              </select>
+            </sbb-form-field>
+            <sbb-form-field>
+              <label slot="label" for="brake-weight">Braked weight percentage</label>
+              <input
+                id="brake-weight"
+                type="number"
+                min="0"
+                inputmode="numeric"
+                placeholder="e.g. 115"
+                [ngModel]="brakedWeightDisplayValue()"
+                (ngModelChange)="updateBrakeSeries('brakedWeightPercentage', $event)"
+                name="brake-weight"
+              />
+            </sbb-form-field>
+          </div>
+
+          <section class="train-config__subgroup" aria-labelledby="other-brake-series-heading">
+            <h4 id="other-brake-series-heading" class="train-config__subheading">
+              Other brake series
+            </h4>
+            <ul class="train-config__list" aria-label="Other brake series">
+              @for (entry of availableBrakeSeries(); track $index) {
+                <li class="train-config__list-row">
+                  <span class="train-config__list-primary">
+                    <strong>{{ entry.trainSeries }}</strong>
+                    <span>{{ entry.brakedWeightPercentage }}%</span>
+                  </span>
+                  <span class="train-config__list-secondary">{{ entry.label }}</span>
+                  <sbb-mini-button
+                    icon-name="trash-small"
+                    aria-label="Remove brake series"
+                    (click)="removeAvailableBrakeSeries($index)"
+                  ></sbb-mini-button>
+                </li>
+              } @empty {
+                <li class="train-config__list-empty">No additional brake series.</li>
+              }
+            </ul>
+            @if (brakeSeriesDraft(); as draft) {
+              <div class="train-config__grid">
+                <sbb-form-field>
+                  <label slot="label" for="brake-draft-series">Train series</label>
+                  <select
+                    id="brake-draft-series"
+                    [ngModel]="draft.trainSeries"
+                    (ngModelChange)="updateBrakeSeriesDraft('trainSeries', $event)"
+                    name="brake-draft-series"
+                  >
+                    @for (code of brakeSeriesCodes; track code) {
+                      <option [value]="code">{{ code }}</option>
+                    }
+                  </select>
+                </sbb-form-field>
+                <sbb-form-field>
+                  <label slot="label" for="brake-draft-weight">Braked weight percentage</label>
+                  <input
+                    id="brake-draft-weight"
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 115"
+                    [ngModel]="draft.brakedWeightPercentage"
+                    (ngModelChange)="updateBrakeSeriesDraft('brakedWeightPercentage', $event)"
+                    name="brake-draft-weight"
+                  />
+                </sbb-form-field>
+                <sbb-form-field>
+                  <label slot="label" for="brake-draft-label">Label (optional)</label>
+                  <input
+                    id="brake-draft-label"
+                    type="text"
+                    autocomplete="off"
+                    [ngModel]="draft.label"
+                    (ngModelChange)="updateBrakeSeriesDraft('label', $event)"
+                    name="brake-draft-label"
+                  />
+                </sbb-form-field>
+                <div class="train-config__actions">
+                  <sbb-button type="button" size="s" (click)="saveBrakeSeriesDraft()"
+                    >Save</sbb-button
+                  >
+                  <sbb-secondary-button type="button" size="s" (click)="cancelBrakeSeriesDraft()">
+                    Cancel
+                  </sbb-secondary-button>
+                </div>
+              </div>
+            } @else {
+              <div class="train-config__actions">
+                <sbb-secondary-button
+                  icon-name="plus-small"
+                  size="s"
+                  type="button"
+                  (click)="startBrakeSeriesDraft()"
+                >
+                  Add brake series
+                </sbb-secondary-button>
+              </div>
+            }
+          </section>
+        </div>
+      </sbb-expansion-panel-content>
+    </sbb-expansion-panel>
+
+    <!-- 3. Overrides -------------------------------------------------- -->
+    <sbb-expansion-panel>
+      <sbb-expansion-panel-header>
+        Overrides
+        @if (overridesSummary(); as summary) {
+          <span class="train-config__status" aria-label="Overrides summary">{{ summary }}</span>
+        }
+      </sbb-expansion-panel-header>
+      <sbb-expansion-panel-content>
+        <div class="train-config__grid">
+          <sbb-form-field>
+            <label slot="label" for="train-length">Train length (m)</label>
+            <input
+              id="train-length"
+              type="number"
+              min="0"
+              [ngModel]="overrides().trainLength ?? ''"
+              (ngModelChange)="updateOverride('trainLength', $event)"
+              name="train-length"
+            />
+          </sbb-form-field>
+          <sbb-form-field>
+            <label slot="label" for="train-weight">Train weight (t)</label>
+            <input
+              id="train-weight"
+              type="number"
+              min="0"
+              [ngModel]="overrides().trainWeight ?? ''"
+              (ngModelChange)="updateOverride('trainWeight', $event)"
+              name="train-weight"
+            />
+          </sbb-form-field>
+          <sbb-form-field>
+            <label slot="label" for="train-maxSpeed">Max speed (km/h)</label>
+            <input
+              id="train-maxSpeed"
+              type="number"
+              min="0"
+              [ngModel]="overrides().trainMaxSpeed ?? ''"
+              (ngModelChange)="updateOverride('trainMaxSpeed', $event)"
+              name="train-maxSpeed"
+            />
+          </sbb-form-field>
+          <sbb-form-field>
+            <label slot="label" for="train-ruId">RU ID</label>
+            <input
+              id="train-ruId"
+              type="text"
+              autocomplete="off"
+              [ngModel]="overrides().ruId ?? ''"
+              (ngModelChange)="updateRuId($event)"
+              name="train-ruId"
+            />
+          </sbb-form-field>
+        </div>
+      </sbb-expansion-panel-content>
+    </sbb-expansion-panel>
+
+    <!-- 4. Versions --------------------------------------------------- -->
+    <sbb-expansion-panel>
+      <sbb-expansion-panel-header>Versions</sbb-expansion-panel-header>
+      <sbb-expansion-panel-content>
+        <div class="train-config__grid">
+          <sbb-form-field>
+            <label slot="label" for="sp-major">Segment Profile version (major)</label>
+            <input
+              id="sp-major"
+              type="number"
+              min="0"
+              [ngModel]="versions().segmentProfile.major"
+              (ngModelChange)="updateVersion('segmentProfile', 'major', $event)"
+              name="sp-major"
+            />
+          </sbb-form-field>
+          <sbb-form-field>
+            <label slot="label" for="sp-minor">Segment Profile version (minor)</label>
+            <input
+              id="sp-minor"
+              type="number"
+              min="0"
+              [ngModel]="versions().segmentProfile.minor"
+              (ngModelChange)="updateVersion('segmentProfile', 'minor', $event)"
+              name="sp-minor"
+            />
+          </sbb-form-field>
+          <sbb-form-field>
+            <label slot="label" for="tc-major">Train Characteristics version (major)</label>
+            <input
+              id="tc-major"
+              type="number"
+              min="0"
+              [ngModel]="versions().trainCharacteristics.major"
+              (ngModelChange)="updateVersion('trainCharacteristics', 'major', $event)"
+              name="tc-major"
+            />
+          </sbb-form-field>
+          <sbb-form-field>
+            <label slot="label" for="tc-minor">Train Characteristics version (minor)</label>
+            <input
+              id="tc-minor"
+              type="number"
+              min="0"
+              [ngModel]="versions().trainCharacteristics.minor"
+              (ngModelChange)="updateVersion('trainCharacteristics', 'minor', $event)"
+              name="tc-minor"
+            />
+          </sbb-form-field>
+        </div>
+      </sbb-expansion-panel-content>
+    </sbb-expansion-panel>
+  </sbb-accordion>
+</app-panel>
