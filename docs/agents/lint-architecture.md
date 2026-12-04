@@ -80,7 +80,7 @@ The engine is the only module that imports `libxml2-wasm` or the XSD text. It pa
 
 ### Model: types and pure functions
 
-The model holds the public types (`LintDocument`, `DocumentSet`, `Diagnostic` and its kinds), the findings and root element that the engine reports, and the facts for domain rules. Model code has no package imports, no I/O and no environment globals. It imports nothing outside `model`.
+The model holds the public types (`LintDocument`, `DocumentSet`, `Diagnostic` and its kinds), the findings and root element that the engine reports, and the facts for domain rules. It also holds the match of a SegmentProfileReference against a SegmentProfile and the wording of a version, because `segment-profile-reference-match` and `segment-profile-referenced` check the two directions of one match and must agree on it (issue #43). Each rule still owns its own messages. Model code has no package imports, no I/O and no environment globals. It imports nothing outside `model`.
 
 ### Util
 

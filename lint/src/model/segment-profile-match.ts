@@ -1,4 +1,9 @@
-import { isIntegerVersion, type ProfileIdentification } from './journey';
+import {
+  isIntegerVersion,
+  type ProfileIdentification,
+  type SegmentProfile,
+  type SegmentProfileReference,
+} from './journey';
 
 /**
  * Whether two versions are equal. Two integers compare as integers, so `01` equals `1`. Any other
@@ -20,8 +25,8 @@ function sameVersion(first: string | undefined, second: string | undefined): boo
  * same versions. `SP_Zone` is not part of the match.
  */
 export function matchesSegmentProfile(
-  reference: ProfileIdentification,
-  profile: ProfileIdentification,
+  reference: SegmentProfileReference,
+  profile: SegmentProfile,
 ): boolean {
   return (
     profile.id === reference.id &&

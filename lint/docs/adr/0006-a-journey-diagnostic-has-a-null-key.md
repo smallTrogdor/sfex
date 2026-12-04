@@ -10,6 +10,6 @@ Issue #43 adds the domain rule `journey-profile-present`, which warns when the J
 
 ## Consequences
 
-- The engine extracts JourneyProfile elements as a fact, so the rule can tell "no JourneyProfile" from "a JourneyProfile without references".
+- The engine counts the JourneyProfile elements of each document as a fact, so the rule can tell "no JourneyProfile" from "a JourneyProfile without references".
 - An empty document set gives one `journey-profile-present` warning, because the rule needs no special case for it.
-- The client has to show a diagnostic with `key: null` outside any file once it runs lint.
+- The Review step of the client lists diagnostics per file, so it drops a diagnostic with `key: null`. A later change has to show it outside any file.
