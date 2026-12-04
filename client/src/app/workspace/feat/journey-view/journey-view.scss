@@ -25,18 +25,19 @@
   color: var(--sbb-color-4);
 }
 
-// The sidebar container fills its positioned parent, and the card list scrolls inside it.
+// The sidebar container fills its positioned parent, and the card list scrolls inside it. The
+// frame bleeds over the page gutter, so the sidebar opens from the right edge of the window.
 .frame {
   position: relative;
   height: calc(100vh - 20rem);
   min-height: 28rem;
+  margin-inline: calc(-1 * var(--page-gutter, 0px));
   overflow: hidden;
-  border-radius: 1rem;
   background: var(--sbb-background-color-1);
 }
 
 sbb-sidebar-content {
-  padding: 1rem 1rem 2rem;
+  padding: 1rem var(--page-gutter, 1rem) 2rem;
 }
 
 sbb-sidebar {
