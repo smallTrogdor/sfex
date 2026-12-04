@@ -194,7 +194,7 @@
               class="delete"
               (click)="requestDelete(point.key)"
             >
-              Delete {{ point.kind === 'servicePoint' ? 'Service Point' : 'Signal' }}
+              Delete {{ kindLabels[point.kind] }}
             </sbb-secondary-button>
           }
         }

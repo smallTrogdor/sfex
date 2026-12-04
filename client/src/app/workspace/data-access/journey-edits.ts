@@ -8,7 +8,13 @@ import {
 } from '../domain';
 import type { JourneyFiles } from './journey-files';
 import type { IndexedJourneyPoint } from './journey-projection';
-import { children, childText, firstChild, segmentLengths } from './sfera-xml-lookup';
+import {
+  children,
+  childText,
+  firstChild,
+  readLocationCode,
+  segmentLengths,
+} from './sfera-xml-lookup';
 import { insertChild, removeElement, setOrRemoveAttribute } from './xml-edit';
 
 export type ServicePointEntry = Extract<IndexedJourneyPoint, { nodes: unknown }>;
@@ -133,7 +139,7 @@ export function setLocationCode(
   }
   const ownReference = firstChild(nodes.timingPoint, 'TAF_TAP_LocationReference');
   const ident = identOf(nodes.tafTapLocation);
-  const previous = readCode(ident ?? ownReference);
+  const previous = readLocationCode(ident ?? ownReference);
   // With a TAF_TAP_Location, every reference to it changes. Without one, only this TimingPoint's.
   const changing = (reference: Element | undefined) =>
     ident ? sameCode(reference, previous) : reference === ownReference;
@@ -164,15 +170,8 @@ function identOf(location: Element | undefined): Element | undefined {
   return firstChild(location, 'TAF_TAP_LocationIdent');
 }
 
-function readCode(element: Element | undefined): LocationCode {
-  return {
-    countryCode: childText(element, 'teltsi_CountryCodeISO') ?? '',
-    primaryLocationCode: childText(element, 'teltsi_LocationPrimaryCode') ?? '',
-  };
-}
-
 function sameCode(element: Element | undefined, code: LocationCode): boolean {
-  const own = readCode(element);
+  const own = readLocationCode(element);
   return (
     !!own.countryCode &&
     own.countryCode === code.countryCode &&

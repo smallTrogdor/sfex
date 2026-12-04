@@ -1,20 +1,20 @@
+import type { LocationCode } from '../domain';
 import type { JourneyFiles } from './journey-files';
 import type { IndexedJourneyPoint } from './journey-projection';
 import {
+  allPoints,
   children,
-  childText,
   constrainedTimingPointId,
   firstChild,
   locationCode,
+  readLocationCode,
 } from './sfera-xml-lookup';
 import { removeElement } from './xml-edit';
 
 /** What a delete leaves behind that the user should know of before confirming it. */
 export interface DeletePreview {
   /** The TAF_TAP_Location stays, because another TimingPoint still refers to it. */
-  readonly keptLocation?: {
-    readonly countryCode: string;
-    readonly primaryLocationCode: string;
+  readonly keptLocation?: LocationCode & {
     readonly usedBy: { readonly timingPointId: string; readonly segmentProfileId: string };
   };
 }
@@ -25,11 +25,9 @@ export function previewDelete(entry: IndexedJourneyPoint, files: JourneyFiles): 
   if (!plan.keptBy || !('nodes' in entry)) {
     return {};
   }
-  const reference = firstChild(entry.nodes.timingPoint, 'TAF_TAP_LocationReference');
   return {
     keptLocation: {
-      countryCode: childText(reference, 'teltsi_CountryCodeISO') ?? '',
-      primaryLocationCode: childText(reference, 'teltsi_LocationPrimaryCode') ?? '',
+      ...readLocationCode(firstChild(entry.nodes.timingPoint, 'TAF_TAP_LocationReference')),
       usedBy: {
         timingPointId: plan.keptBy.getAttribute('TP_ID') ?? '',
         segmentProfileId: plan.keptBy.ownerDocument.documentElement.getAttribute('SP_ID') ?? '',
@@ -69,15 +67,11 @@ function planDelete(entry: IndexedJourneyPoint, files: JourneyFiles): DeletePlan
     return { remove: [constraint, timingPoint] };
   }
   const code = locationCode(firstChild(timingPoint, 'TAF_TAP_LocationReference'));
-  const keptBy = files.segmentProfiles
-    .flatMap((document) =>
-      children(firstChild(document.xml.documentElement, 'SP_Points'), 'TimingPoint'),
-    )
-    .find(
-      (other) =>
-        other !== timingPoint &&
-        locationCode(firstChild(other, 'TAF_TAP_LocationReference')) === code,
-    );
+  const keptBy = allPoints(files, 'TimingPoint').find(
+    (other) =>
+      other !== timingPoint &&
+      locationCode(firstChild(other, 'TAF_TAP_LocationReference')) === code,
+  );
   return keptBy
     ? { remove: [constraint, timingPoint], keptBy }
     : { remove: [constraint, timingPoint, tafTapLocation] };

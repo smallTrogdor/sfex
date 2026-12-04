@@ -199,6 +199,7 @@ export class JourneyView {
   protected readonly label = journeyPointLabel;
   protected readonly dragStartDelay = DRAG_START_DELAY;
   protected readonly confirmDelete = CONFIRM_DELETE;
+  protected readonly kindLabels = JOURNEY_POINT_KIND_LABELS;
 
   protected cardId(key: string): string {
     return `journey-card-${key}`;
