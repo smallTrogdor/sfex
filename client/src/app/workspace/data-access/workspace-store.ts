@@ -2,6 +2,7 @@ import { computed, Injectable, signal } from '@angular/core';
 import type { LocationCode, LocationCodeRefusal, StopSkipPass } from '../domain';
 import { zipJourney, type JourneyArchive } from './journey-archive';
 import {
+  moveRow,
   setAbbreviation,
   setLocation,
   setLocationCode,
@@ -77,6 +78,14 @@ export class WorkspaceStore {
     this.edit(key, (entry) => setLocation(entry, location));
   }
 
+  /**
+   * Moves a Service Point or Signal to a new position in the Journey view, counted as in the list
+   * after the move. It gets the midpoint location of its new neighbours.
+   */
+  moveRow(key: string, toIndex: number): void {
+    this.edit(key, (entry, _files, entries) => moveRow(entry, entries, toIndex));
+  }
+
   /** Sets the Signal name. A blank one removes it. */
   setSignalName(key: string, signalName: string): void {
     this.editSignal(key, (entry) => setSignalName(entry, signalName));
@@ -92,18 +101,23 @@ export class WorkspaceStore {
    */
   private edit<R>(
     key: string,
-    change: (entry: IndexedRow, files: JourneyFiles) => R | undefined,
+    change: (
+      entry: IndexedRow,
+      files: JourneyFiles,
+      entries: readonly IndexedRow[],
+    ) => R | undefined,
   ): R | undefined {
     const copies = this.documents().map((document) => ({
       ...document,
       xml: document.xml.cloneNode(true) as Document,
     }));
     const files = sortJourneyFiles(copies);
-    const entry = indexJourney(files).find((candidate) => candidate.row.key === key);
+    const entries = indexJourney(files);
+    const entry = entries.find((candidate) => candidate.row.key === key);
     if (!entry) {
       return undefined;
     }
-    const refusal = change(entry, files);
+    const refusal = change(entry, files, entries);
     if (refusal === undefined) {
       this.documents.set(copies);
     }

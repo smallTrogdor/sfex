@@ -25,18 +25,19 @@
   color: var(--sbb-color-4);
 }
 
-// The sidebar container fills its positioned parent, and the card list scrolls inside it.
+// The sidebar container fills its positioned parent, and the card list scrolls inside it. The
+// frame bleeds over the page gutter, so the sidebar opens from the right edge of the window.
 .frame {
   position: relative;
   height: calc(100vh - 20rem);
   min-height: 28rem;
+  margin-inline: calc(-1 * var(--page-gutter, 0px));
   overflow: hidden;
-  border-radius: 1rem;
   background: var(--sbb-background-color-1);
 }
 
 sbb-sidebar-content {
-  padding: 1rem 1rem 2rem;
+  padding: 1rem var(--page-gutter, 1rem) 2rem;
 }
 
 sbb-sidebar {
@@ -50,6 +51,27 @@ sbb-sidebar {
   margin: 0;
   padding: 0.25rem;
   list-style: none;
+}
+
+// Moving the pointer during the long press would otherwise select card text.
+.card-list li {
+  user-select: none;
+}
+
+.placeholder {
+  height: 3.5rem;
+  border: 2px dashed var(--sbb-color-4);
+  border-radius: 1rem;
+}
+
+.cdk-drag-preview {
+  box-shadow: var(--sbb-box-shadow-level-9-hard);
+  border-radius: 1rem;
+}
+
+.cdk-drag-animating,
+.card-list.cdk-drop-list-dragging li:not(.cdk-drag-placeholder) {
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
 }
 
 .hint {

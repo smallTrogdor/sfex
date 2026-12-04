@@ -1,3 +1,4 @@
+import { CdkDrag, CdkDragPlaceholder, CdkDropList, type CdkDragDrop } from '@angular/cdk/drag-drop';
 import { Component, computed, ElementRef, inject, signal } from '@angular/core';
 import { SbbAutocomplete } from '@sbb-esta/lyne-angular/autocomplete';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
@@ -22,6 +23,8 @@ import { ServicePointForm } from './ui/service-point-form';
 import { SignalForm } from './ui/signal-form';
 
 const MAX_MATCHES = 12;
+/** How long a card must be pressed before it drags, in milliseconds. A shorter press selects it. */
+const LONG_PRESS = 400;
 
 /**
  * The Journey view: a card per Service Point and Signal in journey order, a search that jumps to
@@ -29,6 +32,9 @@ const MAX_MATCHES = 12;
  */
 @Component({
   imports: [
+    CdkDrag,
+    CdkDragPlaceholder,
+    CdkDropList,
     JourneyCard,
     SbbAutocomplete,
     SbbFormField,
@@ -96,6 +102,7 @@ export class JourneyView {
   protected readonly signalCount = computed(() => this.rows().length - this.servicePointCount());
 
   protected readonly label = rowLabel;
+  protected readonly longPress = LONG_PRESS;
 
   protected cardId(key: string): string {
     return `journey-card-${key}`;
@@ -118,6 +125,12 @@ export class JourneyView {
         .querySelector(`[id="${this.cardId(row.key)}"]`)
         ?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
     );
+  }
+
+  protected drop(event: CdkDragDrop<unknown, unknown, string>): void {
+    if (event.previousIndex !== event.currentIndex) {
+      this.store.moveRow(event.item.data, event.currentIndex);
+    }
   }
 
   /** A refused code keeps its message until the code changes again. Other fields still apply. */
