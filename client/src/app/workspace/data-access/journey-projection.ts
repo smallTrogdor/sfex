@@ -90,7 +90,7 @@ function readSignal(
   };
 }
 
-/** A missing or invalid number reads as 0, so the JourneyPoint still shows. Lint reports the content. */
+/** A missing or invalid number reads as 0, so the JourneyPoint still shows. Lint reports it. */
 function numberAttribute(element: Element | undefined, name: string): number {
   const value = Number(element?.getAttribute(name));
   return Number.isFinite(value) ? value : 0;

@@ -1,7 +1,5 @@
 @if (!journeyLoaded()) {
   <p class="empty">No Journey is loaded. Upload its files in the Importieren step.</p>
-} @else if (journeyPoints().length === 0) {
-  <p class="empty">The Journey has no Service Points or Signals to show.</p>
 } @else {
   <div class="toolbar">
     <sbb-form-field class="search" size="s">
@@ -25,33 +23,86 @@
       </sbb-autocomplete>
     </sbb-form-field>
     <p class="count">{{ servicePointCount() }} Service Points · {{ signalCount() }} Signals</p>
+    <sbb-secondary-button
+      size="m"
+      icon-name="plus-small"
+      [disabled]="!!adding()"
+      (click)="openAdd()"
+    >
+      Add
+    </sbb-secondary-button>
   </div>
 
   <div class="frame">
     <sbb-sidebar-container>
       <sbb-sidebar-content>
+        @if (listEntries().length === 0) {
+          <p class="empty">The Journey has no Service Points or Signals to show.</p>
+        }
         <ol
           class="card-list"
           aria-label="Journey view"
           cdkDropList
           cdkDropListLockAxis="y"
           (cdkDropListDropped)="drop($event)"
+          (cdkDropListSorted)="hoverGap.set($event.currentIndex)"
         >
-          @for (point of journeyPoints(); track point.key) {
-            <li
-              [id]="cardId(point.key)"
-              cdkDrag
-              [cdkDragData]="point.key"
-              [cdkDragStartDelay]="longPress"
-            >
-              <div class="placeholder" *cdkDragPlaceholder></div>
-              <app-journey-card
-                [journeyPoint]="point"
-                [selected]="point.key === selectedKey()"
-                [found]="point.key === foundKey()"
-                (selectCard)="select(point.key)"
-              />
-            </li>
+          @for (entry of listEntries(); track entry.key) {
+            @if (entry.point; as point) {
+              <li
+                [id]="cardId(point.key)"
+                cdkDrag
+                [cdkDragData]="point.key"
+                [cdkDragStartDelay]="longPress"
+                [cdkDragDisabled]="!!adding()"
+              >
+                <div class="placeholder" *cdkDragPlaceholder></div>
+                <app-journey-card
+                  [journeyPoint]="point"
+                  [selected]="point.key === selectedKey()"
+                  [found]="point.key === foundKey()"
+                  (selectCard)="select(point.key)"
+                />
+              </li>
+            } @else {
+              <li
+                #ghostCard
+                class="ghost"
+                cdkDrag
+                tabindex="0"
+                aria-label="New JourneyPoint. Up and down move it, Enter inserts it, Escape aborts."
+                (keydown)="ghostKey($event)"
+                (cdkDragEnded)="hoverGap.set(undefined)"
+              >
+                <div class="drop-line" *cdkDragPlaceholder>
+                  @if (preview(); as place) {
+                    Lands in {{ place.segmentProfileId }} at {{ place.location }} m
+                  }
+                </div>
+                <span class="grip" aria-hidden="true">⠿</span>
+                <span class="ghost-label">
+                  <strong>{{ draftLabel() }}</strong>
+                  @if (preview(); as place) {
+                    <small>{{ place.segmentProfileId }} · {{ place.location }} m</small>
+                  }
+                </span>
+                <span class="ghost-actions">
+                  <sbb-secondary-button
+                    size="s"
+                    icon-name="arrow-up-small"
+                    aria-label="Move up"
+                    (click)="moveGhost(-1)"
+                  />
+                  <sbb-secondary-button
+                    size="s"
+                    icon-name="arrow-down-small"
+                    aria-label="Move down"
+                    (click)="moveGhost(1)"
+                  />
+                  <sbb-button size="s" (click)="insert()">Insert</sbb-button>
+                </span>
+              </li>
+            }
           }
         </ol>
       </sbb-sidebar-content>
@@ -60,34 +111,82 @@
         position="end"
         mode="side"
         color="milk"
-        [opened]="!!selected()"
+        [opened]="!!selected() || !!adding()"
         (openedChange)="!$event && close()"
       >
         <sbb-sidebar-title>{{ title() }}</sbb-sidebar-title>
         <sbb-sidebar-close-button />
-        @if (selectedServicePoint(); as servicePoint) {
-          <app-service-point-form
-            [servicePoint]="servicePoint"
-            [locationCodeError]="locationCodeError()"
-            [sharedWith]="sharedWith()"
-            (nameChange)="store.setServicePointName(servicePoint.key, $event)"
-            (abbreviationChange)="store.setServicePointAbbreviation(servicePoint.key, $event)"
-            (locationCodeChange)="setLocationCode(servicePoint.key, $event)"
-            (stopSkipPassChange)="store.setStopSkipPass(servicePoint.key, $event)"
-            (locationChange)="store.setLocation(servicePoint.key, $event)"
-          />
-        } @else if (selectedSignal(); as signal) {
-          <app-signal-form
-            [signal]="signal"
-            (signalNameChange)="store.setSignalName(signal.key, $event)"
-            (functionsChange)="store.setSignalFunctions(signal.key, $event)"
-            (locationChange)="store.setLocation(signal.key, $event)"
-          />
+        @if (adding(); as add) {
+          <div class="add">
+            @if (add.step === 'pickType') {
+              <app-journey-point-type-picker (pick)="adding.set({ step: 'fill', kind: $event })" />
+            } @else {
+              @if (add.step === 'fill') {
+                <sbb-secondary-button
+                  size="s"
+                  icon-name="chevron-small-left-small"
+                  class="back"
+                  (click)="openAdd()"
+                >
+                  Other JourneyPoint type
+                </sbb-secondary-button>
+              }
+              <app-new-journey-point-form
+                [kind]="add.kind"
+                [suggestedPrimaryLocationCode]="store.suggestedPrimaryLocationCode()"
+                [locationCodeError]="addError()"
+                (draftChange)="draft.set($event); addError.set(undefined)"
+              />
+              @if (add.step === 'fill') {
+                @if (!preview()) {
+                  <p class="hint">The Journey has no uploaded SegmentProfile to add to.</p>
+                }
+                <sbb-button
+                  size="m"
+                  [disabled]="!draft() || !preview()"
+                  (click)="placeGhost(add.kind)"
+                >
+                  Place in the Journey view
+                </sbb-button>
+              } @else {
+                <p class="hint">
+                  Drag the dashed card, or focus it and press the up and down arrow keys. Enter
+                  inserts it, Escape aborts.
+                </p>
+                <div class="place-actions">
+                  <sbb-secondary-button size="m" (click)="cancelAdd()">Abort</sbb-secondary-button>
+                  <sbb-button size="m" [disabled]="!draft()" (click)="insert()">
+                    Insert at {{ preview()?.location }} m
+                  </sbb-button>
+                </div>
+              }
+            }
+          </div>
+        } @else {
+          @if (selectedServicePoint(); as servicePoint) {
+            <app-service-point-form
+              [servicePoint]="servicePoint"
+              [locationCodeError]="locationCodeError()"
+              [sharedWith]="sharedWith()"
+              (nameChange)="store.setServicePointName(servicePoint.key, $event)"
+              (abbreviationChange)="store.setServicePointAbbreviation(servicePoint.key, $event)"
+              (locationCodeChange)="setLocationCode(servicePoint.key, $event)"
+              (stopSkipPassChange)="store.setStopSkipPass(servicePoint.key, $event)"
+              (locationChange)="store.setLocation(servicePoint.key, $event)"
+            />
+          } @else if (selectedSignal(); as signal) {
+            <app-signal-form
+              [signal]="signal"
+              (signalNameChange)="store.setSignalName(signal.key, $event)"
+              (functionsChange)="store.setSignalFunctions(signal.key, $event)"
+              (locationChange)="store.setLocation(signal.key, $event)"
+            />
+          }
+          <p class="hint">
+            Changes apply as you type. The location code and the location apply on Enter or when you
+            leave the field.
+          </p>
         }
-        <p class="hint">
-          Changes apply as you type. The location code and the location apply on Enter or when you
-          leave the field.
-        </p>
       </sbb-sidebar>
     </sbb-sidebar-container>
   </div>

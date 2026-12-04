@@ -8,7 +8,7 @@ import {
 } from '../domain';
 import type { JourneyFiles } from './journey-files';
 import type { IndexedJourneyPoint } from './journey-projection';
-import { children, childText, firstChild } from './sfera-xml-lookup';
+import { children, childText, firstChild, segmentLengths } from './sfera-xml-lookup';
 import { insertChild, removeElement, setOrRemoveAttribute } from './xml-edit';
 
 export type ServicePointEntry = Extract<IndexedJourneyPoint, { nodes: unknown }>;
@@ -41,9 +41,9 @@ export function setLocation(entry: IndexedJourneyPoint, location: number): void 
 }
 
 /**
- * Moves a JourneyPoint to a new position in the Journey view. It gets the midpoint location of its new
- * neighbours, which replaces any location the user typed. A JourneyPoint the drop rule puts in another
- * SegmentProfile stays where it is: moving it there is not supported.
+ * Moves a JourneyPoint to a new position in the Journey view. It gets the midpoint location of
+ * its new neighbours, which replaces any location the user typed. A JourneyPoint the drop rule
+ * puts in another SegmentProfile stays where it is: moving it there is not supported.
  */
 export function moveJourneyPoint(
   entry: IndexedJourneyPoint,
@@ -51,16 +51,11 @@ export function moveJourneyPoint(
   toIndex: number,
 ): void {
   const others = entries.filter((other) => other !== entry);
-  // A SegmentProfile without a valid SP_Length is left out, and placeDrop then ends at the JourneyPoint above.
-  const segmentLengths = new Map(
-    entries
-      .map(({ segment }): [number, number] => [
-        segment.segmentIndex,
-        Number(segment.segmentProfile.getAttribute('SP_Length') ?? NaN),
-      ])
-      .filter(([, length]) => Number.isFinite(length)),
+  const target = placeDrop(
+    others[toIndex - 1]?.point,
+    others[toIndex]?.point,
+    segmentLengths(entries.map(({ segment }) => segment)),
   );
-  const target = placeDrop(others[toIndex - 1]?.point, others[toIndex]?.point, segmentLengths);
   if (target?.segmentIndex === entry.point.segmentIndex) {
     setLocation(entry, target.location);
   }

@@ -4,7 +4,7 @@ import { SbbChipLabel } from '@sbb-esta/lyne-angular/chip-label';
 import { SbbTitle } from '@sbb-esta/lyne-angular/title';
 import { stopSkipPassLabel, type JourneyPoint } from '../../../../domain';
 
-/** One Service Point or Signal of the Journey view. */
+/** The card of one JourneyPoint in the Journey view. */
 @Component({
   imports: [SbbCard, SbbCardButton, SbbChipLabel, SbbTitle],
   selector: 'app-journey-card',

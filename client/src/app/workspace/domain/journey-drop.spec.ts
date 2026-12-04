@@ -32,6 +32,14 @@ describe('placeDrop', () => {
     });
   });
 
+  it('takes the middle of the first SegmentProfile when the Journey has no JourneyPoints', () => {
+    expect(placeDrop(undefined, undefined, lengths)).toEqual({ segmentIndex: 0, location: 5000 });
+  });
+
+  it('has no place when no SegmentProfile has a length', () => {
+    expect(placeDrop(undefined, undefined, new Map())).toBeUndefined();
+  });
+
   it('keeps the exact midpoint when no whole metre lies between the neighbours', () => {
     expect(
       placeDrop({ segmentIndex: 0, location: 100 }, { segmentIndex: 0, location: 101 }, lengths),

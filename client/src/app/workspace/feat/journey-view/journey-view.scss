@@ -79,3 +79,78 @@ sbb-sidebar {
   font-size: 0.875rem;
   color: var(--sbb-color-4);
 }
+
+.toolbar .count {
+  margin-left: auto;
+}
+
+.ghost {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px dashed var(--sbb-color-red);
+  border-radius: 1rem;
+  background: var(--sbb-color-white);
+
+  &:focus-visible {
+    outline: 3px solid var(--sbb-color-charcoal);
+    outline-offset: 2px;
+  }
+}
+
+.ghost-label {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+
+  small {
+    font-size: 0.875rem;
+    color: var(--sbb-color-4);
+  }
+}
+
+.ghost-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.grip {
+  font-size: 1.25rem;
+  color: var(--sbb-color-4);
+  cursor: grab;
+}
+
+.drop-line {
+  padding: 1rem;
+  border: 2px dashed var(--sbb-color-red);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--sbb-color-red) 8%, var(--sbb-color-white));
+  font-size: 0.875rem;
+  font-weight: bold;
+}
+
+.add {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  .hint {
+    margin: 0;
+  }
+}
+
+.back {
+  align-self: flex-start;
+}
+
+.place-actions {
+  display: flex;
+  gap: 0.75rem;
+
+  sbb-button {
+    flex: 1 1 auto;
+  }
+}

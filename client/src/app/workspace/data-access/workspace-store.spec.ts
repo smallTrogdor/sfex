@@ -7,6 +7,7 @@ import trainCharacteristics from './fixtures/SFERA_TC_TEST.xml' with { loader: '
 import notWellFormed from './fixtures/not-well-formed.xml' with { loader: 'text' };
 import unsupportedRoot from './fixtures/unsupported-root.xml' with { loader: 'text' };
 import type { JourneyPoint, ServicePoint, Signal } from '../domain';
+import type { AddResult } from './journey-add';
 import { WorkspaceStore } from './workspace-store';
 
 const JP = new File([journeyProfile], 'SFERA_JP_TEST.xml');
@@ -455,6 +456,215 @@ describe('WorkspaceStore', () => {
 
       expect(signal('sig:S1#2').functions).toEqual([]);
       expect(await exported('SFERA_SP_SHORT.xml')).not.toContain('SignalFunction');
+    });
+  });
+
+  describe('adding a JourneyPoint', () => {
+    beforeEach(() => store.upload([JP, SP_LONG, SP_SHORT, TC]));
+
+    const neudorf = {
+      kind: 'servicePoint',
+      name: 'Neudorf',
+      abbreviation: 'ND',
+      countryCode: 'CH',
+      primaryLocationCode: '00003',
+      stopSkipPass: 'Passing_Point',
+    } as const;
+
+    function addedKey(result: AddResult): string {
+      if (!result.ok) {
+        throw new Error(`Refused: ${result.refusal.reason}`);
+      }
+      return result.key;
+    }
+
+    it('previews the SegmentProfile and location of a gap', () => {
+      expect(store.previewAdd(3)).toEqual({ segmentProfileId: 'SP_LONG', location: 180000 });
+      expect(store.previewAdd(8)).toEqual({ segmentProfileId: 'SP_SHORT', location: 900 });
+    });
+
+    it('adds a Service Point to the SegmentProfile and the JourneyProfile at the midpoint of the gap', async () => {
+      const key = addedKey(store.addJourneyPoint(neudorf, 3));
+      const id = key.replace('tp:', '');
+
+      expect(id).toMatch(/^TP_[A-Za-z0-9]{20}$/);
+      expect(store.journeyPoints()[3]).toMatchObject({
+        key,
+        segmentProfileId: 'SP_LONG',
+        location: 180000,
+        name: 'Neudorf',
+        abbreviation: 'ND',
+        countryCode: 'CH',
+        primaryLocationCode: '00003',
+        stopSkipPass: 'Passing_Point',
+      });
+      const segmentProfile = await exported('SFERA_SP_LONG.xml');
+      expect(segmentProfile).toContain(
+        [
+          '                <teltsi_LocationPrimaryCode>00001</teltsi_LocationPrimaryCode>',
+          '            </TAF_TAP_LocationReference>',
+          '        </TimingPoint>',
+          '',
+          `        <TimingPoint TP_ID="${id}" location="180000">`,
+          '            <TAF_TAP_LocationReference>',
+          '                <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>',
+          '                <teltsi_LocationPrimaryCode>00003</teltsi_LocationPrimaryCode>',
+          '            </TAF_TAP_LocationReference>',
+          '        </TimingPoint>',
+          '',
+          '        <Signal>',
+        ].join('\n'),
+      );
+      expect(segmentProfile).toContain(
+        [
+          '        </TAF_TAP_Location>',
+          '',
+          '        <TAF_TAP_Location startEndQualifier="StartsEnds" startLocation="180000" endLocation="180000" TAF_TAP_location_abbreviation="ND">',
+          '            <TAF_TAP_LocationIdent>',
+          '                <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>',
+          '                <teltsi_LocationPrimaryCode>00003</teltsi_LocationPrimaryCode>',
+          '                <teltsi_PrimaryLocationName>Neudorf</teltsi_PrimaryLocationName>',
+          '            </TAF_TAP_LocationIdent>',
+          '        </TAF_TAP_Location>',
+          '    </SP_Areas>',
+        ].join('\n'),
+      );
+      expect(await exported('SFERA_JP_TEST.xml')).toContain(
+        [
+          '                <TP_ID_Reference TP_ID="Ghost"/>',
+          '            </TimingPointReference>',
+          '        </TimingPointConstraints>',
+          '',
+          '        <TimingPointConstraints TP_StopSkipPass="Passing_Point">',
+          '            <TimingPointReference>',
+          `                <TP_ID_Reference TP_ID="${id}"/>`,
+          '            </TimingPointReference>',
+          '        </TimingPointConstraints>',
+          '',
+          '        <TrainCharacteristicsRef',
+        ].join('\n'),
+      );
+    });
+
+    it('puts a constraint before the constraints of later TimingPoints', async () => {
+      const id = addedKey(store.addJourneyPoint(neudorf, 2)).replace('tp:', '');
+
+      expect(store.journeyPoints()[2]).toMatchObject({ location: 60000 });
+      expect(await exported('SFERA_JP_TEST.xml')).toMatch(
+        new RegExp(`TP_ID="Alpwil"[\\s\\S]*TP_ID="${id}"[\\s\\S]*TP_ID="Bachtal"`),
+      );
+    });
+
+    it('adds a Signal to the SegmentProfile only', async () => {
+      const journeyProfile = await exported('SFERA_JP_TEST.xml');
+
+      const key = addedKey(
+        store.addJourneyPoint(
+          { kind: 'signal', signalName: 'D400', functions: ['block', 'entry'] },
+          6,
+        ),
+      );
+      const id = key.replace('sig:', '');
+
+      expect(id).toMatch(/^SIG_[A-Za-z0-9]{20}$/);
+      expect(signal(key)).toMatchObject({
+        segmentProfileId: 'SP_SHORT',
+        location: 400,
+        signalName: 'D400',
+        functions: ['block', 'entry'],
+      });
+      expect(await exported('SFERA_SP_SHORT.xml')).toContain(
+        [
+          '            <SignalPhysicalCharacteristics visualIdentifier="C300"/>',
+          '        </Signal>',
+          '',
+          '        <Signal>',
+          `            <Signal_ID signal_ID_Physical="${id}" location="400"/>`,
+          '            <SignalFunction>block</SignalFunction>',
+          '            <SignalFunction>entry</SignalFunction>',
+          '            <SignalPhysicalCharacteristics visualIdentifier="D400"/>',
+          '        </Signal>',
+          '    </SP_Points>',
+        ].join('\n'),
+      );
+      expect(await exported('SFERA_JP_TEST.xml')).toBe(journeyProfile);
+    });
+
+    it('leaves out the Signal name and the abbreviation when they are blank', async () => {
+      store.addJourneyPoint({ kind: 'signal', signalName: ' ', functions: [] }, 6);
+      store.addJourneyPoint({ ...neudorf, abbreviation: '', name: '' }, 3);
+
+      const segmentProfiles =
+        (await exported('SFERA_SP_SHORT.xml')) + (await exported('SFERA_SP_LONG.xml'));
+      expect(segmentProfiles).not.toContain('visualIdentifier=""');
+      expect(segmentProfiles).toContain(
+        'startLocation="180000" endLocation="180000">\n            <TAF_TAP_LocationIdent>',
+      );
+      expect(segmentProfiles).not.toContain('<teltsi_PrimaryLocationName></');
+    });
+
+    it('suggests the lowest CH primary location code that is not in use', () => {
+      expect(store.suggestedPrimaryLocationCode()).toBe('00003');
+
+      store.addJourneyPoint(neudorf, 3);
+
+      expect(store.suggestedPrimaryLocationCode()).toBe('00004');
+    });
+
+    it('refuses a location code in use, and changes nothing', async () => {
+      const before = await exported('SFERA_SP_LONG.xml');
+
+      expect(store.addJourneyPoint({ ...neudorf, primaryLocationCode: '00002' }, 3)).toEqual({
+        ok: false,
+        refusal: { reason: 'locationCodeInUse', usedBy: 'Bachtal' },
+      });
+      expect(store.addJourneyPoint({ ...neudorf, primaryLocationCode: ' 00099 ' }, 3)).toEqual({
+        ok: false,
+        refusal: { reason: 'locationCodeInUse', usedBy: 'Chilchberg' },
+      });
+      expect(store.addJourneyPoint({ ...neudorf, countryCode: ' ' }, 3)).toEqual({
+        ok: false,
+        refusal: { reason: 'locationCodeIncomplete' },
+      });
+      expect(store.journeyPoints()).toHaveLength(8);
+      expect(await exported('SFERA_SP_LONG.xml')).toBe(before);
+    });
+
+    it('adds the first JourneyPoint in the middle of the first SegmentProfile', async () => {
+      await store.upload([
+        new File(
+          [
+            '<JourneyProfile>\n    <SegmentProfileReference SP_ID="SP_EMPTY" SP_VersionMajor="1" SP_VersionMinor="0"/>\n</JourneyProfile>\n',
+          ],
+          'JP.xml',
+        ),
+        new File(
+          [
+            '<SegmentProfile SP_ID="SP_EMPTY" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="1000">\n    <SP_Zone>\n        <IM_ID>1285</IM_ID>\n    </SP_Zone>\n</SegmentProfile>\n',
+          ],
+          'SP.xml',
+        ),
+      ]);
+
+      const id = addedKey(store.addJourneyPoint(neudorf, 0)).replace('tp:', '');
+
+      expect(store.journeyPoints()).toMatchObject([{ location: 500, name: 'Neudorf' }]);
+      expect(await exported('SP.xml')).toContain(
+        [
+          '    </SP_Zone>',
+          '    <SP_Points>',
+          `        <TimingPoint TP_ID="${id}" location="500">`,
+        ].join('\n'),
+      );
+      expect(await exported('SP.xml')).toContain(
+        ['        </TimingPoint>', '    </SP_Points>', '    <SP_Areas>'].join('\n'),
+      );
+      expect(await exported('JP.xml')).toContain(
+        [
+          '    <SegmentProfileReference SP_ID="SP_EMPTY" SP_VersionMajor="1" SP_VersionMinor="0">',
+          '        <TimingPointConstraints TP_StopSkipPass="Passing_Point">',
+        ].join('\n'),
+      );
     });
   });
 

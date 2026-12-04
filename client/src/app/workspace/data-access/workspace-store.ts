@@ -1,5 +1,11 @@
 import { computed, Injectable, signal } from '@angular/core';
-import type { LocationCode, LocationCodeRefusal, StopSkipPass } from '../domain';
+import type { JourneyPointDraft, LocationCode, LocationCodeRefusal, StopSkipPass } from '../domain';
+import {
+  addJourneyPoint,
+  placeAtGap,
+  suggestPrimaryLocationCode,
+  type AddResult,
+} from './journey-add';
 import { zipJourney, type JourneyArchive } from './journey-archive';
 import {
   moveJourneyPoint,
@@ -24,10 +30,37 @@ export class WorkspaceStore {
   private readonly skipped = signal<readonly SkippedFile[]>([]);
   private uploadCount = 0;
 
-  /** The Service Points and Signals of the Journey, in journey order. */
+  /** The JourneyPoints of the Journey, in journey order. */
   readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
   readonly skippedFiles = this.skipped.asReadonly();
   readonly journeyLoaded = computed(() => this.documents().length > 0);
+  /** The primary location code that the form of a new Service Point starts with. */
+  readonly suggestedPrimaryLocationCode = computed(() =>
+    suggestPrimaryLocationCode(sortJourneyFiles(this.documents())),
+  );
+
+  /** Where a JourneyPoint added at the gap above JourneyPoint `gap` lands. */
+  previewAdd(gap: number): { segmentProfileId: string; location: number } | undefined {
+    const files = sortJourneyFiles(this.documents());
+    const place = placeAtGap(files, indexJourney(files), gap);
+    return (
+      place && {
+        segmentProfileId: place.segment.segmentProfile.getAttribute('SP_ID') ?? '',
+        location: place.location,
+      }
+    );
+  }
+
+  /** Adds the draft at the gap above JourneyPoint `gap`. A refused add changes nothing. */
+  addJourneyPoint(draft: JourneyPointDraft, gap: number): AddResult {
+    const copies = this.copyDocuments();
+    const files = sortJourneyFiles(copies);
+    const result = addJourneyPoint(draft, files, indexJourney(files), gap, secureRandom);
+    if (result.ok) {
+      this.documents.set(copies);
+    }
+    return result;
+  }
 
   /** Replaces the whole Journey with the given files. */
   async upload(files: readonly File[]): Promise<void> {
@@ -73,14 +106,14 @@ export class WorkspaceStore {
     return this.editServicePoint(key, (entry, files) => setLocationCode(entry, files, code));
   }
 
-  /** Sets the location of a Service Point or Signal, in metres within its SegmentProfile. */
+  /** Sets the location of a JourneyPoint, in metres within its SegmentProfile. */
   setLocation(key: string, location: number): void {
     this.edit(key, (entry) => setLocation(entry, location));
   }
 
   /**
-   * Moves a Service Point or Signal to a new position in the Journey view, counted as in the list
-   * after the move. It gets the midpoint location of its new neighbours.
+   * Moves a JourneyPoint to a new position in the Journey view, counted as in the list after the
+   * move. It gets the midpoint location of its new neighbours.
    */
   moveJourneyPoint(key: string, toIndex: number): void {
     this.edit(key, (entry, _files, entries) => moveJourneyPoint(entry, entries, toIndex));
@@ -107,10 +140,7 @@ export class WorkspaceStore {
       entries: readonly IndexedJourneyPoint[],
     ) => R | undefined,
   ): R | undefined {
-    const copies = this.documents().map((document) => ({
-      ...document,
-      xml: document.xml.cloneNode(true) as Document,
-    }));
+    const copies = this.copyDocuments();
     const files = sortJourneyFiles(copies);
     const entries = indexJourney(files);
     const entry = entries.find((candidate) => candidate.point.key === key);
@@ -122,6 +152,13 @@ export class WorkspaceStore {
       this.documents.set(copies);
     }
     return refusal;
+  }
+
+  private copyDocuments(): SferaDocument[] {
+    return this.documents().map((document) => ({
+      ...document,
+      xml: document.xml.cloneNode(true) as Document,
+    }));
   }
 
   private editServicePoint<R>(
@@ -150,4 +187,8 @@ export class WorkspaceStore {
       })),
     );
   }
+}
+
+function secureRandom(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 }
