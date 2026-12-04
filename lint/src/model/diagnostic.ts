@@ -2,7 +2,11 @@
 interface DiagnosticBase {
   /** The key of the document that has the problem. */
   readonly key: string;
-  readonly severity: 'error';
+  /**
+   * An error, or a warning about content that is likely a mistake but leaves the Journey usable.
+   * A warning never blocks the export.
+   */
+  readonly severity: 'error' | 'warning';
   /**
    * What is wrong. The well-formedness check and schema validation give the engine's wording,
    * without the line break that the engine puts at the end. The accepted-root check and the
@@ -63,10 +67,37 @@ export interface ProfileVersionIntegerDiagnostic extends DiagnosticBase {
   readonly hint: string;
 }
 
-/** One problem that lint reports about a document. The rule id tells the kinds apart. */
+/** A diagnostic from the domain rule `segment-profile-referenced`. */
+export interface SegmentProfileReferencedDiagnostic extends DiagnosticBase {
+  readonly ruleId: 'segment-profile-referenced';
+  readonly severity: 'warning';
+  /** The line where the start tag of the SegmentProfile ends, starting at 1. */
+  readonly line: number;
+  /** The XPath of the SegmentProfile. */
+  readonly path: string;
+  readonly hint: string;
+}
+
+/**
+ * A diagnostic from the domain rule `journey-profile-present`. It is about the Journey as a whole,
+ * so it has no key, line or path (ADR 0006).
+ */
+export interface JourneyProfilePresentDiagnostic extends Omit<DiagnosticBase, 'key'> {
+  readonly ruleId: 'journey-profile-present';
+  readonly key: null;
+  readonly severity: 'warning';
+  readonly hint: string;
+}
+
+/**
+ * One problem that lint reports about a document, or about the Journey as a whole. The rule id
+ * tells the kinds apart.
+ */
 export type Diagnostic =
   | WellFormednessDiagnostic
   | AcceptedRootDiagnostic
   | SchemaValidationDiagnostic
   | SegmentProfileReferenceMatchDiagnostic
-  | ProfileVersionIntegerDiagnostic;
+  | ProfileVersionIntegerDiagnostic
+  | SegmentProfileReferencedDiagnostic
+  | JourneyProfilePresentDiagnostic;

@@ -30,6 +30,8 @@ function ofRule<RuleId extends Diagnostic['ruleId']>(ruleId: RuleId) {
 
 const referenceMatch = ofRule('segment-profile-reference-match');
 const versionInteger = ofRule('profile-version-integer');
+const referenced = ofRule('segment-profile-referenced');
+const journeyProfilePresent = ofRule('journey-profile-present');
 
 test('a valid Journey whose references all match gives no diagnostic', async () => {
   const content = encode(
@@ -49,7 +51,10 @@ test('a valid Journey whose references all match gives no diagnostic', async () 
     '</JourneyProfile>',
   );
 
-  const diagnostics = await lint([{ key: 'jp.xml', content }, ...(await segmentProfiles())]);
+  const diagnostics = await lint([
+    { key: 'jp.xml', content },
+    { key: 'sp-2.xml', content: await fixture('segment-profile-version-2.xml') },
+  ]);
 
   expect(diagnostics).toEqual([]);
 });
@@ -59,7 +64,7 @@ test('each reference that matches no SegmentProfile gives one diagnostic at its 
   // exists only in another version, and SP-3 does not exist.
   const diagnostics = await lint([await journeyProfile(), ...(await segmentProfiles())]);
 
-  expect(diagnostics).toEqual([
+  expect(referenceMatch(diagnostics)).toEqual([
     {
       key: 'jp.xml',
       ruleId: 'segment-profile-reference-match',
@@ -245,4 +250,137 @@ test('each of the eight version attributes that is not an integer gives one diag
       hint: 'Write TC_VersionMinor as digits only, such as 2.',
     },
   ]);
+});
+
+test('a SegmentProfile that the Journey references only in another version gives a warning on the SegmentProfile, next to the error on the reference', async () => {
+  // SP-1 counts as referenced, because "01" equals "1" and SP_Zone is not part of the match.
+  const diagnostics = await lint([await journeyProfile(), ...(await segmentProfiles())]);
+
+  expect(diagnostics.map(({ ruleId, key }) => [ruleId, key])).toEqual([
+    ['segment-profile-reference-match', 'jp.xml'],
+    ['segment-profile-reference-match', 'jp.xml'],
+    ['segment-profile-referenced', 'sp-2.xml'],
+  ]);
+  expect(referenced(diagnostics)).toEqual([
+    {
+      key: 'sp-2.xml',
+      ruleId: 'segment-profile-referenced',
+      severity: 'warning',
+      message:
+        "No SegmentProfileReference in the Journey matches the SegmentProfile 'SP-2' with major version 2 and minor version 0. The Journey references 'SP-2' with major version 2 and minor version 1.",
+      line: 2,
+      path: '/SegmentProfile',
+      hint: 'Change SP_VersionMajor and SP_VersionMinor of the SegmentProfile or of the reference so that they match, or remove the SegmentProfile from the Journey.',
+    },
+  ]);
+});
+
+test('a SegmentProfile document with a schema diagnostic still gets the warning when no reference matches it', async () => {
+  const diagnostics = await lint([
+    { key: 'jp.xml', content: encode('<JourneyProfile/>') },
+    { key: 'sp-1.xml', content: await fixture('segment-profile-missing-attribute.xml') },
+  ]);
+
+  expect(diagnostics.map(({ ruleId, key }) => [ruleId, key])).toContainEqual([
+    'schema-validation',
+    'sp-1.xml',
+  ]);
+  expect(referenced(diagnostics)).toEqual([
+    {
+      key: 'sp-1.xml',
+      ruleId: 'segment-profile-referenced',
+      severity: 'warning',
+      message:
+        "No SegmentProfileReference in the Journey matches the SegmentProfile 'SP-1' with major version 1 and no minor version.",
+      line: 2,
+      path: '/SegmentProfile',
+      hint: "Add a SegmentProfileReference to 'SP-1' with major version 1 and no minor version to a JourneyProfile, or remove the SegmentProfile from the Journey.",
+    },
+  ]);
+});
+
+test('in a reply message, references from every JourneyProfile and from an AlternativeItinerary count, and a SegmentProfile gets the warning at its own element', async () => {
+  const content = encode(
+    '<SFERA_G2B_ReplyMessage>',
+    '  <G2B_ReplyPayload>',
+    '    <JourneyProfile>',
+    '      <AlternativeItinerary name="detour">',
+    '        <SegmentProfileReference SP_ID="SP_A" SP_VersionMajor="1"/>',
+    '      </AlternativeItinerary>',
+    '    </JourneyProfile>',
+    '    <JourneyProfile>',
+    '      <SegmentProfileReference SP_ID="SP_B" SP_VersionMajor="1"/>',
+    '    </JourneyProfile>',
+    '    <SegmentProfile SP_ID="SP_A" SP_VersionMajor="1"/>',
+    '    <SegmentProfile SP_ID="SP_B" SP_VersionMajor="1"/>',
+    '    <SegmentProfile SP_ID="SP_C" SP_VersionMajor="1"/>',
+    '  </G2B_ReplyPayload>',
+    '</SFERA_G2B_ReplyMessage>',
+  );
+
+  const diagnostics = await lint([{ key: 'reply.xml', content }]);
+
+  expect(referenced(diagnostics).map(({ key, line, path }) => [key, line, path])).toEqual([
+    ['reply.xml', 13, '/SFERA_G2B_ReplyMessage/G2B_ReplyPayload/SegmentProfile[3]'],
+  ]);
+});
+
+test('a SegmentProfile with minor version 0 counts as unreferenced when the only reference to its id has no minor version', async () => {
+  const diagnostics = await lint([
+    {
+      key: 'jp.xml',
+      content: encode(
+        '<JourneyProfile>',
+        '  <SegmentProfileReference SP_ID="SP-2" SP_VersionMajor="2"/>',
+        '</JourneyProfile>',
+      ),
+    },
+    { key: 'sp-2.xml', content: await fixture('segment-profile-version-2.xml') },
+  ]);
+
+  expect(referenced(diagnostics).map(({ key }) => key)).toEqual(['sp-2.xml']);
+});
+
+test('two SegmentProfiles with the same id and versions and one matching reference give no warning', async () => {
+  const content = await fixture('segment-profile-valid.xml');
+
+  const diagnostics = await lint([
+    {
+      key: 'jp.xml',
+      content: encode(
+        '<JourneyProfile>',
+        '  <SegmentProfileReference SP_ID="SP-1" SP_VersionMajor="1"/>',
+        '</JourneyProfile>',
+      ),
+    },
+    { key: 'sp-1.xml', content },
+    { key: 'sp-1-copy.xml', content },
+  ]);
+
+  expect(referenced(diagnostics)).toEqual([]);
+});
+
+test('a Journey without a JourneyProfile gives one warning about the Journey and one warning per SegmentProfile', async () => {
+  const diagnostics = await lint(await segmentProfiles());
+
+  expect(journeyProfilePresent(diagnostics)).toEqual([
+    {
+      key: null,
+      ruleId: 'journey-profile-present',
+      severity: 'warning',
+      message: 'The Journey has no JourneyProfile.',
+      hint: 'Add a JourneyProfile that references the SegmentProfiles of the Journey.',
+    },
+  ]);
+  expect(referenced(diagnostics).map(({ key }) => key)).toEqual(['sp-1.xml', 'sp-2.xml']);
+});
+
+test('a JourneyProfile without SegmentProfileReferences gives no warning about the Journey, and each SegmentProfile gets a warning', async () => {
+  const diagnostics = await lint([
+    { key: 'jp.xml', content: encode('<JourneyProfile/>') },
+    ...(await segmentProfiles()),
+  ]);
+
+  expect(journeyProfilePresent(diagnostics)).toEqual([]);
+  expect(referenced(diagnostics).map(({ key }) => key)).toEqual(['sp-1.xml', 'sp-2.xml']);
 });

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { lint } from '../src/index';
+import { errors } from './errors';
 
 test('a valid document in ISO-8859-1 with characters outside ASCII gives no diagnostics', async () => {
   const text = [
@@ -14,7 +15,7 @@ test('a valid document in ISO-8859-1 with characters outside ASCII gives no diag
   // A fixture file in ISO-8859-1 would not survive an editor that saves as UTF-8.
   const content = Buffer.from(text, 'latin1');
 
-  const diagnostics = await lint([{ key: 'latin1.xml', content }]);
+  const diagnostics = errors(await lint([{ key: 'latin1.xml', content }]));
 
   expect(diagnostics).toEqual([]);
 });

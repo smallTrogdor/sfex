@@ -1,11 +1,12 @@
 import { expect, test } from 'vitest';
 import { lint } from '../src/index';
+import { errors } from './errors';
 import { fixture } from './fixtures';
 
 test('a valid bare profile gives no diagnostics', async () => {
   const content = await fixture('segment-profile-valid.xml');
 
-  const diagnostics = await lint([{ key: 'valid.xml', content }]);
+  const diagnostics = errors(await lint([{ key: 'valid.xml', content }]));
 
   expect(diagnostics).toEqual([]);
 });
@@ -13,7 +14,7 @@ test('a valid bare profile gives no diagnostics', async () => {
 test('a bare profile with a schema violation gives a diagnostic that says where it is and what to change', async () => {
   const content = await fixture('segment-profile-missing-attribute.xml');
 
-  const diagnostics = await lint([{ key: 'broken.xml', content }]);
+  const diagnostics = errors(await lint([{ key: 'broken.xml', content }]));
 
   expect(diagnostics).toStrictEqual([
     {
@@ -31,7 +32,7 @@ test('a bare profile with a schema violation gives a diagnostic that says where 
 test('a schema diagnostic whose message matches no kind of problem has no hint field', async () => {
   const content = await fixture('segment-profile-not-nillable.xml');
 
-  const diagnostics = await lint([{ key: 'nil.xml', content }]);
+  const diagnostics = errors(await lint([{ key: 'nil.xml', content }]));
 
   expect(diagnostics).toStrictEqual([
     {
@@ -48,7 +49,7 @@ test('a schema diagnostic whose message matches no kind of problem has no hint f
 test('two diagnostics on one value each carry their own hint, in the order of the engine', async () => {
   const content = await fixture('segment-profile-two-diagnostics-on-one-value.xml');
 
-  const diagnostics = await lint([{ key: 'im-id.xml', content }]);
+  const diagnostics = errors(await lint([{ key: 'im-id.xml', content }]));
 
   expect(diagnostics).toStrictEqual([
     {

@@ -17,6 +17,7 @@ function identification(versionMajor: string, versionMinor?: string): ProfileIde
 function document(facts: Partial<DocumentFacts>): JourneyDocument {
   return {
     key: 'a.xml',
+    journeyProfiles: 0,
     segmentProfiles: [],
     segmentProfileReferences: [],
     trainCharacteristics: [],
