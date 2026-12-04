@@ -1,6 +1,6 @@
 import { computed, Injectable, signal } from '@angular/core';
+import type { LocationCode, LocationCodeRefusal, StopSkipPass } from '../domain';
 import { zipJourney, type JourneyArchive } from './journey-archive';
-import type { StopSkipPass } from '../domain';
 import {
   setAbbreviation,
   setLocation,
@@ -8,8 +8,7 @@ import {
   setName,
   setSignalFunctions,
   setSignalName,
-  type LocationCode,
-  type LocationCodeRefusal,
+  setStopSkipPass,
   type ServicePointEntry,
   type SignalEntry,
 } from './journey-edits';
@@ -62,9 +61,7 @@ export class WorkspaceStore {
 
   /** Sets stop, skip or pass on the JourneyProfile constraint of this Service Point. */
   setStopSkipPass(key: string, value: StopSkipPass): void {
-    this.editServicePoint(key, ({ nodes }) =>
-      nodes.constraint.setAttribute('TP_StopSkipPass', value),
-    );
+    this.editServicePoint(key, (entry) => setStopSkipPass(entry, value));
   }
 
   /**

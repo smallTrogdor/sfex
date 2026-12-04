@@ -9,8 +9,14 @@ import {
   SbbSidebarContent,
   SbbSidebarTitle,
 } from '@sbb-esta/lyne-angular/sidebar';
-import { WorkspaceStore, type LocationCode, type LocationCodeRefusal } from '../../data-access';
-import { matchesSearch, sharingLocationCode, type JourneyRow } from '../../domain';
+import { WorkspaceStore } from '../../data-access';
+import {
+  matchesSearch,
+  sharingLocationCode,
+  type JourneyRow,
+  type LocationCode,
+  type LocationCodeRefusal,
+} from '../../domain';
 import { JourneyCard, rowLabel } from './ui/journey-card';
 import { ServicePointForm } from './ui/service-point-form';
 import { SignalForm } from './ui/signal-form';

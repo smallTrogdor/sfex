@@ -3,7 +3,7 @@ import { SbbAutocomplete } from '@sbb-esta/lyne-angular/autocomplete';
 import { SbbChipGroup } from '@sbb-esta/lyne-angular/chip';
 import { SbbFormField, SbbHint } from '@sbb-esta/lyne-angular/form-field';
 import { SbbOption } from '@sbb-esta/lyne-angular/option';
-import { SIGNAL_FUNCTIONS, type SignalRow } from '../../../../domain';
+import { isLocation, SIGNAL_FUNCTIONS, type SignalRow } from '../../../../domain';
 
 /** The fields of a Signal. Each field emits on every change. */
 @Component({
@@ -96,7 +96,7 @@ export class SignalForm {
   protected emitLocation(event: Event): void {
     const input = event.target as HTMLInputElement;
     const location = input.value.trim() === '' ? NaN : Number(input.value);
-    if (Number.isFinite(location) && location >= 0) {
+    if (isLocation(location)) {
       this.locationChange.emit(location);
     } else {
       input.value = String(this.signal().location);

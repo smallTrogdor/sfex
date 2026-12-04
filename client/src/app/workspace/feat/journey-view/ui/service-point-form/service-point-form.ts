@@ -2,12 +2,13 @@ import { Component, computed, input, linkedSignal, output } from '@angular/core'
 import { SbbError, SbbFormField, SbbHint } from '@sbb-esta/lyne-angular/form-field';
 import { SbbRadioButton } from '@sbb-esta/lyne-angular/radio-button';
 import { SbbRadioButtonGroup } from '@sbb-esta/lyne-angular/radio-button-group';
-import { STOP_SKIP_PASS, type ServicePointRow, type StopSkipPass } from '../../../../domain';
-
-export interface LocationCodeDraft {
-  readonly countryCode: string;
-  readonly primaryLocationCode: string;
-}
+import {
+  isLocation,
+  STOP_SKIP_PASS,
+  type LocationCode,
+  type ServicePointRow,
+  type StopSkipPass,
+} from '../../../../domain';
 
 /** The fields of a Service Point. Each field emits on every change. */
 @Component({
@@ -72,7 +73,8 @@ export interface LocationCodeDraft {
         <input
           id="service-point-country"
           [value]="countryCode()"
-          (input)="countryCode.set(value($event)); emitLocationCode()"
+          (input)="countryCode.set(value($event))"
+          (change)="emitLocationCode()"
         />
       </sbb-form-field>
       <sbb-form-field size="s">
@@ -80,7 +82,8 @@ export interface LocationCodeDraft {
         <input
           id="service-point-code"
           [value]="primaryLocationCode()"
-          (input)="primaryLocationCode.set(value($event)); emitLocationCode()"
+          (input)="primaryLocationCode.set(value($event))"
+          (change)="emitLocationCode()"
         />
         @if (locationCodeError()) {
           <sbb-error>{{ locationCodeError() }}</sbb-error>
@@ -125,7 +128,7 @@ export class ServicePointForm {
 
   readonly nameChange = output<string>();
   readonly abbreviationChange = output<string>();
-  readonly locationCodeChange = output<LocationCodeDraft>();
+  readonly locationCodeChange = output<LocationCode>();
   readonly stopSkipPassChange = output<StopSkipPass>();
   readonly locationChange = output<number>();
 
@@ -157,7 +160,7 @@ export class ServicePointForm {
   protected emitLocation(event: Event): void {
     const input = event.target as HTMLInputElement;
     const location = input.value.trim() === '' ? NaN : Number(input.value);
-    if (Number.isFinite(location) && location >= 0) {
+    if (isLocation(location)) {
       this.locationChange.emit(location);
     } else {
       input.value = String(this.servicePoint().location);

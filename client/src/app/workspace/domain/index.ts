@@ -8,3 +8,9 @@ export {
   type StopSkipPass,
 } from './journey-values';
 export { sharingLocationCode } from './shared-location';
+export {
+  completeLocationCode,
+  isLocation,
+  type LocationCode,
+  type LocationCodeRefusal,
+} from './location-code';

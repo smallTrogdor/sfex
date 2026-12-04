@@ -307,6 +307,14 @@ describe('WorkspaceStore', () => {
       expect(servicePoint('tp:Bachtal').primaryLocationCode).toBe('00002');
     });
 
+    it('refuses a code that a TimingPoint without a TAF_TAP_Location refers to', () => {
+      expect(
+        store.setLocationCode('tp:Bachtal', { countryCode: 'CH', primaryLocationCode: '00099' }),
+      ).toEqual({ reason: 'locationCodeInUse', usedBy: 'Chilchberg' });
+      expect(servicePoint('tp:Chilchberg').primaryLocationCode).toBe('00099');
+      expect(servicePoint('tp:Bachtal').primaryLocationCode).toBe('00002');
+    });
+
     it('changes only the reference of a Service Point whose TAF_TAP_Location is missing', () => {
       store.setLocationCode('tp:Chilchberg', { countryCode: 'CH', primaryLocationCode: '00098' });
 
@@ -351,6 +359,13 @@ describe('WorkspaceStore', () => {
       expect(await exported('SFERA_SP_LONG.xml')).toContain(
         '<Signal_ID signal_ID_Physical="S2" location="1000.5"/>',
       );
+    });
+
+    it('ignores a location that is negative or not a number', () => {
+      store.setLocation('sig:S2', -1);
+      store.setLocation('sig:S2', NaN);
+
+      expect(signal('sig:S2').location).toBe(240000);
     });
   });
 

@@ -1,3 +1,10 @@
+import {
+  completeLocationCode,
+  isLocation,
+  type LocationCode,
+  type LocationCodeRefusal,
+  type StopSkipPass,
+} from '../domain';
 import type { JourneyFiles } from './journey-files';
 import type { IndexedRow } from './journey-projection';
 import { children, childText, firstChild } from './sfera-xml-lookup';
@@ -7,10 +14,14 @@ export type ServicePointEntry = Extract<IndexedRow, { nodes: unknown }>;
 export type SignalEntry = Extract<IndexedRow, { signal: unknown }>;
 
 /**
- * Sets the location of a TimingPoint or Signal within its SegmentProfile. A TAF_TAP_Location in
- * the same SegmentProfile as the TimingPoint shifts by the same distance.
+ * Sets the location of a TimingPoint or Signal within its SegmentProfile. Ignores a value that is
+ * not a location. A TAF_TAP_Location in the same SegmentProfile as the TimingPoint shifts by the
+ * same distance.
  */
 export function setLocation(entry: IndexedRow, location: number): void {
+  if (!isLocation(location)) {
+    return;
+  }
   if ('signal' in entry) {
     firstChild(entry.signal, 'Signal_ID')?.setAttribute('location', String(location));
     return;
@@ -72,59 +83,59 @@ export function setName({ nodes }: ServicePointEntry, name: string): void {
   ).textContent = trimmed;
 }
 
-export interface LocationCode {
-  readonly countryCode: string;
-  readonly primaryLocationCode: string;
-}
-
-/** Why a location code was not changed. */
-export type LocationCodeRefusal =
-  | { readonly reason: 'locationCodeIncomplete' }
-  | { readonly reason: 'locationCodeInUse'; readonly usedBy: string };
-
 /**
  * Changes the code of the Service Point's TAF_TAP_Location and of every TimingPoint in the Journey
  * that refers to it. Without a TAF_TAP_Location, changes only this TimingPoint's reference.
+ * Refuses a code that another TAF_TAP_Location or another TimingPoint already uses.
  */
 export function setLocationCode(
   { nodes }: ServicePointEntry,
   files: JourneyFiles,
   code: LocationCode,
 ): LocationCodeRefusal | undefined {
-  const next = {
-    countryCode: code.countryCode.trim(),
-    primaryLocationCode: code.primaryLocationCode.trim(),
-  };
-  if (!next.countryCode || !next.primaryLocationCode) {
+  const next = completeLocationCode(code);
+  if (!next) {
     return { reason: 'locationCodeIncomplete' };
   }
   const segmentProfiles = files.segmentProfiles.map((document) => document.xml.documentElement);
-  const inUse = segmentProfiles
+  const otherLocation = segmentProfiles
     .flatMap((profile) => children(firstChild(profile, 'SP_Areas'), 'TAF_TAP_Location'))
     .find((location) => location !== nodes.tafTapLocation && sameCode(identOf(location), next));
-  if (inUse) {
-    const ident = identOf(inUse);
+  if (otherLocation) {
     return {
       reason: 'locationCodeInUse',
       usedBy:
-        childText(ident, 'teltsi_PrimaryLocationName') ??
+        childText(identOf(otherLocation), 'teltsi_PrimaryLocationName') ??
         `${next.countryCode} ${next.primaryLocationCode}`,
     };
   }
   const ownReference = firstChild(nodes.timingPoint, 'TAF_TAP_LocationReference');
   const ident = identOf(nodes.tafTapLocation);
-  if (!ident) {
-    writeCode(ownReference, next);
-    return undefined;
+  const previous = readCode(ident ?? ownReference);
+  // With a TAF_TAP_Location, every reference to it changes. Without one, only this TimingPoint's.
+  const changing = (reference: Element | undefined) =>
+    ident ? sameCode(reference, previous) : reference === ownReference;
+  const timingPoints = segmentProfiles.flatMap((profile) =>
+    children(firstChild(profile, 'SP_Points'), 'TimingPoint'),
+  );
+  const otherTimingPoint = timingPoints.find((timingPoint) => {
+    const reference = firstChild(timingPoint, 'TAF_TAP_LocationReference');
+    return sameCode(reference, next) && !changing(reference);
+  });
+  if (otherTimingPoint) {
+    return { reason: 'locationCodeInUse', usedBy: otherTimingPoint.getAttribute('TP_ID') ?? '' };
   }
-  const previous = readCode(ident);
-  segmentProfiles
-    .flatMap((profile) => children(firstChild(profile, 'SP_Points'), 'TimingPoint'))
+  timingPoints
     .map((timingPoint) => firstChild(timingPoint, 'TAF_TAP_LocationReference'))
-    .filter((reference) => sameCode(reference, previous))
+    .filter(changing)
     .forEach((reference) => writeCode(reference, next));
   writeCode(ident, next);
   return undefined;
+}
+
+/** Sets stop, skip or pass on the JourneyProfile constraint of this Service Point. */
+export function setStopSkipPass({ nodes }: ServicePointEntry, value: StopSkipPass): void {
+  nodes.constraint.setAttribute('TP_StopSkipPass', value);
 }
 
 function identOf(location: Element | undefined): Element | undefined {
