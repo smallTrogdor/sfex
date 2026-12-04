@@ -18,6 +18,14 @@ A definition of a section of railway track, distinct from a journey's reference 
 The place of a **SegmentProfile** in a **JourneyProfile**. A **JourneyProfile** refers to each **SegmentProfile** at most once, and each reference can carry journey-specific information and **TrainCharacteristicsRefs**.
 _Avoid_: SegmentProfile when referring to a journey occurrence
 
+**Unresolved SegmentProfileReference**:
+A **SegmentProfileReference** that matches no **SegmentProfile** in the **Journey**. A reference matches a **SegmentProfile** when both have the same id and the same versions.
+_Avoid_: Dangling reference, broken reference
+
+**Unreferenced SegmentProfile**:
+A **SegmentProfile** in the **Journey** that no **SegmentProfileReference** in any **JourneyProfile** of the **Journey** matches.
+_Avoid_: Dangling SegmentProfile, orphan
+
 **TrainCharacteristics**:
 A definition of a train's properties, separate from the places in a journey where those properties apply.
 

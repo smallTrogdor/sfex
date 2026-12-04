@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { lint, type Diagnostic, type LintDocument } from '../src/index';
+import { errors } from './errors';
 import { fixture } from './fixtures';
 
 /** A valid document, one with a schema violation and one that is not well-formed. */
@@ -11,7 +12,7 @@ async function mixedSet(): Promise<[LintDocument, LintDocument, LintDocument]> {
   ];
 }
 
-const schemaDiagnostic: Diagnostic = {
+const schemaDiagnostic: DocumentDiagnostic = {
   key: 'schema.xml',
   ruleId: 'schema-validation',
   severity: 'error',
@@ -21,7 +22,7 @@ const schemaDiagnostic: Diagnostic = {
   hint: "Add the attribute 'location' to 'TimingPoint'.",
 };
 
-const syntaxDiagnostic: Diagnostic = {
+const syntaxDiagnostic: DocumentDiagnostic = {
   key: 'syntax.xml',
   ruleId: 'well-formedness',
   severity: 'error',
@@ -31,10 +32,12 @@ const syntaxDiagnostic: Diagnostic = {
   hint: "Change the end tag 'IM_Id' to 'IM_ID', or close 'IM_ID', opened in line 4, before it.",
 };
 
-/** Groups diagnostics by the key of their document. */
-function byKey(diagnostics: Diagnostic[]): Map<string, Diagnostic[]> {
-  const groups = new Map<string, Diagnostic[]>();
-  for (const diagnostic of diagnostics) {
+type DocumentDiagnostic = ReturnType<typeof errors>[number];
+
+/** Groups the errors by the key of their document. */
+function byKey(diagnostics: Diagnostic[]): Map<string, DocumentDiagnostic[]> {
+  const groups = new Map<string, DocumentDiagnostic[]>();
+  for (const diagnostic of errors(diagnostics)) {
     groups.set(diagnostic.key, [...(groups.get(diagnostic.key) ?? []), diagnostic]);
   }
   return groups;
@@ -57,7 +60,7 @@ test('a document with a schema violation does not change the result for a valid 
 
   const diagnostics = await lint([schema, valid]);
 
-  expect(diagnostics).toEqual([schemaDiagnostic]);
+  expect(errors(diagnostics)).toEqual([schemaDiagnostic]);
 });
 
 test('reordering the documents in a document set gives the same diagnostics for each document', async () => {
@@ -82,10 +85,18 @@ test('a document set in which two documents have the same key makes the call rej
   await expect(result).rejects.toThrow(/'same\.xml'/);
 });
 
-test('an empty document set gives no diagnostics', async () => {
+test('an empty document set gives one warning that the Journey has no JourneyProfile', async () => {
   const diagnostics = await lint([]);
 
-  expect(diagnostics).toEqual([]);
+  expect(diagnostics).toEqual([
+    {
+      key: null,
+      ruleId: 'journey-profile-present',
+      severity: 'warning',
+      message: 'The Journey has no JourneyProfile.',
+      hint: 'Add a JourneyProfile that references the SegmentProfiles of the Journey.',
+    },
+  ]);
 });
 
 test('a problem inside a document gives a diagnostic and never makes the call reject', async () => {

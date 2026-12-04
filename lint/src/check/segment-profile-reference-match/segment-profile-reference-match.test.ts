@@ -29,6 +29,7 @@ function reference(
 function document(key: string, facts: Partial<Omit<JourneyDocument, 'key'>>): JourneyDocument {
   return {
     key,
+    journeyProfiles: 0,
     segmentProfiles: [],
     segmentProfileReferences: [],
     trainCharacteristics: [],

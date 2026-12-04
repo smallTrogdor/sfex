@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { lint } from '../src/index';
+import { errors } from './errors';
 
 /** Returns a valid SFERA message whose `MessageDateTime` has the given text. */
 function messageWithDateTime(dateTime: string): Uint8Array {
@@ -28,7 +29,7 @@ function messageWithDateTime(dateTime: string): Uint8Array {
 test('the message used to pin the limitation is valid without the whitespace', async () => {
   const content = messageWithDateTime('2026-01-01T00:00:00Z');
 
-  expect(await lint([{ key: 'message.xml', content }])).toEqual([]);
+  expect(errors(await lint([{ key: 'message.xml', content }]))).toEqual([]);
 });
 
 // This test pins a known limitation. The XSD collapses whitespace around a date-time value, so the
@@ -38,7 +39,7 @@ test('the message used to pin the limitation is valid without the whitespace', a
 test('known limitation: a date-time value with whitespace around it gives a schema-validation diagnostic', async () => {
   const content = messageWithDateTime(' 2026-01-01T00:00:00Z ');
 
-  expect(await lint([{ key: 'message.xml', content }])).toEqual([
+  expect(errors(await lint([{ key: 'message.xml', content }]))).toEqual([
     {
       key: 'message.xml',
       ruleId: 'schema-validation',

@@ -8,7 +8,7 @@ import {
 
 /** The elements with a version, with the prefix of their version attributes and their wording. */
 const ELEMENTS: readonly {
-  readonly facts: keyof DocumentFacts;
+  readonly facts: Exclude<keyof DocumentFacts, 'journeyProfiles'>;
   readonly prefix: 'SP' | 'TC';
   readonly describe: (id: string) => string;
 }[] = [

@@ -1,11 +1,12 @@
 import { expect, test } from 'vitest';
 import { lint } from '../src/index';
+import { errors } from './errors';
 import { fixture } from './fixtures';
 
 test('a document that is not well-formed gives a diagnostic with a line, a column and a hint', async () => {
   const content = await fixture('segment-profile-mismatched-tag.xml');
 
-  const diagnostics = await lint([{ key: 'broken.xml', content }]);
+  const diagnostics = errors(await lint([{ key: 'broken.xml', content }]));
 
   expect(diagnostics).toEqual([
     {
@@ -30,13 +31,13 @@ test('a document that is not well-formed gives no schema-validation diagnostic',
     ].join('\n'),
   );
 
-  const diagnostics = await lint([{ key: 'broken.xml', content }]);
+  const diagnostics = errors(await lint([{ key: 'broken.xml', content }]));
 
   expect(diagnostics.map((diagnostic) => diagnostic.ruleId)).toEqual(['well-formedness']);
 });
 
 test('a document with empty content gives a well-formedness diagnostic', async () => {
-  const diagnostics = await lint([{ key: 'empty.xml', content: new Uint8Array() }]);
+  const diagnostics = errors(await lint([{ key: 'empty.xml', content: new Uint8Array() }]));
 
   expect(diagnostics).toEqual([
     {
@@ -56,7 +57,7 @@ test('a follow-on diagnostic has no hint', async () => {
   // sentences after the first one, and they name no cause.
   const content = await fixture('hints/attribute-without-quotes.xml');
 
-  const diagnostics = await lint([{ key: 'broken.xml', content }]);
+  const diagnostics = errors(await lint([{ key: 'broken.xml', content }]));
 
   expect(diagnostics.map(({ message }) => message)).toEqual([
     'AttValue: " or \' expected',

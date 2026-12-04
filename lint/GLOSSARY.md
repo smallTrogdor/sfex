@@ -33,8 +33,12 @@ The **documents** given to one **lint** run. It has no order. The **domain rules
 _Avoid_: Bundle, workspace, files, Journey when meaning the bytes
 
 **Diagnostic**:
-One problem that **lint** reports about a **document**.
+One problem that **lint** reports about a **document**, or about the **Journey** as a whole. Its severity is error or **warning**.
 _Avoid_: Error, finding, issue
+
+**Warning**:
+A **diagnostic** about content that is likely a mistake but leaves the **Journey** usable, such as an **unreferenced SegmentProfile**. A warning never stops the user from exporting the **Journey**.
+_Avoid_: Info, notice, soft error
 
 **Hint**:
 Advice in SFEX wording on what to change to resolve one **diagnostic**. A **diagnostic** has one hint or none.

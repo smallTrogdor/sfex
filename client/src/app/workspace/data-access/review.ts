@@ -21,6 +21,8 @@ export interface ReviewText {
 /**
  * Lints the texts and groups what lint reports by file key, in line order. Lint reads bytes, and
  * the files are UTF-8, so the texts are encoded as UTF-8. Files without a problem get an empty list.
+ * A diagnostic about the Journey as a whole has no file key, and the Review step does not show it
+ * yet.
  */
 export async function lintTexts(
   texts: readonly ReviewText[],
@@ -31,7 +33,9 @@ export async function lintTexts(
   );
   const problems = new Map<string, ReviewProblem[]>(texts.map(({ key }) => [key, []]));
   for (const diagnostic of diagnostics) {
-    problems.get(diagnostic.key)?.push(toProblem(diagnostic));
+    if (diagnostic.key !== null) {
+      problems.get(diagnostic.key)?.push(toProblem(diagnostic));
+    }
   }
   for (const list of problems.values()) {
     list.sort((a, b) => a.line - b.line);
@@ -39,7 +43,7 @@ export async function lintTexts(
   return problems;
 }
 
-function toProblem(diagnostic: Diagnostic): ReviewProblem {
+function toProblem(diagnostic: Exclude<Diagnostic, { key: null }>): ReviewProblem {
   return {
     ruleId: diagnostic.ruleId,
     severity: diagnostic.severity,

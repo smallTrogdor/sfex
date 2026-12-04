@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { lint, type Diagnostic } from '../src/index';
+import { errors } from './errors';
 
 /**
  * Builds a Segment Profile in code, because a fixture of this size does not belong in the
@@ -27,7 +28,7 @@ const closingLines = ['  </SP_Points>', '</SegmentProfile>'];
 async function ruleIdsAndLines(
   content: Uint8Array,
 ): Promise<{ ruleId: Diagnostic['ruleId']; line: number }[]> {
-  const diagnostics = await lint([{ key: 'large.xml', content }]);
+  const diagnostics = errors(await lint([{ key: 'large.xml', content }]));
   return diagnostics.map(({ ruleId, line }) => ({ ruleId, line }));
 }
 
