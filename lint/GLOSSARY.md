@@ -20,6 +20,10 @@ _Avoid_: XSD validation, XML validation
 A rule about SFERA content that the SFERA XSD cannot express, such as no two Segment Profiles with the same id and version in one **document set**.
 _Avoid_: Business rule, project rule
 
+**Check**:
+One part of **lint** that reports one kind of **diagnostic**: the **well-formedness check**, the accepted-root check, **schema validation** or one **domain rule**. The `ruleId` of a **diagnostic** names its check.
+_Avoid_: Validator, step, pass
+
 **Document**:
 One piece of SFERA XML given to **lint**, identified by a key that the caller chooses.
 _Avoid_: File

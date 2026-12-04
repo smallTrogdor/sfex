@@ -19,6 +19,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --max-warnings=0 .",
+    "test:architecture": "node --test architecture/architecture.test.cjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -27,6 +28,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@sheriff-arch/eslint-plugin-sheriff": "^0.21.1",
+    "@sheriff-arch/sheriff-core": "^0.21.1",
     "@types/node": "^24.19.4",
     "eslint": "^10.14.0",
     "prettier": "^3.8.1",
