@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import type { JourneySegmentProfile } from '../../../../domain';
 
 /** The Segment boundary above the cards of one SegmentProfileReference in the Segment view. */
@@ -18,6 +18,18 @@ import type { JourneySegmentProfile } from '../../../../domain';
       outline: 3px solid var(--sbb-color-charcoal);
       outline-offset: 2px;
     }
+    .boundary.movable {
+      cursor: grab;
+    }
+    .boundary.previewing {
+      border-top-style: dashed;
+    }
+    .hint {
+      margin-left: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: normal;
+      color: var(--sbb-color-4);
+    }
     .boundary.missing {
       border-top-style: dashed;
       color: var(--sbb-color-4);
@@ -29,17 +41,51 @@ import type { JourneySegmentProfile } from '../../../../domain';
       role="group"
       tabindex="0"
       [class.missing]="!segmentProfile().uploaded"
+      [class.movable]="movable()"
+      [class.previewing]="previewing()"
       [attr.aria-label]="'Segment boundary ' + accessibleSummary()"
+      [attr.aria-description]="movable() ? keyboardHint : null"
+      (keydown)="keydown($event)"
     >
       {{ summary() }}
+      @if (previewing()) {
+        <span class="hint">Enter applies, Escape cancels</span>
+      }
     </div>
   `,
 })
 export class SegmentBoundary {
   readonly segmentProfile = input.required<JourneySegmentProfile>();
+  /** Whether the user can move this Segment boundary. */
+  readonly movable = input(false);
+  /** Whether a keyboard preview of a move is showing. */
+  readonly previewing = input(false);
+  /** The user pressed Up (-1) or Down (1) to preview moving past one more card. */
+  readonly nudge = output<-1 | 1>();
+  readonly previewApply = output<void>();
+  readonly previewCancel = output<void>();
+
+  protected readonly keyboardHint =
+    'Up and Down preview moving the Segment boundary one card. Enter applies, Escape cancels.';
 
   protected readonly summary = computed(() => parts(this.segmentProfile()).join(' · '));
   protected readonly accessibleSummary = computed(() => parts(this.segmentProfile()).join(', '));
+
+  protected keydown(event: KeyboardEvent): void {
+    if (!this.movable() || event.target !== event.currentTarget) {
+      return;
+    }
+    const actions: Record<string, () => void> = {
+      ArrowUp: () => this.nudge.emit(-1),
+      ArrowDown: () => this.nudge.emit(1),
+      Enter: () => this.previewApply.emit(),
+      Escape: () => this.previewCancel.emit(),
+    };
+    if (actions[event.key]) {
+      event.preventDefault();
+      actions[event.key]();
+    }
+  }
 }
 
 /** `SP_ID`, `SP_Name` and `SP_Length`, or `SP_ID` and "not uploaded". Missing values are left out. */

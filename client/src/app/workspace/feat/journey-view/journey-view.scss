@@ -64,6 +64,12 @@ sbb-sidebar {
   border-radius: 1rem;
 }
 
+.boundary-placeholder {
+  height: 2.5rem;
+  border: 2px dashed var(--sbb-color-4);
+  border-radius: 0.5rem;
+}
+
 .cdk-drag-preview {
   box-shadow: var(--sbb-box-shadow-level-9-hard);
   border-radius: 1rem;

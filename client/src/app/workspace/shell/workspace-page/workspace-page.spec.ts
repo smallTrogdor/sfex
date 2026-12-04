@@ -428,4 +428,269 @@ describe('WorkspacePage', () => {
       expect(store.reviewFiles().every((file) => !file.changed)).toBe(true);
     });
   });
+  describe('dragging a Segment boundary', () => {
+    const BOUNDARY_JOURNEY_PROFILE = `<JourneyProfile>
+  <SegmentProfileReference SP_ID="SP_1" SP_VersionMajor="1" SP_VersionMinor="0">
+    <TimingPointConstraints TP_StopSkipPass="Stopping_Point">
+      <TimingPointReference><TP_ID_Reference TP_ID="Alpwil"/></TimingPointReference>
+    </TimingPointConstraints>
+  </SegmentProfileReference>
+  <SegmentProfileReference SP_ID="SP_2" SP_VersionMajor="1" SP_VersionMinor="0"/>
+  <SegmentProfileReference SP_ID="SP_GONE" SP_VersionMajor="1" SP_VersionMinor="0"/>
+  <SegmentProfileReference SP_ID="SP_3" SP_VersionMajor="1" SP_VersionMinor="0"/>
+</JourneyProfile>
+`;
+    const SECOND_SEGMENT_PROFILE = `<SegmentProfile SP_ID="SP_2" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="500">
+  <SP_Points>
+    <Signal>
+      <Signal_ID signal_ID_Physical="S2" location="200"/>
+      <SignalPhysicalCharacteristics visualIdentifier="B200"/>
+    </Signal>
+  </SP_Points>
+</SegmentProfile>
+`;
+    const THIRD_SEGMENT_PROFILE = `<SegmentProfile SP_ID="SP_3" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="300">
+  <SP_Points/>
+</SegmentProfile>
+`;
+    let store: WorkspaceStore;
+
+    beforeEach(async () => {
+      store = fixture.debugElement.injector.get(WorkspaceStore);
+      await store.upload([
+        new File([BOUNDARY_JOURNEY_PROFILE], 'SFERA_JP.xml'),
+        new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
+        new File([SECOND_SEGMENT_PROFILE], 'SFERA_SP_2.xml'),
+        new File([THIRD_SEGMENT_PROFILE], 'SFERA_SP_3.xml'),
+      ]);
+      await fixture.whenStable();
+      page.querySelector<HTMLElement>('sbb-checkbox.segment-view-toggle')!.click();
+      await fixture.whenStable();
+    });
+
+    function rows(): string[] {
+      return Array.from(page.querySelectorAll('ol.card-list > li'), (row) =>
+        row.matches('.segment-boundary')
+          ? `boundary ${texts(row)[0].split(' · ')[0]}`
+          : `card ${texts(row)[1]}`,
+      );
+    }
+
+    function boundary(segmentProfileId: string): HTMLElement {
+      const found = Array.from(
+        page.querySelectorAll<HTMLElement>('.segment-boundary [tabindex="0"]'),
+      ).find((element) =>
+        element.getAttribute('aria-label')?.includes(`boundary ${segmentProfileId},`),
+      );
+      if (!found) {
+        throw new Error(`No Segment boundary ${segmentProfileId}`);
+      }
+      return found;
+    }
+
+    async function press(element: HTMLElement, key: string): Promise<void> {
+      element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await fixture.whenStable();
+    }
+
+    function disabledBoundaries(): boolean[] {
+      return Array.from(page.querySelectorAll('.segment-boundary'), (row) =>
+        row.classList.contains('cdk-drag-disabled'),
+      );
+    }
+
+    function announcement(): string {
+      return page.querySelector('[aria-live="polite"]')?.textContent ?? '';
+    }
+
+    function placed(): string[] {
+      return store.journeyPoints().map((point) => `${point.segmentProfileId} ${point.location}`);
+    }
+
+    it('previews a move one card per press without changing the XML', async () => {
+      await press(boundary('SP_2'), 'ArrowUp');
+
+      expect(rows()).toEqual([
+        'boundary SP_1',
+        'card Alpwil',
+        'boundary SP_2',
+        'card B400',
+        'card B200',
+        'boundary SP_GONE',
+        'boundary SP_3',
+      ]);
+      expect(placed()).toEqual(['SP_1 0', 'SP_1 400', 'SP_2 200']);
+      expect(store.reviewFiles().every((file) => !file.changed)).toBe(true);
+
+      await press(boundary('SP_2'), 'ArrowUp');
+      expect(rows().slice(0, 3)).toEqual(['boundary SP_1', 'boundary SP_2', 'card Alpwil']);
+      await press(boundary('SP_2'), 'ArrowUp');
+      expect(rows().slice(0, 3)).toEqual(['boundary SP_1', 'boundary SP_2', 'card Alpwil']);
+    });
+
+    it('keeps focus on the Segment boundary while it previews', async () => {
+      weiter()!.click();
+      await fixture.whenStable();
+      boundary('SP_2').focus();
+      await press(boundary('SP_2'), 'ArrowUp');
+      await vi.waitFor(() => expect(document.activeElement).toBe(boundary('SP_2')));
+    });
+
+    it('applies the preview with Enter, spreads the cards and announces the move', async () => {
+      await press(boundary('SP_2'), 'ArrowUp');
+      await press(boundary('SP_2'), 'Enter');
+
+      expect(placed()).toEqual(['SP_1 0', 'SP_2 100', 'SP_2 200']);
+      expect(rows()).toEqual([
+        'boundary SP_1',
+        'card Alpwil',
+        'boundary SP_2',
+        'card B400',
+        'card B200',
+        'boundary SP_GONE',
+        'boundary SP_3',
+      ]);
+      expect(announcement()).toBe('Moved 1 JourneyPoint to SP_2');
+    });
+
+    it('moves the first cards down to the SegmentProfile above', async () => {
+      await press(boundary('SP_2'), 'ArrowDown');
+      await press(boundary('SP_2'), 'ArrowDown');
+      expect(rows().slice(0, 5)).toEqual([
+        'boundary SP_1',
+        'card Alpwil',
+        'card B400',
+        'card B200',
+        'boundary SP_2',
+      ]);
+      await press(boundary('SP_2'), 'Enter');
+
+      expect(placed()).toEqual(['SP_1 0', 'SP_1 400', 'SP_1 700']);
+      expect(announcement()).toBe('Moved 1 JourneyPoint to SP_1');
+    });
+
+    it('cancels the preview with Escape', async () => {
+      await press(boundary('SP_2'), 'ArrowUp');
+      await press(boundary('SP_2'), 'Escape');
+
+      expect(rows().slice(0, 4)).toEqual([
+        'boundary SP_1',
+        'card Alpwil',
+        'card B400',
+        'boundary SP_2',
+      ]);
+      await press(boundary('SP_2'), 'Enter');
+      expect(placed()).toEqual(['SP_1 0', 'SP_1 400', 'SP_2 200']);
+      expect(store.reviewFiles().every((file) => !file.changed)).toBe(true);
+    });
+
+    it('does not move the first Segment boundary or one next to a SegmentProfile not uploaded', async () => {
+      const before = rows();
+
+      for (const id of ['SP_1', 'SP_GONE', 'SP_3']) {
+        await press(boundary(id), 'ArrowUp');
+        await press(boundary(id), 'ArrowDown');
+      }
+
+      expect(rows()).toEqual(before);
+      const disabled = Array.from(page.querySelectorAll('.segment-boundary')).map((row) =>
+        row.classList.contains('cdk-drag-disabled'),
+      );
+      expect(disabled).toEqual([true, false, true, true]);
+    });
+
+    it('cannot be dragged while a ghost card is being placed', async () => {
+      Array.from(page.querySelectorAll<HTMLElement>('sbb-secondary-button'))
+        .find((element) => element.textContent?.includes('Add'))!
+        .click();
+      await fixture.whenStable();
+      Array.from(
+        page.querySelectorAll<HTMLElement>('app-journey-point-type-picker sbb-card-button'),
+      )
+        .find((element) => element.textContent?.includes('Add a Signal'))!
+        .click();
+      await fixture.whenStable();
+      const name = page.querySelector<HTMLInputElement>('#new-signal-name')!;
+      name.value = 'P9';
+      name.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      Array.from(page.querySelectorAll<HTMLElement>('sbb-button'))
+        .find((element) => element.textContent?.includes('Place in the Journey view'))!
+        .click();
+      await fixture.whenStable();
+      expect(page.querySelector('li.ghost')).not.toBeNull();
+      const before = placed();
+      const disabledBefore = disabledBoundaries();
+
+      await press(boundary('SP_2'), 'ArrowUp');
+      await press(boundary('SP_2'), 'Enter');
+
+      expect(placed()).toEqual(before);
+      expect(page.querySelector('li.ghost')).not.toBeNull();
+      expect(disabledBefore).toEqual([true, true, true, true]);
+      expect(disabledBoundaries()).toEqual([true, true, true, true]);
+    });
+
+    describe('with the pointer', () => {
+      beforeEach(async () => {
+        // A drag needs the cards laid out, so the Journey view must be the visible step.
+        weiter()!.click();
+        await fixture.whenStable();
+      });
+
+      /** `buttons` and `detail` keep Angular CDK from taking the event for a screen reader's. */
+      function dispatchMouse(target: EventTarget, type: string, x: number, y: number): void {
+        target.dispatchEvent(
+          new MouseEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            clientX: x,
+            clientY: y,
+            buttons: 1,
+            detail: 1,
+          }),
+        );
+      }
+
+      function listItem(index: number): HTMLElement {
+        return page.querySelectorAll<HTMLElement>('ol.card-list > li')[index];
+      }
+
+      it('moves the JourneyPoints a dragged Segment boundary passes', async () => {
+        const handle = listItem(3).getBoundingClientRect();
+        const target = listItem(2).getBoundingClientRect();
+        const x = handle.left + handle.width / 2;
+        const y = handle.top + handle.height / 2;
+        const to = target.top + 2;
+
+        dispatchMouse(listItem(3), 'mousedown', x, y);
+        dispatchMouse(document, 'mousemove', x, y - 10);
+        dispatchMouse(document, 'mousemove', x, to);
+        dispatchMouse(document, 'mouseup', x, to);
+
+        await vi.waitFor(() => expect(placed()).toEqual(['SP_1 0', 'SP_2 100', 'SP_2 200']));
+        expect(announcement()).toBe('Moved 1 JourneyPoint to SP_2');
+      });
+
+      it('moves a dragged Segment boundary at most up to the Segment boundary above', async () => {
+        const handle = listItem(3).getBoundingClientRect();
+        const x = handle.left + handle.width / 2;
+        const y = handle.top + handle.height / 2;
+        const to = listItem(1).getBoundingClientRect().top + 2;
+
+        dispatchMouse(listItem(3), 'mousedown', x, y);
+        dispatchMouse(document, 'mousemove', x, y - 10);
+        dispatchMouse(document, 'mousemove', x, to);
+        dispatchMouse(document, 'mouseup', x, to);
+
+        await vi.waitFor(() => expect(placed()).toEqual(['SP_2 67', 'SP_2 133', 'SP_2 200']));
+        expect(rows().slice(0, 4)).toEqual([
+          'boundary SP_1',
+          'boundary SP_2',
+          'card Alpwil',
+          'card B400',
+        ]);
+      });
+    });
+  });
 });
