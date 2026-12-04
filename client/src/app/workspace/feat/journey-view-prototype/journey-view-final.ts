@@ -1,8 +1,7 @@
 // PROTOTYPE, throw me away.
 // Final candidate for step 2 of #41, distilled from variants A, B and C (commit a37f647).
-// A list of milk cards with a drag handle for later, a milk sidebar from the right that opens on
-// click and closes, edits that apply on every change, and a search that jumps to the card and
-// highlights it.
+// A list of milk cards, a milk sidebar from the right that opens on click and closes, edits that
+// apply on every change, and a search that jumps to the card and highlights it in orange.
 import { Component, computed, ElementRef, inject, signal } from '@angular/core';
 import { SbbAutocomplete } from '@sbb-esta/lyne-angular/autocomplete';
 import { SbbCard, SbbCardButton } from '@sbb-esta/lyne-angular/card';
@@ -26,6 +25,7 @@ import {
   type RowPatch,
 } from './prototype-journey';
 import { PrototypeRowForm } from './prototype-row-form';
+import { sampleKilometre } from './prototype-sample-journey';
 
 const CODE_FIELDS = ['countryCode', 'primaryLocationCode'];
 
@@ -56,21 +56,13 @@ const CODE_FIELDS = ['countryCode', 'primaryLocationCode'];
     sbb-sidebar-content { padding: 1rem 1rem 2rem; }
     sbb-sidebar { width: 26rem; }
     .card-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0.25rem; list-style: none; }
-    sbb-card { cursor: pointer; transition: box-shadow 0.15s, background-color 0.15s; }
-    sbb-card.signal { margin-inline-start: 2.5rem; }
+    sbb-card { --sbb-card-hover-shift: 0; cursor: pointer; transition: box-shadow 0.15s, background-color 0.15s; }
     sbb-card.selected { box-shadow: 0 0 0 2px var(--sbb-color-charcoal, #212121); }
-    sbb-card.found { box-shadow: 0 0 0 3px var(--sbb-color-red, #eb0000); animation: found 1.2s ease-out 2; }
-    @keyframes found {
-      0% { background-color: color-mix(in srgb, var(--sbb-color-red, #eb0000) 22%, transparent); }
-      100% { background-color: transparent; }
+    sbb-card.found {
+      box-shadow: 0 0 0 3px var(--sbb-color-orange, #f27e00);
+      background-color: color-mix(in srgb, var(--sbb-color-peach, #fcbb00) 25%, transparent);
     }
     .row { display: flex; align-items: center; gap: 1rem; }
-    .signal .row { gap: 0.75rem; }
-    .handle {
-      flex: none; width: 0.75rem; height: 1.25rem; cursor: grab; opacity: 0.6;
-      background-image: radial-gradient(circle, currentColor 1.5px, transparent 1.6px);
-      background-size: 6px 6px;
-    }
     .marker { flex: none; width: 0.875rem; height: 0.875rem; border-radius: 50%; border: 3px solid var(--sbb-color-3); }
     .marker.Stopping_Point { background: var(--sbb-color-3); }
     .marker.Skipped_Stopping_Point { border-style: dashed; }
@@ -81,7 +73,7 @@ const CODE_FIELDS = ['countryCode', 'primaryLocationCode'];
     .signal .name { font-size: 0.9375rem; }
     .signal .name.empty { color: var(--sbb-color-4); font-style: italic; }
     .chips { display: flex; flex-wrap: wrap; justify-content: end; gap: 0.375rem; }
-    .location { flex: none; width: 7rem; text-align: end; font-variant-numeric: tabular-nums; }
+    .kilometre { flex: none; width: 7rem; text-align: end; font-variant-numeric: tabular-nums; }
     .readonly-note { margin: 1rem 0 0; min-height: 1.25rem; font-size: 0.875rem; color: var(--sbb-color-4); }
   `,
   template: `
@@ -98,7 +90,7 @@ const CODE_FIELDS = ['countryCode', 'primaryLocationCode'];
             <sbb-option [value]="label(row)" (optionSelected)="jumpTo(row)">
               {{ label(row) }}
               <sbb-option-hint>
-                {{ row.kind === 'servicePoint' ? 'Service Point' : 'Signal' }} · {{ row.location.toLocaleString('de-CH') }} m
+                {{ row.kind === 'servicePoint' ? 'Service Point' : 'Signal' }} · {{ kilometre(row) }}
               </sbb-option-hint>
             </sbb-option>
           }
@@ -123,7 +115,6 @@ const CODE_FIELDS = ['countryCode', 'primaryLocationCode'];
                 >
                   <sbb-card-button>Edit {{ label(row) }}</sbb-card-button>
                   <div class="row">
-                    <span class="handle" title="Drag to move (later step)" aria-hidden="true"></span>
                     <span
                       class="marker"
                       [class]="row.kind === 'servicePoint' ? (row.stopSkipPass ?? '') : ''"
@@ -132,23 +123,19 @@ const CODE_FIELDS = ['countryCode', 'primaryLocationCode'];
                     @if (row.kind === 'servicePoint') {
                       <span class="title">
                         <sbb-title level="5" visualLevel="5">{{ label(row) }}</sbb-title>
-                        <span class="abbreviation">{{ row.abbreviation }}</span>
-                      </span>
-                      <span class="chips">
-                        <sbb-chip-label size="xxs" color="white">{{ stopLabel(row.stopSkipPass) }}</sbb-chip-label>
+                        <span class="abbreviation">{{ row.abbreviation }} · {{ stopLabel(row.stopSkipPass) }}</span>
                       </span>
                     } @else {
                       <span class="title">
                         <span class="name" [class.empty]="!row.signalName">{{ label(row) }}</span>
                       </span>
                       <span class="chips">
-                        <sbb-chip-label size="xxs" color="granite">Signal</sbb-chip-label>
                         @for (fn of row.functions; track fn) {
                           <sbb-chip-label size="xxs" color="white">{{ fn }}</sbb-chip-label>
                         }
                       </span>
                     }
-                    <span class="location">{{ row.location.toLocaleString('de-CH') }} m</span>
+                    <span class="kilometre">{{ kilometre(row) }}</span>
                   </div>
                 </sbb-card>
               </li>
@@ -186,7 +173,7 @@ export class JourneyViewFinal {
   protected readonly query = signal('');
   protected readonly foundKey = signal<string | undefined>(undefined);
   protected readonly error = signal<string | undefined>(undefined);
-  private static readonly HINT = 'Changes apply as you type. Location applies on Enter or when you leave the field.';
+  private static readonly HINT = 'Changes apply as you type. Kilometre applies on Enter or when you leave the field.';
   protected readonly status = signal(JourneyViewFinal.HINT);
 
   protected readonly matches = computed(() =>
@@ -205,6 +192,12 @@ export class JourneyViewFinal {
 
   protected readonly label = rowLabel;
   protected readonly stopLabel = stopSkipPassLabel;
+
+  /** PROTOTYPE: from sample data until the follow-up issue moves the kilometre into the projection. */
+  protected kilometre(row: JourneyRow): string {
+    const km = sampleKilometre(row.segmentProfileId, row.location);
+    return km === undefined ? '' : `km ${km.toFixed(3)}`;
+  }
 
   protected select(row: JourneyRow): void {
     if (row.key !== this.journey.selectedKey()) {

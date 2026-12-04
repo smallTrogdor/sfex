@@ -16,6 +16,8 @@ interface SampleSegment {
   readonly id: string;
   readonly name: string;
   readonly length: number;
+  /** KilometreReferencePoints of the SegmentProfile. SP_PROTO_2 has a kilometre jump. */
+  readonly kmReferences: readonly { readonly location: number; readonly kmRef: number }[];
   readonly stations: readonly SampleStation[];
 }
 
@@ -24,6 +26,7 @@ const SEGMENTS: readonly SampleSegment[] = [
     id: 'SP_PROTO_1',
     name: 'Alpwil - Kornau',
     length: 48000,
+    kmReferences: [{ location: 0, kmRef: 12.4 }],
     stations: [
       { tpId: 'TP_ALP', name: 'Alpwil', abbreviation: 'AW', code: '10001', location: 0, stopSkipPass: 'Stopping_Point' },
       { tpId: 'TP_BAC', name: 'Bachtal', abbreviation: 'BT', code: '10002', location: 6200, stopSkipPass: 'Passing_Point' },
@@ -41,6 +44,10 @@ const SEGMENTS: readonly SampleSegment[] = [
     id: 'SP_PROTO_2',
     name: 'Kornau - Seewil',
     length: 131000,
+    kmReferences: [
+      { location: 0, kmRef: 60.4 },
+      { location: 60000, kmRef: 3.0 },
+    ],
     stations: [
       { tpId: 'TP_KOR_2', name: 'Kornau', abbreviation: 'KO', code: '10009', location: 0, stopSkipPass: 'Stopping_Point', locationDefinedElsewhere: true },
       { tpId: 'TP_LIN', name: 'Lindenhof', abbreviation: 'LIH', code: '10010', location: 14500, stopSkipPass: 'Passing_Point' },
@@ -56,6 +63,7 @@ const SEGMENTS: readonly SampleSegment[] = [
     id: 'SP_PROTO_3',
     name: 'Seewil - Zollbrück',
     length: 36000,
+    kmReferences: [{ location: 0, kmRef: 74.0 }],
     stations: [
       { tpId: 'TP_SEE_3', name: 'Seewil', abbreviation: 'SW', code: '10016', location: 0, stopSkipPass: 'Stopping_Point', locationDefinedElsewhere: true },
       { tpId: 'TP_TAN', name: 'Tannegg', abbreviation: 'TAN', code: '10017', location: 7300, stopSkipPass: 'Passing_Point' },
@@ -172,6 +180,16 @@ ${points}
     <SP_Areas>
 ${locations}
     </SP_Areas>
+
+    <SP_ContextInformation>
+${segment.kmReferences
+  .map(
+    (reference) => `${INDENT}<KilometreReferencePoint location="${reference.location}">
+${INDENT}    <KM_Reference kmRef="${reference.kmRef.toFixed(3)}"/>
+${INDENT}</KilometreReferencePoint>`,
+  )
+  .join('\n')}
+    </SP_ContextInformation>
 </SegmentProfile>
 `;
 }
@@ -211,6 +229,30 @@ function signals(segment: SampleSegment, segmentIndex: number): SampleSignal[] {
     }
   });
   return result;
+}
+
+/**
+ * The kilometre at a location, from the nearest KilometreReferencePoint at or before it.
+ * PROTOTYPE: reads the sample data, not the XML. The follow-up issue moves this into the projection.
+ */
+export function sampleKilometre(segmentProfileId: string, location: number): number | undefined {
+  const reference = sampleKmReference(segmentProfileId, location);
+  return reference ? reference.kmRef + (location - reference.location) / 1000 : undefined;
+}
+
+/** The location of a kilometre, measured from the reference point that applies at `currentLocation`. */
+export function sampleLocationAt(
+  segmentProfileId: string,
+  currentLocation: number,
+  km: number,
+): number | undefined {
+  const reference = sampleKmReference(segmentProfileId, currentLocation);
+  return reference ? Math.round(reference.location + (km - reference.kmRef) * 1000) : undefined;
+}
+
+function sampleKmReference(segmentProfileId: string, location: number) {
+  const references = SEGMENTS.find((segment) => segment.id === segmentProfileId)?.kmReferences ?? [];
+  return references.filter((reference) => reference.location <= location).at(-1);
 }
 
 function trainCharacteristics(): string {

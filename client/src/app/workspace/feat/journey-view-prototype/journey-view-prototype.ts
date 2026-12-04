@@ -25,7 +25,6 @@ import { PrototypeJourney } from './prototype-journey';
     <div class="banner">
       <span>
         <strong>Prototype for #41 step 2.</strong> Edits change rows in memory only, not the XML.
-        Drag handles are only marked.
       </span>
       <sbb-secondary-button size="s" (click)="journey.loadSample()">Reload sample journey</sbb-secondary-button>
     </div>

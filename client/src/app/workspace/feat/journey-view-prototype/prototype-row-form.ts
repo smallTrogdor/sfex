@@ -9,6 +9,7 @@ import { SbbRadioButton } from '@sbb-esta/lyne-angular/radio-button';
 import { SbbRadioButtonGroup } from '@sbb-esta/lyne-angular/radio-button-group';
 import type { JourneyRow } from '../../domain';
 import { SIGNAL_FUNCTIONS, STOP_SKIP_PASS, type RowPatch } from './prototype-journey';
+import { sampleKilometre, sampleLocationAt } from './prototype-sample-journey';
 
 type Field = 'name' | 'abbreviation' | 'countryCode' | 'primaryLocationCode' | 'location' | 'signalName';
 
@@ -96,14 +97,19 @@ type Field = 'name' | 'abbreviation' | 'countryCode' | 'primaryLocationCode' | '
       </sbb-form-field>
     }
     <sbb-form-field size="s">
-      <label>Location (m)</label>
-      <input type="number" step="1" [value]="r.location" (change)="number('location', $event)" />
+      <label>Kilometre</label>
+      <input type="number" step="0.001" [value]="kilometre()?.toFixed(3) ?? ''" (change)="kilometreChanged($event)" />
       <sbb-hint>Applies on Enter or when you leave the field. A drag recomputes it later.</sbb-hint>
     </sbb-form-field>
   `,
 })
 export class PrototypeRowForm {
   readonly row = input.required<JourneyRow>();
+  /** PROTOTYPE: the kilometre comes from sample data until the follow-up issue models it. */
+  protected readonly kilometre = computed(() => {
+    const row = this.row();
+    return sampleKilometre(row.segmentProfileId, row.location);
+  });
   readonly sharedWith = input<readonly string[]>([]);
   readonly error = input<string | undefined>();
   /** The whole draft so far, as a patch against the row. Empty when nothing changed. */
@@ -144,6 +150,15 @@ export class PrototypeRowForm {
     const value = Number((event.target as HTMLInputElement).value);
     if (Number.isFinite(value)) {
       this.set(field, value);
+    }
+  }
+
+  protected kilometreChanged(event: Event): void {
+    const km = Number((event.target as HTMLInputElement).value);
+    const row = this.row();
+    const location = Number.isFinite(km) ? sampleLocationAt(row.segmentProfileId, row.location, km) : undefined;
+    if (location !== undefined) {
+      this.set('location', location);
     }
   }
 
