@@ -23,5 +23,9 @@ The one list of **JourneyPoints** in journey order, one card each, where the use
 A layer on top of the **Journey view** that shows where each **SegmentProfile** starts and ends. The user drags these boundaries and adds or removes **SegmentProfiles** there.
 _Avoid_: Segment boxes
 
+**Segment boundary**:
+Where one **SegmentProfile** ends and the next begins in the **Segment view**. Every **SegmentProfileReference** has one. The user drags it to move **JourneyPoints** between the two **SegmentProfiles**.
+_Avoid_: Band, divider, segment header
+
 **Review**:
 The step where the user sees, per file, how the XML differs from what was imported, before exporting or editing further.

@@ -97,8 +97,8 @@ Every edit changes the XML documents directly. Content the editor does not model
 
 52. As a test-team member, I want to switch on the Segment view on top of the Journey view, so that I see where each SegmentProfile starts and ends.
 53. As a test-team member, I want to drag a SegmentProfile boundary, so that JourneyPoints near the boundary change SegmentProfile.
-54. As a test-team member, I want to add a SegmentProfile, so that I can split the journey further.
-55. As a test-team member, I want to remove a SegmentProfile, so that I can simplify the journey.
+54. As a test-team member, I want to insert an empty SegmentProfile, so that I can split the journey further.
+55. As a test-team member, I want to remove a SegmentProfile I inserted, so that I can simplify the journey. Removing an uploaded SegmentProfile is #64.
 
 ### Review
 
@@ -174,6 +174,56 @@ Every edit changes the XML documents directly. Content the editor does not model
 - Delete is not available while a ghost card is being placed.
 - The store command is `deleteJourneyPoint(key)`. An unknown key changes nothing.
 
+### Segment view
+
+- A toggle in the Journey view toolbar switches the Segment view on. It is off by default and stays as set for the session. Switching it off only hides the layer and does not change the XML.
+- The Segment view shows one Segment boundary above the cards of every SegmentProfileReference, in JourneyProfile order. The Segment boundary shows `SP_ID`, `SP_Name` and `SP_Length`.
+- An empty SegmentProfile gets a Segment boundary with no cards below it. A SegmentProfileReference whose SegmentProfile was not uploaded gets a Segment boundary marked "not uploaded". It cannot be dragged or removed, and no neighbouring Segment boundary can be dragged across it.
+
+#### Moving to another SegmentProfile
+
+- A card drag that lands in another SegmentProfile moves the JourneyPoint there, following stories 41 to 44. The card drag and the Segment boundary drag share one move.
+- A Service Point that moves takes its TimingPoint, its `TimingPointConstraints` and its TAF_TAP_Location along. The constraints go to the SegmentProfileReference of the target SegmentProfile. A Signal takes its `Signal` element along.
+- Only JourneyPoints move. Content the editor does not model stays in its original SegmentProfile.
+
+#### Dragging a Segment boundary
+
+- Dragging the Segment boundary between SegmentProfiles A and B past k cards moves those k JourneyPoints between A and B. `SP_Length` of both stays.
+- A Segment boundary moves only between its neighbouring Segment boundaries. The first Segment boundary cannot be dragged.
+- Moved cards keep their order and spread evenly over the free range, rounded to whole metres. Cards moving into B spread between 0 and the location of B's first remaining card, or B's `SP_Length` when B has none. Cards moving into A spread between A's last remaining card, or 0, and A's `SP_Length`.
+- With the keyboard, the user focuses a Segment boundary and moves it one card per Up or Down press as a preview. Enter applies the move and Escape cancels it. A drop or Enter changes the XML, a preview does not.
+- A polite live region announces a move, for example "Moved 2 JourneyPoints to SP_SHORT".
+- Segment boundaries cannot be dragged while a ghost card is being placed.
+- The store command is `moveSegmentBoundary`.
+
+#### Inserting a SegmentProfile
+
+- An Insert SegmentProfile action sits between every two Segment boundaries, above the first and below the last. It exists only while the Segment view is on.
+- It opens a sidebar form with a required `SP_Length` in whole metres greater than 0 and an optional `SP_Name`, and Insert and Abort buttons. After Insert, the new Segment boundary gets focus.
+- The new SegmentProfile gets `SP_ID` of `SP_` followed by 20 random letters and digits, `SP_VersionMajor="1"`, `SP_VersionMinor="0"`, `SP_Status="Valid"` and this `SP_Zone`:
+
+  ```xml
+  <SP_Zone>
+      <IM_ID>1285</IM_ID>
+  </SP_Zone>
+  ```
+
+- Its file name is `SFERA_SP_<SP_ID>.xml`.
+- A new SegmentProfileReference with the same `SP_ID` and versions, `SP_Direction="Nominal"` and the same `SP_Zone` goes into the JourneyProfile at the chosen position.
+- The store command is `insertSegmentProfile`.
+
+#### Removing a SegmentProfile
+
+- Only a SegmentProfile inserted in this session has a Remove action. A SegmentProfile counts as inserted until the next upload, and an exported one that is uploaded again counts as uploaded.
+- An empty inserted SegmentProfile is removed without a dialog. One with JourneyPoints asks first, for example "Remove SP_X? Its 2 JourneyPoints move to SP_LONG." Its JourneyPoints join the SegmentProfile above, or the one below when it is first.
+- The remove deletes the SegmentProfile and its SegmentProfileReference.
+- The store command is `removeSegmentProfile`.
+
+#### Export
+
+- Export leaves out an inserted SegmentProfile without JourneyPoints, and leaves its SegmentProfileReference out of the exported JourneyProfile. The editor keeps both.
+- An uploaded SegmentProfile without JourneyPoints exports as usual, and the SegmentProfileReference of a SegmentProfile that was not uploaded stays.
+
 ### Modules
 
 - **Domain:** JourneyPoint types, ordering, drop placement, ID and code generation, signal function values, stop, skip or pass values.
@@ -205,15 +255,17 @@ Every edit changes the XML documents directly. Content the editor does not model
 - A JourneyProfile that references one SegmentProfile more than once.
 - Several journeys in one workspace. An upload has one JourneyProfile, any number of SegmentProfiles and one TrainCharacteristics file.
 - Persistence between sessions.
+- `SP_Direction`. Every SegmentProfileReference is treated as `Nominal`.
+- Review of SegmentProfiles inserted or removed in the editor.
+- A TAF_TAP_Location that several TimingPoints refer to, in the Segment view. It moves with the Service Point that moves.
+- Removing an uploaded SegmentProfile, in #64.
+- A TP_ID that appears in more than one SegmentProfile, in #65.
 
 ## Further Notes
 
 - **Prototype.** The branch `prototype/xml-projection` holds a working prototype of the projections, edits, ordering and samples. It is reference only. Each step writes its code new, and the branch is not merged.
 - **Formatting fidelity.** A DOM round trip keeps all content but joins start tags that span several lines into one line. This normalization is accepted. A parser that keeps the source text of untouched elements is only worth building if these diffs bother the team, at roughly 5 to 8 days.
-- **Segment view.** Stories 53 to 55 need a design session before implementation. Open points:
-  - Which file a boundary drag changes, and how `SP_Length` and the locations of moved JourneyPoints are recomputed.
-  - What ID, versions and file name a new SegmentProfile gets.
-  - What happens to the JourneyPoints of a removed SegmentProfile.
+- **Segment view.** Decided under Segment view.
 - **Review.** Review compares against the uploaded documents, so it shows the sum of all edits. If a diff against the previous Review turns out to be useful, it can be added later.
 - **Typed locations.** A typed location can be greater than `SP_Length`. This should become a lint domain rule rather than an editor restriction.
 - **Glossary.** The client glossary defines JourneyPoint, Service Point, Signal name, Journey view, Segment view and Review. The root glossary defines the SFERA terms both components use.
@@ -223,4 +275,4 @@ Every edit changes the XML documents directly. Content the editor does not model
   3. Add flow.
   4. Delete, decided under Deleting.
   5. Review step.
-  6. Segment view, after its design session.
+  6. Segment view, decided under Segment view.
