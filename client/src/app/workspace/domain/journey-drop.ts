@@ -1,6 +1,6 @@
 import type { JourneyPosition } from './journey-rows';
 
-/** The SegmentProfile, by segment index, and the location a dropped row lands at. */
+/** The SegmentProfileReference, by segment index, and the location a dropped row lands at. */
 export type DropTarget = Pick<JourneyPosition, 'segmentIndex' | 'location'>;
 
 /**

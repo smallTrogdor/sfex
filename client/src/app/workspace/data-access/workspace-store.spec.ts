@@ -385,6 +385,33 @@ describe('WorkspaceStore', () => {
         '<Signal_ID signal_ID_Physical="S2" location="60000"/>',
       );
     });
+
+    it('replaces a typed location of a Service Point and shifts its TAF_TAP_Location', async () => {
+      store.setLocation('tp:Alpwil', 50);
+      store.moveRow('tp:Alpwil', 2);
+
+      expect(keys().slice(0, 4)).toEqual(['sig:S1', 'tp:Bachtal', 'tp:Alpwil', 'sig:S2']);
+      expect(servicePoint('tp:Alpwil').location).toBe(180000);
+      expect(await exported('SFERA_SP_LONG.xml')).toContain(
+        'startLocation="180000" endLocation="180000"',
+      );
+    });
+
+    it('takes the midpoint to the end of the SegmentProfile below its last row', () => {
+      store.moveRow('tp:Bachtal#2', 7);
+
+      expect(keys().at(-1)).toBe('tp:Bachtal#2');
+      expect(servicePoint('tp:Bachtal#2').location).toBe(900);
+    });
+
+    it('changes nothing when the drop would put the row in another SegmentProfile', async () => {
+      const before = await exported('SFERA_SP_SHORT.xml');
+
+      store.moveRow('tp:Bachtal#2', 5);
+
+      expect(servicePoint('tp:Bachtal#2')).toMatchObject({ segmentIndex: 2, location: 500 });
+      expect(await exported('SFERA_SP_SHORT.xml')).toBe(before);
+    });
   });
 
   describe('editing a Signal', () => {

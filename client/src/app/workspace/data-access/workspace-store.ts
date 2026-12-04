@@ -2,9 +2,9 @@ import { computed, Injectable, signal } from '@angular/core';
 import type { LocationCode, LocationCodeRefusal, StopSkipPass } from '../domain';
 import { zipJourney, type JourneyArchive } from './journey-archive';
 import {
+  moveRow,
   setAbbreviation,
   setLocation,
-  moveRow,
   setLocationCode,
   setName,
   setSignalFunctions,

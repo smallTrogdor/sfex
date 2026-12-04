@@ -43,15 +43,18 @@ export function setLocation(entry: IndexedRow, location: number): void {
 /**
  * Moves a row to a new position in the Journey view. It gets the midpoint location of its new
  * neighbours, which replaces any location the user typed. A row the drop rule puts in another
- * SegmentProfile stays where it is for now.
+ * SegmentProfile stays where it is: moving it there is not supported.
  */
 export function moveRow(entry: IndexedRow, entries: readonly IndexedRow[], toIndex: number): void {
   const others = entries.filter((other) => other !== entry);
+  // A SegmentProfile without a valid SP_Length is left out, and placeDrop then ends at the row above.
   const segmentLengths = new Map(
-    entries.map(({ segment }) => [
-      segment.segmentIndex,
-      Number(segment.segmentProfile.getAttribute('SP_Length') ?? NaN),
-    ]),
+    entries
+      .map(({ segment }): [number, number] => [
+        segment.segmentIndex,
+        Number(segment.segmentProfile.getAttribute('SP_Length') ?? NaN),
+      ])
+      .filter(([, length]) => Number.isFinite(length)),
   );
   const target = placeDrop(others[toIndex - 1]?.row, others[toIndex]?.row, segmentLengths);
   if (target?.segmentIndex === entry.row.segmentIndex) {
