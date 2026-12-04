@@ -1,5 +1,6 @@
 export { placeDrop, type DropTarget } from './journey-drop';
 export {
+  generateSegmentProfileId,
   generateSignalId,
   generateTimingPointId,
   JOURNEY_POINT_KIND_LABELS,
@@ -25,6 +26,7 @@ export {
   stopSkipPassLabel,
   type StopSkipPass,
 } from './journey-values';
+export { isSegmentProfileLength } from './segment-profile';
 export { spreadEvenly } from './journey-spread';
 export { sharingLocationCode } from './shared-location';
 export {

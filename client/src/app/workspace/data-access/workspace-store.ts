@@ -26,6 +26,11 @@ import {
   type SignalEntry,
 } from './journey-edits';
 import { moveJourneyPoint, moveSegmentBoundary } from './journey-move';
+import {
+  documentsToExport,
+  insertSegmentProfile,
+  removeSegmentProfile,
+} from './journey-segment-profiles';
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
 import {
   indexJourney,
@@ -47,8 +52,13 @@ export class WorkspaceStore {
    * line do not show up as the user's edits.
    */
   private readonly baselines = signal<readonly string[]>([]);
+  /**
+   * The documents as the export writes them. The documents of the upload keep their order and come
+   * first, so index n here is the baseline n. Inserted SegmentProfiles follow them.
+   */
+  private readonly exportedDocuments = computed(() => documentsToExport(this.documents()));
   /** The text of each document as exported. Nothing reads it, and nothing serializes, outside Review. */
-  private readonly currentTexts = computed(() => this.documents().map(writeSferaFile));
+  private readonly currentTexts = computed(() => this.exportedDocuments().map(writeSferaFile));
   private uploadCount = 0;
 
   /** The JourneyPoints of the Journey, in journey order. */
@@ -59,16 +69,21 @@ export class WorkspaceStore {
   );
   readonly skippedFiles = this.skipped.asReadonly();
   readonly journeyLoaded = computed(() => this.documents().length > 0);
-  /** Every uploaded file in upload order, with whether it differs from the upload. */
+  /**
+   * Every uploaded file in upload order, with whether it differs from the upload. Review leaves
+   * out the SegmentProfiles that the user inserted.
+   */
   readonly reviewFiles = computed<readonly ReviewFile[]>(() => {
     const texts = this.currentTexts();
     const baselines = this.baselines();
-    return this.documents().map(({ fileName, root }, index) => ({
-      key: String(index),
-      fileName,
-      root,
-      changed: texts[index] !== baselines[index],
-    }));
+    return this.exportedDocuments()
+      .slice(0, baselines.length)
+      .map(({ fileName, root }, index) => ({
+        key: String(index),
+        fileName,
+        root,
+        changed: texts[index] !== baselines[index],
+      }));
   });
   /** The primary location code that the form of a new Service Point starts with. */
   readonly suggestedPrimaryLocationCode = computed(() =>
@@ -189,6 +204,42 @@ export class WorkspaceStore {
     return moved;
   }
 
+  /**
+   * Inserts an empty SegmentProfile of `length` whole metres, above the SegmentProfileReference at
+   * `position`, or last when `position` is the count. A blank name leaves `SP_Name` out. Returns
+   * its `SP_ID`. A refused insert changes nothing and returns nothing.
+   */
+  insertSegmentProfile(position: number, length: number, name: string): string | undefined {
+    const copies = this.copyDocuments();
+    const inserted = insertSegmentProfile(
+      sortJourneyFiles(copies),
+      position,
+      length,
+      name,
+      secureRandom,
+    );
+    if (!inserted) {
+      return undefined;
+    }
+    this.documents.set([...copies, inserted]);
+    return inserted.xml.documentElement.getAttribute('SP_ID') ?? undefined;
+  }
+
+  /**
+   * Removes a SegmentProfile that was inserted since the last upload, with its SegmentProfileReference.
+   * Its JourneyPoints join the SegmentProfile above, or the one below when it is the first.
+   * Returns whether it removed one. An uploaded or unknown SegmentProfile changes nothing.
+   */
+  removeSegmentProfile(segmentProfileId: string): boolean {
+    const copies = this.copyDocuments();
+    const removed = removeSegmentProfile(sortJourneyFiles(copies), segmentProfileId);
+    if (!removed) {
+      return false;
+    }
+    this.documents.set(copies.filter((document) => document !== removed));
+    return true;
+  }
+
   /** Sets the Signal name. A blank one removes it. */
   setSignalName(key: string, signalName: string): void {
     this.editSignal(key, (entry) => setSignalName(entry, signalName));
@@ -262,7 +313,7 @@ export class WorkspaceStore {
 
   /** Zips every uploaded file under its uploaded name. Has no side effect. */
   exportArchive(): JourneyArchive {
-    const documents = this.documents();
+    const documents = this.exportedDocuments();
     const journeyProfile = sortJourneyFiles(documents).journeyProfile;
     const fileName = journeyProfile
       ? `${journeyProfile.fileName.replace(/\.[^.]*$/, '')}.zip`

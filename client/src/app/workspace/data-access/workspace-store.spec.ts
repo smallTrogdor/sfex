@@ -41,6 +41,10 @@ describe('WorkspaceStore', () => {
     return point(key) as Signal;
   }
 
+  async function unzipExport(): Promise<Record<string, string>> {
+    return unzip(store.exportArchive().blob);
+  }
+
   async function exported(fileName: string): Promise<string> {
     return (await unzip(store.exportArchive().blob))[fileName];
   }
@@ -163,6 +167,7 @@ describe('WorkspaceStore', () => {
           segmentIndex: 0,
           segmentProfileId: 'SP_LONG',
           uploaded: true,
+          inserted: false,
           name: 'Alpwil - Dorfmatt',
           length: 250000,
         },
@@ -171,6 +176,7 @@ describe('WorkspaceStore', () => {
           segmentIndex: 2,
           segmentProfileId: 'SP_SHORT',
           uploaded: true,
+          inserted: false,
           name: 'Bachtal - Chilchberg',
           length: 1000,
         },
@@ -1518,6 +1524,313 @@ describe('WorkspaceStore', () => {
     });
   });
 
+  describe('inserting a SegmentProfile', () => {
+    const ID = /^SP_[A-Za-z0-9]{20}$/;
+
+    beforeEach(() => store.upload([JP, SP_LONG, SP_SHORT, TC]));
+
+    function segmentProfileIds(): string[] {
+      return store.segmentProfiles().map((segmentProfile) => segmentProfile.segmentProfileId);
+    }
+
+    it('adds an empty SegmentProfile at the chosen position', () => {
+      const id = store.insertSegmentProfile(1, 500, 'Neuhof');
+
+      expect(id).toMatch(ID);
+      expect(segmentProfileIds()).toEqual(['SP_LONG', id, 'SP_MISSING', 'SP_SHORT']);
+      expect(store.segmentProfiles()[1]).toEqual({
+        segmentIndex: 1,
+        segmentProfileId: id,
+        uploaded: true,
+        inserted: true,
+        name: 'Neuhof',
+        length: 500,
+      });
+      expect(store.journeyPoints().map((p) => p.key)).toEqual(
+        store.journeyPoints().map((p) => p.key),
+      );
+    });
+
+    it('inserts above the first and below the last SegmentProfileReference', () => {
+      const first = store.insertSegmentProfile(0, 100, '');
+      const last = store.insertSegmentProfile(4, 100, '');
+
+      expect(segmentProfileIds()).toEqual([first, 'SP_LONG', 'SP_MISSING', 'SP_SHORT', last]);
+    });
+
+    it('writes the SegmentProfile file and the SegmentProfileReference as the spec says', async () => {
+      const id = store.insertSegmentProfile(3, 500, 'Neuhof');
+      // An inserted SegmentProfile without JourneyPoints is not exported, so give it one.
+      store.moveSegmentBoundary(3, -1);
+
+      const files = await unzipExport();
+      expect(Object.keys(files)).toEqual([
+        'SFERA_JP_TEST.xml',
+        'SFERA_SP_LONG.xml',
+        'SFERA_SP_SHORT.xml',
+        'SFERA_TC_TEST.xml',
+        `SFERA_SP_${id}.xml`,
+      ]);
+      const profile = new DOMParser().parseFromString(
+        files[`SFERA_SP_${id}.xml`],
+        'text/xml',
+      ).documentElement;
+      expect(profile.localName).toBe('SegmentProfile');
+      expect(
+        ['SP_ID', 'SP_VersionMajor', 'SP_VersionMinor', 'SP_Length', 'SP_Name', 'SP_Status'].map(
+          (name) => profile.getAttribute(name),
+        ),
+      ).toEqual([id, '1', '0', '500', 'Neuhof', 'Valid']);
+      expect(profile.querySelector('SP_Zone > IM_ID')?.textContent).toBe('1285');
+      const reference = new DOMParser()
+        .parseFromString(files['SFERA_JP_TEST.xml'], 'text/xml')
+        .querySelector(`SegmentProfileReference[SP_ID="${id}"]`);
+      expect(
+        ['SP_VersionMajor', 'SP_VersionMinor', 'SP_Direction'].map((name) =>
+          reference?.getAttribute(name),
+        ),
+      ).toEqual(['1', '0', 'Nominal']);
+      expect(reference?.querySelector('SP_Zone > IM_ID')?.textContent).toBe('1285');
+    });
+
+    it('leaves SP_Name out when the name is blank', async () => {
+      const id = store.insertSegmentProfile(3, 500, '   ');
+      store.moveSegmentBoundary(3, -1);
+
+      expect(store.segmentProfiles()[3]).toMatchObject({ segmentProfileId: id, name: undefined });
+      expect((await unzipExport())[`SFERA_SP_${id}.xml`]).not.toContain('SP_Name');
+    });
+
+    it('gives every SegmentProfile an SP_ID of its own', () => {
+      const ids = [0, 0, 0].map(() => store.insertSegmentProfile(0, 10, ''));
+
+      expect(new Set(ids).size).toBe(3);
+    });
+
+    it('refuses a length that is not whole metres above 0 and a position outside the Journey', () => {
+      for (const [position, length] of [
+        [1, 0],
+        [1, -5],
+        [1, 1.5],
+        [1, NaN],
+        [-1, 100],
+        [4, 100],
+        [1.5, 100],
+      ]) {
+        expect(store.insertSegmentProfile(position, length, 'X')).toBeUndefined();
+      }
+
+      expect(segmentProfileIds()).toEqual(['SP_LONG', 'SP_MISSING', 'SP_SHORT']);
+    });
+
+    it('inserts nothing without a JourneyProfile', async () => {
+      await store.upload([SP_LONG]);
+
+      expect(store.insertSegmentProfile(0, 100, '')).toBeUndefined();
+      expect(store.journeyLoaded()).toBe(true);
+      expect(store.segmentProfiles()).toEqual([]);
+    });
+
+    it('keeps the inserted SegmentProfile and its reference free of lint problems', async () => {
+      store.insertSegmentProfile(3, 500, 'Neuhof');
+      store.moveSegmentBoundary(3, -1);
+
+      const problems = await store.lintJourney();
+
+      expect([...problems.entries()].map(([key, list]) => [key, list.length])).toEqual([
+        ['0', 1],
+        ['1', 0],
+        ['2', 0],
+        ['3', 0],
+        ['4', 0],
+      ]);
+      expect(problems.get('0')?.[0].ruleId).toBe('segment-profile-reference-match');
+    });
+
+    it('does not list the inserted SegmentProfile in Review', async () => {
+      store.insertSegmentProfile(3, 500, 'Neuhof');
+      store.moveSegmentBoundary(3, -1);
+
+      expect(store.reviewFiles().map(({ fileName, changed }) => [fileName, changed])).toEqual([
+        ['SFERA_JP_TEST.xml', true],
+        ['SFERA_SP_LONG.xml', false],
+        ['SFERA_SP_SHORT.xml', true],
+        ['SFERA_TC_TEST.xml', false],
+      ]);
+    });
+  });
+
+  describe('removing a SegmentProfile', () => {
+    beforeEach(() => store.upload([JP, SP_LONG, SP_SHORT, TC]));
+
+    function insert(position: number): string {
+      const id = store.insertSegmentProfile(position, 800, 'Neuhof');
+      if (!id) {
+        throw new Error('No SegmentProfile inserted');
+      }
+      return id;
+    }
+
+    function placement(): [string, string][] {
+      return store.journeyPoints().map((p) => [p.key, p.segmentProfileId]);
+    }
+
+    it('removes an empty inserted SegmentProfile and its reference', async () => {
+      const before = await exported('SFERA_JP_TEST.xml');
+      const id = insert(1);
+
+      expect(store.removeSegmentProfile(id)).toBe(true);
+
+      expect(
+        store.segmentProfiles().map((segmentProfile) => segmentProfile.segmentProfileId),
+      ).toEqual(['SP_LONG', 'SP_MISSING', 'SP_SHORT']);
+      expect(await exported('SFERA_JP_TEST.xml')).toBe(before);
+      expect(store.reviewFiles().every((file) => !file.changed)).toBe(true);
+    });
+
+    it('moves the JourneyPoints of an inserted SegmentProfile to the one above', () => {
+      const id = insert(3);
+      store.moveSegmentBoundary(3, -2);
+      expect(placement().filter(([, sp]) => sp === id)).toHaveLength(2);
+
+      expect(store.removeSegmentProfile(id)).toBe(true);
+
+      expect(store.segmentProfiles()).toHaveLength(3);
+      expect(placement().filter(([, sp]) => sp === 'SP_SHORT')).toHaveLength(3);
+      expect(placement().some(([, sp]) => sp === id)).toBe(false);
+    });
+
+    it('moves the JourneyPoints to the SegmentProfile below when it is the first', () => {
+      const id = insert(0);
+      store.moveSegmentBoundary(1, 3);
+      expect(placement().filter(([, sp]) => sp === id)).toHaveLength(3);
+      const keys = store.journeyPoints().map((p) => p.key);
+
+      expect(store.removeSegmentProfile(id)).toBe(true);
+
+      expect(
+        store
+          .journeyPoints()
+          .map((p) => p.key)
+          .sort(),
+      ).toEqual([...keys].sort());
+      expect(placement().every(([, sp]) => sp !== id)).toBe(true);
+      expect(store.journeyPoints().every((p) => p.segmentIndex === 0 || p.segmentIndex === 2)).toBe(
+        true,
+      );
+      expect(store.segmentProfiles().map((s) => s.segmentProfileId)).toEqual([
+        'SP_LONG',
+        'SP_MISSING',
+        'SP_SHORT',
+      ]);
+    });
+
+    it('removes the SegmentProfile file from the export once removed', async () => {
+      const id = insert(3);
+      store.moveSegmentBoundary(3, -1);
+      store.removeSegmentProfile(id);
+
+      expect(Object.keys(await unzipExport())).toEqual([
+        'SFERA_JP_TEST.xml',
+        'SFERA_SP_LONG.xml',
+        'SFERA_SP_SHORT.xml',
+        'SFERA_TC_TEST.xml',
+      ]);
+      expect(await exported('SFERA_JP_TEST.xml')).not.toContain(id);
+    });
+
+    it('refuses to remove an uploaded SegmentProfile', async () => {
+      const before = await unzipExport();
+
+      expect(store.removeSegmentProfile('SP_SHORT')).toBe(false);
+      expect(store.removeSegmentProfile('SP_MISSING')).toBe(false);
+      expect(store.removeSegmentProfile('SP_UNKNOWN')).toBe(false);
+
+      expect(await unzipExport()).toEqual(before);
+    });
+
+    it('removes nothing when its JourneyPoints cannot move to a SegmentProfile that was not uploaded', async () => {
+      const id = insert(2);
+      store.moveSegmentBoundary(3, 1);
+      expect(placement().some(([, sp]) => sp === id)).toBe(true);
+      const before = await unzipExport();
+      const placed = placement();
+
+      // SP_MISSING lies above it and was not uploaded, so the JourneyPoints have nowhere to go.
+      expect(store.removeSegmentProfile(id)).toBe(false);
+
+      expect(placement()).toEqual(placed);
+      expect(await unzipExport()).toEqual(before);
+    });
+
+    it('counts a SegmentProfile as uploaded once an exported one is uploaded again', async () => {
+      const id = insert(3);
+      store.moveSegmentBoundary(3, -1);
+      const files = await unzipExport();
+
+      await store.upload(Object.entries(files).map(([name, text]) => new File([text], name)));
+
+      expect(store.segmentProfiles().find((s) => s.segmentProfileId === id)).toMatchObject({
+        uploaded: true,
+        inserted: false,
+      });
+      expect(store.removeSegmentProfile(id)).toBe(false);
+    });
+  });
+
+  describe('exporting inserted SegmentProfiles', () => {
+    const EMPTY_SP = new File(
+      [
+        '<SegmentProfile SP_ID="SP_UPLOADED" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="300"/>\n',
+      ],
+      'SFERA_SP_UPLOADED.xml',
+    );
+    const EMPTY_JP = new File(
+      [
+        '<JourneyProfile>\n    <SegmentProfileReference SP_ID="SP_UPLOADED" SP_VersionMajor="1" SP_VersionMinor="0"/>\n    <SegmentProfileReference SP_ID="SP_ABSENT" SP_VersionMajor="1" SP_VersionMinor="0"/>\n</JourneyProfile>\n',
+      ],
+      'SFERA_JP_EMPTY.xml',
+    );
+
+    it('leaves out an inserted SegmentProfile without JourneyPoints and its reference', async () => {
+      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+      const before = await unzipExport();
+
+      const id = store.insertSegmentProfile(1, 500, 'Neuhof');
+
+      expect(await unzipExport()).toEqual(before);
+      expect(store.segmentProfiles().map((s) => s.segmentProfileId)).toContain(id);
+      expect(store.reviewFiles().every((file) => !file.changed)).toBe(true);
+    });
+
+    it('exports an inserted SegmentProfile once it has a JourneyPoint, and its reference stays in place', async () => {
+      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+      const id = store.insertSegmentProfile(1, 500, 'Neuhof');
+      store.moveSegmentBoundary(1, -1);
+
+      const files = await unzipExport();
+
+      expect(Object.keys(files)).toContain(`SFERA_SP_${id}.xml`);
+      const references = Array.from(
+        new DOMParser()
+          .parseFromString(files['SFERA_JP_TEST.xml'], 'text/xml')
+          .querySelectorAll('SegmentProfileReference'),
+        (reference) => reference.getAttribute('SP_ID'),
+      );
+      expect(references).toEqual(['SP_LONG', id, 'SP_MISSING', 'SP_SHORT']);
+    });
+
+    it('exports an uploaded SegmentProfile without JourneyPoints and the reference of one not uploaded', async () => {
+      await store.upload([EMPTY_JP, EMPTY_SP]);
+      store.insertSegmentProfile(1, 500, '');
+
+      const files = await unzipExport();
+
+      expect(Object.keys(files)).toEqual(['SFERA_JP_EMPTY.xml', 'SFERA_SP_UPLOADED.xml']);
+      expect(files['SFERA_JP_EMPTY.xml']).toBe(joinStartTags(await textOf(EMPTY_JP)));
+    });
+  });
+
   describe('export archive', () => {
     it('is named journey.zip without a JourneyProfile', async () => {
       await store.upload([SP_LONG, TC]);
@@ -1561,6 +1874,10 @@ describe('WorkspaceStore', () => {
 /** A DOM round trip joins start tags that span several lines into one line. */
 function joinStartTags(text: string): string {
   return text.replace(/<[^>]*\n[^>]*>/g, (tag) => tag.replace(/\s*\n\s*/g, ' '));
+}
+
+function textOf(file: File): Promise<string> {
+  return file.text();
 }
 
 async function unzip(blob: Blob): Promise<Record<string, string>> {

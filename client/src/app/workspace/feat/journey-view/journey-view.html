@@ -70,6 +70,8 @@
                   [segmentProfile]="segmentProfile"
                   [movable]="boundaryMovable(entry)"
                   [previewing]="boundaryPreview()?.segmentIndex === segmentProfile.segmentIndex"
+                  [removable]="boundaryRemovable(entry)"
+                  (remove)="requestRemove(segmentProfile)"
                   (nudge)="nudgeBoundary(segmentProfile.segmentIndex, $event)"
                   (previewApply)="applyBoundaryPreview(segmentProfile.segmentIndex)"
                   (previewCancel)="cancelBoundaryPreview(segmentProfile.segmentIndex)"
@@ -91,6 +93,17 @@
                   (selectCard)="select(point.key)"
                   (deleteCard)="requestDelete(point.key)"
                 />
+              </li>
+            } @else if (entry.insertAt !== undefined; as insertAt) {
+              <li class="segment-insert">
+                <sbb-secondary-button
+                  size="s"
+                  icon-name="plus-small"
+                  [disabled]="!!adding()"
+                  (click)="openInsert(entry.insertAt)"
+                >
+                  Insert SegmentProfile
+                </sbb-secondary-button>
               </li>
             } @else {
               <li
@@ -139,7 +152,7 @@
         position="end"
         mode="side"
         color="milk"
-        [opened]="!!selected() || !!adding()"
+        [opened]="!!selected() || !!adding() || insertingAt() !== undefined"
         (openedChange)="!$event && close()"
       >
         <sbb-sidebar-title>{{ title() }}</sbb-sidebar-title>
@@ -190,6 +203,13 @@
               }
             }
           </div>
+        } @else if (insertingAt() !== undefined) {
+          <div class="add">
+            <app-segment-profile-form
+              (insertSegmentProfile)="insertSegmentProfile($event)"
+              (insertAborted)="close()"
+            />
+          </div>
         } @else {
           @if (selectedServicePoint(); as servicePoint) {
             <app-service-point-form
@@ -229,7 +249,7 @@
     </sbb-sidebar-container>
   </div>
 
-  <sbb-dialog (close)="deleteDialogClosed($event.result)">
+  <sbb-dialog #deleteDialog (close)="deleteDialogClosed($event.result)">
     <sbb-dialog-title>{{ deleteQuestion() }}</sbb-dialog-title>
     <sbb-dialog-content>
       <p>This cannot be undone.</p>
@@ -241,6 +261,16 @@
       <sbb-secondary-button size="m" sbb-dialog-close>Cancel</sbb-secondary-button>
       <sbb-button size="m" icon-name="trash-small" [sbb-dialog-close]="confirmDelete">
         Delete
+      </sbb-button>
+    </sbb-dialog-actions>
+  </sbb-dialog>
+
+  <sbb-dialog #removeDialog (close)="removeDialogClosed($event.result)">
+    <sbb-dialog-title>{{ removeQuestion() }}</sbb-dialog-title>
+    <sbb-dialog-actions>
+      <sbb-secondary-button size="m" sbb-dialog-close>Cancel</sbb-secondary-button>
+      <sbb-button size="m" icon-name="trash-small" [sbb-dialog-close]="confirmRemove">
+        Remove
       </sbb-button>
     </sbb-dialog-actions>
   </sbb-dialog>

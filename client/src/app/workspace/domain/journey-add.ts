@@ -31,6 +31,10 @@ export function generateTimingPointId(random: () => number): string {
   return `TP_${randomCharacters(20, random)}`;
 }
 
+export function generateSegmentProfileId(random: () => number): string {
+  return `SP_${randomCharacters(20, random)}`;
+}
+
 export function generateSignalId(random: () => number): string {
   return `SIG_${randomCharacters(20, random)}`;
 }
