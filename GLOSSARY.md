@@ -4,6 +4,10 @@ The SFERA vocabulary that more than one SFEX component uses. Terms that only one
 
 ## Language
 
+**Journey**:
+The complete package of SFERA files for one train journey: its **JourneyProfiles**, **SegmentProfiles** and **TrainCharacteristics**. A Journey can be incomplete. It can lack a **JourneyProfile** or some **SegmentProfiles** while the user builds it up.
+_Avoid_: Test journey, document set when meaning the SFERA content
+
 **JourneyProfile**:
 A description of a train journey whose route is an ordered sequence of **SegmentProfileReferences**.
 

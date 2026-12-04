@@ -1,19 +1,26 @@
 /**
  * The engine facade. This is the only module that uses `libxml2-wasm`. It turns the bytes of one
- * document into what the engine found, and it hides how the engine gets there: compiling the
- * schema, releasing the engine's memory, the parse option for large documents and the line
- * correction past line 65 535 (ADR 0003).
+ * document into what the engine found and into the facts for the domain rules. It hides how the
+ * engine gets there: compiling the schema, releasing the engine's memory, the parse option for
+ * large documents and the line correction past line 65 535 (ADR 0003).
  */
 import {
   ParseOption,
   XmlDocument,
-  type XmlElement,
   XmlParseError,
   XmlValidateError,
   XsdValidator,
 } from 'libxml2-wasm';
-import type { RootElement, SchemaFinding, WellFormednessFinding } from '../model';
+import type {
+  DocumentFacts,
+  ProfileIdentification,
+  RootElement,
+  SchemaFinding,
+  WellFormednessFinding,
+} from '../model';
 import { elementLines } from './element-lines';
+import { elementPath } from './element-path';
+import { extractFacts } from './facts';
 import xsdText from '../../../SFERA_v3.00.xsd?raw';
 
 /** What the engine found in the bytes of one document. */
@@ -27,6 +34,8 @@ export type EngineResult =
       readonly root: RootElement;
       /** The findings of schema validation, which runs whatever the root element is. */
       readonly findings: readonly SchemaFinding[];
+      /** The facts that the domain rules need, whatever the root element is. */
+      readonly facts: DocumentFacts;
     };
 
 /** The largest line that the engine stores for an element. */
@@ -50,15 +59,6 @@ function schemaValidator(): XsdValidator {
 /** Removes the line break that the engine puts at the end of a message. */
 function withoutTrailingLineBreak(message: string): string {
   return message.replace(/\r?\n$/, '');
-}
-
-/** Returns the path of the root element in the form that the engine writes in a schema finding. */
-function rootPath(root: XmlElement): string {
-  if (root.namespaceUri === '') {
-    return `/${root.name}`;
-  }
-  // The engine names an element by its position when the element has a namespace and no prefix.
-  return root.prefix === '' ? '/*' : `/${root.prefix}:${root.name}`;
 }
 
 /** Runs schema validation on one parsed document. */
@@ -142,14 +142,32 @@ export function runEngine(content: Uint8Array): EngineResult {
       name: xmlRoot.name,
       namespace: xmlRoot.namespaceUri,
       line: xmlRoot.line,
-      path: rootPath(xmlRoot),
+      path: elementPath(xmlRoot),
     };
     const findings = validateSchema(xml);
-    const correctLine = lineCorrection(content, [root, ...findings]);
+    const facts = extractFacts(xml);
+    const correctLine = lineCorrection(content, [
+      root,
+      ...findings,
+      ...Object.values(facts).flat(),
+    ]);
+    const withCorrectLines = (
+      identifications: readonly ProfileIdentification[],
+    ): ProfileIdentification[] =>
+      identifications.map((identification) => ({
+        ...identification,
+        line: correctLine(identification),
+      }));
     return {
       wellFormed: true,
       root: { ...root, line: correctLine(root) },
       findings: findings.map((finding) => ({ ...finding, line: correctLine(finding) })),
+      facts: {
+        segmentProfiles: withCorrectLines(facts.segmentProfiles),
+        segmentProfileReferences: withCorrectLines(facts.segmentProfileReferences),
+        trainCharacteristics: withCorrectLines(facts.trainCharacteristics),
+        trainCharacteristicsRefs: withCorrectLines(facts.trainCharacteristicsRefs),
+      },
     };
   } finally {
     xml.dispose();

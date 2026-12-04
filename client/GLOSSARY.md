@@ -1,11 +1,8 @@
 # SFERA Explorer
 
-The language of the web client, which edits one test journey at a time. SFERA terms shared with lint, such as **SegmentProfile** and **Signal**, are in the [root glossary](../GLOSSARY.md).
+The language of the web client, which edits one **Journey** at a time. Terms shared with lint, such as **Journey**, **SegmentProfile** and **Signal**, are in the [root glossary](../GLOSSARY.md).
 
 ## Language
-
-**Journey**:
-The complete test journey being edited, consisting of one **JourneyProfile** and its **SegmentProfiles** and **TrainCharacteristics**. These definitions belong exclusively to this journey.
 
 **JourneyPoint**:
 Something physical at a location in the **Journey**, for now a **Service Point** or a **Signal**.

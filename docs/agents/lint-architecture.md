@@ -66,13 +66,13 @@ Use kebab-case names that match the glossary. Name a check folder after the `rul
 
 ### Shell: composition
 
-The shell checks that the keys of a document set are unique, calls the engine, passes the engine's results to the checks and decides which checks run. A check gives diagnostics only when the checks before it give none. The shell owns that order. The shell holds no hint wording and no rule about SFERA content.
+The shell checks that the keys of a document set are unique, calls the engine, passes the engine's results to the checks and decides which checks run. Per document, a check gives diagnostics only when the checks before it give none. The shell owns that order. Then the shell builds the Journey from the facts of every document with an accepted root, also with schema findings, and runs the domain rules on it. The domain rules have no order. A rule that uses another rule's result takes it as a parameter, and the shell passes it ([ADR 0005](../../lint/docs/adr/0005-domain-rules-run-as-an-unordered-chain.md)). The shell holds no hint wording and no rule about SFERA content.
 
 ### Check: one capability
 
 A check is a pure function from what the engine found, as `model` types, to diagnostics. It owns its rule id, its messages and its hint classifier. Checks never import each other. When two checks need the same pure logic, decide whether it is a model concept for `model` or a technical helper for `util`.
 
-A domain rule is a check. It receives the facts of the whole document set and returns diagnostics. It never sees XML, XPath or the engine. Lint glossary terms such as "domain rule" apply to checks, not to the `model` folder.
+A domain rule is a check. It receives the Journey, which holds the facts of the documents, and returns diagnostics. A rule that other rules depend on also returns what it established, as a `model` type. It never sees XML, XPath or the engine. Lint glossary terms such as "domain rule" apply to checks, not to the `model` folder.
 
 ### Engine: the integration with libxml2
 
