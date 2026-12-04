@@ -154,6 +154,38 @@ describe('WorkspaceStore', () => {
     });
   });
 
+  describe('SegmentProfiles', () => {
+    it('lists the SegmentProfile of every SegmentProfileReference in JourneyProfile order', async () => {
+      await store.upload([SP_SHORT, TC, JP, SP_LONG]);
+
+      expect(store.segmentProfiles()).toEqual([
+        {
+          segmentIndex: 0,
+          segmentProfileId: 'SP_LONG',
+          uploaded: true,
+          name: 'Alpwil - Dorfmatt',
+          length: 250000,
+        },
+        { segmentIndex: 1, segmentProfileId: 'SP_MISSING', uploaded: false },
+        {
+          segmentIndex: 2,
+          segmentProfileId: 'SP_SHORT',
+          uploaded: true,
+          name: 'Bachtal - Chilchberg',
+          length: 1000,
+        },
+      ]);
+    });
+
+    it('lists nothing before an upload and without a JourneyProfile', async () => {
+      expect(store.segmentProfiles()).toEqual([]);
+
+      await store.upload([SP_LONG, SP_SHORT]);
+
+      expect(store.segmentProfiles()).toEqual([]);
+    });
+  });
+
   describe('upload', () => {
     it('holds no Journey before the first upload', () => {
       expect(store.journeyLoaded()).toBe(false);
@@ -755,13 +787,15 @@ describe('WorkspaceStore', () => {
 
     it('reports a problem that an edit introduced, with its line in the exported file', async () => {
       await store.upload([JP, SP_LONG, SP_SHORT, TC]);
-      expect([...(await store.lintJourney()).values()].flat()).toEqual([]);
+      // The fixture references SP_MISSING on purpose, which lint reports before any edit.
+      const before = [...(await store.lintJourney()).values()].flat();
+      expect(before.map((problem) => problem.ruleId)).toEqual(['segment-profile-reference-match']);
 
       store.setLocationCode('tp:Alpwil', { countryCode: 'CH', primaryLocationCode: 'TOOLONGCODE' });
 
       const problems = await store.lintJourney();
       expect([...problems.keys()]).toEqual(['0', '1', '2', '3']);
-      expect(problems.get('0')).toEqual([]);
+      expect(problems.get('0')).toEqual(before);
       const found = problems.get('1') ?? [];
       expect(found.length).toBeGreaterThan(0);
       const exportedLines = (await exported('SFERA_SP_LONG.xml')).split('\n');

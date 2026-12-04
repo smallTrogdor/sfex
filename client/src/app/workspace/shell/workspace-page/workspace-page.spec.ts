@@ -333,4 +333,99 @@ describe('WorkspacePage', () => {
       expect(store.journeyPoints()).toHaveLength(2);
     });
   });
+
+  describe('Segment view', () => {
+    const SEGMENT_JOURNEY_PROFILE = `<JourneyProfile>
+  <SegmentProfileReference SP_ID="SP_1" SP_VersionMajor="1" SP_VersionMinor="0">
+    <TimingPointConstraints TP_StopSkipPass="Stopping_Point">
+      <TimingPointReference><TP_ID_Reference TP_ID="Alpwil"/></TimingPointReference>
+    </TimingPointConstraints>
+  </SegmentProfileReference>
+  <SegmentProfileReference SP_ID="SP_GONE" SP_VersionMajor="1" SP_VersionMinor="0"/>
+  <SegmentProfileReference SP_ID="SP_EMPTY" SP_VersionMajor="1" SP_VersionMinor="0"/>
+</JourneyProfile>
+`;
+    const EMPTY_SEGMENT_PROFILE = `<SegmentProfile SP_ID="SP_EMPTY" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="300" SP_Name="Leerhof">
+  <SP_Points/>
+</SegmentProfile>
+`;
+    let store: WorkspaceStore;
+
+    beforeEach(async () => {
+      store = fixture.debugElement.injector.get(WorkspaceStore);
+      await store.upload([
+        new File([SEGMENT_JOURNEY_PROFILE], 'SFERA_JP.xml'),
+        new File(
+          [SEGMENT_PROFILE.replace('SP_Length="1000"', 'SP_Length="1000" SP_Name="Alp"')],
+          'SFERA_SP.xml',
+        ),
+        new File([EMPTY_SEGMENT_PROFILE], 'SFERA_SP_EMPTY.xml'),
+      ]);
+      await fixture.whenStable();
+    });
+
+    function toggle(): HTMLElement {
+      return page.querySelector<HTMLElement>('sbb-checkbox.segment-view-toggle')!;
+    }
+
+    function rows(): string[] {
+      return Array.from(page.querySelectorAll('ol.card-list > li'), (row) =>
+        row.matches('.segment-boundary')
+          ? `boundary ${texts(row).join(' ')}`
+          : `card ${texts(row)[1]}`,
+      );
+    }
+
+    it('is off by default and shows no Segment boundary', () => {
+      expect(toggle().textContent).toContain('Segment view');
+      expect(page.querySelector('.segment-boundary')).toBeNull();
+      expect(rows()).toEqual(['card Alpwil', 'card B400']);
+    });
+
+    it('shows a Segment boundary above the cards of every SegmentProfileReference', async () => {
+      toggle().click();
+      await fixture.whenStable();
+
+      expect(rows()).toEqual([
+        'boundary SP_1 · Alp · 1000 m',
+        'card Alpwil',
+        'card B400',
+        'boundary SP_GONE · not uploaded',
+        'boundary SP_EMPTY · Leerhof · 300 m',
+      ]);
+    });
+
+    it('makes every Segment boundary reachable with the keyboard and names it by its SP_ID', async () => {
+      toggle().click();
+      await fixture.whenStable();
+
+      const boundaries = Array.from(
+        page.querySelectorAll<HTMLElement>('.segment-boundary [tabindex="0"]'),
+      );
+      expect(boundaries.map((boundary) => boundary.getAttribute('aria-label'))).toEqual([
+        'Segment boundary SP_1, Alp, 1000 m',
+        'Segment boundary SP_GONE, not uploaded',
+        'Segment boundary SP_EMPTY, Leerhof, 300 m',
+      ]);
+    });
+
+    it('keeps its state and changes no XML when switched', async () => {
+      const before = store.reviewFiles().map((file) => file.changed);
+
+      toggle().click();
+      await fixture.whenStable();
+      await store.upload([
+        new File([SEGMENT_JOURNEY_PROFILE], 'SFERA_JP.xml'),
+        new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
+      ]);
+      await fixture.whenStable();
+
+      expect(page.querySelectorAll('.segment-boundary')).toHaveLength(3);
+      toggle().click();
+      await fixture.whenStable();
+      expect(page.querySelector('.segment-boundary')).toBeNull();
+      expect(before.every((changed) => !changed)).toBe(true);
+      expect(store.reviewFiles().every((file) => !file.changed)).toBe(true);
+    });
+  });
 });

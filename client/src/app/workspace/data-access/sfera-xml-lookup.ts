@@ -100,7 +100,7 @@ export function childText(parent: Element | undefined, name: string): string | u
   return firstChild(parent, name)?.textContent?.trim() || undefined;
 }
 
-function sameSegmentProfile(reference: Element, profile: Element): boolean {
+export function sameSegmentProfile(reference: Element, profile: Element): boolean {
   return ['SP_ID', 'SP_VersionMajor', 'SP_VersionMinor'].every(
     (name) => reference.getAttribute(name) === profile.getAttribute(name),
   );

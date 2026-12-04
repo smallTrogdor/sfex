@@ -27,7 +27,12 @@ import {
   type SignalEntry,
 } from './journey-edits';
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
-import { indexJourney, projectJourney, type IndexedJourneyPoint } from './journey-projection';
+import {
+  indexJourney,
+  projectJourney,
+  projectSegmentProfiles,
+  type IndexedJourneyPoint,
+} from './journey-projection';
 import { lintTexts, type ReviewFile } from './review';
 import { readSferaFile, writeSferaFile, type SferaDocument, type SkippedFile } from './sfera-file';
 
@@ -48,6 +53,10 @@ export class WorkspaceStore {
 
   /** The JourneyPoints of the Journey, in journey order. */
   readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
+  /** The SegmentProfileReferences of the JourneyProfile, in JourneyProfile order. */
+  readonly segmentProfiles = computed(() =>
+    projectSegmentProfiles(sortJourneyFiles(this.documents())),
+  );
   readonly skippedFiles = this.skipped.asReadonly();
   readonly journeyLoaded = computed(() => this.documents().length > 0);
   /** Every uploaded file in upload order, with whether it differs from the upload. */

@@ -1,10 +1,17 @@
-import { compareJourneyOrder, type JourneyPoint, type ServicePoint, type Signal } from '../domain';
+import {
+  compareJourneyOrder,
+  type JourneyPoint,
+  type JourneySegmentProfile,
+  type ServicePoint,
+  type Signal,
+} from '../domain';
 import type { JourneyFiles } from './journey-files';
 import {
   children,
   childText,
   firstChild,
   lookUpJourney,
+  sameSegmentProfile,
   type SegmentNodes,
   type ServicePointNodes,
 } from './sfera-xml-lookup';
@@ -21,6 +28,33 @@ export type IndexedJourneyPoint =
 /** The Service Points and Signals of the Journey, in journey order. */
 export function projectJourney(files: JourneyFiles): readonly JourneyPoint[] {
   return indexJourney(files).map((entry) => entry.point);
+}
+
+/** One entry per SegmentProfileReference of the JourneyProfile, in JourneyProfile order. */
+export function projectSegmentProfiles(files: JourneyFiles): readonly JourneySegmentProfile[] {
+  if (!files.journeyProfile) {
+    return [];
+  }
+  const profiles = files.segmentProfiles.map((document) => document.xml.documentElement);
+  return children(files.journeyProfile.xml.documentElement, 'SegmentProfileReference').map(
+    (reference, segmentIndex): JourneySegmentProfile => {
+      const segmentProfileId = reference.getAttribute('SP_ID') ?? '';
+      const profile = profiles.find((candidate) => sameSegmentProfile(reference, candidate));
+      if (!profile) {
+        return { segmentIndex, segmentProfileId, uploaded: false };
+      }
+      const length = profile.hasAttribute('SP_Length')
+        ? Number(profile.getAttribute('SP_Length'))
+        : NaN;
+      return {
+        segmentIndex,
+        segmentProfileId,
+        uploaded: true,
+        name: profile.getAttribute('SP_Name') ?? undefined,
+        length: Number.isFinite(length) ? length : undefined,
+      };
+    },
+  );
 }
 
 /** Every JourneyPoint with its nodes, in journey order. Keys are unique. */

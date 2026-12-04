@@ -35,3 +35,20 @@ export interface Signal extends JourneyPosition {
 }
 
 export type JourneyPoint = ServicePoint | Signal;
+
+/** One SegmentProfileReference of the JourneyProfile, with what its SegmentProfile says about itself. */
+export type JourneySegmentProfile =
+  | {
+      readonly segmentIndex: number;
+      readonly segmentProfileId: string;
+      readonly uploaded: true;
+      readonly name?: string;
+      /** `SP_Length` in metres. Missing when the file has no valid one. */
+      readonly length?: number;
+    }
+  | {
+      readonly segmentIndex: number;
+      readonly segmentProfileId: string;
+      /** The JourneyProfile references a SegmentProfile that was not uploaded. */
+      readonly uploaded: false;
+    };
