@@ -8,27 +8,9 @@
   color: var(--sbb-color-3);
 }
 
-.masthead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.75rem 1.5rem;
-  padding: 1.25rem var(--page-gutter);
-  border-bottom: 1px solid var(--sbb-border-color-4);
-  background: var(--sbb-background-color-1);
-}
-
-.brand {
-  color: var(--sbb-color-primary);
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-}
-
+// sbb-header reserves its own height in the page flow, so main needs no offset.
 h1 {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 400;
 }
 
 main {

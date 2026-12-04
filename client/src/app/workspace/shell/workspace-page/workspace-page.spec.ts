@@ -75,7 +75,7 @@ describe('WorkspacePage', () => {
     expect(page.querySelector('h1')?.textContent).toContain('Journey editor');
     expect(
       Array.from(page.querySelectorAll('sbb-step-label'), (label) => label.textContent?.trim()),
-    ).toEqual(['Importieren', 'Bearbeiten', 'Exportieren']);
+    ).toEqual(['Importieren', 'Bearbeiten', 'Überprüfen']);
     expect(page.textContent).toContain('No Journey is loaded.');
     expect(weiter()?.disabled).toBe(true);
     for (const tag of ['sbb-stepper', 'sbb-file-selector', 'sbb-button']) {

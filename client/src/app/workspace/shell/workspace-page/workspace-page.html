@@ -1,10 +1,13 @@
-<header class="masthead">
-  <span class="brand">SFEX</span>
-  <h1>Journey editor</h1>
-</header>
+<sbb-header expanded>
+  <h1 class="sbb-header-info"><strong>SFEX</strong>&ngsp;<span>Journey editor</span></h1>
+</sbb-header>
 
 <main>
-  <sbb-stepper class="steps" aria-label="Journey editor steps">
+  <sbb-stepper
+    class="steps"
+    aria-label="Journey editor steps"
+    (stepchange)="reviewing.set($event.selectedIndex === REVIEW_STEP)"
+  >
     <sbb-step-label>Importieren</sbb-step-label>
     <sbb-step>
       <section class="step" aria-label="Journey files">
@@ -29,13 +32,10 @@
       </section>
     </sbb-step>
 
-    <sbb-step-label>Exportieren</sbb-step-label>
+    <sbb-step-label>Überprüfen</sbb-step-label>
     <sbb-step>
-      <section class="step" aria-label="Export">
-        <p class="hint">
-          Exports every file of the Journey as one zip file, under its original name.
-        </p>
-        <app-journey-export />
+      <section class="step" aria-label="Review and export">
+        <app-journey-review [active]="reviewing()" />
         <div class="actions">
           <sbb-secondary-button sbb-stepper-previous>Zurück</sbb-secondary-button>
         </div>

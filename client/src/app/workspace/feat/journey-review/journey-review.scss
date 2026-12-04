@@ -1,0 +1,115 @@
+:host {
+  display: block;
+}
+
+.empty {
+  margin: 0;
+  color: var(--sbb-color-4);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sbb-spacing-fixed-4x);
+  margin-bottom: var(--sbb-spacing-fixed-4x);
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sbb-spacing-fixed-2x) var(--sbb-spacing-fixed-4x);
+  margin: 0;
+}
+
+.changes {
+  color: var(--sbb-color-4);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(16rem, 22rem) auto 1fr;
+  gap: var(--sbb-spacing-fixed-4x);
+  height: calc(100vh - 22rem);
+  min-height: 28rem;
+}
+
+.files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-3x);
+  min-height: 0;
+}
+
+.tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-3x);
+}
+
+app-review-file-list {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sbb-spacing-fixed-3x);
+  min-width: 0;
+  min-height: 0;
+}
+
+.detail-head,
+.problem-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sbb-spacing-fixed-2x) var(--sbb-spacing-fixed-4x);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+}
+
+.file-name {
+  color: var(--sbb-color-4);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+sbb-title {
+  margin: 0;
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sbb-spacing-fixed-2x) var(--sbb-spacing-fixed-4x);
+}
+
+.actions {
+  display: flex;
+  gap: var(--sbb-spacing-fixed-2x);
+}
+
+.diff {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  border-radius: var(--sbb-border-radius-4x);
+  background: var(--sbb-background-color-1);
+}
+
+.diff:focus-visible {
+  outline: var(--sbb-focus-outline-color) solid var(--sbb-focus-outline-width);
+  outline-offset: var(--sbb-focus-outline-offset, 2px);
+}
+
+.diff .empty {
+  padding: var(--sbb-spacing-fixed-4x);
+}

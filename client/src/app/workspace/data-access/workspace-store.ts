@@ -1,5 +1,11 @@
 import { computed, Injectable, signal } from '@angular/core';
-import type { JourneyPointDraft, LocationCode, LocationCodeRefusal, StopSkipPass } from '../domain';
+import type {
+  JourneyPointDraft,
+  LocationCode,
+  LocationCodeRefusal,
+  ReviewProblem,
+  StopSkipPass,
+} from '../domain';
 import {
   addJourneyPoint,
   placeAtGap,
@@ -21,6 +27,7 @@ import {
 } from './journey-edits';
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
 import { indexJourney, projectJourney, type IndexedJourneyPoint } from './journey-projection';
+import { lintTexts, type ReviewFile } from './review';
 import { readSferaFile, writeSferaFile, type SferaDocument, type SkippedFile } from './sfera-file';
 
 /** The one owner of the uploaded documents of the Journey. */
@@ -28,12 +35,31 @@ import { readSferaFile, writeSferaFile, type SferaDocument, type SkippedFile } f
 export class WorkspaceStore {
   private readonly documents = signal<readonly SferaDocument[]>([]);
   private readonly skipped = signal<readonly SkippedFile[]>([]);
+  /**
+   * The text of each document right after the upload, in the order of `documents`. Review compares
+   * against this and not against the uploaded text, so the start tags that the DOM joins into one
+   * line do not show up as the user's edits.
+   */
+  private readonly baselines = signal<readonly string[]>([]);
+  /** The text of each document as exported. Nothing reads it, and nothing serializes, outside Review. */
+  private readonly currentTexts = computed(() => this.documents().map(writeSferaFile));
   private uploadCount = 0;
 
   /** The JourneyPoints of the Journey, in journey order. */
   readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
   readonly skippedFiles = this.skipped.asReadonly();
   readonly journeyLoaded = computed(() => this.documents().length > 0);
+  /** Every uploaded file in upload order, with whether it differs from the upload. */
+  readonly reviewFiles = computed<readonly ReviewFile[]>(() => {
+    const texts = this.currentTexts();
+    const baselines = this.baselines();
+    return this.documents().map(({ fileName, root }, index) => ({
+      key: String(index),
+      fileName,
+      root,
+      changed: texts[index] !== baselines[index],
+    }));
+  });
   /** The primary location code that the form of a new Service Point starts with. */
   readonly suggestedPrimaryLocationCode = computed(() =>
     suggestPrimaryLocationCode(sortJourneyFiles(this.documents())),
@@ -82,7 +108,23 @@ export class WorkspaceStore {
       }
     });
     this.documents.set(documents);
+    this.baselines.set(documents.map(writeSferaFile));
     this.skipped.set(skipped);
+  }
+
+  /** The text of the file before the edits and as exported now. Nothing if no file has the key. */
+  reviewTexts(key: string): { readonly before: string; readonly after: string } | undefined {
+    const index = Number(key);
+    const before = this.baselines()[index];
+    return before === undefined ? undefined : { before, after: this.currentTexts()[index] };
+  }
+
+  /**
+   * Lints every file as it would be exported, and returns the problems by file key. Every file
+   * has an entry. It rejects when lint itself fails, which is not a problem of a file.
+   */
+  lintJourney(): Promise<ReadonlyMap<string, readonly ReviewProblem[]>> {
+    return lintTexts(this.currentTexts().map((text, index) => ({ key: String(index), text })));
   }
 
   /** Sets the name of the Service Point's TAF_TAP_Location. A blank name removes it. */

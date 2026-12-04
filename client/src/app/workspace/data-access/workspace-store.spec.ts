@@ -693,6 +693,125 @@ describe('WorkspaceStore', () => {
     });
   });
 
+  describe('review', () => {
+    it('lists every file in upload order as unchanged right after the upload', async () => {
+      await store.upload([SP_SHORT, TC, JP, SP_LONG]);
+
+      expect(store.reviewFiles()).toEqual([
+        { key: '0', fileName: 'SFERA_SP_SHORT.xml', root: 'SegmentProfile', changed: false },
+        { key: '1', fileName: 'SFERA_TC_TEST.xml', root: 'TrainCharacteristics', changed: false },
+        { key: '2', fileName: 'SFERA_JP_TEST.xml', root: 'JourneyProfile', changed: false },
+        { key: '3', fileName: 'SFERA_SP_LONG.xml', root: 'SegmentProfile', changed: false },
+      ]);
+    });
+
+    it('marks only the files that an edit changed', async () => {
+      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+
+      store.setServicePointName('tp:Alpwil', 'Alpwil Dorf');
+
+      expect(store.reviewFiles().map(({ fileName, changed }) => [fileName, changed])).toEqual([
+        ['SFERA_JP_TEST.xml', false],
+        ['SFERA_SP_LONG.xml', true],
+        ['SFERA_SP_SHORT.xml', false],
+        ['SFERA_TC_TEST.xml', false],
+      ]);
+    });
+
+    it('marks a file that an edit changed back as unchanged', async () => {
+      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+
+      store.setServicePointName('tp:Alpwil', 'Alpwil Dorf');
+      store.setServicePointName('tp:Alpwil', 'Alpwil');
+
+      expect(store.reviewFiles().every((file) => !file.changed)).toBe(true);
+    });
+
+    it('does not count the start tags that the DOM joins into one line as a change', async () => {
+      const split = new File(
+        ['<SegmentProfile\n    SP_ID="SP_X"\n    SP_VersionMajor="1"/>\n'],
+        'split.xml',
+      );
+
+      await store.upload([split]);
+
+      expect(store.reviewFiles()[0].changed).toBe(false);
+      expect(store.reviewTexts('0')?.before).toBe(
+        '<SegmentProfile SP_ID="SP_X" SP_VersionMajor="1"/>\n',
+      );
+    });
+
+    it('gives the text before the edits and the text as exported', async () => {
+      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+
+      store.setServicePointName('tp:Alpwil', 'Alpwil Dorf');
+
+      const texts = store.reviewTexts('1');
+      expect(texts?.before).toContain('<teltsi_PrimaryLocationName>Alpwil</');
+      expect(texts?.after).toContain('<teltsi_PrimaryLocationName>Alpwil Dorf</');
+      expect(texts?.after).toBe(await exported('SFERA_SP_LONG.xml'));
+      expect(store.reviewTexts('9')).toBeUndefined();
+    });
+
+    it('reports a problem that an edit introduced, with its line in the exported file', async () => {
+      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+      expect([...(await store.lintJourney()).values()].flat()).toEqual([]);
+
+      store.setLocationCode('tp:Alpwil', { countryCode: 'CH', primaryLocationCode: 'TOOLONGCODE' });
+
+      const problems = await store.lintJourney();
+      expect([...problems.keys()]).toEqual(['0', '1', '2', '3']);
+      expect(problems.get('0')).toEqual([]);
+      const found = problems.get('1') ?? [];
+      expect(found.length).toBeGreaterThan(0);
+      const exportedLines = (await exported('SFERA_SP_LONG.xml')).split('\n');
+      for (const problem of found) {
+        expect(problem).toMatchObject({ ruleId: 'schema-validation', severity: 'error' });
+        expect(problem.hint).toBeTruthy();
+        expect(exportedLines[problem.line - 1]).toContain('TOOLONGCODE');
+      }
+      expect(found.map((problem) => problem.line)).toEqual(
+        found.map((problem) => problem.line).sort((x, y) => x - y),
+      );
+    });
+
+    it('lints a file that is not valid SFERA and names the line', async () => {
+      await store.upload([
+        new File(['<TrainCharacteristics>\n  <Unknown/>\n</TrainCharacteristics>\n'], 'tc.xml'),
+        JP,
+      ]);
+
+      const problems = (await store.lintJourney()).get('0') ?? [];
+
+      expect(problems.length).toBeGreaterThan(0);
+      expect(problems[0]).toMatchObject({ ruleId: 'schema-validation', severity: 'error' });
+      expect(problems[0].line).toBeGreaterThanOrEqual(1);
+      expect(problems[0].path).toBeTruthy();
+    });
+
+    it('lints two files that share a file name', async () => {
+      const twin = () =>
+        new File(['<TrainCharacteristics><Unknown/></TrainCharacteristics>'], 'same.xml');
+      await store.upload([twin(), twin()]);
+
+      const problems = await store.lintJourney();
+
+      expect(problems.get('0')?.length).toBeGreaterThan(0);
+      expect(problems.get('1')?.length).toBeGreaterThan(0);
+    });
+
+    it('lints the file with a special character as UTF-8', async () => {
+      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+      store.setServicePointName('tp:Alpwil', 'Zürich Höngg');
+
+      const problems = await store.lintJourney();
+
+      expect(problems.get('1')?.some((problem) => problem.ruleId === 'well-formedness')).toBe(
+        false,
+      );
+    });
+  });
+
   describe('export archive', () => {
     it('is named journey.zip without a JourneyProfile', async () => {
       await store.upload([SP_LONG, TC]);
