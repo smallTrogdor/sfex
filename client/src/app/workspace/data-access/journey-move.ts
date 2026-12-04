@@ -1,4 +1,4 @@
-import { placeDrop, spreadEvenly } from '../domain';
+import { boundaryMove, boundaryMoveLocations, placeDrop } from '../domain';
 import type { JourneyFiles } from './journey-files';
 import {
   AFTER_SIGNALS,
@@ -13,7 +13,7 @@ import {
   timingPointLocation,
 } from './journey-add';
 import { setLocation } from './journey-edits';
-import type { IndexedJourneyPoint } from './journey-projection';
+import { projectSegmentProfiles, type IndexedJourneyPoint } from './journey-projection';
 import {
   children,
   constrainedTimingPointId,
@@ -60,8 +60,8 @@ export function moveJourneyPoint(
  * the one above, past up to `cards` JourneyPoints. A negative count moves the last JourneyPoints
  * of the SegmentProfile above to this one, a positive count the first JourneyPoints of this one
  * to the SegmentProfile above. They keep their order and spread evenly over the free range of
- * their new SegmentProfile. Returns how many JourneyPoints moved. Nothing moves when either
- * SegmentProfile was not uploaded or has no valid `SP_Length`.
+ * their new SegmentProfile. Returns how many JourneyPoints moved. Which JourneyPoints move is the
+ * domain rule `boundaryMove`.
  */
 export function moveSegmentBoundary(
   entries: readonly IndexedJourneyPoint[],
@@ -69,30 +69,27 @@ export function moveSegmentBoundary(
   segmentIndex: number,
   cards: number,
 ): number {
-  const segments = lookUpJourney(files);
-  const above = segments.find((segment) => segment.segmentIndex === segmentIndex - 1);
-  const below = segments.find((segment) => segment.segmentIndex === segmentIndex);
-  const lengths = segmentLengths(segments);
-  if (!above || !below || cards === 0) {
+  const move = boundaryMove(
+    projectSegmentProfiles(files),
+    entries.map(({ point }) => point),
+    segmentIndex,
+    cards,
+  );
+  const target = lookUpJourney(files).find(
+    (segment) => segment.segmentIndex === move?.target.segmentIndex,
+  );
+  if (!move || !target) {
     return 0;
   }
-  const inAbove = entries.filter(({ point }) => point.segmentIndex === above.segmentIndex);
-  const inBelow = entries.filter(({ point }) => point.segmentIndex === below.segmentIndex);
-  const up = cards < 0;
-  const moving = up ? inAbove.slice(Math.max(inAbove.length + cards, 0)) : inBelow.slice(0, cards);
-  const target = up ? below : above;
-  const length = lengths.get(target.segmentIndex);
-  if (length === undefined || moving.length === 0) {
-    return 0;
-  }
-  const start = up ? 0 : (inAbove.at(-1)?.point.location ?? 0);
-  const end = up ? (inBelow[0]?.point.location ?? length) : length;
-  const locations = spreadEvenly(moving.length, start, end);
+  const locations = boundaryMoveLocations(move);
   moveJourneyPoints(
-    moving.map((entry, index) => ({ entry, location: locations[index] })),
+    move.moving.map((point, index) => ({
+      entry: entries.find((candidate) => candidate.point === point)!,
+      location: locations[index],
+    })),
     target,
   );
-  return moving.length;
+  return move.moving.length;
 }
 
 /**

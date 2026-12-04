@@ -1,8 +1,13 @@
-import { generateSegmentProfileId, isSegmentProfileLength } from '../domain';
+import {
+  generateSegmentProfileId,
+  isRemovable,
+  isSegmentProfileLength,
+  removalMove,
+} from '../domain';
 import { uniqueId } from './journey-add';
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
 import { moveSegmentBoundary } from './journey-move';
-import { indexJourney } from './journey-projection';
+import { indexJourney, projectSegmentProfiles } from './journey-projection';
 import { readSferaFile, type SferaDocument } from './sfera-file';
 import { children, lookUpJourney, sameSegmentProfile } from './sfera-xml-lookup';
 import { insertTree, removeElement } from './xml-edit';
@@ -105,13 +110,19 @@ export function removeSegmentProfile(
   }
   const segmentIndex = references.indexOf(reference);
   const entries = indexJourney(files);
-  const count = entries.filter(({ point }) => point.segmentIndex === segmentIndex).length;
-  if (count > 0) {
-    const moved =
-      segmentIndex > 0
-        ? moveSegmentBoundary(entries, files, segmentIndex, count)
-        : moveSegmentBoundary(entries, files, 1, -count);
-    if (moved !== count) {
+  if (
+    !isRemovable(
+      projectSegmentProfiles(files),
+      entries.map(({ point }) => point),
+      segmentIndex,
+    )
+  ) {
+    return undefined;
+  }
+  const cards = entries.filter(({ point }) => point.segmentIndex === segmentIndex).length;
+  if (cards > 0) {
+    const move = removalMove(segmentIndex, cards);
+    if (moveSegmentBoundary(entries, files, move.segmentIndex, move.cards) !== cards) {
       return undefined;
     }
   }

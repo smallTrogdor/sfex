@@ -26,6 +26,18 @@ export {
   stopSkipPassLabel,
   type StopSkipPass,
 } from './journey-values';
+export {
+  boundaryMove,
+  boundaryMoveLocations,
+  boundaryRange,
+  clampBoundaryCards,
+  isRemovable,
+  removalMove,
+  removalTarget,
+  type BoundaryMove,
+  type BoundaryRange,
+  type RemovalMove,
+} from './segment-boundary';
 export { isSegmentProfileLength } from './segment-profile';
 export { spreadEvenly } from './journey-spread';
 export { sharingLocationCode } from './shared-location';
