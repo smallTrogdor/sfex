@@ -1,8 +1,8 @@
 /**
  * The case table for hints on well-formedness diagnostics. Each case is one sentence of the engine
  * that lint matches: a fixture document that makes the engine write it, the message and the hint.
- * The facade test and the hint test read the same messages, so the hint test only sees sentences
- * that the engine writes.
+ * The test in `src/shell/hint-cases.test.ts` runs the engine on each fixture, so every case is a
+ * sentence that the engine writes.
  */
 export interface WellFormednessHintCase {
   /** What the fixture document gets wrong. */

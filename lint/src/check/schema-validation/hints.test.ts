@@ -1,16 +1,11 @@
 import { expect, test } from 'vitest';
-import { classifySchemaMessage, hintFor } from '../src/schema-hints';
-import { SCHEMA_HINT_CASES } from './schema-hint-cases';
+import { classifySchemaMessage, hintFor } from './hints';
 
 /** Passes a message to the classifier and builds the hint from its result, as lint does. */
 function schemaHint(message: string): string | undefined {
   const problem = classifySchemaMessage(message);
   return problem === undefined ? undefined : hintFor(problem);
 }
-
-test.each(SCHEMA_HINT_CASES)('$name gives the hint of the case table', ({ message, hint }) => {
-  expect(schemaHint(message)).toBe(hint);
-});
 
 test.each([
   [

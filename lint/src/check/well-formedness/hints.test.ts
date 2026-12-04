@@ -1,19 +1,11 @@
 import { expect, test } from 'vitest';
-import { classifyWellFormednessMessage, wellFormednessHintFor } from '../src/well-formedness-hints';
-import { WELL_FORMEDNESS_HINT_CASES } from './well-formedness-hint-cases';
+import { classifyWellFormednessMessage, wellFormednessHintFor } from './hints';
 
 /** Passes a message to the classifier and builds the hint from its result, as lint does. */
 function wellFormednessHint(message: string): string | undefined {
   const problem = classifyWellFormednessMessage(message);
   return problem === undefined ? undefined : wellFormednessHintFor(problem);
 }
-
-test.each(WELL_FORMEDNESS_HINT_CASES)(
-  '$name gives the hint of the case table',
-  ({ message, hint }) => {
-    expect(wellFormednessHint(message)).toBe(hint);
-  },
-);
 
 test('the hint for an attribute with a prefix that is given twice names the prefixed name', () => {
   expect(wellFormednessHint('Attribute o:colour redefined')).toBe(

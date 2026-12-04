@@ -1,10 +1,7 @@
 import { XmlDocument, type XmlElement, XsdValidator } from 'libxml2-wasm';
 import { afterEach, expect, test, vi } from 'vitest';
-import { runEngine } from '../src/engine';
-import { lint } from '../src/index';
-import { fixture } from './fixtures';
-import { SCHEMA_HINT_CASES } from './schema-hint-cases';
-import { WELL_FORMEDNESS_HINT_CASES } from './well-formedness-hint-cases';
+import { fixture } from '../../test';
+import { runEngine } from './engine';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -97,7 +94,7 @@ test('the root and the schema findings after line 65 535 have the correct lines'
   expect(result.findings.map(({ line }) => line)).toEqual([70_002, 70_002]);
 });
 
-test('an engine fault rejects lint and releases the memory of the document', async () => {
+test('an engine fault is thrown and the memory of the document is released', async () => {
   const content = await fixture('segment-profile-valid.xml');
   // The validator also accepts an element. The facade passes it the parsed document.
   let validated: XmlDocument | XmlElement | undefined;
@@ -107,26 +104,8 @@ test('an engine fault rejects lint and releases the memory of the document', asy
   });
   const dispose = vi.spyOn(XmlDocument.prototype, 'dispose');
 
-  await expect(lint([{ key: 'valid.xml', content }])).rejects.toThrow('engine fault');
+  expect(() => runEngine(content)).toThrow('engine fault');
 
   expect(validated).toBeInstanceOf(XmlDocument);
   expect(dispose.mock.contexts).toContain(validated);
 });
-
-test.each(SCHEMA_HINT_CASES)('$name gives the message of the case table', async (hintCase) => {
-  const result = runEngine(await fixture(hintCase.fixture));
-
-  expect(result.findings.map(({ message }) => message)).toEqual([hintCase.message]);
-});
-
-test.each(WELL_FORMEDNESS_HINT_CASES)(
-  '$name gives the message of the case table',
-  async (hintCase) => {
-    const result = runEngine(await fixture(hintCase.fixture));
-
-    expect(result.findings.map(({ message }) => message)).toEqual([
-      hintCase.message,
-      ...(hintCase.followOns ?? []),
-    ]);
-  },
-);

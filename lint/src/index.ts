@@ -1,4 +1,4 @@
-export { lint } from './lint';
+export { lint } from './shell';
 export type {
   AcceptedRootDiagnostic,
   Diagnostic,
@@ -6,4 +6,4 @@ export type {
   LintDocument,
   SchemaValidationDiagnostic,
   WellFormednessDiagnostic,
-} from './lint';
+} from './shell';
