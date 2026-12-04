@@ -166,16 +166,16 @@ describe('WorkspaceStore', () => {
         {
           segmentIndex: 0,
           segmentProfileId: 'SP_LONG',
-          uploaded: true,
+          resolved: true,
           inserted: false,
           name: 'Alpwil - Dorfmatt',
           length: 250000,
         },
-        { segmentIndex: 1, segmentProfileId: 'SP_MISSING', uploaded: false },
+        { segmentIndex: 1, segmentProfileId: 'SP_MISSING', resolved: false },
         {
           segmentIndex: 2,
           segmentProfileId: 'SP_SHORT',
-          uploaded: true,
+          resolved: true,
           inserted: false,
           name: 'Bachtal - Chilchberg',
           length: 1000,
@@ -781,7 +781,7 @@ describe('WorkspaceStore', () => {
       ]);
       const [lengthA, lengthB] = store
         .segmentProfiles()
-        .map((segment) => segment.uploaded && segment.length);
+        .map((segment) => segment.resolved && segment.length);
       expect([lengthA, lengthB]).toEqual([1000, 800]);
       expect(await exported('SFERA_SP_A.xml')).toBe(
         joinStartTags(BOUNDARY_SP_A).replace(
@@ -1543,7 +1543,7 @@ describe('WorkspaceStore', () => {
       expect(store.segmentProfiles()[1]).toEqual({
         segmentIndex: 1,
         segmentProfileId: id,
-        uploaded: true,
+        resolved: true,
         inserted: true,
         name: 'Neuhof',
         length: 500,
@@ -1773,7 +1773,7 @@ describe('WorkspaceStore', () => {
       await store.upload(Object.entries(files).map(([name, text]) => new File([text], name)));
 
       expect(store.segmentProfiles().find((s) => s.segmentProfileId === id)).toMatchObject({
-        uploaded: true,
+        resolved: true,
         inserted: false,
       });
       expect(store.removeSegmentProfile(id)).toBe(false);

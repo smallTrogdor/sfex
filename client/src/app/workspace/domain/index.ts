@@ -14,7 +14,7 @@ export { compareJourneyOrder } from './journey-order';
 export type {
   JourneyPosition,
   JourneyPoint,
-  JourneySegmentProfile,
+  JourneySegmentProfileReference,
   ServicePoint,
   Signal,
 } from './journey-points';

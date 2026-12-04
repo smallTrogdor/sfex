@@ -42,7 +42,7 @@ import {
   type JourneyPoint,
   type JourneyPointDraft,
   type JourneyPointKind,
-  type JourneySegmentProfile,
+  type JourneySegmentProfileReference,
   type LocationCode,
   type LocationCodeRefusal,
 } from '../../domain';
@@ -80,15 +80,15 @@ interface BoundaryPreview {
 
 /** The two SegmentProfiles a Segment boundary separates, and how many cards each has. */
 interface BoundaryRange {
-  readonly above: JourneySegmentProfile;
-  readonly below: JourneySegmentProfile;
+  readonly above: JourneySegmentProfileReference;
+  readonly below: JourneySegmentProfileReference;
   readonly aboveCards: number;
   readonly belowCards: number;
 }
 
 /** The SegmentProfile the remove dialog asks about, and where its JourneyPoints go. */
 interface PendingRemove {
-  readonly segmentProfile: JourneySegmentProfile;
+  readonly segmentProfile: JourneySegmentProfileReference;
   readonly cards: number;
   readonly targetId: string;
 }
@@ -103,7 +103,7 @@ interface ListEntry {
   readonly key: string;
   readonly point?: JourneyPoint;
   /** The Segment boundary of a SegmentProfileReference, in the Segment view. */
-  readonly segmentProfile?: JourneySegmentProfile;
+  readonly segmentProfile?: JourneySegmentProfileReference;
   /** The Insert SegmentProfile action above SegmentProfileReference n, in the Segment view. */
   readonly insertAt?: number;
 }
@@ -430,22 +430,22 @@ export class JourneyView {
     const segmentProfile = entry.segmentProfile;
     return (
       !this.adding() &&
-      !!segmentProfile?.uploaded &&
+      !!segmentProfile?.resolved &&
       segmentProfile.inserted &&
-      (this.cardsIn(segmentProfile) === 0 || !!this.neighbour(segmentProfile)?.uploaded)
+      (this.cardsIn(segmentProfile) === 0 || !!this.neighbour(segmentProfile)?.resolved)
     );
   }
 
   /** Removes an empty inserted SegmentProfile at once and asks first when it has JourneyPoints. */
-  protected requestRemove(segmentProfile: JourneySegmentProfile): void {
+  protected requestRemove(segmentProfile: JourneySegmentProfileReference): void {
     const neighbour = this.neighbour(segmentProfile);
     const cards = this.cardsIn(segmentProfile);
-    if (this.adding() || !segmentProfile.uploaded || !segmentProfile.inserted) {
+    if (this.adding() || !segmentProfile.resolved || !segmentProfile.inserted) {
       return;
     }
     if (cards === 0) {
       this.removeSegmentProfile(segmentProfile, 0, neighbour);
-    } else if (neighbour?.uploaded) {
+    } else if (neighbour?.resolved) {
       this.pendingRemove.set({
         segmentProfile,
         cards,
@@ -468,9 +468,9 @@ export class JourneyView {
   }
 
   private removeSegmentProfile(
-    segmentProfile: JourneySegmentProfile,
+    segmentProfile: JourneySegmentProfileReference,
     cards: number,
-    neighbour: JourneySegmentProfile | undefined,
+    neighbour: JourneySegmentProfileReference | undefined,
   ): void {
     if (!this.store.removeSegmentProfile(segmentProfile.segmentProfileId)) {
       return;
@@ -484,12 +484,14 @@ export class JourneyView {
   }
 
   /** The SegmentProfile above, or the one below when it is the first. */
-  private neighbour(segmentProfile: JourneySegmentProfile): JourneySegmentProfile | undefined {
+  private neighbour(
+    segmentProfile: JourneySegmentProfileReference,
+  ): JourneySegmentProfileReference | undefined {
     const index = segmentProfile.segmentIndex > 0 ? segmentProfile.segmentIndex - 1 : 1;
     return this.store.segmentProfiles().find((candidate) => candidate.segmentIndex === index);
   }
 
-  private cardsIn(segmentProfile: JourneySegmentProfile): number {
+  private cardsIn(segmentProfile: JourneySegmentProfileReference): number {
     return this.journeyPoints().filter(
       (point) => point.segmentIndex === segmentProfile.segmentIndex,
     ).length;
@@ -544,11 +546,11 @@ export class JourneyView {
     const segmentProfiles = this.store.segmentProfiles();
     const above = segmentProfiles.find((candidate) => candidate.segmentIndex === segmentIndex - 1);
     const below = segmentProfiles.find((candidate) => candidate.segmentIndex === segmentIndex);
-    if (!above?.uploaded || !below?.uploaded) {
+    if (!above?.resolved || !below?.resolved) {
       return undefined;
     }
     const points = this.journeyPoints();
-    const count = (segmentProfile: JourneySegmentProfile): number =>
+    const count = (segmentProfile: JourneySegmentProfileReference): number =>
       points.filter((point) => point.segmentIndex === segmentProfile.segmentIndex).length;
     return { above, below, aboveCards: count(above), belowCards: count(below) };
   }

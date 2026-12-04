@@ -1,6 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
-import type { JourneySegmentProfile } from '../../../../domain';
+import type { JourneySegmentProfileReference } from '../../../../domain';
 
 /** The Segment boundary above the cards of one SegmentProfileReference in the Segment view. */
 @Component({
@@ -41,20 +41,20 @@ import type { JourneySegmentProfile } from '../../../../domain';
     .remove {
       margin-inline-end: 0.5rem;
     }
-    .row.missing {
+    .row.unresolved {
       border-top-style: dashed;
     }
-    .boundary.missing {
+    .boundary.unresolved {
       color: var(--sbb-color-4);
     }
   `,
   template: `
-    <div class="row" [class.missing]="!segmentProfile().uploaded">
+    <div class="row" [class.unresolved]="!segmentProfile().resolved">
       <div
         class="boundary"
         role="group"
         tabindex="0"
-        [class.missing]="!segmentProfile().uploaded"
+        [class.unresolved]="!segmentProfile().resolved"
         [class.movable]="movable()"
         [class.previewing]="previewing()"
         [attr.aria-label]="'Segment boundary ' + accessibleSummary()"
@@ -81,7 +81,7 @@ import type { JourneySegmentProfile } from '../../../../domain';
   `,
 })
 export class SegmentBoundary {
-  readonly segmentProfile = input.required<JourneySegmentProfile>();
+  readonly segmentProfile = input.required<JourneySegmentProfileReference>();
   /** Whether the user can move this Segment boundary. */
   readonly movable = input(false);
   /** Whether a keyboard preview of a move is showing. */
@@ -118,8 +118,8 @@ export class SegmentBoundary {
 }
 
 /** `SP_ID`, `SP_Name` and `SP_Length`, or `SP_ID` and "not uploaded". Missing values are left out. */
-function parts(segmentProfile: JourneySegmentProfile): string[] {
-  if (!segmentProfile.uploaded) {
+function parts(segmentProfile: JourneySegmentProfileReference): string[] {
+  if (!segmentProfile.resolved) {
     return [segmentProfile.segmentProfileId, 'not uploaded'];
   }
   return [

@@ -1,7 +1,7 @@
 import {
   compareJourneyOrder,
   type JourneyPoint,
-  type JourneySegmentProfile,
+  type JourneySegmentProfileReference,
   type ServicePoint,
   type Signal,
 } from '../domain';
@@ -31,18 +31,20 @@ export function projectJourney(files: JourneyFiles): readonly JourneyPoint[] {
 }
 
 /** One entry per SegmentProfileReference of the JourneyProfile, in JourneyProfile order. */
-export function projectSegmentProfiles(files: JourneyFiles): readonly JourneySegmentProfile[] {
+export function projectSegmentProfiles(
+  files: JourneyFiles,
+): readonly JourneySegmentProfileReference[] {
   if (!files.journeyProfile) {
     return [];
   }
   return children(files.journeyProfile.xml.documentElement, 'SegmentProfileReference').map(
-    (reference, segmentIndex): JourneySegmentProfile => {
+    (reference, segmentIndex): JourneySegmentProfileReference => {
       const segmentProfileId = reference.getAttribute('SP_ID') ?? '';
       const document = files.segmentProfiles.find((candidate) =>
         sameSegmentProfile(reference, candidate.xml.documentElement),
       );
       if (!document) {
-        return { segmentIndex, segmentProfileId, uploaded: false };
+        return { segmentIndex, segmentProfileId, resolved: false };
       }
       const profile = document.xml.documentElement;
       const length = profile.hasAttribute('SP_Length')
@@ -51,7 +53,7 @@ export function projectSegmentProfiles(files: JourneyFiles): readonly JourneySeg
       return {
         segmentIndex,
         segmentProfileId,
-        uploaded: true,
+        resolved: true,
         inserted: document.inserted === true,
         name: profile.getAttribute('SP_Name') ?? undefined,
         length: Number.isFinite(length) ? length : undefined,
