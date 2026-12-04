@@ -7,6 +7,8 @@ export interface ReviewListFile {
   readonly key: string;
   readonly fileName: string;
   readonly rootName: string;
+  /** Inserted in the editor. Such a file is always changed. */
+  readonly inserted: boolean;
   readonly changed: boolean;
   /** Missing while lint is still checking. */
   readonly errors?: number;
@@ -77,7 +79,9 @@ export interface ReviewListFile {
             >
               Show {{ file.fileName }}
             </sbb-card-button>
-            @if (file.changed) {
+            @if (file.inserted) {
+              <sbb-card-badge>Inserted</sbb-card-badge>
+            } @else if (file.changed) {
               <sbb-card-badge>Changed</sbb-card-badge>
             }
             <div class="content">

@@ -70,20 +70,23 @@ export class WorkspaceStore {
   readonly skippedFiles = this.skipped.asReadonly();
   readonly journeyLoaded = computed(() => this.documents().length > 0);
   /**
-   * Every uploaded file in upload order, with whether it differs from the upload. Review leaves
-   * out the SegmentProfiles that the user inserted.
+   * Every file the export writes: the uploaded files in upload order, with whether they differ
+   * from the upload, then the inserted SegmentProfiles that export. An inserted file has no
+   * baseline, so it always counts as changed.
    */
   readonly reviewFiles = computed<readonly ReviewFile[]>(() => {
     const texts = this.currentTexts();
     const baselines = this.baselines();
-    return this.exportedDocuments()
-      .slice(0, baselines.length)
-      .map(({ fileName, root }, index) => ({
+    return this.exportedDocuments().map(({ fileName, root }, index) => {
+      const inserted = index >= baselines.length;
+      return {
         key: String(index),
         fileName,
         root,
-        changed: texts[index] !== baselines[index],
-      }));
+        inserted,
+        changed: inserted || texts[index] !== baselines[index],
+      };
+    });
   });
   /** The primary location code that the form of a new Service Point starts with. */
   readonly suggestedPrimaryLocationCode = computed(() =>
@@ -137,11 +140,14 @@ export class WorkspaceStore {
     this.skipped.set(skipped);
   }
 
-  /** The text of the file before the edits and as exported now. Nothing if no file has the key. */
+  /**
+   * The text of the file before the edits and as exported now. An inserted SegmentProfile has an
+   * empty text before. Nothing if no file has the key.
+   */
   reviewTexts(key: string): { readonly before: string; readonly after: string } | undefined {
     const index = Number(key);
-    const before = this.baselines()[index];
-    return before === undefined ? undefined : { before, after: this.currentTexts()[index] };
+    const after = this.currentTexts()[index];
+    return after === undefined ? undefined : { before: this.baselines()[index] ?? '', after };
   }
 
   /**

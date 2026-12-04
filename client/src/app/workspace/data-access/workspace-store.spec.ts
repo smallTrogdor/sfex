@@ -1210,10 +1210,34 @@ describe('WorkspaceStore', () => {
       await store.upload([SP_SHORT, TC, JP, SP_LONG]);
 
       expect(store.reviewFiles()).toEqual([
-        { key: '0', fileName: 'SFERA_SP_SHORT.xml', root: 'SegmentProfile', changed: false },
-        { key: '1', fileName: 'SFERA_TC_TEST.xml', root: 'TrainCharacteristics', changed: false },
-        { key: '2', fileName: 'SFERA_JP_TEST.xml', root: 'JourneyProfile', changed: false },
-        { key: '3', fileName: 'SFERA_SP_LONG.xml', root: 'SegmentProfile', changed: false },
+        {
+          key: '0',
+          fileName: 'SFERA_SP_SHORT.xml',
+          root: 'SegmentProfile',
+          inserted: false,
+          changed: false,
+        },
+        {
+          key: '1',
+          fileName: 'SFERA_TC_TEST.xml',
+          root: 'TrainCharacteristics',
+          inserted: false,
+          changed: false,
+        },
+        {
+          key: '2',
+          fileName: 'SFERA_JP_TEST.xml',
+          root: 'JourneyProfile',
+          inserted: false,
+          changed: false,
+        },
+        {
+          key: '3',
+          fileName: 'SFERA_SP_LONG.xml',
+          root: 'SegmentProfile',
+          inserted: false,
+          changed: false,
+        },
       ]);
     });
 
@@ -1649,16 +1673,33 @@ describe('WorkspaceStore', () => {
       expect(problems.get('0')?.[0].ruleId).toBe('segment-profile-reference-match');
     });
 
-    it('does not list the inserted SegmentProfile in Review', async () => {
-      store.insertSegmentProfile(3, 500, 'Neuhof');
+    it('lists the inserted SegmentProfile in Review as inserted, with all its lines added', async () => {
+      const id = store.insertSegmentProfile(3, 500, 'Neuhof');
       store.moveSegmentBoundary(3, -1);
 
-      expect(store.reviewFiles().map(({ fileName, changed }) => [fileName, changed])).toEqual([
-        ['SFERA_JP_TEST.xml', true],
-        ['SFERA_SP_LONG.xml', false],
-        ['SFERA_SP_SHORT.xml', true],
-        ['SFERA_TC_TEST.xml', false],
+      expect(
+        store.reviewFiles().map(({ fileName, inserted, changed }) => [fileName, inserted, changed]),
+      ).toEqual([
+        ['SFERA_JP_TEST.xml', false, true],
+        ['SFERA_SP_LONG.xml', false, false],
+        ['SFERA_SP_SHORT.xml', false, true],
+        ['SFERA_TC_TEST.xml', false, false],
+        [`SFERA_SP_${id}.xml`, true, true],
       ]);
+      const texts = store.reviewTexts('4');
+      expect(texts?.before).toBe('');
+      expect(texts?.after).toBe((await unzipExport())[`SFERA_SP_${id}.xml`]);
+    });
+
+    it('leaves an empty inserted SegmentProfile out of Review, as out of the export', () => {
+      const id = store.insertSegmentProfile(3, 500, 'Neuhof');
+
+      const files = store.reviewFiles();
+      expect(files.map(({ fileName }) => fileName)).not.toContain(`SFERA_SP_${id}.xml`);
+      expect(files.every(({ inserted }) => !inserted)).toBe(true);
+      // The JourneyProfile exports without the reference, so it is unchanged.
+      expect(files[0]).toMatchObject({ fileName: 'SFERA_JP_TEST.xml', changed: false });
+      expect(store.reviewTexts('4')).toBeUndefined();
     });
   });
 
@@ -1849,6 +1890,10 @@ describe('WorkspaceStore', () => {
 
       expect(Object.keys(files)).toEqual(['SFERA_JP_EMPTY.xml', 'SFERA_SP_UPLOADED.xml']);
       expect(files['SFERA_JP_EMPTY.xml']).toBe(joinStartTags(await textOf(EMPTY_JP)));
+      expect(store.reviewFiles().map(({ fileName, inserted }) => [fileName, inserted])).toEqual([
+        ['SFERA_JP_EMPTY.xml', false],
+        ['SFERA_SP_UPLOADED.xml', false],
+      ]);
     });
   });
 

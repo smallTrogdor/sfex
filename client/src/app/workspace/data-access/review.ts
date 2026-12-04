@@ -2,12 +2,14 @@ import { lint, type Diagnostic } from 'sfex-lint';
 import type { ReviewProblem } from '../domain';
 import type { ProfileRoot } from './sfera-file';
 
-/** One uploaded file as the Review step lists it. */
+/** One file of the export as the Review step lists it. */
 export interface ReviewFile {
   /** Identifies the file in the Review step. File names can repeat, so it is not the name. */
   readonly key: string;
   readonly fileName: string;
   readonly root: ProfileRoot;
+  /** Whether the user inserted the file in the editor, so that no uploaded text precedes it. */
+  readonly inserted: boolean;
   /** Whether the file differs from what the user uploaded, after the same serialization. */
   readonly changed: boolean;
 }

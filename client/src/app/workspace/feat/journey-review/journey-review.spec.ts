@@ -124,6 +124,28 @@ describe('JourneyReview', () => {
     expect(fileName()).toBe('SFERA_JP.xml');
   });
 
+  it('lists an inserted SegmentProfile as inserted, with every line added', async () => {
+    await open();
+
+    const id = store.insertSegmentProfile(1, 500, 'Neuhof');
+    // An inserted SegmentProfile without JourneyPoints does not export, so give it Alpwil.
+    store.moveSegmentBoundary(1, -1);
+    await fixture.whenStable();
+
+    expect(fileNames()).toContain(`SFERA_SP_${id}.xml`);
+    const card = Array.from(page.querySelectorAll('app-review-file-list sbb-card')).find((item) =>
+      item.textContent?.includes(`SFERA_SP_${id}.xml`),
+    );
+    expect(card?.querySelector('sbb-card-badge')?.textContent?.trim()).toBe('Inserted');
+
+    cards()[fileNames().indexOf(`SFERA_SP_${id}.xml`)].click();
+    await fixture.whenStable();
+    expect(fileName()).toBe(`SFERA_SP_${id}.xml`);
+    const diff = page.querySelector('app-review-diff')?.textContent ?? '';
+    expect(diff).toContain('Neuhof');
+    expect(diff).toContain('Alpwil');
+  });
+
   it('narrows the list by the filter tags and the search', async () => {
     await open();
     await rename();

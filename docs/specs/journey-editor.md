@@ -223,6 +223,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 
 - Export leaves out an inserted SegmentProfile without JourneyPoints, and leaves its SegmentProfileReference out of the exported JourneyProfile. The editor keeps both.
 - An uploaded SegmentProfile without JourneyPoints exports as usual, and the SegmentProfileReference of a SegmentProfile that was not uploaded stays.
+- Review lists the files as the export writes them. An inserted SegmentProfile that exports shows as inserted, with every line added. One without JourneyPoints is not listed, and the JourneyProfile shows without its SegmentProfileReference.
 
 ### Modules
 
@@ -256,7 +257,6 @@ Every edit changes the XML documents directly. Content the editor does not model
 - Several journeys in one workspace. An upload has one JourneyProfile, any number of SegmentProfiles and one TrainCharacteristics file.
 - Persistence between sessions.
 - `SP_Direction`. Every SegmentProfileReference is treated as `Nominal`.
-- Review of SegmentProfiles inserted or removed in the editor.
 - A TAF_TAP_Location that several TimingPoints refer to, in the Segment view. It moves with the Service Point that moves.
 - Removing an uploaded SegmentProfile, in #64.
 - A TP_ID that appears in more than one SegmentProfile, in #65.
