@@ -755,13 +755,17 @@ describe('WorkspaceStore', () => {
 
     it('reports a problem that an edit introduced, with its line in the exported file', async () => {
       await store.upload([JP, SP_LONG, SP_SHORT, TC]);
-      expect([...(await store.lintJourney()).values()].flat()).toEqual([]);
+      const baseline = await store.lintJourney();
+      // The fixture journey references SP_MISSING on purpose; nothing else is wrong yet.
+      expect([...baseline.values()].flat().map((problem) => problem.ruleId)).toEqual([
+        'segment-profile-reference-match',
+      ]);
 
       store.setLocationCode('tp:Alpwil', { countryCode: 'CH', primaryLocationCode: 'TOOLONGCODE' });
 
       const problems = await store.lintJourney();
       expect([...problems.keys()]).toEqual(['0', '1', '2', '3']);
-      expect(problems.get('0')).toEqual([]);
+      expect(problems.get('0')).toEqual(baseline.get('0'));
       const found = problems.get('1') ?? [];
       expect(found.length).toBeGreaterThan(0);
       const exportedLines = (await exported('SFERA_SP_LONG.xml')).split('\n');
