@@ -7,19 +7,19 @@ import {
   type StopSkipPass,
 } from '../domain';
 import type { JourneyFiles } from './journey-files';
-import type { IndexedRow } from './journey-projection';
+import type { IndexedJourneyPoint } from './journey-projection';
 import { children, childText, firstChild } from './sfera-xml-lookup';
 import { insertChild, removeElement, setOrRemoveAttribute } from './xml-edit';
 
-export type ServicePointEntry = Extract<IndexedRow, { nodes: unknown }>;
-export type SignalEntry = Extract<IndexedRow, { signal: unknown }>;
+export type ServicePointEntry = Extract<IndexedJourneyPoint, { nodes: unknown }>;
+export type SignalEntry = Extract<IndexedJourneyPoint, { signal: unknown }>;
 
 /**
  * Sets the location of a TimingPoint or Signal within its SegmentProfile. Ignores a value that is
  * not a location. A TAF_TAP_Location in the same SegmentProfile as the TimingPoint shifts by the
  * same distance.
  */
-export function setLocation(entry: IndexedRow, location: number): void {
+export function setLocation(entry: IndexedJourneyPoint, location: number): void {
   if (!isLocation(location)) {
     return;
   }
@@ -28,7 +28,7 @@ export function setLocation(entry: IndexedRow, location: number): void {
     return;
   }
   const { timingPoint, tafTapLocation } = entry.nodes;
-  const distance = location - entry.row.location;
+  const distance = location - entry.point.location;
   timingPoint.setAttribute('location', String(location));
   if (tafTapLocation?.ownerDocument === timingPoint.ownerDocument) {
     for (const name of ['startLocation', 'endLocation']) {
@@ -41,13 +41,17 @@ export function setLocation(entry: IndexedRow, location: number): void {
 }
 
 /**
- * Moves a row to a new position in the Journey view. It gets the midpoint location of its new
- * neighbours, which replaces any location the user typed. A row the drop rule puts in another
+ * Moves a JourneyPoint to a new position in the Journey view. It gets the midpoint location of its new
+ * neighbours, which replaces any location the user typed. A JourneyPoint the drop rule puts in another
  * SegmentProfile stays where it is: moving it there is not supported.
  */
-export function moveRow(entry: IndexedRow, entries: readonly IndexedRow[], toIndex: number): void {
+export function moveJourneyPoint(
+  entry: IndexedJourneyPoint,
+  entries: readonly IndexedJourneyPoint[],
+  toIndex: number,
+): void {
   const others = entries.filter((other) => other !== entry);
-  // A SegmentProfile without a valid SP_Length is left out, and placeDrop then ends at the row above.
+  // A SegmentProfile without a valid SP_Length is left out, and placeDrop then ends at the JourneyPoint above.
   const segmentLengths = new Map(
     entries
       .map(({ segment }): [number, number] => [
@@ -56,8 +60,8 @@ export function moveRow(entry: IndexedRow, entries: readonly IndexedRow[], toInd
       ])
       .filter(([, length]) => Number.isFinite(length)),
   );
-  const target = placeDrop(others[toIndex - 1]?.row, others[toIndex]?.row, segmentLengths);
-  if (target?.segmentIndex === entry.row.segmentIndex) {
+  const target = placeDrop(others[toIndex - 1]?.point, others[toIndex]?.point, segmentLengths);
+  if (target?.segmentIndex === entry.point.segmentIndex) {
     setLocation(entry, target.location);
   }
 }

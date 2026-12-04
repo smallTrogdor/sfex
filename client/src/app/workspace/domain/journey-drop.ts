@@ -1,11 +1,11 @@
-import type { JourneyPosition } from './journey-rows';
+import type { JourneyPosition } from './journey-points';
 
-/** The SegmentProfileReference, by segment index, and the location a dropped row lands at. */
+/** The SegmentProfileReference, by segment index, and the location a dropped JourneyPoint lands at. */
 export type DropTarget = Pick<JourneyPosition, 'segmentIndex' | 'location'>;
 
 /**
- * Chooses where a row dropped between two rows of the Journey view lands. It joins the
- * SegmentProfile of the row above.
+ * Chooses where a JourneyPoint dropped between two JourneyPoints of the Journey view lands. It joins the
+ * SegmentProfile of the JourneyPoint above.
  */
 export function placeDrop(
   above: DropTarget | undefined,

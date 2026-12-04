@@ -14,11 +14,11 @@ import { WorkspaceStore } from '../../data-access';
 import {
   matchesSearch,
   sharingLocationCode,
-  type JourneyRow,
+  type JourneyPoint,
   type LocationCode,
   type LocationCodeRefusal,
 } from '../../domain';
-import { JourneyCard, rowLabel } from './ui/journey-card';
+import { JourneyCard, journeyPointLabel } from './ui/journey-card';
 import { ServicePointForm } from './ui/service-point-form';
 import { SignalForm } from './ui/signal-form';
 
@@ -57,7 +57,7 @@ export class JourneyView {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly journeyLoaded = this.store.journeyLoaded;
-  protected readonly rows = this.store.rows;
+  protected readonly journeyPoints = this.store.journeyPoints;
 
   protected readonly query = signal('');
   protected readonly selectedKey = signal<string | undefined>(undefined);
@@ -66,42 +66,44 @@ export class JourneyView {
   protected readonly locationCodeError = signal<string | undefined>(undefined);
 
   protected readonly selected = computed(() =>
-    this.rows().find((row) => row.key === this.selectedKey()),
+    this.journeyPoints().find((point) => point.key === this.selectedKey()),
   );
   protected readonly selectedServicePoint = computed(() => {
-    const row = this.selected();
-    return row?.kind === 'servicePoint' ? row : undefined;
+    const point = this.selected();
+    return point?.kind === 'servicePoint' ? point : undefined;
   });
   protected readonly selectedSignal = computed(() => {
-    const row = this.selected();
-    return row?.kind === 'signal' ? row : undefined;
+    const point = this.selected();
+    return point?.kind === 'signal' ? point : undefined;
   });
   protected readonly title = computed(() => {
-    const row = this.selected();
-    return row
-      ? `${row.kind === 'servicePoint' ? 'Service Point' : 'Signal'}: ${rowLabel(row)}`
+    const point = this.selected();
+    return point
+      ? `${point.kind === 'servicePoint' ? 'Service Point' : 'Signal'}: ${journeyPointLabel(point)}`
       : '';
   });
   protected readonly sharedWith = computed(() => {
     const servicePoint = this.selectedServicePoint();
     return servicePoint
-      ? sharingLocationCode(this.rows(), servicePoint).map(
-          (other) => `${rowLabel(other)} at ${other.location} m`,
+      ? sharingLocationCode(this.journeyPoints(), servicePoint).map(
+          (other) => `${journeyPointLabel(other)} at ${other.location} m`,
         )
       : [];
   });
 
   protected readonly matches = computed(() =>
-    this.rows()
-      .filter((row) => matchesSearch(row, this.query()))
+    this.journeyPoints()
+      .filter((point) => matchesSearch(point, this.query()))
       .slice(0, MAX_MATCHES),
   );
   protected readonly servicePointCount = computed(
-    () => this.rows().filter((row) => row.kind === 'servicePoint').length,
+    () => this.journeyPoints().filter((point) => point.kind === 'servicePoint').length,
   );
-  protected readonly signalCount = computed(() => this.rows().length - this.servicePointCount());
+  protected readonly signalCount = computed(
+    () => this.journeyPoints().length - this.servicePointCount(),
+  );
 
-  protected readonly label = rowLabel;
+  protected readonly label = journeyPointLabel;
   protected readonly longPress = LONG_PRESS;
 
   protected cardId(key: string): string {
@@ -116,20 +118,20 @@ export class JourneyView {
     this.selectedKey.set(key);
   }
 
-  protected jumpTo(row: JourneyRow): void {
-    this.select(row.key);
-    this.foundKey.set(row.key);
+  protected jumpTo(point: JourneyPoint): void {
+    this.select(point.key);
+    this.foundKey.set(point.key);
     // Wait for the sidebar to open, which narrows the list, before scrolling.
     setTimeout(() =>
       this.host.nativeElement
-        .querySelector(`[id="${this.cardId(row.key)}"]`)
+        .querySelector(`[id="${this.cardId(point.key)}"]`)
         ?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
     );
   }
 
   protected drop(event: CdkDragDrop<unknown, unknown, string>): void {
     if (event.previousIndex !== event.currentIndex) {
-      this.store.moveRow(event.item.data, event.currentIndex);
+      this.store.moveJourneyPoint(event.item.data, event.currentIndex);
     }
   }
 

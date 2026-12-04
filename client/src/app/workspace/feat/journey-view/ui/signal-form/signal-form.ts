@@ -3,7 +3,7 @@ import { SbbAutocomplete } from '@sbb-esta/lyne-angular/autocomplete';
 import { SbbChipGroup } from '@sbb-esta/lyne-angular/chip';
 import { SbbFormField, SbbHint } from '@sbb-esta/lyne-angular/form-field';
 import { SbbOption } from '@sbb-esta/lyne-angular/option';
-import { isLocation, SIGNAL_FUNCTIONS, type SignalRow } from '../../../../domain';
+import { isLocation, SIGNAL_FUNCTIONS, type Signal } from '../../../../domain';
 
 /** The fields of a Signal. Each field emits on every change. */
 @Component({
@@ -58,7 +58,7 @@ import { isLocation, SIGNAL_FUNCTIONS, type SignalRow } from '../../../../domain
   `,
 })
 export class SignalForm {
-  readonly signal = input.required<SignalRow>();
+  readonly signal = input.required<Signal>();
 
   readonly signalNameChange = output<string>();
   readonly functionsChange = output<readonly string[]>();

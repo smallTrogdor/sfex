@@ -1,4 +1,4 @@
-/** Where a row sits in the Journey. */
+/** Where a JourneyPoint sits in the Journey. */
 export interface JourneyPosition {
   /** Position of the SegmentProfileReference in the JourneyProfile. */
   readonly segmentIndex: number;
@@ -8,7 +8,7 @@ export interface JourneyPosition {
   readonly documentOrder: number;
 }
 
-export interface ServicePointRow extends JourneyPosition {
+export interface ServicePoint extends JourneyPosition {
   readonly kind: 'servicePoint';
   readonly key: string;
   readonly segmentProfileId: string;
@@ -25,7 +25,7 @@ export interface ServicePointRow extends JourneyPosition {
   readonly stopSkipPass?: string;
 }
 
-export interface SignalRow extends JourneyPosition {
+export interface Signal extends JourneyPosition {
   readonly kind: 'signal';
   readonly key: string;
   readonly segmentProfileId: string;
@@ -34,4 +34,4 @@ export interface SignalRow extends JourneyPosition {
   readonly functions: readonly string[];
 }
 
-export type JourneyRow = ServicePointRow | SignalRow;
+export type JourneyPoint = ServicePoint | Signal;

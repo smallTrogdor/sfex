@@ -6,26 +6,26 @@ const lengths = new Map([
 ]);
 
 describe('placeDrop', () => {
-  it('takes the midpoint of the rows above and below in the same SegmentProfile', () => {
+  it('takes the midpoint of the JourneyPoints above and below in the same SegmentProfile', () => {
     expect(
       placeDrop({ segmentIndex: 0, location: 100 }, { segmentIndex: 0, location: 301 }, lengths),
     ).toEqual({ segmentIndex: 0, location: 201 });
   });
 
-  it('stays in the SegmentProfile above when the row below starts the next one', () => {
+  it('stays in the SegmentProfile above when the JourneyPoint below starts the next one', () => {
     expect(
       placeDrop({ segmentIndex: 0, location: 9000 }, { segmentIndex: 2, location: 50 }, lengths),
     ).toEqual({ segmentIndex: 0, location: 9500 });
   });
 
-  it('takes the midpoint to the end of the SegmentProfile below the last row', () => {
+  it('takes the midpoint to the end of the SegmentProfile below the last JourneyPoint', () => {
     expect(placeDrop({ segmentIndex: 2, location: 6000 }, undefined, lengths)).toEqual({
       segmentIndex: 2,
       location: 7000,
     });
   });
 
-  it('joins the SegmentProfile of the first row when dropped above it', () => {
+  it('joins the SegmentProfile of the first JourneyPoint when dropped above it', () => {
     expect(placeDrop(undefined, { segmentIndex: 2, location: 800 }, lengths)).toEqual({
       segmentIndex: 2,
       location: 400,

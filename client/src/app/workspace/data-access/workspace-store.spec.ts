@@ -6,7 +6,7 @@ import shortSegment from './fixtures/SFERA_SP_SHORT.xml' with { loader: 'text' }
 import trainCharacteristics from './fixtures/SFERA_TC_TEST.xml' with { loader: 'text' };
 import notWellFormed from './fixtures/not-well-formed.xml' with { loader: 'text' };
 import unsupportedRoot from './fixtures/unsupported-root.xml' with { loader: 'text' };
-import type { JourneyRow, ServicePointRow, SignalRow } from '../domain';
+import type { JourneyPoint, ServicePoint, Signal } from '../domain';
 import { WorkspaceStore } from './workspace-store';
 
 const JP = new File([journeyProfile], 'SFERA_JP_TEST.xml');
@@ -24,31 +24,31 @@ describe('WorkspaceStore', () => {
     store = TestBed.inject(WorkspaceStore);
   });
 
-  function row(key: string): JourneyRow {
-    const found = store.rows().find((candidate) => candidate.key === key);
+  function point(key: string): JourneyPoint {
+    const found = store.journeyPoints().find((candidate) => candidate.key === key);
     if (!found) {
-      throw new Error(`No row ${key}`);
+      throw new Error(`No JourneyPoint ${key}`);
     }
     return found;
   }
 
-  function servicePoint(key: string): ServicePointRow {
-    return row(key) as ServicePointRow;
+  function servicePoint(key: string): ServicePoint {
+    return point(key) as ServicePoint;
   }
 
-  function signal(key: string): SignalRow {
-    return row(key) as SignalRow;
+  function signal(key: string): Signal {
+    return point(key) as Signal;
   }
 
   async function exported(fileName: string): Promise<string> {
     return (await unzip(store.exportArchive().blob))[fileName];
   }
 
-  describe('rows', () => {
+  describe('JourneyPoints', () => {
     it('lists the Service Points and Signals of the Journey in journey order', async () => {
       await store.upload([SP_SHORT, TC, JP, SP_LONG]);
 
-      expect(store.rows()).toEqual([
+      expect(store.journeyPoints()).toEqual([
         {
           kind: 'servicePoint',
           key: 'tp:Alpwil',
@@ -156,7 +156,7 @@ describe('WorkspaceStore', () => {
   describe('upload', () => {
     it('holds no Journey before the first upload', () => {
       expect(store.journeyLoaded()).toBe(false);
-      expect(store.rows()).toEqual([]);
+      expect(store.journeyPoints()).toEqual([]);
       expect(store.skippedFiles()).toEqual([]);
     });
 
@@ -172,7 +172,7 @@ describe('WorkspaceStore', () => {
         },
       ]);
       expect(store.journeyLoaded()).toBe(true);
-      expect(store.rows().map((row) => row.key)).toEqual([
+      expect(store.journeyPoints().map((point) => point.key)).toEqual([
         'tp:Alpwil',
         'sig:S1',
         'tp:Bachtal',
@@ -201,11 +201,11 @@ describe('WorkspaceStore', () => {
       expect(Object.keys(await unzip(store.exportArchive().blob))).toEqual(['SFERA_SP_SHORT.xml']);
     });
 
-    it('shows no rows without a JourneyProfile', async () => {
+    it('shows no JourneyPoints without a JourneyProfile', async () => {
       await store.upload([SP_LONG, SP_SHORT, TC]);
 
       expect(store.journeyLoaded()).toBe(true);
-      expect(store.rows()).toEqual([]);
+      expect(store.journeyPoints()).toEqual([]);
     });
   });
 
@@ -333,7 +333,7 @@ describe('WorkspaceStore', () => {
 
       expect(
         store
-          .rows()
+          .journeyPoints()
           .map((candidate) => candidate.key)
           .slice(0, 2),
       ).toEqual(['sig:S1', 'tp:Alpwil']);
@@ -369,15 +369,15 @@ describe('WorkspaceStore', () => {
     });
   });
 
-  describe('dragging a row', () => {
+  describe('dragging a JourneyPoint', () => {
     beforeEach(() => store.upload([JP, SP_LONG, SP_SHORT, TC]));
 
     function keys(): string[] {
-      return store.rows().map((candidate) => candidate.key);
+      return store.journeyPoints().map((candidate) => candidate.key);
     }
 
     it('puts a Signal at the midpoint of its new neighbours', async () => {
-      store.moveRow('sig:S2', 2);
+      store.moveJourneyPoint('sig:S2', 2);
 
       expect(keys().slice(0, 4)).toEqual(['tp:Alpwil', 'sig:S1', 'sig:S2', 'tp:Bachtal']);
       expect(signal('sig:S2').location).toBe(60000);
@@ -388,7 +388,7 @@ describe('WorkspaceStore', () => {
 
     it('replaces a typed location of a Service Point and shifts its TAF_TAP_Location', async () => {
       store.setLocation('tp:Alpwil', 50);
-      store.moveRow('tp:Alpwil', 2);
+      store.moveJourneyPoint('tp:Alpwil', 2);
 
       expect(keys().slice(0, 4)).toEqual(['sig:S1', 'tp:Bachtal', 'tp:Alpwil', 'sig:S2']);
       expect(servicePoint('tp:Alpwil').location).toBe(180000);
@@ -397,17 +397,17 @@ describe('WorkspaceStore', () => {
       );
     });
 
-    it('takes the midpoint to the end of the SegmentProfile below its last row', () => {
-      store.moveRow('tp:Bachtal#2', 7);
+    it('takes the midpoint to the end of the SegmentProfile below its last JourneyPoint', () => {
+      store.moveJourneyPoint('tp:Bachtal#2', 7);
 
       expect(keys().at(-1)).toBe('tp:Bachtal#2');
       expect(servicePoint('tp:Bachtal#2').location).toBe(900);
     });
 
-    it('changes nothing when the drop would put the row in another SegmentProfile', async () => {
+    it('changes nothing when the drop would put the JourneyPoint in another SegmentProfile', async () => {
       const before = await exported('SFERA_SP_SHORT.xml');
 
-      store.moveRow('tp:Bachtal#2', 5);
+      store.moveJourneyPoint('tp:Bachtal#2', 5);
 
       expect(servicePoint('tp:Bachtal#2')).toMatchObject({ segmentIndex: 2, location: 500 });
       expect(await exported('SFERA_SP_SHORT.xml')).toBe(before);

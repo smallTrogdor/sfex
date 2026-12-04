@@ -1,6 +1,6 @@
 export { placeDrop, type DropTarget } from './journey-drop';
 export { compareJourneyOrder } from './journey-order';
-export type { JourneyPosition, JourneyRow, ServicePointRow, SignalRow } from './journey-rows';
+export type { JourneyPosition, JourneyPoint, ServicePoint, Signal } from './journey-points';
 export { matchesSearch } from './journey-search';
 export {
   SIGNAL_FUNCTIONS,

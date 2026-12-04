@@ -1,1 +1,1 @@
-export { JourneyCard, rowLabel } from './journey-card';
+export { JourneyCard, journeyPointLabel } from './journey-card';

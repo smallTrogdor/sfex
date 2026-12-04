@@ -20,7 +20,7 @@ export interface SegmentNodes {
   readonly signals: readonly Element[];
 }
 
-/** Finds the nodes of the Journey's Service Points and Signals. Returns nodes, never rows. */
+/** Finds the nodes of the Journey's Service Points and Signals. Returns nodes, never JourneyPoints. */
 export function lookUpJourney(files: JourneyFiles): SegmentNodes[] {
   if (!files.journeyProfile) {
     return [];

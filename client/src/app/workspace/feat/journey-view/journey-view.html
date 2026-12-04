@@ -1,6 +1,6 @@
 @if (!journeyLoaded()) {
   <p class="empty">No Journey is loaded. Upload its files in the Importieren step.</p>
-} @else if (rows().length === 0) {
+} @else if (journeyPoints().length === 0) {
   <p class="empty">The Journey has no Service Points or Signals to show.</p>
 } @else {
   <div class="toolbar">
@@ -13,11 +13,12 @@
         (input)="query.set(search.value)"
       />
       <sbb-autocomplete>
-        @for (row of matches(); track row.key) {
-          <sbb-option [value]="label(row)" (optionSelected)="jumpTo(row)">
-            {{ label(row) }}
+        @for (point of matches(); track point.key) {
+          <sbb-option [value]="label(point)" (optionSelected)="jumpTo(point)">
+            {{ label(point) }}
             <sbb-option-hint>
-              {{ row.kind === 'servicePoint' ? 'Service Point' : 'Signal' }} · {{ row.location }} m
+              {{ point.kind === 'servicePoint' ? 'Service Point' : 'Signal' }} ·
+              {{ point.location }} m
             </sbb-option-hint>
           </sbb-option>
         }
@@ -36,19 +37,19 @@
           cdkDropListLockAxis="y"
           (cdkDropListDropped)="drop($event)"
         >
-          @for (row of rows(); track row.key) {
+          @for (point of journeyPoints(); track point.key) {
             <li
-              [id]="cardId(row.key)"
+              [id]="cardId(point.key)"
               cdkDrag
-              [cdkDragData]="row.key"
+              [cdkDragData]="point.key"
               [cdkDragStartDelay]="longPress"
             >
               <div class="placeholder" *cdkDragPlaceholder></div>
               <app-journey-card
-                [row]="row"
-                [selected]="row.key === selectedKey()"
-                [found]="row.key === foundKey()"
-                (selectCard)="select(row.key)"
+                [journeyPoint]="point"
+                [selected]="point.key === selectedKey()"
+                [found]="point.key === foundKey()"
+                (selectCard)="select(point.key)"
               />
             </li>
           }

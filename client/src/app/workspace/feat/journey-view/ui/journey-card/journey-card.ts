@@ -2,7 +2,7 @@ import { Component, computed, input, output } from '@angular/core';
 import { SbbCard, SbbCardButton } from '@sbb-esta/lyne-angular/card';
 import { SbbChipLabel } from '@sbb-esta/lyne-angular/chip-label';
 import { SbbTitle } from '@sbb-esta/lyne-angular/title';
-import { stopSkipPassLabel, type JourneyRow } from '../../../../domain';
+import { stopSkipPassLabel, type JourneyPoint } from '../../../../domain';
 
 /** One Service Point or Signal of the Journey view. */
 @Component({
@@ -25,7 +25,7 @@ import { stopSkipPassLabel, type JourneyRow } from '../../../../domain';
       box-shadow: 0 0 0 3px var(--sbb-color-orange);
       background-color: color-mix(in srgb, var(--sbb-color-peach) 25%, transparent);
     }
-    .row {
+    .line {
       display: flex;
       align-items: center;
       gap: 1rem;
@@ -82,10 +82,10 @@ import { stopSkipPassLabel, type JourneyRow } from '../../../../domain';
     }
   `,
   template: `
-    @let r = row();
+    @let r = journeyPoint();
     <sbb-card color="milk" [class.selected]="selected()" [class.found]="found()">
       <sbb-card-button (click)="selectCard.emit()">Edit {{ label() }}</sbb-card-button>
-      <div class="row">
+      <div class="line">
         @if (r.kind === 'servicePoint') {
           <span class="marker" [class]="r.stopSkipPass ?? ''" aria-hidden="true"></span>
           <span class="title">
@@ -109,24 +109,24 @@ import { stopSkipPassLabel, type JourneyRow } from '../../../../domain';
   `,
 })
 export class JourneyCard {
-  readonly row = input.required<JourneyRow>();
+  readonly journeyPoint = input.required<JourneyPoint>();
   readonly selected = input(false);
   /** The search result the user jumped to. */
   readonly found = input(false);
   readonly selectCard = output();
 
-  protected readonly label = computed(() => rowLabel(this.row()));
+  protected readonly label = computed(() => journeyPointLabel(this.journeyPoint()));
   protected readonly detail = computed(() => {
-    const row = this.row();
-    return row.kind === 'servicePoint'
-      ? [row.abbreviation, stopSkipPassLabel(row.stopSkipPass)].filter(Boolean).join(' · ')
+    const point = this.journeyPoint();
+    return point.kind === 'servicePoint'
+      ? [point.abbreviation, stopSkipPassLabel(point.stopSkipPass)].filter(Boolean).join(' · ')
       : '';
   });
 }
 
-/** What the user calls a row: its name, or a stand-in when the name is missing. */
-export function rowLabel(row: JourneyRow): string {
-  return row.kind === 'servicePoint'
-    ? (row.name ?? row.abbreviation ?? row.timingPointId)
-    : (row.signalName ?? '(no Signal name)');
+/** What the user calls a JourneyPoint: its name, or a stand-in when the name is missing. */
+export function journeyPointLabel(point: JourneyPoint): string {
+  return point.kind === 'servicePoint'
+    ? (point.name ?? point.abbreviation ?? point.timingPointId)
+    : (point.signalName ?? '(no Signal name)');
 }

@@ -83,7 +83,7 @@ describe('WorkspacePage', () => {
     }
   });
 
-  it('shows a card per row of the uploaded Journey and edits the selected one', async () => {
+  it('shows a card per JourneyPoint of the uploaded Journey and edits the selected one', async () => {
     const store = fixture.debugElement.injector.get(WorkspaceStore);
 
     await store.upload([
@@ -108,7 +108,7 @@ describe('WorkspacePage', () => {
     name!.dispatchEvent(new Event('input'));
     await fixture.whenStable();
 
-    expect(store.rows()[0]).toMatchObject({ name: 'Alpwil Dorf' });
+    expect(store.journeyPoints()[0]).toMatchObject({ name: 'Alpwil Dorf' });
     expect(page.querySelector('app-journey-card sbb-title')?.textContent).toBe('Alpwil Dorf');
   });
 });

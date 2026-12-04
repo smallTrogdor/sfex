@@ -2,7 +2,7 @@ import { computed, Injectable, signal } from '@angular/core';
 import type { LocationCode, LocationCodeRefusal, StopSkipPass } from '../domain';
 import { zipJourney, type JourneyArchive } from './journey-archive';
 import {
-  moveRow,
+  moveJourneyPoint,
   setAbbreviation,
   setLocation,
   setLocationCode,
@@ -14,7 +14,7 @@ import {
   type SignalEntry,
 } from './journey-edits';
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
-import { indexJourney, projectJourney, type IndexedRow } from './journey-projection';
+import { indexJourney, projectJourney, type IndexedJourneyPoint } from './journey-projection';
 import { readSferaFile, writeSferaFile, type SferaDocument, type SkippedFile } from './sfera-file';
 
 /** The one owner of the uploaded documents of the Journey. */
@@ -25,7 +25,7 @@ export class WorkspaceStore {
   private uploadCount = 0;
 
   /** The Service Points and Signals of the Journey, in journey order. */
-  readonly rows = computed(() => projectJourney(sortJourneyFiles(this.documents())));
+  readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
   readonly skippedFiles = this.skipped.asReadonly();
   readonly journeyLoaded = computed(() => this.documents().length > 0);
 
@@ -82,8 +82,8 @@ export class WorkspaceStore {
    * Moves a Service Point or Signal to a new position in the Journey view, counted as in the list
    * after the move. It gets the midpoint location of its new neighbours.
    */
-  moveRow(key: string, toIndex: number): void {
-    this.edit(key, (entry, _files, entries) => moveRow(entry, entries, toIndex));
+  moveJourneyPoint(key: string, toIndex: number): void {
+    this.edit(key, (entry, _files, entries) => moveJourneyPoint(entry, entries, toIndex));
   }
 
   /** Sets the Signal name. A blank one removes it. */
@@ -97,14 +97,14 @@ export class WorkspaceStore {
 
   /**
    * Runs an edit on copies of the documents and stores the copies, unless the edit returns a
-   * refusal. Earlier sets of documents never change. Does nothing when no row has the key.
+   * refusal. Earlier sets of documents never change. Does nothing when no JourneyPoint has the key.
    */
   private edit<R>(
     key: string,
     change: (
-      entry: IndexedRow,
+      entry: IndexedJourneyPoint,
       files: JourneyFiles,
-      entries: readonly IndexedRow[],
+      entries: readonly IndexedJourneyPoint[],
     ) => R | undefined,
   ): R | undefined {
     const copies = this.documents().map((document) => ({
@@ -113,7 +113,7 @@ export class WorkspaceStore {
     }));
     const files = sortJourneyFiles(copies);
     const entries = indexJourney(files);
-    const entry = entries.find((candidate) => candidate.row.key === key);
+    const entry = entries.find((candidate) => candidate.point.key === key);
     if (!entry) {
       return undefined;
     }
