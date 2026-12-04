@@ -29,9 +29,17 @@
   <div class="frame">
     <sbb-sidebar-container>
       <sbb-sidebar-content>
-        <ol class="card-list" aria-label="Journey view">
+        <ol
+          class="card-list"
+          aria-label="Journey view"
+          cdkDropList
+          cdkDropListLockAxis="y"
+          (cdkDropListDropped)="drop($event)"
+        >
           @for (row of rows(); track row.key) {
-            <li [id]="cardId(row.key)">
+            <li [id]="cardId(row.key)" cdkDrag [cdkDragData]="row.key">
+              <span class="handle" cdkDragHandle title="Drag to move" aria-hidden="true"></span>
+              <div class="placeholder" *cdkDragPlaceholder></div>
               <app-journey-card
                 [row]="row"
                 [selected]="row.key === selectedKey()"

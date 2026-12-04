@@ -1,3 +1,10 @@
+import {
+  CdkDrag,
+  CdkDragHandle,
+  CdkDragPlaceholder,
+  CdkDropList,
+  type CdkDragDrop,
+} from '@angular/cdk/drag-drop';
 import { Component, computed, ElementRef, inject, signal } from '@angular/core';
 import { SbbAutocomplete } from '@sbb-esta/lyne-angular/autocomplete';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
@@ -29,6 +36,10 @@ const MAX_MATCHES = 12;
  */
 @Component({
   imports: [
+    CdkDrag,
+    CdkDragHandle,
+    CdkDragPlaceholder,
+    CdkDropList,
     JourneyCard,
     SbbAutocomplete,
     SbbFormField,
@@ -118,6 +129,12 @@ export class JourneyView {
         .querySelector(`[id="${this.cardId(row.key)}"]`)
         ?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
     );
+  }
+
+  protected drop(event: CdkDragDrop<unknown, unknown, string>): void {
+    if (event.previousIndex !== event.currentIndex) {
+      this.store.moveRow(event.item.data, event.currentIndex);
+    }
   }
 
   /** A refused code keeps its message until the code changes again. Other fields still apply. */

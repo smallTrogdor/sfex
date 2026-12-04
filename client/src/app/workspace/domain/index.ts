@@ -1,3 +1,4 @@
+export { placeDrop, type DropTarget } from './journey-drop';
 export { compareJourneyOrder } from './journey-order';
 export type { JourneyPosition, JourneyRow, ServicePointRow, SignalRow } from './journey-rows';
 export { matchesSearch } from './journey-search';

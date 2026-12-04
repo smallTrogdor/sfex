@@ -369,6 +369,24 @@ describe('WorkspaceStore', () => {
     });
   });
 
+  describe('dragging a row', () => {
+    beforeEach(() => store.upload([JP, SP_LONG, SP_SHORT, TC]));
+
+    function keys(): string[] {
+      return store.rows().map((candidate) => candidate.key);
+    }
+
+    it('puts a Signal at the midpoint of its new neighbours', async () => {
+      store.moveRow('sig:S2', 2);
+
+      expect(keys().slice(0, 4)).toEqual(['tp:Alpwil', 'sig:S1', 'sig:S2', 'tp:Bachtal']);
+      expect(signal('sig:S2').location).toBe(60000);
+      expect(await exported('SFERA_SP_LONG.xml')).toContain(
+        '<Signal_ID signal_ID_Physical="S2" location="60000"/>',
+      );
+    });
+  });
+
   describe('editing a Signal', () => {
     beforeEach(() => store.upload([JP, SP_LONG, SP_SHORT, TC]));
 
