@@ -2,20 +2,18 @@ import { Component, computed, output, signal } from '@angular/core';
 import { SbbCard, SbbCardButton } from '@sbb-esta/lyne-angular/card';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
 import { SbbTitle } from '@sbb-esta/lyne-angular/title';
-import type { JourneyPointKind } from '../../../../domain';
+import { JOURNEY_POINT_KIND_LABELS, type JourneyPointKind } from '../../../../domain';
 
-const JOURNEY_POINT_TYPES: readonly {
-  readonly kind: JourneyPointKind;
-  readonly label: string;
-  readonly description: string;
-}[] = [
-  {
-    kind: 'servicePoint',
-    label: 'Service Point',
-    description: 'A TimingPoint and TAF_TAP_Location in a SegmentProfile, with stop, skip or pass',
-  },
-  { kind: 'signal', label: 'Signal', description: 'A Signal in a SegmentProfile' },
-];
+const DESCRIPTIONS: Readonly<Record<JourneyPointKind, string>> = {
+  servicePoint: 'A TimingPoint and TAF_TAP_Location in a SegmentProfile, with stop, skip or pass',
+  signal: 'A Signal in a SegmentProfile',
+};
+
+const JOURNEY_POINT_TYPES = (['servicePoint', 'signal'] as const).map((kind) => ({
+  kind,
+  label: JOURNEY_POINT_KIND_LABELS[kind],
+  description: DESCRIPTIONS[kind],
+}));
 
 /** The searchable list of JourneyPoint types the user can add. */
 @Component({

@@ -19,7 +19,7 @@ import {
   segmentLengths,
   type SegmentNodes,
 } from './sfera-xml-lookup';
-import { insertTree, type XmlTree } from './xml-edit';
+import { insertChild, insertTree, type XmlTree } from './xml-edit';
 
 /** Why an add was refused. `noPlace` means there is no SegmentProfile to add to. */
 export type AddRefusal = LocationCodeRefusal | { readonly reason: 'noPlace' };
@@ -69,7 +69,12 @@ export function placeAtGap(
   gap: number,
 ): AddPlace | undefined {
   const segments = lookUpJourney(files);
-  const target = placeDrop(entries[gap - 1]?.point, entries[gap]?.point, segmentLengths(segments));
+  // Without JourneyPoints, only the first SegmentProfile may take the new one.
+  const target = placeDrop(
+    entries[gap - 1]?.point,
+    entries[gap]?.point,
+    segmentLengths(entries.length > 0 ? segments : segments.slice(0, 1)),
+  );
   const segment = segments.find((candidate) => candidate.segmentIndex === target?.segmentIndex);
   return target && segment ? { segment, location: target.location } : undefined;
 }
@@ -108,13 +113,13 @@ export function addJourneyPoint(
   if (!code) {
     return { ok: false, refusal: { reason: 'locationCodeIncomplete' } };
   }
-  const user = locationCodes(files).find(
+  const conflict = locationCodes(files).find(
     (used) =>
       used.countryCode === code.countryCode &&
       used.primaryLocationCode === code.primaryLocationCode,
   );
-  if (user) {
-    return { ok: false, refusal: { reason: 'locationCodeInUse', usedBy: user.usedBy } };
+  if (conflict) {
+    return { ok: false, refusal: { reason: 'locationCodeInUse', usedBy: conflict.usedBy } };
   }
   return { ok: true, key: `tp:${addServicePoint(draft, code, files, place, random)}` };
 }
@@ -268,14 +273,7 @@ function firstAfter(
 }
 
 function ensureChild(parent: Element, name: string, later: readonly string[]): Element {
-  return (
-    firstChild(parent, name) ??
-    insertTree(
-      parent,
-      { name },
-      children(parent).find((child) => later.includes(child.localName)),
-    )
-  );
+  return firstChild(parent, name) ?? insertChild(parent, name, later);
 }
 
 function timingPointLocation(timingPoint: Element): number {

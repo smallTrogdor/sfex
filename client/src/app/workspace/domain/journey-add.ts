@@ -18,6 +18,11 @@ export type JourneyPointDraft =
 
 export type JourneyPointKind = JourneyPointDraft['kind'];
 
+export const JOURNEY_POINT_KIND_LABELS: Readonly<Record<JourneyPointKind, string>> = {
+  servicePoint: 'Service Point',
+  signal: 'Signal',
+};
+
 export const NEW_SERVICE_POINT_COUNTRY = 'CH';
 
 const ID_CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';

@@ -666,6 +666,31 @@ describe('WorkspaceStore', () => {
         ].join('\n'),
       );
     });
+
+    it('refuses the first JourneyPoint when the first SegmentProfile has no valid SP_Length', async () => {
+      const segmentProfile = (id: string, length: string) =>
+        new File(
+          [`<SegmentProfile SP_ID="${id}" SP_VersionMajor="1" SP_VersionMinor="0"${length}/>`],
+          `${id}.xml`,
+        );
+      await store.upload([
+        new File(
+          [
+            '<JourneyProfile><SegmentProfileReference SP_ID="SP_A" SP_VersionMajor="1" SP_VersionMinor="0"/><SegmentProfileReference SP_ID="SP_B" SP_VersionMajor="1" SP_VersionMinor="0"/></JourneyProfile>',
+          ],
+          'JP.xml',
+        ),
+        segmentProfile('SP_A', ''),
+        segmentProfile('SP_B', ' SP_Length="1000"'),
+      ]);
+
+      expect(store.previewAdd(0)).toBeUndefined();
+      expect(store.addJourneyPoint(neudorf, 0)).toEqual({
+        ok: false,
+        refusal: { reason: 'noPlace' },
+      });
+      expect(store.journeyPoints()).toEqual([]);
+    });
   });
 
   describe('export archive', () => {

@@ -6,6 +6,7 @@ import { SbbOption } from '@sbb-esta/lyne-angular/option';
 import { SbbRadioButton } from '@sbb-esta/lyne-angular/radio-button';
 import { SbbRadioButtonGroup } from '@sbb-esta/lyne-angular/radio-button-group';
 import {
+  completeLocationCode,
   NEW_SERVICE_POINT_COUNTRY,
   SIGNAL_FUNCTIONS,
   STOP_SKIP_PASS,
@@ -142,17 +143,19 @@ export class NewJourneyPointForm {
     if (this.kind() === 'signal') {
       return { kind: 'signal', signalName: this.signalName(), functions: this.functions() };
     }
-    if (!this.countryCode().trim() || !this.primaryLocationCode().trim()) {
-      return undefined;
-    }
-    return {
-      kind: 'servicePoint',
-      name: this.name(),
-      abbreviation: this.abbreviation(),
+    const code = completeLocationCode({
       countryCode: this.countryCode(),
       primaryLocationCode: this.primaryLocationCode(),
-      stopSkipPass: this.stopSkipPass(),
-    };
+    });
+    return (
+      code && {
+        kind: 'servicePoint',
+        name: this.name(),
+        abbreviation: this.abbreviation(),
+        ...code,
+        stopSkipPass: this.stopSkipPass(),
+      }
+    );
   });
 
   constructor() {

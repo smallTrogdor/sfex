@@ -71,7 +71,7 @@
                 cdkDrag
                 tabindex="0"
                 aria-label="New JourneyPoint. Up and down move it, Enter inserts it, Escape aborts."
-                (keydown)="ghostKey($event)"
+                (keydown)="ghostKeydown($event)"
                 (cdkDragEnded)="hoverGap.set(undefined)"
               >
                 <div class="drop-line" *cdkDragPlaceholder>

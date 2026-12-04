@@ -40,7 +40,9 @@ export class WorkspaceStore {
   );
 
   /** Where a JourneyPoint added at the gap above JourneyPoint `gap` lands. */
-  previewAdd(gap: number): { segmentProfileId: string; location: number } | undefined {
+  previewAdd(
+    gap: number,
+  ): { readonly segmentProfileId: string; readonly location: number } | undefined {
     const files = sortJourneyFiles(this.documents());
     const place = placeAtGap(files, indexJourney(files), gap);
     return (

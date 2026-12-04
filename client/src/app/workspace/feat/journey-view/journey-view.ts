@@ -13,6 +13,7 @@ import {
 } from '@sbb-esta/lyne-angular/sidebar';
 import { WorkspaceStore } from '../../data-access';
 import {
+  JOURNEY_POINT_KIND_LABELS,
   matchesSearch,
   sharingLocationCode,
   type JourneyPoint,
@@ -30,10 +31,6 @@ import { SignalForm } from './ui/signal-form';
 const MAX_MATCHES = 12;
 /** How long a card must be pressed before it drags, in milliseconds. A shorter press selects it. */
 const LONG_PRESS = 400;
-const KIND_LABELS: Record<JourneyPointKind, string> = {
-  servicePoint: 'Service Point',
-  signal: 'Signal',
-};
 
 /** The user picks a type, fills in the form, then places the ghost card in the list. */
 type AddStep =
@@ -113,10 +110,12 @@ export class JourneyView {
   protected readonly title = computed(() => {
     const add = this.adding();
     if (add) {
-      return add.step === 'pickType' ? 'Add a JourneyPoint' : `New ${KIND_LABELS[add.kind]}`;
+      return add.step === 'pickType'
+        ? 'Add a JourneyPoint'
+        : `New ${JOURNEY_POINT_KIND_LABELS[add.kind]}`;
     }
     const point = this.selected();
-    return point ? `${KIND_LABELS[point.kind]}: ${journeyPointLabel(point)}` : '';
+    return point ? `${JOURNEY_POINT_KIND_LABELS[point.kind]}: ${journeyPointLabel(point)}` : '';
   });
   protected readonly sharedWith = computed(() => {
     const servicePoint = this.selectedServicePoint();
@@ -232,7 +231,7 @@ export class JourneyView {
     this.focusGhost();
   }
 
-  protected ghostKey(event: KeyboardEvent): void {
+  protected ghostKeydown(event: KeyboardEvent): void {
     const actions: Record<string, () => void> = {
       ArrowUp: () => this.moveGhost(-1),
       ArrowDown: () => this.moveGhost(1),

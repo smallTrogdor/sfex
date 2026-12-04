@@ -129,7 +129,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 - TAF_TAP_Location lookup runs across all SegmentProfiles by country code and primary location code.
 - A Signal is one Signal element in SP_Points. Its Signal name is the `visualIdentifier` of its `SignalPhysicalCharacteristics`. A Signal without one shows an empty Signal name, which the user can edit. The physical signal id is never shown. It must be unique across the journey, which lint checks in #46.
 - A JourneyProfile references each SegmentProfile at most once.
-- Rows sort by the pair segment index, then location, then XML document order. The values are compared in turn and never merged into one number. The das_client formula `segmentIndex * 100000 + location` breaks for SegmentProfiles over 100 km.
+- JourneyPoints sort by the pair segment index, then location, then XML document order. The values are compared in turn and never merged into one number. The das_client formula `segmentIndex * 100000 + location` breaks for SegmentProfiles over 100 km.
 - The prototype validated this ordering and drop rule:
 
   ```ts
@@ -181,7 +181,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 ## Out of Scope
 
 - SFERA messages and event wrappers on import or export. Bare profiles only for now.
-- Element types other than Service Points and Signals.
+- JourneyPoint types other than Service Points and Signals.
 - TrainCharacteristics editing.
 - Running lint on the edited documents. The documents are ready for it, but integration is a later step.
 - Undo and redo.
@@ -199,7 +199,7 @@ Every edit changes the XML documents directly. Content the editor does not model
   - What happens to the JourneyPoints of a removed SegmentProfile.
 - **Review.** Review compares against the uploaded documents, so it shows the sum of all edits. If a diff against the previous Review turns out to be useful, it can be added later.
 - **Typed locations.** A typed location can be greater than `SP_Length`. This should become a lint domain rule rather than an editor restriction.
-- **Glossary.** The client glossary defines Service Point, Signal name, Journey view, Segment view and Review. The root glossary defines the SFERA terms both components use.
+- **Glossary.** The client glossary defines JourneyPoint, Service Point, Signal name, Journey view, Segment view and Review. The root glossary defines the SFERA terms both components use.
 - **Split.** This spec is too large for one implementation. Each part needs its own grilling session before it is split into tickets. A possible order:
   1. Upload, projection and export, in #47.
   2. Journey view with the edit sidebar.

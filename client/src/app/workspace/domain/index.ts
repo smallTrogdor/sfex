@@ -2,6 +2,7 @@ export { placeDrop, type DropTarget } from './journey-drop';
 export {
   generateSignalId,
   generateTimingPointId,
+  JOURNEY_POINT_KIND_LABELS,
   NEW_SERVICE_POINT_COUNTRY,
   nextPrimaryLocationCode,
   type JourneyPointDraft,
