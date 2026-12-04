@@ -16,7 +16,7 @@ The name domain experts know a **Signal** by, as shown on the sign at the signal
 _Avoid_: Physical ID, signal ID, visual identifier
 
 **Journey view**:
-The one table of **Service Points** and **Signals** in journey order, where the user edits, drags, adds and deletes them.
+The one list of **Service Points** and **Signals** in journey order, one card each, where the user edits, drags, adds and deletes them.
 
 **Segment view**:
 A layer on top of the **Journey view** that shows where each **SegmentProfile** starts and ends. The user drags these boundaries and adds or removes **SegmentProfiles** there.

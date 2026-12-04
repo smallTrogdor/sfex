@@ -4,10 +4,42 @@
 </header>
 
 <main>
-  <section class="files" aria-label="Journey files">
-    <app-journey-upload />
-    <app-journey-export />
-  </section>
+  <sbb-stepper class="steps" aria-label="Journey editor steps">
+    <sbb-step-label>Importieren</sbb-step-label>
+    <sbb-step>
+      <section class="step" aria-label="Journey files">
+        <app-journey-upload />
+        @if (journeyLoaded()) {
+          <p class="hint">A Journey is loaded. Uploading files replaces it.</p>
+        }
+        <div class="actions">
+          <sbb-button sbb-stepper-next [disabled]="!journeyLoaded()">Weiter</sbb-button>
+        </div>
+      </section>
+    </sbb-step>
 
-  <app-journey-view />
+    <sbb-step-label>Bearbeiten</sbb-step-label>
+    <sbb-step>
+      <section class="step" aria-label="Journey view">
+        <app-journey-view />
+        <div class="actions">
+          <sbb-secondary-button sbb-stepper-previous>Zurück</sbb-secondary-button>
+          <sbb-button sbb-stepper-next>Weiter</sbb-button>
+        </div>
+      </section>
+    </sbb-step>
+
+    <sbb-step-label>Exportieren</sbb-step-label>
+    <sbb-step>
+      <section class="step" aria-label="Export">
+        <p class="hint">
+          Exports every file of the Journey as one zip file, under its original name.
+        </p>
+        <app-journey-export />
+        <div class="actions">
+          <sbb-secondary-button sbb-stepper-previous>Zurück</sbb-secondary-button>
+        </div>
+      </section>
+    </sbb-step>
+  </sbb-stepper>
 </main>

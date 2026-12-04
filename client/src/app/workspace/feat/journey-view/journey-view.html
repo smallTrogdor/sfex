@@ -1,45 +1,80 @@
 @if (!journeyLoaded()) {
-  <p class="empty">No Journey is loaded. Upload its files to start.</p>
+  <p class="empty">No Journey is loaded. Upload its files in the Importieren step.</p>
 } @else if (rows().length === 0) {
   <p class="empty">The Journey has no Service Points or Signals to show.</p>
 } @else {
-  <sbb-table-wrapper>
-    <table class="sbb-table">
-      <caption>
-        Service Points and Signals in journey order
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Type</th>
-          <th scope="col">Name</th>
-          <th scope="col">Abbreviation</th>
-          <th scope="col">Stop, skip or pass</th>
-          <th scope="col">Functions</th>
-          <th scope="col">SegmentProfile</th>
-          <th scope="col">Location (m)</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (row of rows(); track row.key) {
-          <tr>
-            @if (row.kind === 'servicePoint') {
-              <td>Service Point</td>
-              <td>{{ row.name }}</td>
-              <td>{{ row.abbreviation }}</td>
-              <td>{{ stopSkipPassLabel(row.stopSkipPass) }}</td>
-              <td></td>
-            } @else {
-              <td>Signal</td>
-              <td>{{ row.signalName }}</td>
-              <td></td>
-              <td></td>
-              <td>{{ row.functions.join(', ') }}</td>
-            }
-            <td>{{ row.segmentProfileId }}</td>
-            <td class="location">{{ row.location }}</td>
-          </tr>
+  <div class="toolbar">
+    <sbb-form-field class="search" size="s">
+      <label for="journey-search">Search Service Points and Signals</label>
+      <input
+        #search
+        id="journey-search"
+        placeholder="Name, abbreviation, location code, TP_ID or Signal name"
+        (input)="query.set(search.value)"
+      />
+      <sbb-autocomplete>
+        @for (row of matches(); track row.key) {
+          <sbb-option [value]="label(row)" (optionSelected)="jumpTo(row)">
+            {{ label(row) }}
+            <sbb-option-hint>
+              {{ row.kind === 'servicePoint' ? 'Service Point' : 'Signal' }} · {{ row.location }} m
+            </sbb-option-hint>
+          </sbb-option>
         }
-      </tbody>
-    </table>
-  </sbb-table-wrapper>
+      </sbb-autocomplete>
+    </sbb-form-field>
+    <p class="count">{{ servicePointCount() }} Service Points · {{ signalCount() }} Signals</p>
+  </div>
+
+  <div class="frame">
+    <sbb-sidebar-container>
+      <sbb-sidebar-content>
+        <ol class="card-list" aria-label="Journey view">
+          @for (row of rows(); track row.key) {
+            <li [id]="cardId(row.key)">
+              <app-journey-card
+                [row]="row"
+                [selected]="row.key === selectedKey()"
+                [found]="row.key === foundKey()"
+                (selectCard)="select(row.key)"
+              />
+            </li>
+          }
+        </ol>
+      </sbb-sidebar-content>
+
+      <sbb-sidebar
+        position="end"
+        mode="side"
+        color="milk"
+        [opened]="!!selected()"
+        (openedChange)="!$event && close()"
+      >
+        <sbb-sidebar-title>{{ title() }}</sbb-sidebar-title>
+        <sbb-sidebar-close-button />
+        @if (selectedServicePoint(); as servicePoint) {
+          <app-service-point-form
+            [servicePoint]="servicePoint"
+            [locationCodeError]="locationCodeError()"
+            [sharedWith]="sharedWith()"
+            (nameChange)="store.setServicePointName(servicePoint.key, $event)"
+            (abbreviationChange)="store.setServicePointAbbreviation(servicePoint.key, $event)"
+            (locationCodeChange)="setLocationCode(servicePoint.key, $event)"
+            (stopSkipPassChange)="store.setStopSkipPass(servicePoint.key, $event)"
+            (locationChange)="store.setLocation(servicePoint.key, $event)"
+          />
+        } @else if (selectedSignal(); as signal) {
+          <app-signal-form
+            [signal]="signal"
+            (signalNameChange)="store.setSignalName(signal.key, $event)"
+            (functionsChange)="store.setSignalFunctions(signal.key, $event)"
+            (locationChange)="store.setLocation(signal.key, $event)"
+          />
+        }
+        <p class="hint">
+          Changes apply as you type. The location applies on Enter or when you leave the field.
+        </p>
+      </sbb-sidebar>
+    </sbb-sidebar-container>
+  </div>
 }

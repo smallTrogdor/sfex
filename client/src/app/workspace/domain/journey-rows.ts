@@ -13,8 +13,12 @@ export interface ServicePointRow extends JourneyPosition {
   readonly key: string;
   readonly segmentProfileId: string;
   readonly timingPointId: string;
+  /** False when no SegmentProfile of the Journey defines the referenced TAF_TAP_Location. */
+  readonly tafTapLocationFound: boolean;
+  /** Name and abbreviation come from the TAF_TAP_Location. */
   readonly name?: string;
   readonly abbreviation?: string;
+  /** The location code comes from the TimingPoint's TAF_TAP_LocationReference. */
   readonly countryCode?: string;
   readonly primaryLocationCode?: string;
   /** The `TP_StopSkipPass` of the JourneyProfile constraint. */
