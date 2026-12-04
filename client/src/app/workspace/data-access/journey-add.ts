@@ -8,7 +8,7 @@ import {
   nextPrimaryLocationCode,
   placeDrop,
   type DropTarget,
-  type ElementDraft,
+  type JourneyPointDraft,
   type LocationCodeRefusal,
 } from '../domain';
 import type { JourneyFiles } from './journey-files';
@@ -22,7 +22,7 @@ export type AddResult =
   | { readonly ok: true; readonly key: string }
   | { readonly ok: false; readonly refusal: AddRefusal };
 
-/** Where an element added at the gap lands. Gap n sits above row n of the Journey view. */
+/** Where a JourneyPoint added at the gap lands. Gap n sits above row n of the Journey view. */
 export function placeAtGap(
   entries: readonly IndexedRow[],
   gap: number,
@@ -53,11 +53,11 @@ export function suggestPrimaryLocationCode(files: JourneyFiles): string {
 }
 
 /**
- * Adds the drafted element at the gap. A Service Point gets a TimingPoint and a TAF_TAP_Location
+ * Adds the drafted JourneyPoint at the gap. A Service Point gets a TimingPoint and a TAF_TAP_Location
  * in the SegmentProfile, and a TimingPointConstraints in the JourneyProfile, in one step.
  */
-export function addElement(
-  draft: ElementDraft,
+export function addJourneyPoint(
+  draft: JourneyPointDraft,
   files: JourneyFiles,
   entries: readonly IndexedRow[],
   gap: number,
@@ -73,7 +73,7 @@ export function addElement(
 }
 
 function addServicePoint(
-  draft: Extract<ElementDraft, { kind: 'servicePoint' }>,
+  draft: Extract<JourneyPointDraft, { kind: 'servicePoint' }>,
   files: JourneyFiles,
   segment: SegmentNodes,
   location: number,
@@ -200,7 +200,7 @@ function addServicePoint(
 }
 
 function addSignal(
-  draft: Extract<ElementDraft, { kind: 'signal' }>,
+  draft: Extract<JourneyPointDraft, { kind: 'signal' }>,
   files: JourneyFiles,
   segment: SegmentNodes,
   location: number,

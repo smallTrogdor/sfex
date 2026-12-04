@@ -218,3 +218,13 @@ sbb-sidebar {
     cursor: not-allowed;
   }
 }
+
+// Variant C: Abort and Insert side by side during placement.
+.place-actions {
+  display: flex;
+  gap: 0.75rem;
+
+  sbb-button {
+    flex: 1 1 auto;
+  }
+}

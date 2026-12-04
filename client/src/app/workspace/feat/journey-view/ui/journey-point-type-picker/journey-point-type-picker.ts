@@ -1,14 +1,14 @@
-// PROTOTYPE (prototype/add-flow-main): the searchable list of element types the user can add.
+// PROTOTYPE (prototype/add-flow-main): the searchable list of JourneyPoint types the user can add.
 
 import { Component, computed, output, signal } from '@angular/core';
 import { SbbCard, SbbCardButton } from '@sbb-esta/lyne-angular/card';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
 import { SbbTitle } from '@sbb-esta/lyne-angular/title';
 
-export type ElementKind = 'servicePoint' | 'signal';
+export type JourneyPointKind = 'servicePoint' | 'signal';
 
-const ELEMENT_TYPES: readonly {
-  readonly kind: ElementKind;
+const JOURNEY_POINT_TYPES: readonly {
+  readonly kind: JourneyPointKind;
   readonly label: string;
   readonly description: string;
 }[] = [
@@ -22,7 +22,7 @@ const ELEMENT_TYPES: readonly {
 
 @Component({
   imports: [SbbCard, SbbCardButton, SbbFormField, SbbTitle],
-  selector: 'app-element-type-picker',
+  selector: 'app-journey-point-type-picker',
   styles: `
     :host {
       display: flex;
@@ -51,10 +51,10 @@ const ELEMENT_TYPES: readonly {
   `,
   template: `
     <sbb-form-field size="s">
-      <label for="element-type-search">Search element types</label>
+      <label for="journey-point-type-search">Search JourneyPoint types</label>
       <input
         #search
-        id="element-type-search"
+        id="journey-point-type-search"
         autocomplete="off"
         (input)="query.set(search.value)"
       />
@@ -70,18 +70,18 @@ const ELEMENT_TYPES: readonly {
         </li>
       } @empty {
         <li>
-          <p>No element type matches "{{ query() }}".</p>
+          <p>No JourneyPoint type matches "{{ query() }}".</p>
         </li>
       }
     </ul>
   `,
 })
-export class ElementTypePicker {
-  readonly pick = output<ElementKind>();
+export class JourneyPointTypePicker {
+  readonly pick = output<JourneyPointKind>();
 
   protected readonly query = signal('');
   protected readonly matches = computed(() => {
     const query = this.query().trim().toLowerCase();
-    return ELEMENT_TYPES.filter((type) => type.label.toLowerCase().includes(query));
+    return JOURNEY_POINT_TYPES.filter((type) => type.label.toLowerCase().includes(query));
   });
 }

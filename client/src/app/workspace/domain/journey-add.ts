@@ -3,7 +3,7 @@
 import type { StopSkipPass } from './journey-values';
 
 /** Every field of a new Service Point or Signal, filled in before it is placed. */
-export type ElementDraft =
+export type JourneyPointDraft =
   | {
       readonly kind: 'servicePoint';
       readonly name: string;

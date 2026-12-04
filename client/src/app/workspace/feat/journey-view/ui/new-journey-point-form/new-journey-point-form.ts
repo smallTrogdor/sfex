@@ -12,7 +12,7 @@ import {
   NEW_SERVICE_POINT_COUNTRY,
   SIGNAL_FUNCTIONS,
   STOP_SKIP_PASS,
-  type ElementDraft,
+  type JourneyPointDraft,
   type StopSkipPass,
 } from '../../../../domain';
 
@@ -26,7 +26,7 @@ import {
     SbbRadioButton,
     SbbRadioButtonGroup,
   ],
-  selector: 'app-new-element-form',
+  selector: 'app-new-journey-point-form',
   styles: `
     :host {
       display: flex;
@@ -116,13 +116,13 @@ import {
     }
   `,
 })
-export class NewElementForm {
+export class NewJourneyPointForm {
   readonly kind = input.required<'servicePoint' | 'signal'>();
   readonly suggestedPrimaryLocationCode = input.required<string>();
   /** Why the last add was refused. */
   readonly locationCodeError = input<string>();
   /** Undefined while a required field is blank. */
-  readonly draftChange = output<ElementDraft | undefined>();
+  readonly draftChange = output<JourneyPointDraft | undefined>();
 
   protected readonly stopSkipPassOptions = STOP_SKIP_PASS;
   protected readonly name = signal('');
@@ -140,7 +140,7 @@ export class NewElementForm {
     );
   });
 
-  private readonly draft = computed<ElementDraft | undefined>(() => {
+  private readonly draft = computed<JourneyPointDraft | undefined>(() => {
     if (this.kind() === 'signal') {
       return { kind: 'signal', signalName: this.signalName(), functions: this.functions() };
     }

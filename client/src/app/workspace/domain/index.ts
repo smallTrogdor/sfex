@@ -3,7 +3,7 @@ export {
   generateTimingPointId,
   NEW_SERVICE_POINT_COUNTRY,
   nextPrimaryLocationCode,
-  type ElementDraft,
+  type JourneyPointDraft,
 } from './journey-add';
 export { placeDrop, type DropTarget } from './journey-drop';
 export { compareJourneyOrder } from './journey-order';

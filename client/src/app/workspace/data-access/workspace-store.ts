@@ -1,10 +1,15 @@
 import { computed, Injectable, signal } from '@angular/core';
-import type { ElementDraft, LocationCode, LocationCodeRefusal, StopSkipPass } from '../domain';
+import type { JourneyPointDraft, LocationCode, LocationCodeRefusal, StopSkipPass } from '../domain';
 import journeyProfileFixture from './fixtures/SFERA_JP_TEST.xml' with { loader: 'text' };
 import longSegmentFixture from './fixtures/SFERA_SP_LONG.xml' with { loader: 'text' };
 import shortSegmentFixture from './fixtures/SFERA_SP_SHORT.xml' with { loader: 'text' };
 import trainCharacteristicsFixture from './fixtures/SFERA_TC_TEST.xml' with { loader: 'text' };
-import { addElement, placeAtGap, suggestPrimaryLocationCode, type AddResult } from './journey-add';
+import {
+  addJourneyPoint,
+  placeAtGap,
+  suggestPrimaryLocationCode,
+  type AddResult,
+} from './journey-add';
 import { zipJourney, type JourneyArchive } from './journey-archive';
 import {
   moveRow,
@@ -49,7 +54,7 @@ export class WorkspaceStore {
   }
 
   /**
-   * PROTOTYPE: where an element added at the gap lands. Gap n sits above row n of the Journey
+   * PROTOTYPE: where a JourneyPoint added at the gap lands. Gap n sits above row n of the Journey
    * view, so gap 0 is the top and gap rows().length the end.
    */
   previewAdd(gap: number): { segmentProfileId: string; location: number } | undefined {
@@ -63,10 +68,10 @@ export class WorkspaceStore {
   }
 
   /** PROTOTYPE: adds the drafted Service Point or Signal at the gap. Refused adds change nothing. */
-  addElement(draft: ElementDraft, gap: number): AddResult {
+  addJourneyPoint(draft: JourneyPointDraft, gap: number): AddResult {
     const copies = this.copyDocuments();
     const files = sortJourneyFiles(copies);
-    const result = addElement(draft, files, indexJourney(files), gap, secureRandom);
+    const result = addJourneyPoint(draft, files, indexJourney(files), gap, secureRandom);
     if (result.ok) {
       this.documents.set(copies);
     }

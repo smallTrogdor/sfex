@@ -61,7 +61,7 @@
                 [cdkDragData]="ghost"
                 tabindex="0"
                 data-keys-taken
-                aria-label="New element. Up and down move it, Enter inserts it, Escape cancels."
+                aria-label="New JourneyPoint. Up and down move it, Enter inserts it, Escape cancels."
                 (keydown)="ghostKey($event)"
                 (cdkDragEnded)="hoverGap.set(undefined)"
               >
@@ -161,7 +161,7 @@
               }
             }
             @if (add.step === 'pickType') {
-              <app-element-type-picker (pick)="pickType($event)" />
+              <app-journey-point-type-picker (pick)="pickType($event)" />
             } @else {
               @if (add.step === 'fill') {
                 <sbb-secondary-button
@@ -170,10 +170,10 @@
                   class="back"
                   (click)="backToTypes()"
                 >
-                  Other element type
+                  Other JourneyPoint type
                 </sbb-secondary-button>
               }
-              <app-new-element-form
+              <app-new-journey-point-form
                 [kind]="add.kind"
                 [suggestedPrimaryLocationCode]="store.suggestedPrimaryLocationCode()"
                 [locationCodeError]="addError()"
@@ -221,9 +221,14 @@
                       Drag the dashed card, or focus it and press the up and down arrow keys. Enter
                       inserts it, Escape cancels.
                     </p>
-                    <sbb-button size="m" [disabled]="!draft()" (click)="commitAt(gap())">
-                      Insert at {{ preview()?.location }} m
-                    </sbb-button>
+                    <div class="place-actions">
+                      <sbb-secondary-button size="m" (click)="cancelAdd()"
+                        >Abort</sbb-secondary-button
+                      >
+                      <sbb-button size="m" [disabled]="!draft()" (click)="commitAt(gap())">
+                        Insert at {{ preview()?.location }} m
+                      </sbb-button>
+                    </div>
                   }
                 }
               }

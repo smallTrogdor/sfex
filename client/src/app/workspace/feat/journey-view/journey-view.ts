@@ -1,9 +1,9 @@
 // PROTOTYPE (prototype/add-flow-main): three variants of adding a Service Point or Signal, switched
 // with ?variant= on the existing route. Everything else is the Journey view as on main.
-//   A  Add sidebar, drag card: Add opens the sidebar, the user fills in the element, then drags a
+//   A  Add sidebar, drag card: Add opens the sidebar, the user fills in the JourneyPoint, then drags a
 //      card from the sidebar into the Journey view.
 //   B  Insert between cards: a + between two cards opens the sidebar for that gap. No dragging.
-//   C  Ghost card: Add and the same form, then the element appears as a dashed card in the list.
+//   C  Ghost card: Add and the same form, then the JourneyPoint appears as a dashed card in the list.
 //      The user drags it or moves it with the arrow keys, then inserts it.
 
 import {
@@ -35,14 +35,14 @@ import { WorkspaceStore, type AddRefusal } from '../../data-access';
 import {
   matchesSearch,
   sharingLocationCode,
-  type ElementDraft,
+  type JourneyPointDraft,
   type JourneyRow,
   type LocationCode,
   type LocationCodeRefusal,
 } from '../../domain';
-import { ElementTypePicker, type ElementKind } from './ui/element-type-picker';
+import { JourneyPointTypePicker, type JourneyPointKind } from './ui/journey-point-type-picker';
 import { JourneyCard, rowLabel } from './ui/journey-card';
-import { NewElementForm } from './ui/new-element-form';
+import { NewJourneyPointForm } from './ui/new-journey-point-form';
 import { ServicePointForm } from './ui/service-point-form';
 import { SignalForm } from './ui/signal-form';
 
@@ -56,16 +56,16 @@ const VARIANTS: readonly PrototypeVariant[] = [
   { key: 'C', name: 'Ghost card' },
 ];
 
-const KIND_LABELS: Readonly<Record<ElementKind, string>> = {
+const KIND_LABELS: Readonly<Record<JourneyPointKind, string>> = {
   servicePoint: 'Service Point',
   signal: 'Signal',
 };
 
 type AddStep =
   | { readonly step: 'pickType' }
-  | { readonly step: 'fill'; readonly kind: ElementKind }
+  | { readonly step: 'fill'; readonly kind: JourneyPointKind }
   /** Variant C only: the ghost card is in the list. */
-  | { readonly step: 'place'; readonly kind: ElementKind };
+  | { readonly step: 'place'; readonly kind: JourneyPointKind };
 
 /** A row key, the card from the add sidebar (A), or the ghost card (C). */
 type DragData = string | { readonly type: 'new' } | { readonly type: 'ghost' };
@@ -83,9 +83,9 @@ type ListEntry =
     CdkDrag,
     CdkDragPlaceholder,
     CdkDropList,
-    ElementTypePicker,
+    JourneyPointTypePicker,
     JourneyCard,
-    NewElementForm,
+    NewJourneyPointForm,
     NgTemplateOutlet,
     PrototypeSwitcher,
     SbbAutocomplete,
@@ -135,7 +135,7 @@ export class JourneyView {
   protected readonly title = computed(() => {
     const add = this.adding();
     if (add) {
-      return add.step === 'pickType' ? 'Add an element' : `New ${KIND_LABELS[add.kind]}`;
+      return add.step === 'pickType' ? 'Add a JourneyPoint' : `New ${KIND_LABELS[add.kind]}`;
     }
     const row = this.selected();
     return row
@@ -176,13 +176,12 @@ export class JourneyView {
     { initialValue: 'A' },
   );
   protected readonly adding = signal<AddStep | undefined>(undefined);
-  protected readonly draft = signal<ElementDraft | undefined>(undefined);
+  protected readonly draft = signal<JourneyPointDraft | undefined>(undefined);
   protected readonly addError = signal<string | undefined>(undefined);
   /** Variant B: the gap the user chose. Variant C: where the ghost card sits. */
   protected readonly gap = signal<number | undefined>(undefined);
   /** The gap under the pointer while the user drags the card (A) or the ghost card (C). */
   protected readonly hoverGap = signal<number | undefined>(undefined);
-  private readonly selectedBeforeAdd = signal<string | undefined>(undefined);
 
   protected readonly ghostShown = computed(() => this.adding()?.step === 'place');
   protected readonly listEntries = computed<readonly ListEntry[]>(() => {
@@ -298,7 +297,6 @@ export class JourneyView {
 
   /** Variants A and C: the Add button. Variant B: the + at a gap. */
   protected openAdd(gap?: number): void {
-    this.selectedBeforeAdd.set(this.selectedKey());
     this.selectedKey.set(undefined);
     this.foundKey.set(undefined);
     this.draft.set(undefined);
@@ -308,7 +306,7 @@ export class JourneyView {
     this.adding.set({ step: 'pickType' });
   }
 
-  protected pickType(kind: ElementKind): void {
+  protected pickType(kind: JourneyPointKind): void {
     this.adding.set({ step: 'fill', kind });
   }
 
@@ -326,16 +324,28 @@ export class JourneyView {
     this.hoverGap.set(undefined);
   }
 
-  /** Variant C: puts the ghost card below the card selected before Add, or at the top. */
+  /** Variant C: puts the ghost card in the middle of the cards the user currently sees. */
   protected placeGhost(): void {
     const add = this.adding();
     if (add?.step !== 'fill' || !this.draft()) {
       return;
     }
-    const selectedIndex = this.rows().findIndex((row) => row.key === this.selectedBeforeAdd());
-    this.gap.set(selectedIndex + 1);
+    this.gap.set(this.middleVisibleGap());
     this.adding.set({ step: 'place', kind: add.kind });
     this.focusGhost();
+  }
+
+  /** The gap above the middle card of those inside the visible part of the list. */
+  private middleVisibleGap(): number {
+    const host = this.host.nativeElement;
+    const frame = host.querySelector('.frame')?.getBoundingClientRect();
+    const top = Math.max(frame?.top ?? 0, 0);
+    const bottom = Math.min(frame?.bottom ?? window.innerHeight, window.innerHeight);
+    const visible = this.rows().flatMap((row, index) => {
+      const rect = host.querySelector(`[id="${this.cardId(row.key)}"]`)?.getBoundingClientRect();
+      return rect && rect.bottom > top && rect.top < bottom ? [index] : [];
+    });
+    return visible[Math.floor(visible.length / 2)] ?? 0;
   }
 
   protected moveGhost(delta: number): void {
@@ -356,13 +366,13 @@ export class JourneyView {
     }
   }
 
-  /** Adds the draft at the gap and opens the new element in the edit sidebar. */
+  /** Adds the draft at the gap and opens the new JourneyPoint in the edit sidebar. */
   protected commitAt(gap: number | undefined): void {
     const draft = this.draft();
     if (!draft || gap === undefined) {
       return;
     }
-    const result = this.store.addElement(draft, gap);
+    const result = this.store.addJourneyPoint(draft, gap);
     if (!result.ok) {
       this.addError.set(describeAddRefusal(draft, result.refusal));
       return;
@@ -405,7 +415,7 @@ function describeRefusal(
   }
 }
 
-function describeAddRefusal(draft: ElementDraft, refusal: AddRefusal): string | undefined {
+function describeAddRefusal(draft: JourneyPointDraft, refusal: AddRefusal): string | undefined {
   if (refusal.reason === 'noPlace') {
     return 'The Journey has no SegmentProfile to add to.';
   }
