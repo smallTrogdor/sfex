@@ -1,0 +1,38 @@
+.bar {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem;
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 35%);
+  transform: translateX(-50%);
+  font-size: 0.875rem;
+}
+
+button {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 999px;
+  background: #333;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover,
+button:focus-visible {
+  background: #fff;
+  color: #111;
+}
+
+.label {
+  padding: 0 0.5rem;
+  white-space: nowrap;
+}

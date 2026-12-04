@@ -1,5 +1,10 @@
 import { computed, Injectable, signal } from '@angular/core';
-import type { LocationCode, LocationCodeRefusal, StopSkipPass } from '../domain';
+import type { ElementDraft, LocationCode, LocationCodeRefusal, StopSkipPass } from '../domain';
+import journeyProfileFixture from './fixtures/SFERA_JP_TEST.xml' with { loader: 'text' };
+import longSegmentFixture from './fixtures/SFERA_SP_LONG.xml' with { loader: 'text' };
+import shortSegmentFixture from './fixtures/SFERA_SP_SHORT.xml' with { loader: 'text' };
+import trainCharacteristicsFixture from './fixtures/SFERA_TC_TEST.xml' with { loader: 'text' };
+import { addElement, placeAtGap, suggestPrimaryLocationCode, type AddResult } from './journey-add';
 import { zipJourney, type JourneyArchive } from './journey-archive';
 import {
   moveRow,
@@ -28,6 +33,45 @@ export class WorkspaceStore {
   readonly rows = computed(() => projectJourney(sortJourneyFiles(this.documents())));
   readonly skippedFiles = this.skipped.asReadonly();
   readonly journeyLoaded = computed(() => this.documents().length > 0);
+  /** PROTOTYPE: the code the form of a new Service Point starts with. */
+  readonly suggestedPrimaryLocationCode = computed(() =>
+    suggestPrimaryLocationCode(sortJourneyFiles(this.documents())),
+  );
+
+  /** PROTOTYPE: loads the test fixtures as if the user had uploaded them. */
+  loadPrototypeJourney(): Promise<void> {
+    return this.upload([
+      new File([journeyProfileFixture], 'SFERA_JP_TEST.xml'),
+      new File([longSegmentFixture], 'SFERA_SP_LONG.xml'),
+      new File([shortSegmentFixture], 'SFERA_SP_SHORT.xml'),
+      new File([trainCharacteristicsFixture], 'SFERA_TC_TEST.xml'),
+    ]);
+  }
+
+  /**
+   * PROTOTYPE: where an element added at the gap lands. Gap n sits above row n of the Journey
+   * view, so gap 0 is the top and gap rows().length the end.
+   */
+  previewAdd(gap: number): { segmentProfileId: string; location: number } | undefined {
+    const place = placeAtGap(indexJourney(sortJourneyFiles(this.documents())), gap);
+    return (
+      place && {
+        segmentProfileId: place.segment.segmentProfile.getAttribute('SP_ID') ?? '',
+        location: place.target.location,
+      }
+    );
+  }
+
+  /** PROTOTYPE: adds the drafted Service Point or Signal at the gap. Refused adds change nothing. */
+  addElement(draft: ElementDraft, gap: number): AddResult {
+    const copies = this.copyDocuments();
+    const files = sortJourneyFiles(copies);
+    const result = addElement(draft, files, indexJourney(files), gap, secureRandom);
+    if (result.ok) {
+      this.documents.set(copies);
+    }
+    return result;
+  }
 
   /** Replaces the whole Journey with the given files. */
   async upload(files: readonly File[]): Promise<void> {
@@ -107,10 +151,7 @@ export class WorkspaceStore {
       entries: readonly IndexedRow[],
     ) => R | undefined,
   ): R | undefined {
-    const copies = this.documents().map((document) => ({
-      ...document,
-      xml: document.xml.cloneNode(true) as Document,
-    }));
+    const copies = this.copyDocuments();
     const files = sortJourneyFiles(copies);
     const entries = indexJourney(files);
     const entry = entries.find((candidate) => candidate.row.key === key);
@@ -122,6 +163,13 @@ export class WorkspaceStore {
       this.documents.set(copies);
     }
     return refusal;
+  }
+
+  private copyDocuments(): SferaDocument[] {
+    return this.documents().map((document) => ({
+      ...document,
+      xml: document.xml.cloneNode(true) as Document,
+    }));
   }
 
   private editServicePoint<R>(
@@ -150,4 +198,8 @@ export class WorkspaceStore {
       })),
     );
   }
+}
+
+function secureRandom(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 }

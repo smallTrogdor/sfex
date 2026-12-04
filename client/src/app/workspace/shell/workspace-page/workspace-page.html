@@ -13,6 +13,10 @@
           <p class="hint">A Journey is loaded. Uploading files replaces it.</p>
         }
         <div class="actions">
+          <!-- PROTOTYPE (prototype/add-flow-main): loads the test fixtures without a file picker. -->
+          <sbb-secondary-button (click)="store.loadPrototypeJourney()">
+            Load the test Journey (prototype)
+          </sbb-secondary-button>
           <sbb-button sbb-stepper-next [disabled]="!journeyLoaded()">Weiter</sbb-button>
         </div>
       </section>

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import type { SbbButtonElement } from '@sbb-esta/lyne-elements/button.pure.js';
 import { WorkspaceStore } from '../../data-access';
 import { WorkspacePage } from './workspace-page';
@@ -60,6 +61,7 @@ describe('WorkspacePage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [WorkspacePage],
+      providers: [provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(WorkspacePage);

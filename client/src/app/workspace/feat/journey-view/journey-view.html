@@ -24,47 +24,212 @@
       </sbb-autocomplete>
     </sbb-form-field>
     <p class="count">{{ servicePointCount() }} Service Points · {{ signalCount() }} Signals</p>
+    @if (variant() !== 'B') {
+      <sbb-secondary-button
+        class="add-button"
+        size="m"
+        icon-name="plus-small"
+        [disabled]="!!adding()"
+        (click)="openAdd()"
+      >
+        Add
+      </sbb-secondary-button>
+    }
   </div>
 
   <div class="frame">
     <sbb-sidebar-container>
       <sbb-sidebar-content>
         <ol
+          id="journey-card-list"
           class="card-list"
+          [class.variant-b]="variant() === 'B'"
           aria-label="Journey view"
           cdkDropList
-          cdkDropListLockAxis="y"
+          [cdkDropListLockAxis]="variant() === 'A' && adding() ? null : 'y'"
           (cdkDropListDropped)="drop($event)"
+          (cdkDropListSorted)="sorted($event)"
+          (cdkDropListEntered)="entered($event)"
+          (cdkDropListExited)="hoverGap.set(undefined)"
         >
-          @for (row of rows(); track row.key) {
-            <li
-              [id]="cardId(row.key)"
-              cdkDrag
-              [cdkDragData]="row.key"
-              [cdkDragStartDelay]="longPress"
-            >
-              <div class="placeholder" *cdkDragPlaceholder></div>
-              <app-journey-card
-                [row]="row"
-                [selected]="row.key === selectedKey()"
-                [found]="row.key === foundKey()"
-                (selectCard)="select(row.key)"
-              />
-            </li>
+          @for (entry of listEntries(); track entry.key; let index = $index) {
+            @if (entry.type === 'ghost') {
+              <li
+                #ghostCard
+                class="ghost"
+                cdkDrag
+                [cdkDragData]="ghost"
+                tabindex="0"
+                data-keys-taken
+                aria-label="New element. Up and down move it, Enter inserts it, Escape cancels."
+                (keydown)="ghostKey($event)"
+                (cdkDragEnded)="hoverGap.set(undefined)"
+              >
+                <div class="drop-line" *cdkDragPlaceholder>
+                  <ng-container [ngTemplateOutlet]="dropLabel" />
+                </div>
+                <span class="grip" aria-hidden="true">⠿</span>
+                <span class="ghost-label">
+                  <strong>{{ draftLabel() }}</strong>
+                  @if (preview(); as p) {
+                    <small>{{ p.segmentProfileId }} · {{ p.location }} m</small>
+                  }
+                </span>
+                <span class="ghost-actions">
+                  <sbb-secondary-button
+                    size="s"
+                    icon-name="arrow-up-small"
+                    aria-label="Move up"
+                    (click)="moveGhost(-1)"
+                  />
+                  <sbb-secondary-button
+                    size="s"
+                    icon-name="arrow-down-small"
+                    aria-label="Move down"
+                    (click)="moveGhost(1)"
+                  />
+                  <sbb-button size="s" (click)="commitAt(gap())">Insert</sbb-button>
+                </span>
+              </li>
+            } @else {
+              <li
+                [id]="cardId(entry.row.key)"
+                cdkDrag
+                [cdkDragData]="entry.row.key"
+                [cdkDragStartDelay]="longPress"
+                [cdkDragDisabled]="!!adding()"
+                [class.gap-chosen]="variant() === 'B' && gap() === index"
+              >
+                <div class="placeholder" *cdkDragPlaceholder></div>
+                @if (variant() === 'B' && !adding()) {
+                  <button
+                    type="button"
+                    class="gap-button"
+                    [attr.aria-label]="'Insert above ' + label(entry.row)"
+                    (click)="openAdd(index)"
+                  >
+                    +
+                  </button>
+                }
+                <app-journey-card
+                  [row]="entry.row"
+                  [selected]="entry.row.key === selectedKey()"
+                  [found]="entry.row.key === foundKey()"
+                  (selectCard)="select(entry.row.key)"
+                />
+              </li>
+            }
           }
         </ol>
+        @if (variant() === 'B') {
+          <button
+            type="button"
+            class="gap-end"
+            [class.gap-chosen]="gap() === rows().length"
+            [disabled]="!!adding()"
+            (click)="openAdd(rows().length)"
+          >
+            + Insert at the end
+          </button>
+        }
       </sbb-sidebar-content>
 
       <sbb-sidebar
         position="end"
         mode="side"
         color="milk"
-        [opened]="!!selected()"
+        [opened]="!!selected() || !!adding()"
         (openedChange)="!$event && close()"
       >
         <sbb-sidebar-title>{{ title() }}</sbb-sidebar-title>
         <sbb-sidebar-close-button />
-        @if (selectedServicePoint(); as servicePoint) {
+        @if (adding(); as add) {
+          <div class="add">
+            @if (variant() === 'B') {
+              @if (preview(); as p) {
+                <p class="where">
+                  Inserts into <strong>{{ p.segmentProfileId }}</strong> at
+                  <strong>{{ p.location }} m</strong>
+                  @if (p.above && p.below) {
+                    , between {{ label(p.above) }} and {{ label(p.below) }}.
+                  } @else if (p.above) {
+                    , after {{ label(p.above) }}.
+                  } @else if (p.below) {
+                    , before {{ label(p.below) }}.
+                  }
+                </p>
+              }
+            }
+            @if (add.step === 'pickType') {
+              <app-element-type-picker (pick)="pickType($event)" />
+            } @else {
+              @if (add.step === 'fill') {
+                <sbb-secondary-button
+                  size="s"
+                  icon-name="chevron-small-left-small"
+                  class="back"
+                  (click)="backToTypes()"
+                >
+                  Other element type
+                </sbb-secondary-button>
+              }
+              <app-new-element-form
+                [kind]="add.kind"
+                [suggestedPrimaryLocationCode]="store.suggestedPrimaryLocationCode()"
+                [locationCodeError]="addError()"
+                (draftChange)="draft.set($event); addError.set(undefined)"
+              />
+              @switch (variant()) {
+                @case ('A') {
+                  <div
+                    class="drop-source"
+                    cdkDropList
+                    cdkDropListSortingDisabled
+                    [cdkDropListEnterPredicate]="nothingEnters"
+                    cdkDropListConnectedTo="journey-card-list"
+                  >
+                    <div
+                      class="drag-card"
+                      cdkDrag
+                      [cdkDragData]="newCard"
+                      [cdkDragDisabled]="!draft()"
+                      (cdkDragEnded)="hoverGap.set(undefined)"
+                    >
+                      <div class="drop-line" *cdkDragPlaceholder>
+                        <ng-container [ngTemplateOutlet]="dropLabel" />
+                      </div>
+                      <span class="grip" aria-hidden="true">⠿</span>
+                      <span class="ghost-label">
+                        <strong>{{ draftLabel() }}</strong>
+                        <small>Drag into the Journey view to place it.</small>
+                      </span>
+                    </div>
+                  </div>
+                }
+                @case ('B') {
+                  <sbb-button size="m" [disabled]="!draft()" (click)="commitAt(gap())">
+                    Add here
+                  </sbb-button>
+                }
+                @case ('C') {
+                  @if (add.step === 'fill') {
+                    <sbb-button size="m" [disabled]="!draft()" (click)="placeGhost()">
+                      Place in the Journey view
+                    </sbb-button>
+                  } @else {
+                    <p class="hint">
+                      Drag the dashed card, or focus it and press the up and down arrow keys. Enter
+                      inserts it, Escape cancels.
+                    </p>
+                    <sbb-button size="m" [disabled]="!draft()" (click)="commitAt(gap())">
+                      Insert at {{ preview()?.location }} m
+                    </sbb-button>
+                  }
+                }
+              }
+            }
+          </div>
+        } @else if (selectedServicePoint(); as servicePoint) {
           <app-service-point-form
             [servicePoint]="servicePoint"
             [locationCodeError]="locationCodeError()"
@@ -83,11 +248,27 @@
             (locationChange)="store.setLocation(signal.key, $event)"
           />
         }
-        <p class="hint">
-          Changes apply as you type. The location code and the location apply on Enter or when you
-          leave the field.
-        </p>
+        @if (!adding()) {
+          <p class="hint">
+            Changes apply as you type. The location code and the location apply on Enter or when you
+            leave the field.
+          </p>
+        }
       </sbb-sidebar>
     </sbb-sidebar-container>
   </div>
+
+  <app-prototype-switcher
+    [variants]="variants"
+    [current]="variant()"
+    (changeVariant)="changeVariant($event)"
+  />
 }
+
+<ng-template #dropLabel>
+  @if (preview(); as p) {
+    Lands in {{ p.segmentProfileId }} at {{ p.location }} m
+  } @else {
+    Drop here
+  }
+</ng-template>

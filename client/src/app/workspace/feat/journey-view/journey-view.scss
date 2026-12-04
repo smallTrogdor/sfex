@@ -79,3 +79,142 @@ sbb-sidebar {
   font-size: 0.875rem;
   color: var(--sbb-color-4);
 }
+
+// PROTOTYPE (prototype/add-flow-main): styles of the add flow variants.
+
+.add-button {
+  margin-left: auto;
+}
+
+.toolbar .count {
+  margin-left: auto;
+}
+
+.card-list li {
+  position: relative;
+}
+
+// Variant B: a + on the top edge of each card, shown on hover and focus.
+.gap-button {
+  position: absolute;
+  top: -0.75rem;
+  left: 50%;
+  z-index: 2;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sbb-color-red);
+  color: var(--sbb-color-white);
+  font: inherit;
+  line-height: 1;
+  opacity: 0;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+.card-list li:hover > .gap-button,
+.gap-button:focus-visible {
+  opacity: 1;
+}
+
+.gap-chosen {
+  box-shadow: 0 -4px 0 var(--sbb-color-red);
+  border-radius: 1rem;
+}
+
+.gap-end {
+  width: calc(100% - 0.5rem);
+  margin: 0.5rem 0.25rem 0;
+  padding: 0.75rem;
+  border: 2px dashed var(--sbb-color-cloud);
+  border-radius: 1rem;
+  background: none;
+  color: var(--sbb-color-4);
+  font: inherit;
+  cursor: pointer;
+
+  &.gap-chosen {
+    border-color: var(--sbb-color-red);
+    box-shadow: none;
+  }
+}
+
+// Variant C: the ghost card. Variants A and C: the drop line under the pointer.
+.ghost,
+.drag-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px dashed var(--sbb-color-red);
+  border-radius: 1rem;
+  background: var(--sbb-color-white);
+}
+
+.ghost:focus-visible {
+  outline: 3px solid var(--sbb-color-charcoal);
+  outline-offset: 2px;
+}
+
+.ghost-label {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+
+  small {
+    font-size: 0.875rem;
+    color: var(--sbb-color-4);
+  }
+}
+
+.ghost-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.grip {
+  font-size: 1.25rem;
+  color: var(--sbb-color-4);
+  cursor: grab;
+}
+
+.drop-line {
+  padding: 1rem;
+  border: 2px dashed var(--sbb-color-red);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--sbb-color-red) 8%, var(--sbb-color-white));
+  font-size: 0.875rem;
+  font-weight: bold;
+}
+
+// The add mode of the sidebar.
+.add {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.back {
+  align-self: flex-start;
+}
+
+.where {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--sbb-color-red);
+  font-size: 0.875rem;
+}
+
+.drag-card {
+  cursor: grab;
+
+  &.cdk-drag-disabled {
+    border-color: var(--sbb-color-cloud);
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}

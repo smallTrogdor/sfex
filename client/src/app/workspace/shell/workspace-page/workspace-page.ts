@@ -32,5 +32,6 @@ import { JourneyView } from '../../feat/journey-view';
   templateUrl: './workspace-page.html',
 })
 export class WorkspacePage {
-  protected readonly journeyLoaded = inject(WorkspaceStore).journeyLoaded;
+  protected readonly store = inject(WorkspaceStore);
+  protected readonly journeyLoaded = this.store.journeyLoaded;
 }
