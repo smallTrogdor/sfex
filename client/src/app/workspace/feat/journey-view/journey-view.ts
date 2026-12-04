@@ -33,7 +33,7 @@ const MAX_MATCHES = 12;
  * How long a card must be pressed before it drags, in milliseconds. A mouse drags at once. A
  * finger holds the card first, so that a swipe still scrolls the list.
  */
-const DRAG_START_DELAY = { mouse: 0, touch: 400 };
+const DRAG_START_DELAY = { mouse: 0, touch: 400 } as const;
 
 /** The user picks a type, fills in the form, then places the ghost card in the list. */
 type AddStep =
