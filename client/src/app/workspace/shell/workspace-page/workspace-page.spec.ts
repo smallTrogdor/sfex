@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { page as browserPage } from 'vitest/browser';
 import type { SbbButtonElement } from '@sbb-esta/lyne-elements/button.pure.js';
 import { WorkspaceStore } from '../../data-access';
 import { WorkspacePage } from './workspace-page';
@@ -56,6 +57,9 @@ function texts(element: Element): string[] {
 describe('WorkspacePage', () => {
   let fixture: ComponentFixture<WorkspacePage>;
   let page: HTMLElement;
+
+  // The browser is desktop only. In the default narrow test frame, Lyne closes the side sidebar.
+  beforeAll(() => browserPage.viewport(1280, 900));
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -128,7 +132,9 @@ describe('WorkspacePage', () => {
     });
 
     function cards(): HTMLElement[] {
-      return Array.from(page.querySelectorAll<HTMLElement>('ol.card-list > li'));
+      return Array.from(
+        page.querySelectorAll<HTMLElement>('ol.card-list > li:not(.segment-insert)'),
+      );
     }
 
     /** `buttons` and `detail` keep Angular CDK from taking the event for a screen reader's. */
@@ -369,7 +375,7 @@ describe('WorkspacePage', () => {
     }
 
     function rows(): string[] {
-      return Array.from(page.querySelectorAll('ol.card-list > li'), (row) =>
+      return Array.from(page.querySelectorAll('ol.card-list > li:not(.segment-insert)'), (row) =>
         row.matches('.segment-boundary')
           ? `boundary ${texts(row).join(' ')}`
           : `card ${texts(row)[1]}`,
@@ -469,7 +475,7 @@ describe('WorkspacePage', () => {
     });
 
     function rows(): string[] {
-      return Array.from(page.querySelectorAll('ol.card-list > li'), (row) =>
+      return Array.from(page.querySelectorAll('ol.card-list > li:not(.segment-insert)'), (row) =>
         row.matches('.segment-boundary')
           ? `boundary ${texts(row)[0].split(' · ')[0]}`
           : `card ${texts(row)[1]}`,
@@ -653,7 +659,7 @@ describe('WorkspacePage', () => {
       }
 
       function listItem(index: number): HTMLElement {
-        return page.querySelectorAll<HTMLElement>('ol.card-list > li')[index];
+        return page.querySelectorAll<HTMLElement>('ol.card-list > li:not(.segment-insert)')[index];
       }
 
       it('moves the JourneyPoints a dragged Segment boundary passes', async () => {
@@ -691,6 +697,198 @@ describe('WorkspacePage', () => {
           'card B400',
         ]);
       });
+    });
+  });
+
+  describe('inserting and removing a SegmentProfile', () => {
+    const TWO_JOURNEY_PROFILE = `<JourneyProfile>
+  <SegmentProfileReference SP_ID="SP_1" SP_VersionMajor="1" SP_VersionMinor="0">
+    <TimingPointConstraints TP_StopSkipPass="Stopping_Point">
+      <TimingPointReference><TP_ID_Reference TP_ID="Alpwil"/></TimingPointReference>
+    </TimingPointConstraints>
+  </SegmentProfileReference>
+  <SegmentProfileReference SP_ID="SP_2" SP_VersionMajor="1" SP_VersionMinor="0"/>
+</JourneyProfile>
+`;
+    const SECOND = `<SegmentProfile SP_ID="SP_2" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="500" SP_Name="Zwei">
+  <SP_Points/>
+</SegmentProfile>
+`;
+    let store: WorkspaceStore;
+
+    beforeEach(async () => {
+      store = fixture.debugElement.injector.get(WorkspaceStore);
+      await store.upload([
+        new File([TWO_JOURNEY_PROFILE], 'SFERA_JP.xml'),
+        new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
+        new File([SECOND], 'SFERA_SP_2.xml'),
+      ]);
+      await fixture.whenStable();
+      // Focus can only move to a Segment boundary of the visible step.
+      weiter()!.click();
+      await fixture.whenStable();
+      page.querySelector<HTMLElement>('sbb-checkbox.segment-view-toggle')!.click();
+      await fixture.whenStable();
+    });
+
+    function inserts(): HTMLElement[] {
+      return Array.from(page.querySelectorAll<HTMLElement>('.segment-insert sbb-secondary-button'));
+    }
+
+    function rows(): string[] {
+      return Array.from(page.querySelectorAll('ol.card-list > li'), (row) =>
+        row.matches('.segment-insert')
+          ? 'insert'
+          : row.matches('.segment-boundary')
+            ? `boundary ${texts(row)[0].split(' · ')[0]}`
+            : `card ${texts(row)[1]}`,
+      );
+    }
+
+    async function type(selector: string, value: string): Promise<void> {
+      const input = page.querySelector<HTMLInputElement>(selector)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    }
+
+    function insertButton(): HTMLElement & { disabled: boolean } {
+      return page.querySelector('app-segment-profile-form sbb-button')!;
+    }
+
+    async function insertAt(index: number, length: string, name = ''): Promise<void> {
+      inserts()[index].click();
+      await fixture.whenStable();
+      await type('#new-segment-profile-length', length);
+      await type('#new-segment-profile-name', name);
+      insertButton().click();
+      await fixture.whenStable();
+    }
+
+    function removeButtons(): HTMLElement[] {
+      return Array.from(page.querySelectorAll<HTMLElement>('app-segment-boundary .remove'));
+    }
+
+    it('shows an Insert SegmentProfile action between every two Segment boundaries, and only in the Segment view', async () => {
+      expect(rows()).toEqual([
+        'insert',
+        'boundary SP_1',
+        'card Alpwil',
+        'card B400',
+        'insert',
+        'boundary SP_2',
+        'insert',
+      ]);
+
+      page.querySelector<HTMLElement>('sbb-checkbox.segment-view-toggle')!.click();
+      await fixture.whenStable();
+
+      expect(inserts()).toHaveLength(0);
+    });
+
+    it('needs SP_Length as whole metres above 0 and aborts without a change', async () => {
+      inserts()[1].click();
+      await fixture.whenStable();
+
+      expect(page.querySelector('sbb-sidebar sbb-sidebar-title')?.textContent).toContain(
+        'Insert SegmentProfile',
+      );
+      expect(insertButton().disabled).toBe(true);
+      for (const invalid of ['0', '-3', '1.5']) {
+        await type('#new-segment-profile-length', invalid);
+        expect(insertButton().disabled).toBe(true);
+        expect(page.querySelector('app-segment-profile-form sbb-error')).not.toBeNull();
+      }
+      await type('#new-segment-profile-length', '250');
+      expect(insertButton().disabled).toBe(false);
+
+      page.querySelector<HTMLElement>('app-segment-profile-form sbb-secondary-button')!.click();
+      await fixture.whenStable();
+
+      expect(page.querySelector('app-segment-profile-form')).toBeNull();
+      expect(store.segmentProfiles()).toHaveLength(2);
+      expect(store.reviewFiles().every((file) => !file.changed)).toBe(true);
+    });
+
+    it('inserts the SegmentProfile at the chosen gap and focuses its Segment boundary', async () => {
+      await insertAt(1, '250', 'Neuhof');
+
+      const ids = store.segmentProfiles().map((segmentProfile) => segmentProfile.segmentProfileId);
+      expect(ids).toEqual(['SP_1', expect.stringMatching(/^SP_[A-Za-z0-9]{20}$/), 'SP_2']);
+      expect(store.segmentProfiles()[1]).toMatchObject({ name: 'Neuhof', length: 250 });
+      expect(page.querySelector('app-segment-profile-form')).toBeNull();
+      await vi.waitFor(() =>
+        expect(document.activeElement?.getAttribute('aria-label')).toBe(
+          `Segment boundary ${ids[1]}, Neuhof, 250 m`,
+        ),
+      );
+    });
+
+    it('inserts above the first and below the last Segment boundary', async () => {
+      await insertAt(0, '100');
+      await insertAt(3, '200');
+
+      const lengths = store
+        .segmentProfiles()
+        .map((segmentProfile) => segmentProfile.uploaded && segmentProfile.length);
+      expect(lengths).toEqual([100, 1000, 500, 200]);
+    });
+
+    it('offers Remove only on a SegmentProfile inserted in this session', async () => {
+      expect(removeButtons()).toHaveLength(0);
+
+      await insertAt(2, '100');
+
+      expect(
+        Array.from(page.querySelectorAll('app-segment-boundary'), (boundary) =>
+          boundary.querySelector('.remove') ? 'removable' : 'fixed',
+        ),
+      ).toEqual(['fixed', 'fixed', 'removable']);
+    });
+
+    it('removes an empty inserted SegmentProfile without a dialog', async () => {
+      await insertAt(1, '100');
+
+      removeButtons()[0].click();
+      await fixture.whenStable();
+
+      expect(
+        store.segmentProfiles().map((segmentProfile) => segmentProfile.segmentProfileId),
+      ).toEqual(['SP_1', 'SP_2']);
+      expect(page.querySelector<HTMLElement & { isOpen: boolean }>('sbb-dialog')?.isOpen).toBe(
+        false,
+      );
+    });
+
+    it('asks before removing one with JourneyPoints, and moves them to the SegmentProfile above', async () => {
+      await insertAt(1, '100');
+      const id = store.segmentProfiles()[1].segmentProfileId;
+      store.moveSegmentBoundary(1, -1);
+      await fixture.whenStable();
+
+      removeButtons()[0].click();
+      await fixture.whenStable();
+      const dialogs = Array.from(
+        page.querySelectorAll<HTMLElement & { isOpen: boolean }>('sbb-dialog'),
+      );
+      await vi.waitFor(() => expect(dialogs.some((dialog) => dialog.isOpen)).toBe(true));
+      const open = dialogs.find((dialog) => dialog.isOpen)!;
+      expect(open.querySelector('sbb-dialog-title')?.textContent?.trim()).toBe(
+        `Remove ${id}? Its 1 JourneyPoint moves to SP_1.`,
+      );
+      expect(store.segmentProfiles()).toHaveLength(3);
+
+      open.querySelector<HTMLElement>('sbb-dialog-actions sbb-button')!.click();
+      await vi.waitFor(() => expect(store.segmentProfiles()).toHaveLength(2));
+      await fixture.whenStable();
+
+      expect(store.journeyPoints().map((point) => point.segmentProfileId)).toEqual([
+        'SP_1',
+        'SP_1',
+      ]);
+      expect(page.querySelector('[aria-live="polite"]')?.textContent).toBe(
+        `Removed ${id}. 1 JourneyPoint moved to SP_1`,
+      );
     });
   });
 });

@@ -1,16 +1,23 @@
 import { Component, computed, input, output } from '@angular/core';
+import { SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
 import type { JourneySegmentProfile } from '../../../../domain';
 
 /** The Segment boundary above the cards of one SegmentProfileReference in the Segment view. */
 @Component({
+  imports: [SbbSecondaryButton],
   selector: 'app-segment-boundary',
   styles: `
     :host {
       display: block;
     }
-    .boundary {
-      padding: 0.5rem 1rem;
+    .row {
+      display: flex;
+      align-items: center;
       border-top: 2px solid var(--sbb-color-charcoal);
+    }
+    .boundary {
+      flex: 1 1 auto;
+      padding: 0.5rem 1rem;
       font-weight: bold;
       font-variant-numeric: tabular-nums;
     }
@@ -22,7 +29,8 @@ import type { JourneySegmentProfile } from '../../../../domain';
       cursor: grab;
     }
     .boundary.previewing {
-      border-top-style: dashed;
+      outline: 2px dashed var(--sbb-color-charcoal);
+      outline-offset: -2px;
     }
     .hint {
       margin-left: 0.5rem;
@@ -30,26 +38,44 @@ import type { JourneySegmentProfile } from '../../../../domain';
       font-weight: normal;
       color: var(--sbb-color-4);
     }
-    .boundary.missing {
+    .remove {
+      margin-inline-end: 0.5rem;
+    }
+    .row.missing {
       border-top-style: dashed;
+    }
+    .boundary.missing {
       color: var(--sbb-color-4);
     }
   `,
   template: `
-    <div
-      class="boundary"
-      role="group"
-      tabindex="0"
-      [class.missing]="!segmentProfile().uploaded"
-      [class.movable]="movable()"
-      [class.previewing]="previewing()"
-      [attr.aria-label]="'Segment boundary ' + accessibleSummary()"
-      [attr.aria-description]="movable() ? keyboardHint : null"
-      (keydown)="keydown($event)"
-    >
-      {{ summary() }}
-      @if (previewing()) {
-        <span class="hint">Enter applies, Escape cancels</span>
+    <div class="row" [class.missing]="!segmentProfile().uploaded">
+      <div
+        class="boundary"
+        role="group"
+        tabindex="0"
+        [class.missing]="!segmentProfile().uploaded"
+        [class.movable]="movable()"
+        [class.previewing]="previewing()"
+        [attr.aria-label]="'Segment boundary ' + accessibleSummary()"
+        [attr.aria-description]="movable() ? keyboardHint : null"
+        (keydown)="keydown($event)"
+      >
+        {{ summary() }}
+        @if (previewing()) {
+          <span class="hint">Enter applies, Escape cancels</span>
+        }
+      </div>
+      @if (removable()) {
+        <sbb-secondary-button
+          class="remove"
+          size="s"
+          icon-name="trash-small"
+          [attr.aria-label]="'Remove ' + segmentProfile().segmentProfileId"
+          (click)="remove.emit()"
+        >
+          Remove
+        </sbb-secondary-button>
       }
     </div>
   `,
@@ -62,6 +88,9 @@ export class SegmentBoundary {
   readonly previewing = input(false);
   /** The user pressed Up (-1) or Down (1) to preview moving past one more card. */
   readonly nudge = output<-1 | 1>();
+  /** Whether the user can remove this SegmentProfile, which only an inserted one allows. */
+  readonly removable = input(false);
+  readonly remove = output<void>();
   readonly previewApply = output<void>();
   readonly previewCancel = output<void>();
 

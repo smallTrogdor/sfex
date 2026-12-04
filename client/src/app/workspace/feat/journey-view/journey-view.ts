@@ -5,7 +5,16 @@ import {
   type CdkDragDrop,
   type CdkDragSortEvent,
 } from '@angular/cdk/drag-drop';
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { SbbAutocomplete } from '@sbb-esta/lyne-angular/autocomplete';
 import { SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
 import { SbbCheckbox } from '@sbb-esta/lyne-angular/checkbox';
@@ -41,6 +50,7 @@ import { JourneyCard, journeyPointLabel } from './ui/journey-card';
 import { JourneyPointTypePicker } from './ui/journey-point-type-picker';
 import { NewJourneyPointForm } from './ui/new-journey-point-form';
 import { SegmentBoundary } from './ui/segment-boundary';
+import { SegmentProfileForm } from './ui/segment-profile-form';
 import { ServicePointForm } from './ui/service-point-form';
 import { SignalForm } from './ui/signal-form';
 
@@ -76,8 +86,17 @@ interface BoundaryRange {
   readonly belowCards: number;
 }
 
+/** The SegmentProfile the remove dialog asks about, and where its JourneyPoints go. */
+interface PendingRemove {
+  readonly segmentProfile: JourneySegmentProfile;
+  readonly cards: number;
+  readonly targetId: string;
+}
+
 /** The result of the dialog button that confirms a delete. */
 const CONFIRM_DELETE = 'delete';
+/** The result of the dialog button that confirms a remove. */
+const CONFIRM_REMOVE = 'remove';
 
 /** A card of the list, or the ghost card of a JourneyPoint being placed when `point` is missing. */
 interface ListEntry {
@@ -85,6 +104,8 @@ interface ListEntry {
   readonly point?: JourneyPoint;
   /** The Segment boundary of a SegmentProfileReference, in the Segment view. */
   readonly segmentProfile?: JourneySegmentProfile;
+  /** The Insert SegmentProfile action above SegmentProfileReference n, in the Segment view. */
+  readonly insertAt?: number;
 }
 
 /**
@@ -118,6 +139,7 @@ interface ListEntry {
     SbbSidebarContent,
     SbbSidebarTitle,
     SegmentBoundary,
+    SegmentProfileForm,
     ServicePointForm,
     SignalForm,
   ],
@@ -128,8 +150,10 @@ interface ListEntry {
 export class JourneyView {
   protected readonly store = inject(WorkspaceStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   private readonly ghostCard = viewChild<ElementRef<HTMLElement>>('ghostCard');
-  private readonly deleteDialog = viewChild(SbbDialog);
+  private readonly deleteDialog = viewChild('deleteDialog', { read: SbbDialog });
+  private readonly removeDialog = viewChild('removeDialog', { read: SbbDialog });
 
   protected readonly journeyLoaded = this.store.journeyLoaded;
   protected readonly journeyPoints = this.store.journeyPoints;
@@ -153,6 +177,10 @@ export class JourneyView {
 
   protected readonly boundaryPreview = signal<BoundaryPreview | undefined>(undefined);
 
+  /** The sidebar form inserts a SegmentProfile above SegmentProfileReference n. */
+  protected readonly insertingAt = signal<number | undefined>(undefined);
+  protected readonly pendingRemove = signal<PendingRemove | undefined>(undefined);
+
   protected readonly pendingDelete = signal<PendingDelete | undefined>(undefined);
   /** What the polite live region last announced. */
   protected readonly announcement = signal('');
@@ -174,6 +202,9 @@ export class JourneyView {
       return add.step === 'pickType'
         ? 'Add a JourneyPoint'
         : `New ${JOURNEY_POINT_KIND_LABELS[add.kind]}`;
+    }
+    if (this.insertingAt() !== undefined) {
+      return 'Insert SegmentProfile';
     }
     const point = this.selected();
     return point ? `${JOURNEY_POINT_KIND_LABELS[point.kind]}: ${journeyPointLabel(point)}` : '';
@@ -238,13 +269,21 @@ export class JourneyView {
     const shown = this.previewSegmentIndexes();
     const segmentIndexOf = (entry: ListEntry): number | undefined =>
       entry.point ? (shown.get(entry.key) ?? entry.point.segmentIndex) : ghostSegmentIndex;
-    return this.store
-      .segmentProfiles()
-      .flatMap((segmentProfile): ListEntry[] => [
+    const segmentProfiles = this.store.segmentProfiles();
+    const inserts = (insertAt: number): ListEntry => ({ key: `insert:${insertAt}`, insertAt });
+    return [
+      ...segmentProfiles.flatMap((segmentProfile): ListEntry[] => [
+        inserts(segmentProfile.segmentIndex),
         { key: `segment:${segmentProfile.segmentIndex}`, segmentProfile },
         ...cards.filter((entry) => segmentIndexOf(entry) === segmentProfile.segmentIndex),
-      ]);
+      ]),
+      ...(segmentProfiles.length > 0 ? [inserts(segmentProfiles.length)] : []),
+    ];
   });
+  /** The entries the drop list sorts: everything but the Insert SegmentProfile actions. */
+  private readonly dragEntries = computed(() =>
+    this.listEntries().filter((entry) => entry.insertAt === undefined),
+  );
   protected readonly preview = computed(() => this.store.previewAdd(this.hoverGap() ?? this.gap()));
   protected readonly draftLabel = computed(() => {
     const draft = this.draft();
@@ -260,6 +299,12 @@ export class JourneyView {
     const pending = this.pendingDelete();
     return pending ? `Delete ${describe(pending.point)} at ${pending.point.location} m?` : '';
   });
+  protected readonly removeQuestion = computed(() => {
+    const pending = this.pendingRemove();
+    return pending
+      ? `Remove ${pending.segmentProfile.segmentProfileId}? Its ${pending.cards} ${pending.cards === 1 ? 'JourneyPoint moves' : 'JourneyPoints move'} to ${pending.targetId}.`
+      : '';
+  });
   protected readonly keptLocationNote = computed(() => {
     const kept = this.pendingDelete()?.preview.keptLocation;
     return kept
@@ -270,6 +315,7 @@ export class JourneyView {
   protected readonly label = journeyPointLabel;
   protected readonly dragStartDelay = DRAG_START_DELAY;
   protected readonly confirmDelete = CONFIRM_DELETE;
+  protected readonly confirmRemove = CONFIRM_REMOVE;
   protected readonly kindLabels = JOURNEY_POINT_KIND_LABELS;
 
   protected cardId(key: string): string {
@@ -284,6 +330,7 @@ export class JourneyView {
       this.locationCodeError.set(undefined);
       this.foundKey.set(undefined);
     }
+    this.insertingAt.set(undefined);
     this.selectedKey.set(key);
   }
 
@@ -300,7 +347,7 @@ export class JourneyView {
    */
   protected drop(event: CdkDragDrop<unknown, unknown, string | undefined>): void {
     this.hoverGap.set(undefined);
-    const entries = this.listEntries();
+    const entries = this.dragEntries();
     const entry = entries[event.previousIndex];
     const cardsBefore = cardsBeforeAfterSort(entries, event.previousIndex, event.currentIndex);
     if (entry?.segmentProfile) {
@@ -318,13 +365,13 @@ export class JourneyView {
 
   protected sorted(event: CdkDragSortEvent<unknown, unknown>): void {
     this.hoverGap.set(
-      cardsBeforeAfterSort(this.listEntries(), event.previousIndex, event.currentIndex),
+      cardsBeforeAfterSort(this.dragEntries(), event.previousIndex, event.currentIndex),
     );
   }
 
   /** A Segment boundary moves only between its neighbouring Segment boundaries. */
   protected readonly staysBetweenBoundaries = (index: number, drag: CdkDrag): boolean => {
-    const entries = this.listEntries();
+    const entries = this.dragEntries();
     const own = entries.findIndex((entry) => entry.key === drag.data);
     if (!entries[own]?.segmentProfile) {
       return true;
@@ -348,6 +395,104 @@ export class JourneyView {
   protected setSegmentView(on: boolean): void {
     this.segmentView.set(on);
     this.boundaryPreview.set(undefined);
+    if (!on) {
+      this.insertingAt.set(undefined);
+    }
+  }
+
+  /** Opens the sidebar form that inserts a SegmentProfile above SegmentProfileReference `position`. */
+  protected openInsert(position: number): void {
+    if (this.adding()) {
+      return;
+    }
+    this.boundaryPreview.set(undefined);
+    this.selectedKey.set(undefined);
+    this.foundKey.set(undefined);
+    this.insertingAt.set(position);
+  }
+
+  protected insertSegmentProfile(fields: { readonly length: number; readonly name: string }): void {
+    const position = this.insertingAt();
+    const segmentProfileId =
+      position === undefined
+        ? undefined
+        : this.store.insertSegmentProfile(position, fields.length, fields.name);
+    if (position !== undefined && segmentProfileId) {
+      this.insertingAt.set(undefined);
+      this.announcement.set(`Inserted ${segmentProfileId}`);
+      // The new Segment boundary exists only after the next render.
+      afterNextRender(() => this.focusBoundary(position), { injector: this.injector });
+    }
+  }
+
+  /** Whether the Remove action shows: an inserted SegmentProfile whose JourneyPoints have a place to go. */
+  protected boundaryRemovable(entry: ListEntry): boolean {
+    const segmentProfile = entry.segmentProfile;
+    return (
+      !this.adding() &&
+      !!segmentProfile?.uploaded &&
+      segmentProfile.inserted &&
+      (this.cardsIn(segmentProfile) === 0 || !!this.neighbour(segmentProfile)?.uploaded)
+    );
+  }
+
+  /** Removes an empty inserted SegmentProfile at once and asks first when it has JourneyPoints. */
+  protected requestRemove(segmentProfile: JourneySegmentProfile): void {
+    const neighbour = this.neighbour(segmentProfile);
+    const cards = this.cardsIn(segmentProfile);
+    if (this.adding() || !segmentProfile.uploaded || !segmentProfile.inserted) {
+      return;
+    }
+    if (cards === 0) {
+      this.removeSegmentProfile(segmentProfile, 0, neighbour);
+    } else if (neighbour?.uploaded) {
+      this.pendingRemove.set({
+        segmentProfile,
+        cards,
+        targetId: neighbour.segmentProfileId,
+      });
+      this.removeDialog()?.open();
+    }
+  }
+
+  protected removeDialogClosed(result: unknown): void {
+    const pending = this.pendingRemove();
+    this.pendingRemove.set(undefined);
+    if (pending && result === CONFIRM_REMOVE) {
+      this.removeSegmentProfile(
+        pending.segmentProfile,
+        pending.cards,
+        this.neighbour(pending.segmentProfile),
+      );
+    }
+  }
+
+  private removeSegmentProfile(
+    segmentProfile: JourneySegmentProfile,
+    cards: number,
+    neighbour: JourneySegmentProfile | undefined,
+  ): void {
+    if (!this.store.removeSegmentProfile(segmentProfile.segmentProfileId)) {
+      return;
+    }
+    this.announcement.set(
+      cards === 0
+        ? `Removed ${segmentProfile.segmentProfileId}`
+        : `Removed ${segmentProfile.segmentProfileId}. ${cards} ${cards === 1 ? 'JourneyPoint' : 'JourneyPoints'} moved to ${neighbour?.segmentProfileId}`,
+    );
+    this.focusBoundary(Math.max(segmentProfile.segmentIndex - 1, 0));
+  }
+
+  /** The SegmentProfile above, or the one below when it is the first. */
+  private neighbour(segmentProfile: JourneySegmentProfile): JourneySegmentProfile | undefined {
+    const index = segmentProfile.segmentIndex > 0 ? segmentProfile.segmentIndex - 1 : 1;
+    return this.store.segmentProfiles().find((candidate) => candidate.segmentIndex === index);
+  }
+
+  private cardsIn(segmentProfile: JourneySegmentProfile): number {
+    return this.journeyPoints().filter(
+      (point) => point.segmentIndex === segmentProfile.segmentIndex,
+    ).length;
   }
 
   /** Up or Down previews moving the Segment boundary past one more card. */
@@ -422,6 +567,7 @@ export class JourneyView {
   }
 
   protected close(): void {
+    this.insertingAt.set(undefined);
     this.selectedKey.set(undefined);
     this.foundKey.set(undefined);
     this.locationCodeError.set(undefined);
@@ -429,6 +575,7 @@ export class JourneyView {
   }
 
   protected openAdd(): void {
+    this.insertingAt.set(undefined);
     this.boundaryPreview.set(undefined);
     this.selectedKey.set(undefined);
     this.foundKey.set(undefined);
