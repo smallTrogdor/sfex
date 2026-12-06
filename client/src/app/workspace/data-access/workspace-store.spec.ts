@@ -159,7 +159,7 @@ describe('WorkspaceStore', () => {
       expect(store.journeyLoaded()).toBe(false);
       expect(store.journeyPoints()).toEqual([]);
       expect(store.importedFiles()).toEqual([]);
-      expect(store.missingSegmentProfiles()).toEqual([]);
+      expect(store.unresolvedReferences()).toEqual([]);
     });
 
     it('lists every uploaded file in upload order as used, with its size and root', async () => {
@@ -171,7 +171,7 @@ describe('WorkspaceStore', () => {
           size: SP_SHORT.size,
           root: 'SegmentProfile',
           status: 'used',
-          order: 2,
+          segmentIndex: 2,
         },
         {
           fileName: 'SFERA_TC_TEST.xml',
@@ -185,7 +185,7 @@ describe('WorkspaceStore', () => {
           size: SP_LONG.size,
           root: 'SegmentProfile',
           status: 'used',
-          order: 0,
+          segmentIndex: 0,
         },
       ]);
       expect(store.trainNumber()).toBe('9901');
@@ -278,24 +278,24 @@ describe('WorkspaceStore', () => {
       expect(store.importedFiles().map((file) => file.status)).toEqual(['used', 'used']);
     });
 
-    it('names the referenced SegmentProfiles that were not uploaded, in journey order', async () => {
+    it('names the Unresolved SegmentProfileReferences, in journey order', async () => {
       await store.upload([SP_SHORT, JP, SP_LONG]);
 
-      expect(store.missingSegmentProfiles()).toEqual(['SP_MISSING']);
+      expect(store.unresolvedReferences()).toEqual(['SP_MISSING']);
     });
 
-    it('names a referenced SegmentProfile whose file was skipped as malformed', async () => {
+    it('names a reference whose SegmentProfile was skipped as malformed as unresolved', async () => {
       const brokenLong = new File(['<SegmentProfile SP_ID="SP_LONG">'], 'SFERA_SP_LONG.xml');
 
       await store.upload([JP, brokenLong, SP_SHORT]);
 
-      expect(store.missingSegmentProfiles()).toEqual(['SP_LONG', 'SP_MISSING']);
+      expect(store.unresolvedReferences()).toEqual(['SP_LONG', 'SP_MISSING']);
     });
 
-    it('names no SegmentProfile without a JourneyProfile', async () => {
+    it('names no unresolved reference without a JourneyProfile', async () => {
       await store.upload([SP_LONG, TC]);
 
-      expect(store.missingSegmentProfiles()).toEqual([]);
+      expect(store.unresolvedReferences()).toEqual([]);
     });
 
     it('replaces the whole Journey and its imported files on a new upload', async () => {
@@ -310,7 +310,7 @@ describe('WorkspaceStore', () => {
           status: 'used',
         },
       ]);
-      expect(store.missingSegmentProfiles()).toEqual([]);
+      expect(store.unresolvedReferences()).toEqual([]);
       expect(store.trainNumber()).toBeUndefined();
       expect(Object.keys(await unzip(store.exportArchive().blob))).toEqual(['SFERA_SP_SHORT.xml']);
     });

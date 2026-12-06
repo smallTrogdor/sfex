@@ -1,6 +1,6 @@
 import { lint, type Diagnostic } from 'sfex-lint';
 import type { ReviewProblem } from '../domain';
-import type { ProfileRoot } from './sfera-file';
+import type { ProfileRoot } from '../domain';
 
 /** One uploaded file as the Review step lists it. */
 export interface ReviewFile {

@@ -6,8 +6,8 @@ import { children, childText, firstChild, sameSegmentProfile } from './sfera-xml
 /** What an upload made of the files, read once at upload. */
 export interface JourneyImport {
   readonly files: readonly ImportedFile[];
-  /** The SP_IDs of the SegmentProfileReferences without an uploaded SegmentProfile, in journey order. */
-  readonly missingSegmentProfiles: readonly string[];
+  /** The SP_IDs of the Unresolved SegmentProfileReferences, in journey order. */
+  readonly unresolvedReferences: readonly string[];
   /** The operational train number of the JourneyProfile. */
   readonly trainNumber?: string;
 }
@@ -26,16 +26,7 @@ export function summarizeImport(uploads: readonly UploadedFile[]): JourneyImport
     : [];
   const files = uploads.map(({ size, result }): ImportedFile => {
     if (!result.ok) {
-      const { skipped } = result;
-      return skipped.reason === 'notWellFormed'
-        ? { fileName: skipped.fileName, size, status: 'skipped', reason: { kind: 'notWellFormed' } }
-        : {
-            fileName: skipped.fileName,
-            size,
-            root: skipped.root,
-            status: 'skipped',
-            reason: { kind: 'unsupportedRoot', root: skipped.root },
-          };
+      return { ...result.skipped, size, status: 'skipped' };
     }
     const { document } = result;
     const file = { fileName: document.fileName, size, root: document.root };
@@ -57,14 +48,14 @@ export function summarizeImport(uploads: readonly UploadedFile[]): JourneyImport
         if (!journeyProfile) {
           return { ...file, status: 'used' };
         }
-        const order = referenceIndex(references, document);
-        return order === undefined
+        const segmentIndex = referenceIndex(references, document);
+        return segmentIndex === undefined
           ? unused({ kind: 'unreferencedSegmentProfile' })
-          : { ...file, status: 'used', order };
+          : { ...file, status: 'used', segmentIndex };
       }
     }
   });
-  const missingSegmentProfiles = references
+  const unresolvedReferences = references
     .filter(
       (reference) =>
         !segmentProfiles.some((segmentProfile) =>
@@ -72,7 +63,7 @@ export function summarizeImport(uploads: readonly UploadedFile[]): JourneyImport
         ),
     )
     .map((reference) => reference.getAttribute('SP_ID') ?? '');
-  return { files, missingSegmentProfiles, trainNumber: trainNumber(journeyProfile) };
+  return { files, unresolvedReferences, trainNumber: trainNumber(journeyProfile) };
 }
 
 function referenceIndex(

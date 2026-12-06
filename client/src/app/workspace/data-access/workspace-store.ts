@@ -37,7 +37,7 @@ import { readSferaFile, writeSferaFile, type SferaDocument } from './sfera-file'
 export class WorkspaceStore {
   private readonly documents = signal<readonly SferaDocument[]>([]);
   /** What the last upload made of each file. Edits do not change it. */
-  private readonly lastImport = signal<JourneyImport>({ files: [], missingSegmentProfiles: [] });
+  private readonly lastImport = signal<JourneyImport>({ files: [], unresolvedReferences: [] });
   /**
    * The text of each document right after the upload, in the order of `documents`. Review compares
    * against this and not against the uploaded text, so the start tags that the DOM joins into one
@@ -52,8 +52,8 @@ export class WorkspaceStore {
   readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
   /** Every uploaded file in upload order, with whether the Journey uses it. */
   readonly importedFiles = computed(() => this.lastImport().files);
-  /** The SP_IDs that the JourneyProfile references without an uploaded, readable SegmentProfile. */
-  readonly missingSegmentProfiles = computed(() => this.lastImport().missingSegmentProfiles);
+  /** The SP_IDs of the Unresolved SegmentProfileReferences, in journey order. */
+  readonly unresolvedReferences = computed(() => this.lastImport().unresolvedReferences);
   /** The operational train number of the JourneyProfile. */
   readonly trainNumber = computed(() => this.lastImport().trainNumber);
   readonly journeyLoaded = computed(() => this.documents().length > 0);

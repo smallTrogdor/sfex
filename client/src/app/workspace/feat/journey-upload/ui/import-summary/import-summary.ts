@@ -2,9 +2,17 @@ import { Component, computed, input, signal } from '@angular/core';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
 import { SbbTableWrapper } from '@sbb-esta/lyne-angular/table';
 import { SbbTag, SbbTagGroup } from '@sbb-esta/lyne-angular/tag';
-import type { ImportedFile, ImportedFileReason, ImportedFileStatus } from '../../../../domain';
+import type { SbbTagElement } from '@sbb-esta/lyne-elements/tag.pure.js';
+import {
+  needsAttention,
+  PROFILE_ROOTS,
+  type ImportedFile,
+  type ImportedFileReason,
+  type ImportedFileStatus,
+  type ProfileRoot,
+} from '../../../../domain';
 
-type Filter = 'all' | 'attention' | 'JourneyProfile' | 'SegmentProfile' | 'TrainCharacteristics';
+type Filter = 'all' | 'attention' | ProfileRoot;
 
 const STATUS_RANK: Record<ImportedFileStatus, number> = { skipped: 0, unused: 1, used: 2 };
 const STATUS_LABEL: Record<ImportedFileStatus, string> = {
@@ -12,7 +20,6 @@ const STATUS_LABEL: Record<ImportedFileStatus, string> = {
   unused: 'Unused',
   used: 'Used',
 };
-const TYPES = ['JourneyProfile', 'SegmentProfile', 'TrainCharacteristics'] as const;
 
 /**
  * One row per uploaded file. Skipped files come first, then unused files, then the used ones.
@@ -40,7 +47,7 @@ const TYPES = ['JourneyProfile', 'SegmentProfile', 'TrainCharacteristics'] as co
       color: var(--sbb-color-error);
       font-weight: 700;
     }
-    .missing {
+    .unresolved {
       margin: 0;
       color: var(--sbb-color-error);
     }
@@ -86,11 +93,7 @@ const TYPES = ['JourneyProfile', 'SegmentProfile', 'TrainCharacteristics'] as co
   `,
   template: `
     <div class="filters">
-      <sbb-tag-group
-        size="s"
-        accessibilityLabel="Show files"
-        (input)="filter.set($any($event.target).value)"
-      >
+      <sbb-tag-group size="s" accessibilityLabel="Show files" (input)="chooseFilter($event)">
         @for (chip of chips(); track chip.filter) {
           <sbb-tag [value]="chip.filter" [checked]="chip.filter === filter()">
             {{ chip.label }}
@@ -106,8 +109,8 @@ const TYPES = ['JourneyProfile', 'SegmentProfile', 'TrainCharacteristics'] as co
       </sbb-form-field>
     </div>
 
-    @if (missingSegmentProfiles().length > 0) {
-      <p class="missing">{{ missingLine() }}</p>
+    @if (unresolvedReferences().length > 0) {
+      <p class="unresolved">{{ unresolvedLine() }}</p>
     }
 
     <sbb-table-wrapper>
@@ -145,7 +148,7 @@ export class ImportSummary {
   /** Every uploaded file, in upload order. */
   readonly files = input.required<readonly ImportedFile[]>();
   /** The SP_IDs that the JourneyProfile references without an uploaded, readable SegmentProfile. */
-  readonly missingSegmentProfiles = input.required<readonly string[]>();
+  readonly unresolvedReferences = input.required<readonly string[]>();
 
   protected readonly filter = signal<Filter>('all');
   protected readonly query = signal('');
@@ -160,9 +163,9 @@ export class ImportSummary {
       {
         filter: 'attention',
         label: 'Needs attention',
-        count: files.filter((file) => file.status !== 'used').length,
+        count: files.filter(needsAttention).length,
       },
-      ...TYPES.map((type) => ({
+      ...PROFILE_ROOTS.map((type) => ({
         filter: type,
         label: type,
         count: files.filter((file) => file.root === type).length,
@@ -180,18 +183,22 @@ export class ImportSummary {
         (a, b) =>
           STATUS_RANK[a.status] - STATUS_RANK[b.status] ||
           typeRank(a) - typeRank(b) ||
-          (a.order ?? Infinity) - (b.order ?? Infinity),
+          (a.segmentIndex ?? Infinity) - (b.segmentIndex ?? Infinity),
       );
   });
 
-  protected readonly missingLine = computed(() => {
-    const missing = this.missingSegmentProfiles();
-    const subject =
-      missing.length === 1
-        ? '1 SegmentProfile that is missing or was skipped'
-        : `${missing.length} SegmentProfiles that are missing or were skipped`;
-    return `The JourneyProfile references ${subject}: ${missing.join(', ')}.`;
+  protected readonly unresolvedLine = computed(() => {
+    const unresolved = this.unresolvedReferences();
+    const sentences =
+      unresolved.length === 1
+        ? '1 unresolved SegmentProfileReference. Its SegmentProfile is missing or was skipped'
+        : `${unresolved.length} unresolved SegmentProfileReferences. Their SegmentProfiles are missing or were skipped`;
+    return `The JourneyProfile has ${sentences}: ${unresolved.join(', ')}.`;
   });
+
+  protected chooseFilter(event: Event): void {
+    this.filter.set(chosenFilter(event));
+  }
 
   protected readonly countLine = computed(() => {
     const files = this.files();
@@ -201,12 +208,16 @@ export class ImportSummary {
   });
 }
 
+function chosenFilter(event: Event): Filter {
+  return (event.target as SbbTagElement<Filter>).value ?? 'all';
+}
+
 function matchesFilter(file: ImportedFile, filter: Filter): boolean {
   switch (filter) {
     case 'all':
       return true;
     case 'attention':
-      return file.status !== 'used';
+      return needsAttention(file);
     default:
       return file.root === filter;
   }
@@ -215,10 +226,10 @@ function matchesFilter(file: ImportedFile, filter: Filter): boolean {
 /** The profile types in their order, then other roots, then files without a root. */
 function typeRank({ root }: ImportedFile): number {
   if (root === undefined) {
-    return TYPES.length + 1;
+    return PROFILE_ROOTS.length + 1;
   }
-  const index = (TYPES as readonly string[]).indexOf(root);
-  return index === -1 ? TYPES.length : index;
+  const index = (PROFILE_ROOTS as readonly string[]).indexOf(root);
+  return index === -1 ? PROFILE_ROOTS.length : index;
 }
 
 function describeReason(reason: ImportedFileReason): string {

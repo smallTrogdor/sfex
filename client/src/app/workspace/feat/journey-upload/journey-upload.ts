@@ -23,7 +23,7 @@ export class JourneyUpload {
 
   protected readonly journeyLoaded = this.store.journeyLoaded;
   protected readonly files = this.store.importedFiles;
-  protected readonly missingSegmentProfiles = this.store.missingSegmentProfiles;
+  protected readonly unresolvedReferences = this.store.unresolvedReferences;
   /** Whether files are dragged over the bar. */
   protected readonly dragging = signal(false);
 
@@ -47,6 +47,14 @@ export class JourneyUpload {
   protected allowDrop(event: DragEvent): void {
     event.preventDefault();
     this.dragging.set(true);
+  }
+
+  /** Leaving the bar for one of its children is no leave. */
+  protected leaveBar(event: DragEvent): void {
+    const bar = event.currentTarget as HTMLElement;
+    if (!bar.contains(event.relatedTarget as Node | null)) {
+      this.dragging.set(false);
+    }
   }
 
   protected takeFromBar(event: DragEvent): void {

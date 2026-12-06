@@ -1,10 +1,4 @@
-const PROFILE_ROOTS = ['JourneyProfile', 'SegmentProfile', 'TrainCharacteristics'] as const;
-
-export type ProfileRoot = (typeof PROFILE_ROOTS)[number];
-
-function isProfileRoot(root: string): root is ProfileRoot {
-  return (PROFILE_ROOTS as readonly string[]).includes(root);
-}
+import { isProfileRoot, type ProfileRoot, type SkipReason } from '../domain';
 
 /** One uploaded file. The DOM document is the state. */
 export interface SferaDocument {
@@ -16,9 +10,12 @@ export interface SferaDocument {
 }
 
 /** A file the editor cannot hold as a document. */
-export type SkippedFile =
-  | { readonly fileName: string; readonly reason: 'notWellFormed' }
-  | { readonly fileName: string; readonly reason: 'unsupportedRoot'; readonly root: string };
+export interface SkippedFile {
+  readonly fileName: string;
+  /** The root element, when the file is well-formed. */
+  readonly root?: string;
+  readonly reason: SkipReason;
+}
 
 export type ReadResult =
   | { readonly ok: true; readonly document: SferaDocument }
@@ -30,11 +27,11 @@ export function readSferaFile(fileName: string, text: string): ReadResult {
   const xml = new DOMParser().parseFromString(text, 'application/xml');
   // Browsers report a parse error as an XHTML parsererror element inside the result.
   if (xml.getElementsByTagNameNS(XHTML_NAMESPACE, 'parsererror').length > 0) {
-    return { ok: false, skipped: { fileName, reason: 'notWellFormed' } };
+    return { ok: false, skipped: { fileName, reason: { kind: 'notWellFormed' } } };
   }
   const root = xml.documentElement.localName;
   if (!isProfileRoot(root)) {
-    return { ok: false, skipped: { fileName, reason: 'unsupportedRoot', root } };
+    return { ok: false, skipped: { fileName, root, reason: { kind: 'unsupportedRoot', root } } };
   }
   // File.text() has already dropped any byte order mark.
   const declaration = /^(<\?xml[^?]*\?>)/.exec(text)?.[1];

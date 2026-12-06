@@ -156,10 +156,10 @@ describe('JourneyUpload', () => {
     return rows().map(([, , file]) => file);
   }
 
-  function missingLine(): string | undefined {
+  function unresolvedLine(): string | undefined {
     return Array.from(page.querySelectorAll('p'))
       .map((paragraph) => paragraph.textContent?.trim() ?? '')
-      .find((text) => text.startsWith('The JourneyProfile references'));
+      .find((text) => text.startsWith('The JourneyProfile has'));
   }
 
   it('counts the files per chip and shows only the files of the chosen chip', async () => {
@@ -198,16 +198,16 @@ describe('JourneyUpload', () => {
     expect(page.textContent).toContain('2 of 4 files');
   });
 
-  it('names the referenced SegmentProfiles that are missing, until an upload has them all', async () => {
+  it('names the unresolved SegmentProfileReferences, until an upload resolves them all', async () => {
     await drop([JP, SP_B], dropzone());
 
-    expect(missingLine()).toBe(
-      'The JourneyProfile references 2 SegmentProfiles that are missing or were skipped: SP_A, SP_GONE.',
+    expect(unresolvedLine()).toBe(
+      'The JourneyProfile has 2 unresolved SegmentProfileReferences. Their SegmentProfiles are missing or were skipped: SP_A, SP_GONE.',
     );
 
     await dropOnBar([JP, SP_A, SP_B, segmentProfile('SP_GONE', 'sp-gone.xml')]);
 
-    expect(missingLine()).toBeUndefined();
+    expect(unresolvedLine()).toBeUndefined();
   });
 
   it('gives the shown files, the total files and the total size below the table', async () => {
