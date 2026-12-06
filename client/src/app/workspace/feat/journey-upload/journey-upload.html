@@ -1,16 +1,28 @@
-<sbb-file-selector
-  multiple
-  accept=".xml,application/xml,text/xml"
-  accessibilityLabel="Upload the JourneyProfile, SegmentProfile and TrainCharacteristics files of one Journey"
-  (fileChanged)="upload($event.files)"
-/>
+@if (journeyLoaded()) {
+  <div
+    class="bar"
+    role="group"
+    aria-label="Replace the Journey"
+    [class.dragging]="dragging()"
+    (dragover)="allowDrop($event)"
+    (dragleave)="dragging.set(false)"
+    (drop)="takeFromBar($event)"
+  >
+    <p>
+      <strong>{{ loadedLine() }}</strong> Drop files here to replace the Journey.
+    </p>
+    <input #picker type="file" multiple hidden (change)="takeFromPicker(picker)" />
+    <sbb-secondary-button size="s" (click)="picker.click()">Choose files</sbb-secondary-button>
+  </div>
+} @else {
+  <sbb-file-selector-dropzone
+    multiple
+    titleContent="Drop the files of one Journey"
+    accessibilityLabel="Upload the JourneyProfile, SegmentProfile and TrainCharacteristics files of one Journey"
+    (fileChanged)="takeFromDropzone($event)"
+  />
+}
 
-@if (notices().length > 0) {
-  <ul class="notices" aria-label="Skipped files">
-    @for (notice of notices(); track $index) {
-      <li>
-        <sbb-notification type="warn" readOnly>{{ notice }}</sbb-notification>
-      </li>
-    }
-  </ul>
+@if (files().length > 0) {
+  <app-import-summary [files]="files()" [missingSegmentProfiles]="missingSegmentProfiles()" />
 }

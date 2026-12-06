@@ -27,15 +27,17 @@ import {
   type SignalEntry,
 } from './journey-edits';
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
+import { summarizeImport, type JourneyImport } from './journey-import';
 import { indexJourney, projectJourney, type IndexedJourneyPoint } from './journey-projection';
 import { lintTexts, type ReviewFile } from './review';
-import { readSferaFile, writeSferaFile, type SferaDocument, type SkippedFile } from './sfera-file';
+import { readSferaFile, writeSferaFile, type SferaDocument } from './sfera-file';
 
 /** The one owner of the uploaded documents of the Journey. */
 @Injectable()
 export class WorkspaceStore {
   private readonly documents = signal<readonly SferaDocument[]>([]);
-  private readonly skipped = signal<readonly SkippedFile[]>([]);
+  /** What the last upload made of each file. Edits do not change it. */
+  private readonly lastImport = signal<JourneyImport>({ files: [], missingSegmentProfiles: [] });
   /**
    * The text of each document right after the upload, in the order of `documents`. Review compares
    * against this and not against the uploaded text, so the start tags that the DOM joins into one
@@ -48,7 +50,12 @@ export class WorkspaceStore {
 
   /** The JourneyPoints of the Journey, in journey order. */
   readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
-  readonly skippedFiles = this.skipped.asReadonly();
+  /** Every uploaded file in upload order, with whether the Journey uses it. */
+  readonly importedFiles = computed(() => this.lastImport().files);
+  /** The SP_IDs that the JourneyProfile references without an uploaded, readable SegmentProfile. */
+  readonly missingSegmentProfiles = computed(() => this.lastImport().missingSegmentProfiles);
+  /** The operational train number of the JourneyProfile. */
+  readonly trainNumber = computed(() => this.lastImport().trainNumber);
   readonly journeyLoaded = computed(() => this.documents().length > 0);
   /** Every uploaded file in upload order, with whether it differs from the upload. */
   readonly reviewFiles = computed<readonly ReviewFile[]>(() => {
@@ -98,19 +105,14 @@ export class WorkspaceStore {
     if (upload !== this.uploadCount) {
       return;
     }
-    const documents: SferaDocument[] = [];
-    const skipped: SkippedFile[] = [];
-    files.forEach((file, index) => {
-      const result = readSferaFile(file.name, texts[index]);
-      if (result.ok) {
-        documents.push(result.document);
-      } else {
-        skipped.push(result.skipped);
-      }
-    });
+    const uploads = files.map((file, index) => ({
+      size: file.size,
+      result: readSferaFile(file.name, texts[index]),
+    }));
+    const documents = uploads.flatMap(({ result }) => (result.ok ? [result.document] : []));
     this.documents.set(documents);
     this.baselines.set(documents.map(writeSferaFile));
-    this.skipped.set(skipped);
+    this.lastImport.set(summarizeImport(uploads));
   }
 
   /** The text of the file before the edits and as exported now. Nothing if no file has the key. */

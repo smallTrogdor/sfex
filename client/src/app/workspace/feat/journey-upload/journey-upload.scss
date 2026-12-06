@@ -1,14 +1,33 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.5rem;
 }
 
-.notices {
+sbb-file-selector-dropzone {
+  width: 100%;
+}
+
+.bar {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border: 1px dashed var(--sbb-color-5);
+  border-radius: var(--sbb-border-radius-4x);
+  color: var(--sbb-color-4);
+}
+
+.bar p {
   margin: 0;
-  padding: 0;
-  list-style: none;
+}
+
+.bar strong {
+  color: var(--sbb-color-2);
+}
+
+.bar.dragging {
+  border-color: var(--sbb-color-2);
+  background: var(--sbb-background-color-3);
 }
