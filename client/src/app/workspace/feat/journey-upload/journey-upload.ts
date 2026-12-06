@@ -9,7 +9,7 @@ import { PrototypeVariantC } from './prototype-variant-c';
 import { PrototypeVariantSwitcher } from './prototype-variant-switcher';
 
 // PROTOTYPE for #81: three summaries of an import, switchable with ?variant=A|B|C.
-const VARIANTS = { A: 'Report', B: 'Route ribbon', C: 'Ledger' };
+const VARIANTS = { A: 'Report', B: 'Route ribbon', C: 'Ledger', D: 'Ledger, Lyne table' };
 
 @Component({
   imports: [

@@ -10,7 +10,7 @@
       <strong>{{ s.train ? 'Train ' + s.train.number : 'Journey' }} loaded from {{ s.files.length }} files.</strong>
       Drop files here to replace the Journey.
     </span>
-    <input #picker type="file" multiple accept=".xml" hidden (change)="fromInput(picker)" />
+    <input #picker type="file" multiple hidden (change)="fromInput(picker)" />
     <sbb-secondary-button size="s" (click)="picker.click()">Choose files</sbb-secondary-button>
   </div>
   @switch (variant()) {
@@ -20,6 +20,9 @@
     @case ('C') {
       <app-prototype-variant-c [summary]="s" />
     }
+    @case ('D') {
+      <app-prototype-variant-c [summary]="s" [lyne]="true" />
+    }
     @default {
       <app-prototype-variant-a [summary]="s" />
     }
@@ -27,7 +30,6 @@
 } @else {
   <sbb-file-selector-dropzone
     multiple
-    accept=".xml,application/xml,text/xml"
     titleContent="Drop the files of one Journey"
     accessibilityLabel="Upload the JourneyProfile, SegmentProfile and TrainCharacteristics files of one Journey"
     (fileChanged)="fromSelector($any($event))"

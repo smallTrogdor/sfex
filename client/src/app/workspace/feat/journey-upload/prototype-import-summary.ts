@@ -70,6 +70,9 @@ interface Parsed {
 export async function summarize(files: readonly File[]): Promise<ImportSummary> {
   const parsed: Parsed[] = await Promise.all(
     files.map(async (file) => {
+      if (!/\.xml$/i.test(file.name)) {
+        return { fileName: file.name, size: file.size, skipReason: 'Not an XML file' };
+      }
       const xml = new DOMParser().parseFromString(await file.text(), 'application/xml');
       if (xml.getElementsByTagName('parsererror').length > 0) {
         return { fileName: file.name, size: file.size, skipReason: 'Not well-formed XML' };
