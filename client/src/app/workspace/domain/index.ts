@@ -11,6 +11,16 @@ export {
 export { diffLines, foldContext, type DiffLine, type DiffRow } from './line-diff';
 export { compareJourneyOrder } from './journey-order';
 export type { JourneyPosition, JourneyPoint, ServicePoint, Signal } from './journey-points';
+export {
+  isProfileRoot,
+  needsAttention,
+  PROFILE_ROOTS,
+  type ImportedFile,
+  type ImportedFileReason,
+  type ImportedFileStatus,
+  type ProfileRoot,
+  type SkipReason,
+} from './imported-file';
 export type { ReviewProblem } from './review-problem';
 export { matchesSearch } from './journey-search';
 export {

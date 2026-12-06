@@ -29,3 +29,9 @@ _Avoid_: Band, divider, segment header
 
 **Review**:
 The step where the user sees, per file, how the XML differs from what was imported, before exporting or editing further.
+
+**Skipped file**:
+An uploaded file that the editor cannot read as a **JourneyProfile**, **SegmentProfile** or **TrainCharacteristics**, because it is not well-formed XML or has another root.
+
+**Unused file**:
+An uploaded file that the editor reads but the **Journey** does not use: a second **JourneyProfile**, a second **TrainCharacteristics**, or a **SegmentProfile** that the **JourneyProfile** does not reference.

@@ -13,9 +13,6 @@
     <sbb-step>
       <section class="step" aria-label="Journey files">
         <app-journey-upload />
-        @if (journeyLoaded()) {
-          <p class="hint">A Journey is loaded. Uploading files replaces it.</p>
-        }
         <div class="actions">
           <sbb-button sbb-stepper-next [disabled]="!journeyLoaded()">Weiter</sbb-button>
         </div>

@@ -78,7 +78,7 @@ describe('WorkspacePage', () => {
     ).toEqual(['Importieren', 'Bearbeiten', 'Überprüfen']);
     expect(page.textContent).toContain('No Journey is loaded.');
     expect(weiter()?.disabled).toBe(true);
-    for (const tag of ['sbb-stepper', 'sbb-file-selector', 'sbb-button']) {
+    for (const tag of ['sbb-stepper', 'sbb-file-selector-dropzone', 'sbb-button']) {
       expect(page.querySelector(tag)).toBeInstanceOf(customElements.get(tag));
     }
   });

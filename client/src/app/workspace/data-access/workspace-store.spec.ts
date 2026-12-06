@@ -158,18 +158,55 @@ describe('WorkspaceStore', () => {
     it('holds no Journey before the first upload', () => {
       expect(store.journeyLoaded()).toBe(false);
       expect(store.journeyPoints()).toEqual([]);
-      expect(store.skippedFiles()).toEqual([]);
+      expect(store.importedFiles()).toEqual([]);
+      expect(store.unresolvedReferences()).toEqual([]);
+    });
+
+    it('lists every uploaded file in upload order as used, with its size and root', async () => {
+      await store.upload([SP_SHORT, TC, JP, SP_LONG]);
+
+      expect(store.importedFiles()).toEqual([
+        {
+          fileName: 'SFERA_SP_SHORT.xml',
+          size: SP_SHORT.size,
+          root: 'SegmentProfile',
+          status: 'used',
+          segmentIndex: 2,
+        },
+        {
+          fileName: 'SFERA_TC_TEST.xml',
+          size: TC.size,
+          root: 'TrainCharacteristics',
+          status: 'used',
+        },
+        { fileName: 'SFERA_JP_TEST.xml', size: JP.size, root: 'JourneyProfile', status: 'used' },
+        {
+          fileName: 'SFERA_SP_LONG.xml',
+          size: SP_LONG.size,
+          root: 'SegmentProfile',
+          status: 'used',
+          segmentIndex: 0,
+        },
+      ]);
+      expect(store.trainNumber()).toBe('9901');
     });
 
     it('skips files it cannot hold as documents and loads the others', async () => {
       await store.upload([BROKEN, JP, MESSAGE, SP_LONG]);
 
-      expect(store.skippedFiles()).toEqual([
-        { fileName: 'not-well-formed.xml', reason: 'notWellFormed' },
+      expect(store.importedFiles().filter((file) => file.status === 'skipped')).toEqual([
+        {
+          fileName: 'not-well-formed.xml',
+          size: BROKEN.size,
+          status: 'skipped',
+          reason: { kind: 'notWellFormed' },
+        },
         {
           fileName: 'unsupported-root.xml',
-          reason: 'unsupportedRoot',
+          size: MESSAGE.size,
           root: 'SFERA_G2B_ReplyMessage',
+          status: 'skipped',
+          reason: { kind: 'unsupportedRoot', root: 'SFERA_G2B_ReplyMessage' },
         },
       ]);
       expect(store.journeyLoaded()).toBe(true);
@@ -190,15 +227,91 @@ describe('WorkspaceStore', () => {
 
       await store.upload([invalid]);
 
-      expect(store.skippedFiles()).toEqual([]);
+      expect(store.importedFiles().map((file) => file.status)).toEqual(['used']);
       expect(store.journeyLoaded()).toBe(true);
     });
 
-    it('replaces the whole Journey and its skipped files on a new upload', async () => {
+    it('marks a second JourneyProfile and a second TrainCharacteristics as unused', async () => {
+      const secondJourneyProfile = new File([journeyProfile], 'SFERA_JP_OTHER.xml');
+      const secondTrainCharacteristics = new File([trainCharacteristics], 'SFERA_TC_OTHER.xml');
+
+      await store.upload([JP, TC, secondJourneyProfile, secondTrainCharacteristics]);
+
+      expect(store.importedFiles().slice(2)).toEqual([
+        {
+          fileName: 'SFERA_JP_OTHER.xml',
+          size: secondJourneyProfile.size,
+          root: 'JourneyProfile',
+          status: 'unused',
+          reason: { kind: 'secondJourneyProfile' },
+        },
+        {
+          fileName: 'SFERA_TC_OTHER.xml',
+          size: secondTrainCharacteristics.size,
+          root: 'TrainCharacteristics',
+          status: 'unused',
+          reason: { kind: 'secondTrainCharacteristics' },
+        },
+      ]);
+    });
+
+    it('marks a SegmentProfile that the JourneyProfile does not reference as unused', async () => {
+      const other = new File(
+        ['<SegmentProfile SP_ID="SP_LONG" SP_VersionMajor="2" SP_VersionMinor="0"/>'],
+        'SFERA_SP_LONG_V2.xml',
+      );
+
+      await store.upload([JP, other]);
+
+      expect(store.importedFiles()[1]).toEqual({
+        fileName: 'SFERA_SP_LONG_V2.xml',
+        size: other.size,
+        root: 'SegmentProfile',
+        status: 'unused',
+        reason: { kind: 'unreferencedSegmentProfile' },
+      });
+    });
+
+    it('uses every SegmentProfile without a JourneyProfile', async () => {
+      await store.upload([SP_LONG, SP_SHORT]);
+
+      expect(store.importedFiles().map((file) => file.status)).toEqual(['used', 'used']);
+    });
+
+    it('names the Unresolved SegmentProfileReferences, in journey order', async () => {
+      await store.upload([SP_SHORT, JP, SP_LONG]);
+
+      expect(store.unresolvedReferences()).toEqual(['SP_MISSING']);
+    });
+
+    it('names a reference whose SegmentProfile was skipped as malformed as unresolved', async () => {
+      const brokenLong = new File(['<SegmentProfile SP_ID="SP_LONG">'], 'SFERA_SP_LONG.xml');
+
+      await store.upload([JP, brokenLong, SP_SHORT]);
+
+      expect(store.unresolvedReferences()).toEqual(['SP_LONG', 'SP_MISSING']);
+    });
+
+    it('names no unresolved reference without a JourneyProfile', async () => {
+      await store.upload([SP_LONG, TC]);
+
+      expect(store.unresolvedReferences()).toEqual([]);
+    });
+
+    it('replaces the whole Journey and its imported files on a new upload', async () => {
       await store.upload([JP, SP_LONG, BROKEN]);
       await store.upload([SP_SHORT]);
 
-      expect(store.skippedFiles()).toEqual([]);
+      expect(store.importedFiles()).toEqual([
+        {
+          fileName: 'SFERA_SP_SHORT.xml',
+          size: SP_SHORT.size,
+          root: 'SegmentProfile',
+          status: 'used',
+        },
+      ]);
+      expect(store.unresolvedReferences()).toEqual([]);
+      expect(store.trainNumber()).toBeUndefined();
       expect(Object.keys(await unzip(store.exportArchive().blob))).toEqual(['SFERA_SP_SHORT.xml']);
     });
 
