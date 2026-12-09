@@ -74,7 +74,7 @@ describe('JourneyUpload', () => {
   function rows(): string[][] {
     return Array.from(page.querySelectorAll('tbody tr'), (row) =>
       Array.from(row.querySelectorAll('td'), (cell) => cell.textContent?.trim() ?? ''),
-    ).map(([status, type, file, , note]) => [status, type, file, note]);
+    ).map(([status, type, file, , diagnostics, note]) => [status, type, file, diagnostics, note]);
   }
 
   it('takes every dropped file and empties the Lyne list of picked files', async () => {
@@ -82,11 +82,11 @@ describe('JourneyUpload', () => {
 
     await drop(files, dropzone());
 
-    expect(store.importedFiles().map((file) => file.fileName)).toEqual(['jp.xml', '.DS_Store']);
+    expect(store.sourceFiles().map((file) => file.fileName)).toEqual(['jp.xml', '.DS_Store']);
     expect(dropzone()?.files ?? []).toEqual([]);
   });
 
-  it('lists skipped files first, then unused files, then the used files by type and journey order', async () => {
+  it('lists skipped files first, then the files with lint counts by type and journey order', async () => {
     await drop([TC, SP_A, BROKEN, JP, SP_OTHER, DS_STORE, SP_B, MESSAGE], dropzone());
 
     expect(rows()).toEqual([
@@ -94,15 +94,16 @@ describe('JourneyUpload', () => {
         'Skipped',
         'SFERA_G2B_ReplyMessage',
         'message.xml',
+        '',
         'Unsupported root SFERA_G2B_ReplyMessage',
       ],
-      ['Skipped', '', 'broken.xml', 'Not well-formed XML'],
-      ['Skipped', '', '.DS_Store', 'Not well-formed XML'],
-      ['Unused', 'SegmentProfile', 'sp-other.xml', 'The JourneyProfile does not reference it'],
-      ['Used', 'JourneyProfile', 'jp.xml', ''],
-      ['Used', 'SegmentProfile', 'sp-b.xml', ''],
-      ['Used', 'SegmentProfile', 'sp-a.xml', ''],
-      ['Used', 'TrainCharacteristics', 'tc.xml', ''],
+      ['Skipped', '', 'broken.xml', '', 'Not well-formed XML'],
+      ['Skipped', '', '.DS_Store', '', 'Not well-formed XML'],
+      ['In Journey', 'JourneyProfile', 'jp.xml', '5 errors', ''],
+      ['In Journey', 'SegmentProfile', 'sp-b.xml', '2 errors', ''],
+      ['In Journey', 'SegmentProfile', 'sp-a.xml', '2 errors', ''],
+      ['In Journey', 'SegmentProfile', 'sp-other.xml', '2 errors, 1 warning', ''],
+      ['In Journey', 'TrainCharacteristics', 'tc.xml', '3 errors', ''],
     ]);
   });
 
@@ -117,7 +118,7 @@ describe('JourneyUpload', () => {
 
     await drop([message('old.xml', '3.00'), message('new.xml', '4.01')], dropzone());
 
-    expect(rows().map(([, , file, note]) => [file, note])).toEqual([
+    expect(rows().map(([, , file, , note]) => [file, note])).toEqual([
       [
         'old.xml',
         'Unsupported root SFERA_G2B_ReplyMessage. The message states SFERA version 3.00. ' +
@@ -127,15 +128,24 @@ describe('JourneyUpload', () => {
     ]);
   });
 
-  it('notes a second JourneyProfile and a second TrainCharacteristics', async () => {
+  it('lists a JourneyProfile that a later one replaced last, and keeps both TrainCharacteristics', async () => {
     const secondJourneyProfile = new File([await JP.text()], 'jp-2.xml');
     const secondTrainCharacteristics = new File(['<TrainCharacteristics/>'], 'tc-2.xml');
 
     await drop([JP, TC, secondJourneyProfile, secondTrainCharacteristics], dropzone());
 
-    expect(rows().slice(0, 2)).toEqual([
-      ['Unused', 'JourneyProfile', 'jp-2.xml', 'A second JourneyProfile'],
-      ['Unused', 'TrainCharacteristics', 'tc-2.xml', 'A second TrainCharacteristics'],
+    expect(rows().map(([status, , file]) => [status, file])).toEqual([
+      ['In Journey', 'jp-2.xml'],
+      ['In Journey', 'tc.xml'],
+      ['In Journey', 'tc-2.xml'],
+      ['Replaced', 'jp.xml'],
+    ]);
+    expect(rows().at(-1)).toEqual([
+      'Replaced',
+      'JourneyProfile',
+      'jp.xml',
+      '',
+      'Replaced by jp-2.xml',
     ]);
   });
 
@@ -154,7 +164,7 @@ describe('JourneyUpload', () => {
     await drop([BROKEN], dropzone());
 
     expect(dropzone()).not.toBeNull();
-    expect(rows()).toEqual([['Skipped', '', 'broken.xml', 'Not well-formed XML']]);
+    expect(rows()).toEqual([['Skipped', '', 'broken.xml', '', 'Not well-formed XML']]);
   });
 
   function chips(): string[] {
@@ -177,18 +187,12 @@ describe('JourneyUpload', () => {
     return rows().map(([, , file]) => file);
   }
 
-  function unresolvedLine(): string | undefined {
-    return Array.from(page.querySelectorAll('p'))
-      .map((paragraph) => paragraph.textContent?.trim() ?? '')
-      .find((text) => text.startsWith('The JourneyProfile has'));
-  }
-
   it('counts the files per chip and shows only the files of the chosen chip', async () => {
     await drop([TC, SP_A, BROKEN, JP, SP_OTHER, SP_B], dropzone());
 
     expect(chips()).toEqual([
       'All 6',
-      'Needs attention 2',
+      'Needs attention 6',
       'JourneyProfile 1',
       'SegmentProfile 3',
       'TrainCharacteristics 1',
@@ -196,11 +200,18 @@ describe('JourneyUpload', () => {
 
     chip('Needs attention').click();
     await fixture.whenStable();
-    expect(fileNames()).toEqual(['broken.xml', 'sp-other.xml']);
+    expect(fileNames()).toEqual([
+      'broken.xml',
+      'jp.xml',
+      'sp-b.xml',
+      'sp-a.xml',
+      'sp-other.xml',
+      'tc.xml',
+    ]);
 
     chip('SegmentProfile').click();
     await fixture.whenStable();
-    expect(fileNames()).toEqual(['sp-other.xml', 'sp-b.xml', 'sp-a.xml']);
+    expect(fileNames()).toEqual(['sp-b.xml', 'sp-a.xml', 'sp-other.xml']);
 
     chip('All').click();
     await fixture.whenStable();
@@ -219,18 +230,6 @@ describe('JourneyUpload', () => {
     expect(page.textContent).toContain('2 of 4 files');
   });
 
-  it('names the unresolved SegmentProfileReferences, until an upload resolves them all', async () => {
-    await drop([JP, SP_B], dropzone());
-
-    expect(unresolvedLine()).toBe(
-      'The JourneyProfile has 2 unresolved SegmentProfileReferences. Their SegmentProfiles are missing or were skipped: SP_A, SP_GONE.',
-    );
-
-    await dropOnBar([JP, SP_A, SP_B, segmentProfile('SP_GONE', 'sp-gone.xml')]);
-
-    expect(unresolvedLine()).toBeUndefined();
-  });
-
   it('gives the shown files, the total files and the total size below the table', async () => {
     const large = new File(['<TrainCharacteristics/>'.padEnd(2048)], 'large.xml');
 
@@ -244,7 +243,7 @@ describe('JourneyUpload', () => {
 
     await dropOnBar([TC]);
 
-    expect(rows()).toEqual([['Used', 'TrainCharacteristics', 'tc.xml', '']]);
+    expect(rows()).toEqual([['In Journey', 'TrainCharacteristics', 'tc.xml', '3 errors', '']]);
     expect(page.textContent).toContain('Journey loaded from 1 file.');
   });
 });

@@ -27,17 +27,21 @@ import {
   type SignalEntry,
 } from './journey-edits';
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
-import { summarizeImport, type JourneyImport } from './journey-import';
+import { countDiagnostics, summarizeImport, type JourneyImport } from './journey-import';
 import { indexJourney, projectJourney, type IndexedJourneyPoint } from './journey-projection';
 import { lintTexts, type ReviewFile } from './review';
-import { readSferaFile, writeSferaFile, type SferaDocument } from './sfera-file';
+import { readSferaFile, writeSferaFile, type JourneyFile } from './sfera-file';
 
 /** The one owner of the uploaded documents of the Journey. */
 @Injectable()
 export class WorkspaceStore {
-  private readonly documents = signal<readonly SferaDocument[]>([]);
+  private readonly documents = signal<readonly JourneyFile[]>([]);
   /** What the last upload made of each file. Edits do not change it. */
-  private readonly lastImport = signal<JourneyImport>({ files: [], unresolvedReferences: [] });
+  private readonly lastImport = signal<JourneyImport>({
+    files: [],
+    documents: [],
+    documentIndexes: [],
+  });
   /**
    * The text of each document right after the upload, in the order of `documents`. Review compares
    * against this and not against the uploaded text, so the start tags that the DOM joins into one
@@ -50,10 +54,11 @@ export class WorkspaceStore {
 
   /** The JourneyPoints of the Journey, in journey order. */
   readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
-  /** Every uploaded file in upload order, with whether the Journey uses it. */
-  readonly importedFiles = computed(() => this.lastImport().files);
-  /** The SP_IDs of the Unresolved SegmentProfileReferences, in journey order. */
-  readonly unresolvedReferences = computed(() => this.lastImport().unresolvedReferences);
+  /**
+   * Every Source file of the last upload in upload order, with what import made of it and, once
+   * lint has run on the Baselines, the counts of what lint reports.
+   */
+  readonly sourceFiles = computed(() => this.lastImport().files);
   /** The operational train number of the JourneyProfile. */
   readonly trainNumber = computed(() => this.lastImport().trainNumber);
   readonly journeyLoaded = computed(() => this.documents().length > 0);
@@ -98,21 +103,35 @@ export class WorkspaceStore {
     return result;
   }
 
-  /** Replaces the whole Journey with the given files. */
+  /**
+   * Replaces the whole Journey with the given files, then lints the Baselines and adds the counts
+   * to the Source files. When lint itself fails, the Source files go without counts.
+   */
   async upload(files: readonly File[]): Promise<void> {
     const upload = ++this.uploadCount;
     const texts = await Promise.all(files.map((file) => file.text()));
     if (upload !== this.uploadCount) {
       return;
     }
-    const uploads = files.map((file, index) => ({
-      size: file.size,
-      result: readSferaFile(file.name, texts[index]),
-    }));
-    const documents = uploads.flatMap(({ result }) => (result.ok ? [result.document] : []));
-    this.documents.set(documents);
-    this.baselines.set(documents.map(writeSferaFile));
-    this.lastImport.set(summarizeImport(uploads));
+    const journeyImport = summarizeImport(
+      files.map((file, index) => ({
+        size: file.size,
+        result: readSferaFile(file.name, texts[index]),
+      })),
+    );
+    const baselines = journeyImport.documents.map(writeSferaFile);
+    this.documents.set(journeyImport.documents);
+    this.baselines.set(baselines);
+    this.lastImport.set(journeyImport);
+    let problems: ReadonlyMap<string, readonly ReviewProblem[]>;
+    try {
+      problems = await lintTexts(baselines.map((text, index) => ({ key: String(index), text })));
+    } catch {
+      return;
+    }
+    if (upload === this.uploadCount) {
+      this.lastImport.set({ ...journeyImport, files: countDiagnostics(journeyImport, problems) });
+    }
   }
 
   /** The text of the file before the edits and as exported now. Nothing if no file has the key. */
@@ -219,7 +238,7 @@ export class WorkspaceStore {
     return refusal;
   }
 
-  private copyDocuments(): SferaDocument[] {
+  private copyDocuments(): JourneyFile[] {
     return this.documents().map((document) => ({
       ...document,
       xml: document.xml.cloneNode(true) as Document,

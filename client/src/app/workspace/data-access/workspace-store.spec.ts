@@ -158,34 +158,42 @@ describe('WorkspaceStore', () => {
     it('holds no Journey before the first upload', () => {
       expect(store.journeyLoaded()).toBe(false);
       expect(store.journeyPoints()).toEqual([]);
-      expect(store.importedFiles()).toEqual([]);
-      expect(store.unresolvedReferences()).toEqual([]);
+      expect(store.sourceFiles()).toEqual([]);
     });
 
-    it('lists every uploaded file in upload order as used, with its size and root', async () => {
+    it('lists every uploaded file in upload order with its size, root and lint counts', async () => {
       await store.upload([SP_SHORT, TC, JP, SP_LONG]);
 
-      expect(store.importedFiles()).toEqual([
+      expect(store.sourceFiles()).toEqual([
         {
           fileName: 'SFERA_SP_SHORT.xml',
           size: SP_SHORT.size,
           root: 'SegmentProfile',
-          status: 'used',
+          status: 'inJourney',
           segmentIndex: 2,
+          diagnostics: { errors: 0, warnings: 0 },
         },
         {
           fileName: 'SFERA_TC_TEST.xml',
           size: TC.size,
           root: 'TrainCharacteristics',
-          status: 'used',
+          status: 'inJourney',
+          diagnostics: { errors: 0, warnings: 0 },
         },
-        { fileName: 'SFERA_JP_TEST.xml', size: JP.size, root: 'JourneyProfile', status: 'used' },
+        {
+          fileName: 'SFERA_JP_TEST.xml',
+          size: JP.size,
+          root: 'JourneyProfile',
+          status: 'inJourney',
+          diagnostics: { errors: 1, warnings: 0 },
+        },
         {
           fileName: 'SFERA_SP_LONG.xml',
           size: SP_LONG.size,
           root: 'SegmentProfile',
-          status: 'used',
+          status: 'inJourney',
           segmentIndex: 0,
+          diagnostics: { errors: 0, warnings: 0 },
         },
       ]);
       expect(store.trainNumber()).toBe('9901');
@@ -194,7 +202,7 @@ describe('WorkspaceStore', () => {
     it('skips files it cannot hold as documents and loads the others', async () => {
       await store.upload([BROKEN, JP, MESSAGE, SP_LONG]);
 
-      expect(store.importedFiles().filter((file) => file.status === 'skipped')).toEqual([
+      expect(store.sourceFiles().filter((file) => file.status === 'skipped')).toEqual([
         {
           fileName: 'not-well-formed.xml',
           size: BROKEN.size,
@@ -231,7 +239,7 @@ describe('WorkspaceStore', () => {
 
       await store.upload([message, JP]);
 
-      expect(store.importedFiles()[0]).toEqual({
+      expect(store.sourceFiles()[0]).toEqual({
         fileName: 'reply.xml',
         size: message.size,
         root: 'SFERA_G2B_ReplyMessage',
@@ -249,7 +257,7 @@ describe('WorkspaceStore', () => {
 
       await store.upload([message]);
 
-      expect(store.importedFiles()[0]).not.toHaveProperty('sferaVersion');
+      expect(store.sourceFiles()[0]).not.toHaveProperty('sferaVersion');
     });
 
     it('accepts a file with invalid content', async () => {
@@ -260,90 +268,89 @@ describe('WorkspaceStore', () => {
 
       await store.upload([invalid]);
 
-      expect(store.importedFiles().map((file) => file.status)).toEqual(['used']);
+      expect(store.sourceFiles().map((file) => file.status)).toEqual(['inJourney']);
       expect(store.journeyLoaded()).toBe(true);
     });
 
-    it('marks a second JourneyProfile and a second TrainCharacteristics as unused', async () => {
+    it('lets a later JourneyProfile replace an earlier one and keeps every TrainCharacteristics', async () => {
       const secondJourneyProfile = new File([journeyProfile], 'SFERA_JP_OTHER.xml');
       const secondTrainCharacteristics = new File([trainCharacteristics], 'SFERA_TC_OTHER.xml');
 
       await store.upload([JP, TC, secondJourneyProfile, secondTrainCharacteristics]);
 
-      expect(store.importedFiles().slice(2)).toEqual([
+      expect(
+        store.sourceFiles().map(({ fileName, status, reason }) => ({ fileName, status, reason })),
+      ).toEqual([
         {
-          fileName: 'SFERA_JP_OTHER.xml',
-          size: secondJourneyProfile.size,
-          root: 'JourneyProfile',
-          status: 'unused',
-          reason: { kind: 'secondJourneyProfile' },
+          fileName: 'SFERA_JP_TEST.xml',
+          status: 'replaced',
+          reason: { kind: 'replaced', by: 'SFERA_JP_OTHER.xml' },
         },
-        {
-          fileName: 'SFERA_TC_OTHER.xml',
-          size: secondTrainCharacteristics.size,
-          root: 'TrainCharacteristics',
-          status: 'unused',
-          reason: { kind: 'secondTrainCharacteristics' },
-        },
+        { fileName: 'SFERA_TC_TEST.xml', status: 'inJourney', reason: undefined },
+        { fileName: 'SFERA_JP_OTHER.xml', status: 'inJourney', reason: undefined },
+        { fileName: 'SFERA_TC_OTHER.xml', status: 'inJourney', reason: undefined },
+      ]);
+      expect(store.sourceFiles()[0]).not.toHaveProperty('diagnostics');
+      expect(Object.keys(await unzip(store.exportArchive().blob))).toEqual([
+        'SFERA_TC_TEST.xml',
+        'SFERA_JP_OTHER.xml',
+        'SFERA_TC_OTHER.xml',
       ]);
     });
 
-    it('marks a SegmentProfile that the JourneyProfile does not reference as unused', async () => {
+    it('keeps a SegmentProfile that the JourneyProfile does not reference, with the lint warning', async () => {
       const other = new File(
-        ['<SegmentProfile SP_ID="SP_LONG" SP_VersionMajor="2" SP_VersionMinor="0"/>'],
-        'SFERA_SP_LONG_V2.xml',
+        [shortSegment.replace('SP_ID="SP_SHORT"', 'SP_ID="SP_OTHER"')],
+        'SFERA_SP_OTHER.xml',
       );
 
-      await store.upload([JP, other]);
+      await store.upload([JP, SP_LONG, other]);
 
-      expect(store.importedFiles()[1]).toEqual({
-        fileName: 'SFERA_SP_LONG_V2.xml',
+      expect(store.sourceFiles()[2]).toEqual({
+        fileName: 'SFERA_SP_OTHER.xml',
         size: other.size,
         root: 'SegmentProfile',
-        status: 'unused',
-        reason: { kind: 'unreferencedSegmentProfile' },
+        status: 'inJourney',
+        diagnostics: { errors: 0, warnings: 1 },
       });
     });
 
-    it('uses every SegmentProfile without a JourneyProfile', async () => {
+    it('keeps every SegmentProfile in the Journey without a JourneyProfile', async () => {
       await store.upload([SP_LONG, SP_SHORT]);
 
-      expect(store.importedFiles().map((file) => file.status)).toEqual(['used', 'used']);
+      expect(store.sourceFiles().map((file) => file.status)).toEqual(['inJourney', 'inJourney']);
     });
 
-    it('names the Unresolved SegmentProfileReferences, in journey order', async () => {
-      await store.upload([SP_SHORT, JP, SP_LONG]);
-
-      expect(store.unresolvedReferences()).toEqual(['SP_MISSING']);
-    });
-
-    it('names a reference whose SegmentProfile was skipped as malformed as unresolved', async () => {
+    it('counts a reference to a skipped SegmentProfile as an error of the JourneyProfile', async () => {
       const brokenLong = new File(['<SegmentProfile SP_ID="SP_LONG">'], 'SFERA_SP_LONG.xml');
 
       await store.upload([JP, brokenLong, SP_SHORT]);
 
-      expect(store.unresolvedReferences()).toEqual(['SP_LONG', 'SP_MISSING']);
+      expect(store.sourceFiles()[0].diagnostics).toEqual({ errors: 2, warnings: 0 });
+      expect(store.sourceFiles()[1]).not.toHaveProperty('diagnostics');
     });
 
-    it('names no unresolved reference without a JourneyProfile', async () => {
-      await store.upload([SP_LONG, TC]);
+    it('counts no diagnostic about the Journey as a whole', async () => {
+      await store.upload([TC]);
 
-      expect(store.unresolvedReferences()).toEqual([]);
+      expect(store.sourceFiles().map((file) => file.diagnostics)).toEqual([
+        { errors: 0, warnings: 0 },
+      ]);
     });
 
     it('replaces the whole Journey and its imported files on a new upload', async () => {
       await store.upload([JP, SP_LONG, BROKEN]);
       await store.upload([SP_SHORT]);
 
-      expect(store.importedFiles()).toEqual([
+      expect(store.sourceFiles()).toEqual([
         {
           fileName: 'SFERA_SP_SHORT.xml',
           size: SP_SHORT.size,
           root: 'SegmentProfile',
-          status: 'used',
+          status: 'inJourney',
+          diagnostics: { errors: 0, warnings: 1 },
         },
       ]);
-      expect(store.unresolvedReferences()).toEqual([]);
       expect(store.trainNumber()).toBeUndefined();
       expect(Object.keys(await unzip(store.exportArchive().blob))).toEqual(['SFERA_SP_SHORT.xml']);
     });

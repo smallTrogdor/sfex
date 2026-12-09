@@ -1,6 +1,6 @@
 # Lint owns turning a source file into Journey files
 
-Issue #97 lets the client import SFERA messages, and lint must accept the same files as the client without relying on it. Both tools therefore need the same rules: which roots are accepted, how a message is unwrapped, which profiles are left out because of their status, and which replies are left out because they report an error. We decided that lint owns these rules and exports one function that takes a source file and returns its Journey files, the profiles it left out and its notes. The client calls that function at import, so the rules exist once.
+Issue #97 lets the client import SFERA messages, and lint must accept the same files as the client without relying on it. Both tools therefore need the same rules: which roots are accepted, how a message is unwrapped, which Journey files are skipped because of their status, and which replies are skipped because they report an error. We decided that lint owns these rules and exports one function that takes a source file and returns its Journey files, the Skipped Journey files and its notes. The client calls that function at import, so the rules exist once.
 
 ## Considered options
 

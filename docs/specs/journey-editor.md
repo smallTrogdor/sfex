@@ -6,7 +6,7 @@ The das_client parses these files into a rich model for drivers. That model drop
 
 ## Solution
 
-SFERA Explorer imports bare JourneyProfile, SegmentProfile and TrainCharacteristics files and keeps the XML documents as its only state. The user works in four steps:
+Sfera Explorer imports bare JourneyProfile, SegmentProfile and TrainCharacteristics files and keeps the XML documents as its only state. The user works in four steps:
 
 1. **Upload** the files of one journey.
 2. **Edit**: view, search, add, edit, drag and delete Service Points and Signals.
@@ -24,7 +24,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 ### Upload and export
 
 1. As a test-team member, I want to upload the JourneyProfile, SegmentProfile and TrainCharacteristics files of one journey at once, so that I can start editing.
-2. As a test-team member, I want bare profiles to be accepted, so that I can upload the files I already have.
+2. As a test-team member, I want bare Journey files to be accepted, so that I can upload the files I already have.
 3. As a test-team member, I want a file that is not well-formed XML to be skipped with a notice, so that one broken file does not block the others.
 4. As a test-team member, I want a file with an unsupported root element to be skipped with a notice, so that I know why it is missing.
 5. Moved to lint as #42: a JourneyProfile that references a SegmentProfile I did not upload.
@@ -120,7 +120,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 - Each edit runs on copies of the documents and replaces the stored set. Earlier snapshots never change, which makes Review cheap and undo possible later.
 - One workspace store, provided at the workspace shell, owns the documents. It exposes readonly signals and commands named after user intents.
 - Each upload replaces the whole set of files.
-- The editor skips a file only when it is not well-formed XML or its root is not a bare profile. It accepts every other file, also with invalid content, because fixing such files is one reason to use the editor. Lint reports invalid content. The projection shows what it can resolve and leaves out what it cannot.
+- The editor skips a file only when it is not well-formed XML or its root is not the root of a Profile. It accepts every other file, also with invalid content, because fixing such files is one reason to use the editor. Lint reports invalid content. The projection shows what it can resolve and leaves out what it cannot.
 - Two JourneyPoints with the same key, from duplicate TP_IDs or physical signal ids in the uploaded files, get a `#2` suffix. Lint reports the duplicates in #45 and #46.
 
 ### Domain rules
@@ -247,7 +247,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 
 ## Out of Scope
 
-- SFERA messages and event wrappers on import or export. Bare profiles only for now.
+- SFERA messages and event wrappers on import or export. Bare Journey files only for now.
 - JourneyPoint types other than Service Points and Signals.
 - TrainCharacteristics editing.
 - Running lint on the edited documents. The documents are ready for it, but integration is a later step.

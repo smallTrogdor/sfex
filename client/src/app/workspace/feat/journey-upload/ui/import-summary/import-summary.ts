@@ -8,24 +8,24 @@ import {
   needsAttention,
   PROFILE_ROOTS,
   SFERA_VERSION,
-  type ImportedFile,
-  type ImportedFileReason,
-  type ImportedFileStatus,
+  type SourceFileSummary,
+  type SourceFileReason,
+  type SourceFileStatus,
   type ProfileRoot,
 } from '../../../../domain';
 
 type Filter = 'all' | 'attention' | ProfileRoot;
 
-const STATUS_RANK: Record<ImportedFileStatus, number> = { skipped: 0, unused: 1, used: 2 };
-const STATUS_LABEL: Record<ImportedFileStatus, string> = {
+const STATUS_RANK: Record<SourceFileStatus, number> = { skipped: 0, inJourney: 1, replaced: 2 };
+const STATUS_LABEL: Record<SourceFileStatus, string> = {
   skipped: 'Skipped',
-  unused: 'Unused',
-  used: 'Used',
+  inJourney: 'In Journey',
+  replaced: 'Replaced',
 };
 
 /**
- * One row per uploaded file. Skipped files come first, then unused files, then the used ones.
- * Within a status, the rows go by type and the SegmentProfiles in journey order.
+ * One row per Source file. The rows that need attention come first, and within them the Skipped
+ * source files. Then the rows go by status, by type and the SegmentProfiles in journey order.
  */
 @Component({
   imports: [SbbFormField, SbbTableWrapper, SbbTag, SbbTagGroup],
@@ -49,10 +49,6 @@ const STATUS_LABEL: Record<ImportedFileStatus, string> = {
       color: var(--sbb-color-error);
       font-weight: 700;
     }
-    .unresolved {
-      margin: 0;
-      color: var(--sbb-color-error);
-    }
     table {
       width: 100%;
       font-variant-numeric: tabular-nums;
@@ -70,20 +66,17 @@ const STATUS_LABEL: Record<ImportedFileStatus, string> = {
     tr.skipped td {
       background: color-mix(in srgb, var(--sbb-color-error) 7%, transparent);
     }
-    tr.unused td {
-      background: color-mix(in srgb, var(--sbb-color-warning) 12%, transparent);
-    }
     .dot {
       display: inline-block;
       width: 0.5rem;
       height: 0.5rem;
       border-radius: 50%;
     }
-    .dot.used {
+    .dot.inJourney {
       background: var(--sbb-color-success);
     }
-    .dot.unused {
-      background: var(--sbb-color-warning);
+    .dot.replaced {
+      background: var(--sbb-color-4);
     }
     .dot.skipped {
       background: var(--sbb-color-error);
@@ -111,10 +104,6 @@ const STATUS_LABEL: Record<ImportedFileStatus, string> = {
       </sbb-form-field>
     </div>
 
-    @if (unresolvedReferences().length > 0) {
-      <p class="unresolved">{{ unresolvedLine() }}</p>
-    }
-
     <sbb-table-wrapper>
       <table class="sbb-table sbb-table-s">
         <thead>
@@ -123,6 +112,7 @@ const STATUS_LABEL: Record<ImportedFileStatus, string> = {
             <th>Type</th>
             <th>File</th>
             <th class="sbb-table-align-end">Size</th>
+            <th>Diagnostics</th>
             <th>Note</th>
           </tr>
         </thead>
@@ -136,6 +126,7 @@ const STATUS_LABEL: Record<ImportedFileStatus, string> = {
               <td>{{ file.root }}</td>
               <td class="file">{{ file.fileName }}</td>
               <td class="sbb-table-align-end">{{ formatSize(file.size) }}</td>
+              <td>{{ describeDiagnostics(file) }}</td>
               <td class="note">{{ describeNote(file) }}</td>
             </tr>
           }
@@ -147,15 +138,14 @@ const STATUS_LABEL: Record<ImportedFileStatus, string> = {
   `,
 })
 export class ImportSummary {
-  /** Every uploaded file, in upload order. */
-  readonly files = input.required<readonly ImportedFile[]>();
-  /** The SP_IDs that the JourneyProfile references without an uploaded, readable SegmentProfile. */
-  readonly unresolvedReferences = input.required<readonly string[]>();
+  /** Every Source file, in upload order. */
+  readonly files = input.required<readonly SourceFileSummary[]>();
 
   protected readonly filter = signal<Filter>('all');
   protected readonly query = signal('');
   protected readonly statusLabel = STATUS_LABEL;
   protected readonly describeNote = describeNote;
+  protected readonly describeDiagnostics = describeDiagnostics;
   protected readonly formatSize = formatSize;
 
   protected readonly chips = computed(() => {
@@ -183,19 +173,11 @@ export class ImportSummary {
       .filter((file) => file.fileName.toLowerCase().includes(query))
       .sort(
         (a, b) =>
+          Number(needsAttention(b)) - Number(needsAttention(a)) ||
           STATUS_RANK[a.status] - STATUS_RANK[b.status] ||
           typeRank(a) - typeRank(b) ||
           (a.segmentIndex ?? Infinity) - (b.segmentIndex ?? Infinity),
       );
-  });
-
-  protected readonly unresolvedLine = computed(() => {
-    const unresolved = this.unresolvedReferences();
-    const sentences =
-      unresolved.length === 1
-        ? '1 unresolved SegmentProfileReference. Its SegmentProfile is missing or was skipped'
-        : `${unresolved.length} unresolved SegmentProfileReferences. Their SegmentProfiles are missing or were skipped`;
-    return `The JourneyProfile has ${sentences}: ${unresolved.join(', ')}.`;
   });
 
   protected chooseFilter(event: Event): void {
@@ -214,7 +196,7 @@ function chosenFilter(event: Event): Filter {
   return (event.target as SbbTagElement<Filter>).value ?? 'all';
 }
 
-function matchesFilter(file: ImportedFile, filter: Filter): boolean {
+function matchesFilter(file: SourceFileSummary, filter: Filter): boolean {
   switch (filter) {
     case 'all':
       return true;
@@ -226,7 +208,7 @@ function matchesFilter(file: ImportedFile, filter: Filter): boolean {
 }
 
 /** The profile types in their order, then other roots, then files without a root. */
-function typeRank({ root }: ImportedFile): number {
+function typeRank({ root }: SourceFileSummary): number {
   if (root === undefined) {
     return PROFILE_ROOTS.length + 1;
   }
@@ -234,8 +216,8 @@ function typeRank({ root }: ImportedFile): number {
   return index === -1 ? PROFILE_ROOTS.length : index;
 }
 
-/** The reason the Journey does not use the file, then any warning about its SFERA version. */
-function describeNote(file: ImportedFile): string {
+/** Why the file is not in the Journey, then any warning about its SFERA version. */
+function describeNote(file: SourceFileSummary): string {
   const reason = file.reason ? describeReason(file.reason) : undefined;
   const warning = hasIncompatibleSferaVersion(file)
     ? `The message states SFERA version ${file.sferaVersion}. Sfera Explorer follows SFERA ${SFERA_VERSION}. ` +
@@ -244,19 +226,28 @@ function describeNote(file: ImportedFile): string {
   return [reason, warning].filter((part) => part !== undefined).join('. ');
 }
 
-function describeReason(reason: ImportedFileReason): string {
+function describeReason(reason: SourceFileReason): string {
   switch (reason.kind) {
     case 'notWellFormed':
       return 'Not well-formed XML';
     case 'unsupportedRoot':
       return `Unsupported root ${reason.root}`;
-    case 'secondJourneyProfile':
-      return 'A second JourneyProfile';
-    case 'secondTrainCharacteristics':
-      return 'A second TrainCharacteristics';
-    case 'unreferencedSegmentProfile':
-      return 'The JourneyProfile does not reference it';
+    case 'replaced':
+      return `Replaced by ${reason.by}`;
   }
+}
+
+/** What lint reports on the file, such as "2 errors, 1 warning". Empty when it reports nothing. */
+function describeDiagnostics({ diagnostics }: SourceFileSummary): string {
+  if (!diagnostics) {
+    return '';
+  }
+  const errors = diagnostics.errors === 1 ? '1 error' : `${diagnostics.errors} errors`;
+  const warnings = diagnostics.warnings === 1 ? '1 warning' : `${diagnostics.warnings} warnings`;
+  return [
+    ...(diagnostics.errors > 0 ? [errors] : []),
+    ...(diagnostics.warnings > 0 ? [warnings] : []),
+  ].join(', ');
 }
 
 function formatSize(bytes: number): string {
