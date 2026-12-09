@@ -55,7 +55,7 @@ The place of a **SegmentProfile** in a **JourneyProfile**. A **JourneyProfile** 
 _Avoid_: SegmentProfile when referring to a journey occurrence
 
 **Unresolved SegmentProfileReference**:
-A **SegmentProfileReference** that matches no **SegmentProfile** in the **Journey**. A reference matches a **SegmentProfile** when both have the same id and the same versions.
+A **SegmentProfileReference** that matches no **SegmentProfile** in the **Journey**. A reference matches a **SegmentProfile** when both have the same id, the same major version and the same minor version. Versions compare as integers, so 01 and 1 are the same version. A missing minor version matches only another missing minor version.
 _Avoid_: Dangling reference, broken reference
 
 **Unreferenced SegmentProfile**:

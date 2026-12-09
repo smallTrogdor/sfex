@@ -37,7 +37,7 @@ One problem that **lint** reports about a **document**, or about the **Journey**
 _Avoid_: Error, finding, issue
 
 **Warning**:
-A **diagnostic** about content that is likely a mistake but leaves the **Journey** usable, such as an **unreferenced SegmentProfile**. A warning never stops the user from exporting the **Journey**.
+A **diagnostic** about content that is likely a mistake but leaves the **Journey** usable, such as an **unreferenced SegmentProfile**.
 _Avoid_: Info, notice, soft error
 
 **Hint**:
