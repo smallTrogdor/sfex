@@ -1,11 +1,11 @@
-import type { ImportedFile, ImportedFileReason } from '../domain';
+import type { SourceFileSummary, SourceFileReason } from '../domain';
 import { sortJourneyFiles } from './journey-files';
-import type { ReadResult, SferaDocument } from './sfera-file';
+import type { ReadResult, JourneyFile } from './sfera-file';
 import { children, childText, firstChild, sameSegmentProfile } from './sfera-xml-lookup';
 
 /** What an upload made of the files, read once at upload. */
 export interface JourneyImport {
-  readonly files: readonly ImportedFile[];
+  readonly files: readonly SourceFileSummary[];
   /** The SP_IDs of the Unresolved SegmentProfileReferences, in journey order. */
   readonly unresolvedReferences: readonly string[];
   /** The operational train number of the JourneyProfile. */
@@ -24,13 +24,13 @@ export function summarizeImport(uploads: readonly UploadedFile[]): JourneyImport
   const references = journeyProfile
     ? children(journeyProfile.xml.documentElement, 'SegmentProfileReference')
     : [];
-  const files = uploads.map(({ size, result }): ImportedFile => {
+  const files = uploads.map(({ size, result }): SourceFileSummary => {
     if (!result.ok) {
       return { ...result.skipped, size, status: 'skipped' };
     }
     const { document } = result;
     const file = { fileName: document.fileName, size, root: document.root };
-    const unused = (reason: ImportedFileReason): ImportedFile => ({
+    const unused = (reason: SourceFileReason): SourceFileSummary => ({
       ...file,
       status: 'unused',
       reason,
@@ -68,7 +68,7 @@ export function summarizeImport(uploads: readonly UploadedFile[]): JourneyImport
 
 function referenceIndex(
   references: readonly Element[],
-  segmentProfile: SferaDocument,
+  segmentProfile: JourneyFile,
 ): number | undefined {
   const index = references.findIndex((reference) =>
     sameSegmentProfile(reference, segmentProfile.xml.documentElement),
@@ -76,7 +76,7 @@ function referenceIndex(
   return index === -1 ? undefined : index;
 }
 
-function trainNumber(journeyProfile: SferaDocument | undefined): string | undefined {
+function trainNumber(journeyProfile: JourneyFile | undefined): string | undefined {
   const trainIdentification = firstChild(
     journeyProfile?.xml.documentElement,
     'TrainIdentification',

@@ -1,7 +1,7 @@
 import { isProfileRoot, type ProfileRoot, type SkipReason } from '../domain';
 
 /** One uploaded file. The DOM document is the state. */
-export interface SferaDocument {
+export interface JourneyFile {
   readonly fileName: string;
   readonly root: ProfileRoot;
   readonly xml: Document;
@@ -10,7 +10,7 @@ export interface SferaDocument {
 }
 
 /** A file the editor cannot hold as a document. */
-export interface SkippedFile {
+export interface SkippedSourceFile {
   readonly fileName: string;
   /** The root element, when the file is well-formed. */
   readonly root?: string;
@@ -20,8 +20,8 @@ export interface SkippedFile {
 }
 
 export type ReadResult =
-  | { readonly ok: true; readonly document: SferaDocument }
-  | { readonly ok: false; readonly skipped: SkippedFile };
+  | { readonly ok: true; readonly document: JourneyFile }
+  | { readonly ok: false; readonly skipped: SkippedSourceFile };
 
 const XHTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
 
@@ -52,7 +52,7 @@ export function readSferaFile(fileName: string, text: string): ReadResult {
   return { ok: true, document: { fileName, root, xml, declaration } };
 }
 
-export function writeSferaFile({ xml, declaration }: SferaDocument): string {
+export function writeSferaFile({ xml, declaration }: JourneyFile): string {
   const serializer = new XMLSerializer();
   // The DOM drops the line breaks between the top-level nodes, so write one after each.
   const nodes = Array.from(xml.childNodes, (node) => serializer.serializeToString(node));

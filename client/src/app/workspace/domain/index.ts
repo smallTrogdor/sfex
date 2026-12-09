@@ -16,12 +16,12 @@ export {
   isProfileRoot,
   needsAttention,
   PROFILE_ROOTS,
-  type ImportedFile,
-  type ImportedFileReason,
-  type ImportedFileStatus,
+  type SourceFileSummary,
+  type SourceFileReason,
+  type SourceFileStatus,
   type ProfileRoot,
   type SkipReason,
-} from './imported-file';
+} from './source-file-summary';
 export type { ReviewProblem } from './review-problem';
 export { SFERA_VERSION } from './sfera-version';
 export { matchesSearch } from './journey-search';

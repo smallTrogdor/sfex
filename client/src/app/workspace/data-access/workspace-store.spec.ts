@@ -158,14 +158,14 @@ describe('WorkspaceStore', () => {
     it('holds no Journey before the first upload', () => {
       expect(store.journeyLoaded()).toBe(false);
       expect(store.journeyPoints()).toEqual([]);
-      expect(store.importedFiles()).toEqual([]);
+      expect(store.sourceFiles()).toEqual([]);
       expect(store.unresolvedReferences()).toEqual([]);
     });
 
     it('lists every uploaded file in upload order as used, with its size and root', async () => {
       await store.upload([SP_SHORT, TC, JP, SP_LONG]);
 
-      expect(store.importedFiles()).toEqual([
+      expect(store.sourceFiles()).toEqual([
         {
           fileName: 'SFERA_SP_SHORT.xml',
           size: SP_SHORT.size,
@@ -194,7 +194,7 @@ describe('WorkspaceStore', () => {
     it('skips files it cannot hold as documents and loads the others', async () => {
       await store.upload([BROKEN, JP, MESSAGE, SP_LONG]);
 
-      expect(store.importedFiles().filter((file) => file.status === 'skipped')).toEqual([
+      expect(store.sourceFiles().filter((file) => file.status === 'skipped')).toEqual([
         {
           fileName: 'not-well-formed.xml',
           size: BROKEN.size,
@@ -231,7 +231,7 @@ describe('WorkspaceStore', () => {
 
       await store.upload([message, JP]);
 
-      expect(store.importedFiles()[0]).toEqual({
+      expect(store.sourceFiles()[0]).toEqual({
         fileName: 'reply.xml',
         size: message.size,
         root: 'SFERA_G2B_ReplyMessage',
@@ -249,7 +249,7 @@ describe('WorkspaceStore', () => {
 
       await store.upload([message]);
 
-      expect(store.importedFiles()[0]).not.toHaveProperty('sferaVersion');
+      expect(store.sourceFiles()[0]).not.toHaveProperty('sferaVersion');
     });
 
     it('accepts a file with invalid content', async () => {
@@ -260,7 +260,7 @@ describe('WorkspaceStore', () => {
 
       await store.upload([invalid]);
 
-      expect(store.importedFiles().map((file) => file.status)).toEqual(['used']);
+      expect(store.sourceFiles().map((file) => file.status)).toEqual(['used']);
       expect(store.journeyLoaded()).toBe(true);
     });
 
@@ -270,7 +270,7 @@ describe('WorkspaceStore', () => {
 
       await store.upload([JP, TC, secondJourneyProfile, secondTrainCharacteristics]);
 
-      expect(store.importedFiles().slice(2)).toEqual([
+      expect(store.sourceFiles().slice(2)).toEqual([
         {
           fileName: 'SFERA_JP_OTHER.xml',
           size: secondJourneyProfile.size,
@@ -296,7 +296,7 @@ describe('WorkspaceStore', () => {
 
       await store.upload([JP, other]);
 
-      expect(store.importedFiles()[1]).toEqual({
+      expect(store.sourceFiles()[1]).toEqual({
         fileName: 'SFERA_SP_LONG_V2.xml',
         size: other.size,
         root: 'SegmentProfile',
@@ -308,7 +308,7 @@ describe('WorkspaceStore', () => {
     it('uses every SegmentProfile without a JourneyProfile', async () => {
       await store.upload([SP_LONG, SP_SHORT]);
 
-      expect(store.importedFiles().map((file) => file.status)).toEqual(['used', 'used']);
+      expect(store.sourceFiles().map((file) => file.status)).toEqual(['used', 'used']);
     });
 
     it('names the Unresolved SegmentProfileReferences, in journey order', async () => {
@@ -335,7 +335,7 @@ describe('WorkspaceStore', () => {
       await store.upload([JP, SP_LONG, BROKEN]);
       await store.upload([SP_SHORT]);
 
-      expect(store.importedFiles()).toEqual([
+      expect(store.sourceFiles()).toEqual([
         {
           fileName: 'SFERA_SP_SHORT.xml',
           size: SP_SHORT.size,

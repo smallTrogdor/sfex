@@ -8,16 +8,16 @@ import {
   needsAttention,
   PROFILE_ROOTS,
   SFERA_VERSION,
-  type ImportedFile,
-  type ImportedFileReason,
-  type ImportedFileStatus,
+  type SourceFileSummary,
+  type SourceFileReason,
+  type SourceFileStatus,
   type ProfileRoot,
 } from '../../../../domain';
 
 type Filter = 'all' | 'attention' | ProfileRoot;
 
-const STATUS_RANK: Record<ImportedFileStatus, number> = { skipped: 0, unused: 1, used: 2 };
-const STATUS_LABEL: Record<ImportedFileStatus, string> = {
+const STATUS_RANK: Record<SourceFileStatus, number> = { skipped: 0, unused: 1, used: 2 };
+const STATUS_LABEL: Record<SourceFileStatus, string> = {
   skipped: 'Skipped',
   unused: 'Unused',
   used: 'Used',
@@ -148,7 +148,7 @@ const STATUS_LABEL: Record<ImportedFileStatus, string> = {
 })
 export class ImportSummary {
   /** Every uploaded file, in upload order. */
-  readonly files = input.required<readonly ImportedFile[]>();
+  readonly files = input.required<readonly SourceFileSummary[]>();
   /** The SP_IDs that the JourneyProfile references without an uploaded, readable SegmentProfile. */
   readonly unresolvedReferences = input.required<readonly string[]>();
 
@@ -214,7 +214,7 @@ function chosenFilter(event: Event): Filter {
   return (event.target as SbbTagElement<Filter>).value ?? 'all';
 }
 
-function matchesFilter(file: ImportedFile, filter: Filter): boolean {
+function matchesFilter(file: SourceFileSummary, filter: Filter): boolean {
   switch (filter) {
     case 'all':
       return true;
@@ -226,7 +226,7 @@ function matchesFilter(file: ImportedFile, filter: Filter): boolean {
 }
 
 /** The profile types in their order, then other roots, then files without a root. */
-function typeRank({ root }: ImportedFile): number {
+function typeRank({ root }: SourceFileSummary): number {
   if (root === undefined) {
     return PROFILE_ROOTS.length + 1;
   }
@@ -235,7 +235,7 @@ function typeRank({ root }: ImportedFile): number {
 }
 
 /** The reason the Journey does not use the file, then any warning about its SFERA version. */
-function describeNote(file: ImportedFile): string {
+function describeNote(file: SourceFileSummary): string {
   const reason = file.reason ? describeReason(file.reason) : undefined;
   const warning = hasIncompatibleSferaVersion(file)
     ? `The message states SFERA version ${file.sferaVersion}. Sfera Explorer follows SFERA ${SFERA_VERSION}. ` +
@@ -244,7 +244,7 @@ function describeNote(file: ImportedFile): string {
   return [reason, warning].filter((part) => part !== undefined).join('. ');
 }
 
-function describeReason(reason: ImportedFileReason): string {
+function describeReason(reason: SourceFileReason): string {
   switch (reason.kind) {
     case 'notWellFormed':
       return 'Not well-formed XML';

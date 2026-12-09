@@ -30,12 +30,12 @@ import { sortJourneyFiles, type JourneyFiles } from './journey-files';
 import { summarizeImport, type JourneyImport } from './journey-import';
 import { indexJourney, projectJourney, type IndexedJourneyPoint } from './journey-projection';
 import { lintTexts, type ReviewFile } from './review';
-import { readSferaFile, writeSferaFile, type SferaDocument } from './sfera-file';
+import { readSferaFile, writeSferaFile, type JourneyFile } from './sfera-file';
 
 /** The one owner of the uploaded documents of the Journey. */
 @Injectable()
 export class WorkspaceStore {
-  private readonly documents = signal<readonly SferaDocument[]>([]);
+  private readonly documents = signal<readonly JourneyFile[]>([]);
   /** What the last upload made of each file. Edits do not change it. */
   private readonly lastImport = signal<JourneyImport>({ files: [], unresolvedReferences: [] });
   /**
@@ -51,7 +51,7 @@ export class WorkspaceStore {
   /** The JourneyPoints of the Journey, in journey order. */
   readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
   /** Every uploaded file in upload order, with whether the Journey uses it. */
-  readonly importedFiles = computed(() => this.lastImport().files);
+  readonly sourceFiles = computed(() => this.lastImport().files);
   /** The SP_IDs of the Unresolved SegmentProfileReferences, in journey order. */
   readonly unresolvedReferences = computed(() => this.lastImport().unresolvedReferences);
   /** The operational train number of the JourneyProfile. */
@@ -219,7 +219,7 @@ export class WorkspaceStore {
     return refusal;
   }
 
-  private copyDocuments(): SferaDocument[] {
+  private copyDocuments(): JourneyFile[] {
     return this.documents().map((document) => ({
       ...document,
       xml: document.xml.cloneNode(true) as Document,

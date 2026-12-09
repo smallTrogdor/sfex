@@ -22,7 +22,7 @@ export class JourneyUpload {
   private readonly store = inject(WorkspaceStore);
 
   protected readonly journeyLoaded = this.store.journeyLoaded;
-  protected readonly files = this.store.importedFiles;
+  protected readonly files = this.store.sourceFiles;
   protected readonly unresolvedReferences = this.store.unresolvedReferences;
   /** Whether files are dragged over the bar. */
   protected readonly dragging = signal(false);

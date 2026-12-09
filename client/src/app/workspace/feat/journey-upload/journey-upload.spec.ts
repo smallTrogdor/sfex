@@ -82,7 +82,7 @@ describe('JourneyUpload', () => {
 
     await drop(files, dropzone());
 
-    expect(store.importedFiles().map((file) => file.fileName)).toEqual(['jp.xml', '.DS_Store']);
+    expect(store.sourceFiles().map((file) => file.fileName)).toEqual(['jp.xml', '.DS_Store']);
     expect(dropzone()?.files ?? []).toEqual([]);
   });
 
