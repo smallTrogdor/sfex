@@ -17,7 +17,7 @@ The part of **lint** that checks well-formed XML against the unmodified SFERA XS
 _Avoid_: XSD validation, XML validation
 
 **Domain rule**:
-A rule about SFERA content that the SFERA XSD cannot express, such as no two Segment Profiles with the same id and version in one **Journey**. Domain rules have no order among them. A rule that uses the result of another rule runs after it and can skip what that rule could not resolve.
+A rule about SFERA content that the SFERA XSD cannot express, such as no two **SegmentProfiles** with the same id and versions in one **Journey**. Domain rules have no order among them. A rule that uses the result of another rule runs after it and can skip what that rule could not resolve.
 _Avoid_: Business rule, project rule
 
 **Check**:
@@ -29,7 +29,7 @@ One piece of SFERA XML given to **lint**, identified by a key that the caller ch
 _Avoid_: File
 
 **Document set**:
-The **documents** given to one **lint** run. It has no order. The **domain rules** read the **Journey** from the documents that are well-formed and have an **accepted root**, also when **schema validation** reports problems in them.
+The **documents** given to one **lint** run. It has no order. The **domain rules** read the **Journey** from the **Journey files** that the well-formed documents with an **accepted root** yield, also when **schema validation** reports problems in them.
 _Avoid_: Bundle, workspace, files, Journey when meaning the bytes
 
 **Diagnostic**:
@@ -43,11 +43,3 @@ _Avoid_: Info, notice, soft error
 **Hint**:
 Advice in Sfera Explorer wording on what to change to resolve one **diagnostic**. A **diagnostic** has one hint or none.
 _Avoid_: Recommended action, fix, quick fix, suggestion
-
-**Bare profile**:
-XML whose root element is a Journey Profile, a Segment Profile or a Train Characteristics, with no SFERA message around it.
-_Avoid_: Fragment, snippet
-
-**Accepted root**:
-A root element that **lint** and the client treat as a SFERA file: the root of a **bare profile**, a ground-to-board event payload, a Related Train Information, a ground-to-board reply message or a ground-to-board event message. Any other root is reported, even where the SFERA XSD allows it.
-_Avoid_: Valid root, top-level element

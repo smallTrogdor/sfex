@@ -1,4 +1,4 @@
-# SFERA Explorer
+# Sfera Explorer
 
 The language of the web client, which edits one **Journey** at a time. Terms shared with lint, such as **Journey**, **SegmentProfile** and **Signal**, are in the [root glossary](../GLOSSARY.md).
 
@@ -21,7 +21,7 @@ The name domain experts know a **Signal** by, as shown on the sign at the signal
 _Avoid_: Physical ID, signal ID, visual identifier
 
 **Journey view**:
-The one list of **JourneyPoints** in journey order, one card each, where the user adds, edits, drags and deletes them.
+The one list of **JourneyPoints** in journey order, one card each, where the user adds, edits, drags and removes them from the **Journey**.
 
 **Segment view**:
 A layer on top of the **Journey view** that shows where each **SegmentProfile** starts and ends. The user drags these boundaries and adds or removes **SegmentProfiles** there.
@@ -32,15 +32,16 @@ Where one **SegmentProfile** ends and the next begins in the **Segment view**. E
 _Avoid_: Band, divider, segment header
 
 **Review**:
-The step where the user sees, per file, how the XML differs from what was imported, before exporting or editing further.
+The step where the user sees, per **Journey file**, how the XML differs from its **Baseline**, before exporting or editing further.
+
+**Baseline**:
+The content a **Journey file** had when it entered the **Journey**. A file the user creates has an empty Baseline.
+_Avoid_: Original, imported version
 
 **Skipped source file**:
 A **Source file** that yields no **Journey file**.
 _Avoid_: Skipped file, rejected file
 
-**Unused file**:
-A **Journey file** that the **Journey** holds but does not use: a second **TrainCharacteristics**, or a **SegmentProfile** that the **JourneyProfile** does not reference.
-
-**Source file**:
-A file the user uploads. Import turns it into zero or more **Journey files**: a bare profile or **auxiliary file** becomes one, and a message becomes the **Journey files** it carries.
-_Avoid_: Upload, input file
+**Import summary**:
+The list with one row per **Source file**. A row names the **Journey files** the **Source file** yielded and the **Journey files** they replaced, and says what needs the user's attention.
+_Avoid_: Upload list, file table
