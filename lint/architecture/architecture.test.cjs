@@ -260,7 +260,7 @@ for (const type of ['check', 'model']) {
 
 test('only the engine module may import the XSD text', () => {
   const xsdImport =
-    "import xsdText from '../../SFERA_v3.00.xsd?raw';\nexport const text = xsdText;\n";
+    "import xsdText from '../../SFERA_v4.00.xsd?raw';\nexport const text = xsdText;\n";
   lint(
     {
       ...moduleFiles(areas.engine),

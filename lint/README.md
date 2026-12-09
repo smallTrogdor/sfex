@@ -1,6 +1,6 @@
 # sfex-lint
 
-The lint package checks SFERA XML against SFERA v3.00 and reports what is wrong and where. It runs in the browser and in Node. The terms in this README are defined in [`GLOSSARY.md`](./GLOSSARY.md).
+The lint package checks SFERA XML against SFERA v4.00 and reports what is wrong and where. It runs in the browser and in Node. The terms in this README are defined in [`GLOSSARY.md`](./GLOSSARY.md).
 
 ## What lint checks
 
@@ -8,7 +8,7 @@ Lint runs three checks on each document, in this order. A check reports diagnost
 
 1. The well-formedness check decides whether the document is XML.
 2. The accepted-root check reports a root element that is not an accepted root. The glossary lists the accepted roots.
-3. Schema validation checks the document against the unmodified SFERA v3.00 XSD, which the package bundles.
+3. Schema validation checks the document against the unmodified SFERA v4.00 XSD, which the package bundles.
 
 Then the domain rules run on the Journey. The Journey holds every document that is well-formed and has an accepted root. Schema diagnostics do not keep a document out of the Journey, so a document can get schema diagnostics and domain-rule diagnostics in the same run. The domain rules have no order among them. [ADR 0005](./docs/adr/0005-domain-rules-run-as-an-unordered-chain.md) records this.
 

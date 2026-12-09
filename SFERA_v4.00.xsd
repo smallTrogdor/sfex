@@ -1,5 +1,22 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!--
+SFERA v4.00
+*** Changes that break backwards compatibility ***
+_Addition of Digital Instructions (DI) and Free-Text Communication (FTC) functions. (Many changes)_
+For DAS:
+Changed "Handshake" elements to "DAS_Handshake"
+CR 733: Made IM_ID mandatory in SP_Zone_ComplexType 
+CR 744: JP Version of type string
+CR 837: Made voltageValue and frequency mandatory in Voltage_ComplexType.
+*** Other changes ***
+CR 805: Handshake Reject can have multiple reasons
+CR 903: Clarified directionOfApplicationOnSP
+CR 923: Made RatedVoltageStart unbounded
+CR 977: Added request and reply of active device for train
+CR 981, 982: Added 3 reasonCodes in C-DAS-C and clarified referenceIdAbs
+CR 984: Added 2 Handshake Reject reasons
+-->
+<!--
 SFERA v3.00
 *** Changes that break backwards compatibility ***
 CR 611: Added AlternativeItinerary and replaced StoppingZone with TimingPointZone
@@ -15,7 +32,7 @@ CR 722: Renamed GradientAverage to Gradient and changed annotations
 CR 733: Made IM_ID mandatory in SP_Zone
 CR 734: Renamed NextSP to SP_NextSP
 CR 744: Made JP_Version of type unsignedInt
-CR 764, 782: Added Network-Specific Events. Aadded Company and NSP_GroupName to certain NSPs
+CR 764, 782: Added Network-Specific Events. Added Company and NSP_GroupName to certain NSPs
 CR 792: Separated stopping point departure details from stopping point information
 CR 793: Changed type of curveRadius and convention to represent straight line
 CR 858: Renamed SegmentProfileList to SegmentProfileReference
@@ -63,10 +80,11 @@ This document may not be reproduced - even in part - without the written authori
 Some parts of the XSD below are from the Sector Catalogue XSD:
 http://taf-jsg.info/?page_id=172 https://railnetat-my.sharepoint.com/:f:/g/personal/taftaptsi_rne_eu/EtPwHWyVjLVHhqjp6h23zysBdgytr3emoONWZ-j_Y1mEWQ?e=lWGqfU
 -->
-<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" xmlns:altova="http://www.altova.com/xml-schema-extensions" xmlns:teltsi="http://www.era.europa.eu/schemes/TAFTSI/3.5" elementFormDefault="qualified" attributeFormDefault="unqualified" version="3.00" vc:minVersion="1.1">
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning" xmlns:teltsi="http://www.era.europa.eu/schemes/TAFTSI/3.5" elementFormDefault="qualified" attributeFormDefault="unqualified" version="4.00" vc:minVersion="1.1">
+  <!--SFERA DAS (Driver Advisory Systems) Function messages-->
   <xs:element name="SFERA_B2G_EventMessage">
     <xs:annotation>
-      <xs:documentation>IRS90940 Board to Ground Event Message. In standard SFERA implementations via the Common Interface, the value "SF00" will be used for the MessageType.</xs:documentation>
+      <xs:documentation>IRS90940 Board to Ground DAS Function Event Message. In standard SFERA implementations via the Common Interface, the value "SF00" will be used for the MessageType.</xs:documentation>
     </xs:annotation>
     <xs:complexType>
       <xs:sequence>
@@ -75,9 +93,23 @@ http://taf-jsg.info/?page_id=172 https://railnetat-my.sharepoint.com/:f:/g/perso
       </xs:sequence>
     </xs:complexType>
   </xs:element>
+  <xs:element name="SFERA_B2G_RequestMessage">
+    <xs:annotation>
+      <xs:documentation>IRS90940 Board to Ground DAS Function Request Message. In standard SFERA implementations via the Common Interface, the value "SF01" will be used for the MessageType.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="MessageHeader"/>
+        <xs:choice>
+          <xs:element ref="DAS_HandshakeRequest"/>
+          <xs:element ref="B2G_Request"/>
+        </xs:choice>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
   <xs:element name="SFERA_B2G_ReplyMessage">
     <xs:annotation>
-      <xs:documentation>IRS90940 Board to Ground Reply Message. In standard SFERA implementations via the Common Interface, the value "SF02" will be used for the MessageType.</xs:documentation>
+      <xs:documentation>IRS90940 Board to Ground DAS Function Reply Message. In standard SFERA implementations via the Common Interface, the value "SF02" will be used for the MessageType.</xs:documentation>
     </xs:annotation>
     <xs:complexType>
       <xs:sequence>
@@ -86,23 +118,9 @@ http://taf-jsg.info/?page_id=172 https://railnetat-my.sharepoint.com/:f:/g/perso
       </xs:sequence>
     </xs:complexType>
   </xs:element>
-  <xs:element name="SFERA_B2G_RequestMessage">
-    <xs:annotation>
-      <xs:documentation>IRS90940 Board to Ground Request Message. In standard SFERA implementations via the Common Interface, the value "SF01" will be used for the MessageType.</xs:documentation>
-    </xs:annotation>
-    <xs:complexType>
-      <xs:sequence>
-        <xs:element ref="MessageHeader"/>
-        <xs:choice>
-          <xs:element ref="HandshakeRequest"/>
-          <xs:element ref="B2G_Request"/>
-        </xs:choice>
-      </xs:sequence>
-    </xs:complexType>
-  </xs:element>
   <xs:element name="SFERA_G2B_EventMessage">
     <xs:annotation>
-      <xs:documentation>IRS90940 Ground to Board Event Message. In standard SFERA implementations via the Common Interface, the value "SF10" will be used for the MessageType.</xs:documentation>
+      <xs:documentation>IRS90940 Ground to Board DAS Function Event Message. In standard SFERA implementations via the Common Interface, the value "SF10" will be used for the MessageType.</xs:documentation>
     </xs:annotation>
     <xs:complexType>
       <xs:sequence>
@@ -111,24 +129,9 @@ http://taf-jsg.info/?page_id=172 https://railnetat-my.sharepoint.com/:f:/g/perso
       </xs:sequence>
     </xs:complexType>
   </xs:element>
-  <xs:element name="SFERA_G2B_ReplyMessage">
-    <xs:annotation>
-      <xs:documentation>IRS90940 Ground to Board Reply Message. In standard SFERA implementations via the Common Interface, the value "SF12" will be used for the MessageType.</xs:documentation>
-    </xs:annotation>
-    <xs:complexType>
-      <xs:sequence>
-        <xs:element ref="MessageHeader"/>
-        <xs:choice>
-          <xs:element ref="HandshakeAcknowledgement"/>
-          <xs:element ref="HandshakeReject"/>
-          <xs:element ref="G2B_ReplyPayload"/>
-        </xs:choice>
-      </xs:sequence>
-    </xs:complexType>
-  </xs:element>
   <xs:element name="SFERA_G2B_RequestMessage">
     <xs:annotation>
-      <xs:documentation>IRS90940 Ground to Board Request Message. In standard SFERA implementations via the Common Interface, the value "SF11" will be used for the MessageType.</xs:documentation>
+      <xs:documentation>IRS90940 Ground to Board DAS Function Request Message. In standard SFERA implementations via the Common Interface, the value "SF11" will be used for the MessageType.</xs:documentation>
     </xs:annotation>
     <xs:complexType>
       <xs:sequence>
@@ -137,10 +140,186 @@ http://taf-jsg.info/?page_id=172 https://railnetat-my.sharepoint.com/:f:/g/perso
       </xs:sequence>
     </xs:complexType>
   </xs:element>
+  <xs:element name="SFERA_G2B_ReplyMessage">
+    <xs:annotation>
+      <xs:documentation>IRS90940 Ground to Board DAS Function Reply Message. In standard SFERA implementations via the Common Interface, the value "SF12" will be used for the MessageType.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="MessageHeader"/>
+        <xs:choice>
+          <xs:element ref="DAS_HandshakeAcknowledgement"/>
+          <xs:element ref="DAS_HandshakeReject"/>
+          <xs:element ref="G2B_ReplyPayload"/>
+        </xs:choice>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <!--SFERA DI (Digital Instructions) Function messages-->
+  <xs:element name="SFERA_B2G_DI_EventMessage">
+    <xs:annotation>
+      <xs:documentation>IRS90940 Board to Ground DI Function Event Message. In standard SFERA implementations via the Common Interface, the value "SF20" will be used for the MessageType.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="MessageHeader"/>
+        <xs:element ref="B2G_DI_EventPayload"/>
+        <xs:element ref="PayloadChecksum"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="SFERA_B2G_DI_RequestMessage">
+    <xs:annotation>
+      <xs:documentation>IRS90940 Board to Ground DI Function Request Message. In standard SFERA implementations via the Common Interface, the value "SF21" will be used for the MessageType.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="MessageHeader"/>
+        <xs:choice>
+          <xs:element ref="DI_HandshakeRequest"/>
+          <xs:element ref="B2G_DI_Request"/>
+        </xs:choice>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="SFERA_B2G_DI_ReplyMessage">
+    <xs:annotation>
+      <xs:documentation>IRS90940 Board to Ground DI Function Reply Message. In standard SFERA implementations via the Common Interface, the value "SF22" will be used for the MessageType.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="MessageHeader"/>
+        <xs:element ref="B2G_DI_ReplyPayload"/>
+        <xs:element ref="PayloadChecksum"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="SFERA_G2B_DI_EventMessage">
+    <xs:annotation>
+      <xs:documentation>IRS90940 Ground to Board DI Function Event Message. In standard SFERA implementations via the Common Interface, the value "SF30" will be used for the MessageType.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="MessageHeader"/>
+        <xs:element ref="G2B_DI_EventPayload"/>
+        <xs:element ref="PayloadChecksum"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="SFERA_G2B_DI_RequestMessage">
+    <xs:annotation>
+      <xs:documentation>IRS90940 Ground to Board DI Function Request Message. In standard SFERA implementations via the Common Interface, the value "SF31" will be used for the MessageType.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="MessageHeader"/>
+        <xs:element ref="G2B_DI_Request"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="SFERA_G2B_DI_ReplyMessage">
+    <xs:annotation>
+      <xs:documentation>IRS90940 Ground to Board DI Function Reply Message. In standard SFERA implementations via the Common Interface, the value "SF32" will be used for the MessageType.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="MessageHeader"/>
+        <xs:element ref="G2B_DI_ReplyPayload"/>
+        <xs:element ref="PayloadChecksum"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <!--SFERA FTC (Free Text Communication) Function messages-->
+  <xs:element name="SFERA_B2G_FTC_EventMessage">
+    <xs:annotation>
+      <xs:documentation>IRS90940 Board to Ground FTC Function Event Message. In standard SFERA implementations via the Common Interface, the value "SF40" will be used for the MessageType.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="MessageHeader"/>
+        <xs:element ref="B2G_FTC_EventPayload"/>
+        <xs:element ref="PayloadChecksum" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="SFERA_B2G_FTC_RequestMessage">
+    <xs:annotation>
+      <xs:documentation>IRS90940 Board to Ground FTC Function Request Message. In standard SFERA implementations via the Common Interface, the value "SF41" will be used for the MessageType.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="MessageHeader"/>
+        <xs:choice>
+          <xs:element ref="FTC_HandshakeRequest"/>
+          <xs:element ref="B2G_FTC_Request"/>
+        </xs:choice>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="SFERA_B2G_FTC_ReplyMessage">
+    <xs:annotation>
+      <xs:documentation>IRS90940 Board to Ground FTC Function Reply Message. In standard SFERA implementations via the Common Interface, the value "SF42" will be used for the MessageType.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="MessageHeader"/>
+        <xs:element ref="B2G_FTC_ReplyPayload"/>
+        <xs:element ref="PayloadChecksum" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="SFERA_G2B_FTC_EventMessage">
+    <xs:annotation>
+      <xs:documentation>IRS90940 Ground to Board FTC Function Event Message. In standard SFERA implementations via the Common Interface, the value "SF50" will be used for the MessageType.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="MessageHeader"/>
+        <xs:element ref="G2B_FTC_EventPayload"/>
+        <xs:element ref="PayloadChecksum" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="SFERA_G2B_FTC_RequestMessage">
+    <xs:annotation>
+      <xs:documentation>IRS90940 Ground to Board FTC Function Request Message. In standard SFERA implementations via the Common Interface, the value "SF51" will be used for the MessageType.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="MessageHeader"/>
+        <xs:element ref="G2B_FTC_Request"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="SFERA_G2B_FTC_ReplyMessage">
+    <xs:annotation>
+      <xs:documentation>IRS90940 Ground to Board FTC Function Reply Message. In standard SFERA implementations via the Common Interface, the value "SF52" will be used for the MessageType.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="MessageHeader"/>
+        <xs:element ref="G2B_FTC_ReplyPayload"/>
+        <xs:element ref="PayloadChecksum" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <!--Elements, attributes and types-->
   <xs:element name="AbsoluteStop" type="xs:boolean">
     <xs:annotation>
       <xs:documentation>To be used only with Temporary Signal Constraints if a signal stop is planned and the expected opening time should be passed to the train or the driver. The optional attribute 'endTime' shall be set to the scheduled clearing time of the signal. This serves as an indication to the driver, when to expect the signal to clear.</xs:documentation>
     </xs:annotation>
+  </xs:element>
+  <xs:element name="AccessCode">
+    <xs:annotation>
+      <xs:documentation>Access code to request the instruction. 3 to 8 alphanumeric characters (no symbols). There shall be no functional meaning in the code. It is recommended to keep a code unique on a given day and to avoid certain combinations (e.g. 1 and 7 next to each other). If the access code is not mentioned, all current active Instructions are requested.</xs:documentation>
+    </xs:annotation>
+    <xs:simpleType>
+      <xs:restriction base="xs:string">
+        <xs:minLength value="3"/>
+        <xs:maxLength value="8"/>
+        <xs:pattern value="[a-zA-Z0-9]{3,8}"/>
+      </xs:restriction>
+    </xs:simpleType>
   </xs:element>
   <xs:element name="AdditionalInfo" type="MultilingualText_ComplexType">
     <xs:annotation>
@@ -302,6 +481,74 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       </xs:complexContent>
     </xs:complexType>
   </xs:element>
+  <xs:element name="B_Y_DateTime">
+    <xs:annotation>
+      <xs:documentation>Date and Time. Fields B and Y of the instruction. UTC_Offset and daylightSaving are relative to the issuer location.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:simpleContent>
+        <xs:extension base="UTCDateTimeType">
+          <xs:attribute name="dateMetadata" type="xs:date">
+            <xs:annotation>
+              <xs:documentation>Date metadata in "date" format</xs:documentation>
+            </xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="timeMetadata" type="xs:time">
+            <xs:annotation>
+              <xs:documentation>Time metadata in "time" format</xs:documentation>
+            </xs:annotation>
+          </xs:attribute>
+          <xs:attribute ref="UTC_Offset"/>
+          <xs:attribute ref="daylightSaving"/>
+        </xs:extension>
+      </xs:simpleContent>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="B2G_DI_EventPayload">
+    <xs:annotation>
+      <xs:documentation>Payload of the B2G DI Function Event Message</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:choice>
+        <xs:element ref="Reported_DI_DrivingMode" maxOccurs="unbounded"/>
+        <xs:element ref="Instruction" maxOccurs="unbounded"/>
+        <xs:element ref="SessionTermination"/>
+        <xs:element ref="DI_StatusUpdate"/>
+        <xs:element ref="DI_EventNotification"/>
+        <xs:element ref="DI_FindingsReport" maxOccurs="unbounded"/>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="B2G_DI_ReplyPayload">
+    <xs:annotation>
+      <xs:documentation>Payload of the B2G DI Function Reply Message</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:choice>
+        <xs:element ref="Reported_DI_DrivingMode" maxOccurs="unbounded"/>
+        <xs:element ref="Instruction"/>
+        <xs:element ref="B2G_MessageResponse"/>
+        <xs:element ref="SessionTermination"/>
+        <xs:element ref="DI_StatusUpdate"/>
+        <xs:element ref="DI_EventNotification"/>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="B2G_DI_Request">
+    <xs:annotation>
+      <xs:documentation>DI Request from board to ground</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="ForceDrivingModeChangeRequest" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element ref="InstructionRequest" minOccurs="0"/>
+        <xs:element ref="DI_StatusUpdateRequest" minOccurs="0"/>
+        <xs:element ref="SP_Request" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element ref="JP_Request" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element ref="RequestIfOtherActiveDevice" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
   <xs:element name="B2G_Error">
     <xs:annotation>
       <xs:documentation>Description of error (board to ground). To be used only if the result of the message is "ERROR"</xs:documentation>
@@ -320,10 +567,48 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:choice>
         <xs:element ref="B2G_StatusReport" maxOccurs="unbounded"/>
         <xs:element ref="Reported_DAS_DrivingMode" maxOccurs="unbounded"/>
-        <xs:element ref="PlaintextMessage" maxOccurs="unbounded"/>
         <xs:element ref="SessionTermination"/>
         <xs:element ref="NetworkSpecificEvent" maxOccurs="unbounded"/>
       </xs:choice>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="B2G_FTC_EventPayload">
+    <xs:annotation>
+      <xs:documentation>Payload of the B2G FTC Function Event Message</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:choice>
+        <xs:element ref="Reported_FTC_DrivingMode" maxOccurs="unbounded"/>
+        <xs:element ref="PlaintextMessage" maxOccurs="unbounded"/>
+        <xs:element ref="SessionTermination"/>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="B2G_FTC_ReplyPayload">
+    <xs:annotation>
+      <xs:documentation>Payload of the B2G FTC Function Reply Message</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:choice>
+        <xs:element ref="Reported_FTC_DrivingMode" maxOccurs="unbounded"/>
+        <xs:element ref="PlaintextMessage" maxOccurs="unbounded"/>
+        <xs:element ref="B2G_MessageResponse"/>
+        <xs:element ref="SessionTermination"/>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="B2G_FTC_Request">
+    <xs:annotation>
+      <xs:documentation>FTC Request from board to ground</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="ForceDrivingModeChangeRequest" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element ref="PlaintextMessageRequest" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element ref="SP_Request" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element ref="JP_Request" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element ref="RequestIfOtherActiveDevice" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="B2G_MessageResponse">
@@ -345,7 +630,6 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:choice>
         <xs:element ref="Reported_DAS_DrivingMode" maxOccurs="unbounded"/>
         <xs:element ref="B2G_MessageResponse"/>
-        <xs:element ref="PlaintextMessage" maxOccurs="unbounded"/>
         <xs:element ref="B2G_StatusReport" maxOccurs="unbounded"/>
         <xs:element ref="SessionTermination"/>
         <xs:element ref="NetworkSpecificEvent" maxOccurs="unbounded"/>
@@ -354,7 +638,7 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
   </xs:element>
   <xs:element name="B2G_Request">
     <xs:annotation>
-      <xs:documentation>Request from board to ground</xs:documentation>
+      <xs:documentation>DAS Request from board to ground</xs:documentation>
     </xs:annotation>
     <xs:complexType>
       <xs:sequence>
@@ -362,11 +646,11 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
         <xs:element ref="TC_Request" minOccurs="0" maxOccurs="unbounded"/>
         <xs:element ref="JP_Request" minOccurs="0" maxOccurs="unbounded"/>
         <xs:element ref="C_DAS_C_AdviceRequest" minOccurs="0" maxOccurs="unbounded"/>
-        <xs:element ref="PlaintextMessageRequest" minOccurs="0" maxOccurs="unbounded"/>
         <xs:element ref="ForceDrivingModeChangeRequest" minOccurs="0" maxOccurs="unbounded"/>
         <xs:element ref="PositionSpeedRequest" minOccurs="0" maxOccurs="unbounded"/>
         <xs:element ref="RelatedTrainInformationRequest" minOccurs="0" maxOccurs="unbounded"/>
         <xs:element ref="NetworkSpecificEventRequest" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element ref="RequestIfOtherActiveDevice" minOccurs="0" maxOccurs="unbounded"/>
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -523,11 +807,11 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
   </xs:element>
   <xs:element name="C_DAS_C_Shown">
     <xs:annotation>
-      <xs:documentation>Identifier of the C-DAS-C message which is currently being shown to the driver</xs:documentation>
+      <xs:documentation>Identifier of the C-DAS-C advice which is currently being shown to the driver and the C_DAS_C message it belongs to</xs:documentation>
     </xs:annotation>
     <xs:complexType>
-      <xs:attribute ref="identifier"/>
-      <xs:attribute ref="message_ID" use="required"/>
+      <xs:attribute ref="adviceIdentifier"/>
+      <xs:attribute ref="message_ID"/>
     </xs:complexType>
   </xs:element>
   <xs:element name="CancelPreviousSignal">
@@ -575,7 +859,7 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
   </xs:element>
   <xs:element name="CommunicationNetwork">
     <xs:annotation>
-      <xs:documentation>Network used for communication between driver and ground. The driver needs to know it because some procedures in case of an emergency depend on the network type.</xs:documentation>
+      <xs:documentation>Network used for communication between driver and ground.</xs:documentation>
     </xs:annotation>
     <xs:complexType>
       <xs:complexContent>
@@ -638,6 +922,9 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
           </xs:element>
         </xs:choice>
         <xs:element name="LanguagesSupported" minOccurs="0" maxOccurs="unbounded">
+          <xs:annotation>
+            <xs:documentation>Supported languages, and original language</xs:documentation>
+          </xs:annotation>
           <xs:complexType>
             <xs:attribute ref="language" use="required"/>
             <xs:attribute ref="originalLanguage"/>
@@ -726,7 +1013,7 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
   </xs:element>
   <xs:element name="DAS_DrivingModeRequest">
     <xs:annotation>
-      <xs:documentation>Request from Ground to Board of DAS driving mode. If the Train Identification attribute is not given, the Board will send the reply according to the train for which the communication layer has been established. In the IM-RU setup between IM DAS-TS and RU DAS-TS, if the communication layer is established for multiple trains, the train identifier must be given.</xs:documentation>
+      <xs:documentation>Request from Ground to Board of DAS driving mode. If the Train Identification attribute is not given, the Board will send the reply according to the train for which the communication layer has been established. In the IM-RU setup between IM SFERA-TS/DAS and RU SFERA-TS/DAS, if the communication layer is established for multiple trains, the train identifier must be given.</xs:documentation>
     </xs:annotation>
     <xs:complexType>
       <xs:sequence>
@@ -734,10 +1021,51 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       </xs:sequence>
     </xs:complexType>
   </xs:element>
-  <xs:element name="DAS_Mode" type="DAS_ModesComplexType">
+  <xs:element name="DAS_HandshakeAcknowledgement">
     <xs:annotation>
-      <xs:documentation>DAS Operating mode. Triplet of attributes (driving mode, architecture, connectivity)</xs:documentation>
+      <xs:documentation>Handshake between board and ground for SFERA/DAS connection or disconnection</xs:documentation>
     </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="DAS_OperatingModeSelected"/>
+        <xs:element ref="SP_Zone" minOccurs="0"/>
+        <xs:element ref="AdditionalInfo" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute ref="timeout_ATOTS_Response"/>
+      <xs:attribute ref="reportingTime"/>
+      <xs:attribute ref="minimumPositionUpdateRequestPeriod"/>
+      <xs:attribute ref="ATOTS_ID"/>
+      <xs:attribute ref="relatedTrainSupported"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="DAS_HandshakeReject">
+    <xs:annotation>
+      <xs:documentation>Rejection of DAS Handshake from Ground to Board</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:complexContent>
+        <xs:extension base="HandshakeRejectType">
+          <xs:attribute ref="ATOTS_ID"/>
+        </xs:extension>
+      </xs:complexContent>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="DAS_HandshakeRequest">
+    <xs:annotation>
+      <xs:documentation>DAS Handshake request from board to ground</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:complexContent>
+        <xs:extension base="HandshakeRequestType">
+          <xs:sequence>
+            <xs:element ref="DAS_OperatingModesSupported" maxOccurs="unbounded"/>
+          </xs:sequence>
+          <xs:attribute ref="statusReportsEnabled"/>
+          <xs:attribute ref="relatedTrainRequest"/>
+          <xs:attribute ref="ATO_HandingOver"/>
+        </xs:extension>
+      </xs:complexContent>
+    </xs:complexType>
   </xs:element>
   <xs:element name="DAS_ModesUnavailabilityArea">
     <xs:annotation>
@@ -755,7 +1083,7 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
   </xs:element>
   <xs:element name="DAS_OperatingModeSelected">
     <xs:annotation>
-      <xs:documentation>Operating mode selected by the DAS-TS</xs:documentation>
+      <xs:documentation>Operating mode selected by the SFERA-TS/DAS</xs:documentation>
     </xs:annotation>
     <xs:complexType>
       <xs:attribute ref="DAS_architecture" use="required"/>
@@ -764,7 +1092,7 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
   </xs:element>
   <xs:element name="DAS_OperatingModesSupported" type="DAS_ModesComplexType">
     <xs:annotation>
-      <xs:documentation>Operating modes supported by the DAS-OB</xs:documentation>
+      <xs:documentation>Operating modes supported by the SFERA-OB/DAS</xs:documentation>
     </xs:annotation>
   </xs:element>
   <xs:element name="DateTimeMeasurement" type="UTCDateTimeType">
@@ -810,15 +1138,284 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       </xs:sequence>
     </xs:complexType>
   </xs:element>
-  <xs:element name="DetailedDescriptionOfLocation" type="teltsi_FreeText"/>
+  <xs:element name="DI_DrivingModeRequest">
+    <xs:annotation>
+      <xs:documentation>Request from Ground to Board of DI driving mode. If the Train Identification attribute is not given, the Board will send the reply according to the train for which the communication layer has been established. In the IM-RU setup between IM SFERA-TS/DI and RU SFERA-TS/DI, if the communication layer is established for multiple trains, the train identifier must be given.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="TrainIdentification" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="DI_Event">
+    <xs:annotation>
+      <xs:documentation>Digital Instruction event update</xs:documentation>
+    </xs:annotation>
+    <xs:simpleType>
+      <xs:restriction base="xs:string">
+        <xs:enumeration value="Received"/>
+        <xs:enumeration value="Open"/>
+      </xs:restriction>
+    </xs:simpleType>
+  </xs:element>
+  <xs:element name="DI_EventNotification">
+    <xs:annotation>
+      <xs:documentation>Digital Instruction event update</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="DI_Identifier"/>
+        <xs:element ref="DI_Event"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="DI_EventNotificationRequest">
+    <xs:annotation>
+      <xs:documentation>DI Event Notification request</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="DI_Identifier"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="DI_FindingsReport">
+    <xs:annotation>
+      <xs:documentation>DI findings report from driver</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="DI_Identifier"/>
+        <xs:element name="FindingsReportText" type="MultilingualText_ComplexType" maxOccurs="unbounded">
+          <xs:annotation>
+            <xs:documentation>Text for the findings report. Can be multilingual.</xs:documentation>
+          </xs:annotation>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute ref="groundContactIdentifier"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="DI_ForceDrivingModeChange">
+    <xs:annotation>
+      <xs:documentation>Force On-Board DI to change its Driving Mode (mainly used to make a SFERA-OB/DI readonly)</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="TrainIdentification" minOccurs="0"/>
+      </xs:sequence>
+      <xs:attribute ref="identifier"/>
+      <xs:attribute ref="DI_drivingMode" use="required"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="DI_GeneralInfo">
+    <xs:annotation>
+      <xs:documentation>General information about the Digital Instruction</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="A_TrainNumber">
+          <xs:annotation>
+            <xs:documentation>Train Number, field A of the instruction. If the isShunting attribute is used, this is "Shunting Composition Number" instead.</xs:documentation>
+          </xs:annotation>
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="TrainNumberMetadata" type="TrainIdentification_ComplexType" minOccurs="0">
+                <xs:annotation>
+                  <xs:documentation>Metadata for the train number</xs:documentation>
+                </xs:annotation>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute ref="OTN" use="required"/>
+            <xs:attribute name="isShunting" type="xs:boolean">
+              <xs:annotation>
+                <xs:documentation>If this is true, then the A field is "Shunting Composition No" and the C field is "Location of shunting composition"</xs:documentation>
+              </xs:annotation>
+            </xs:attribute>
+          </xs:complexType>
+        </xs:element>
+        <xs:element ref="B_Y_DateTime"/>
+        <xs:element name="C_TrainLocation" type="Location_ComplexType" minOccurs="0">
+          <xs:annotation>
+            <xs:documentation>Train location. Field C of the instruction.</xs:documentation>
+          </xs:annotation>
+        </xs:element>
+        <xs:element name="D_IssuerLocation" type="Location_ComplexType">
+          <xs:annotation>
+            <xs:documentation>Issuer location. Field D of the instruction.</xs:documentation>
+          </xs:annotation>
+        </xs:element>
+        <xs:element name="V_DriverID" type="teltsi_FreeText" minOccurs="0">
+          <xs:annotation>
+            <xs:documentation>Driver ID. Field V of the instruction.</xs:documentation>
+          </xs:annotation>
+        </xs:element>
+        <xs:element name="W_IssuerID" type="teltsi_FreeText" minOccurs="0">
+          <xs:annotation>
+            <xs:documentation>Issuer ID. Field W of the instruction.</xs:documentation>
+          </xs:annotation>
+        </xs:element>
+        <xs:element ref="Z_UniqueID"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="DI_HandshakeAcknowledgement">
+    <xs:annotation>
+      <xs:documentation>Handshake between board and ground for SFERA/DI connection or disconnection</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:complexContent>
+        <xs:extension base="HandshakeAcknowledgementType">
+          <xs:attribute name="driverID_required" type="xs:boolean">
+            <xs:annotation>
+              <xs:documentation>Boolean attribute specifying whether driverID is required in the board-to-ground instruction request</xs:documentation>
+            </xs:annotation>
+          </xs:attribute>
+          <xs:attribute name="max_DI_operatingMode">
+            <xs:annotation>
+              <xs:documentation>Maximum DI operating mode supported: 4 (Full) or 3 (Limited)</xs:documentation>
+            </xs:annotation>
+            <xs:simpleType>
+              <xs:restriction base="xs:string">
+                <xs:enumeration value="4"/>
+                <xs:enumeration value="3"/>
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:attribute>
+        </xs:extension>
+      </xs:complexContent>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="DI_HandshakeReject" type="HandshakeRejectType">
+    <xs:annotation>
+      <xs:documentation>Rejection of DI Handshake from Ground to Board</xs:documentation>
+    </xs:annotation>
+  </xs:element>
+  <xs:element name="DI_HandshakeRequest">
+    <xs:annotation>
+      <xs:documentation>DI Handshake request from board to ground</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:complexContent>
+        <xs:extension base="HandshakeRequestType">
+          <xs:sequence>
+            <xs:element ref="SupportedLanguage" minOccurs="0" maxOccurs="unbounded"/>
+            <xs:element ref="AccessCode" minOccurs="0"/>
+          </xs:sequence>
+        </xs:extension>
+      </xs:complexContent>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="DI_Identifier">
+    <xs:annotation>
+      <xs:documentation>Identifier of a Digital Instruction</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="B_Y_DateTime"/>
+        <xs:element ref="Z_UniqueID"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="DI_Status">
+    <xs:annotation>
+      <xs:documentation>Digital Instruction status update</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Status">
+          <xs:annotation>
+            <xs:documentation>Status of the Digital Instruction</xs:documentation>
+          </xs:annotation>
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Retrieved"/>
+              <xs:enumeration value="Confirmed"/>
+              <xs:enumeration value="Executed"/>
+              <xs:enumeration value="Completed"/>
+              <xs:enumeration value="Revoked"/>
+              <xs:enumeration value="Cancelled"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+        <xs:element name="Timestamp" type="UTCDateTimeType">
+          <xs:annotation>
+            <xs:documentation>Timestamp of the data entry</xs:documentation>
+          </xs:annotation>
+        </xs:element>
+        <xs:element name="DataEntryBy">
+          <xs:annotation>
+            <xs:documentation>Who or what has entered the data</xs:documentation>
+          </xs:annotation>
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Driver"/>
+              <xs:enumeration value="Signaller"/>
+              <xs:enumeration value="System"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+        <xs:element name="IsInOfflineMode">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="Yes"/>
+              <xs:enumeration value="No"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="DI_StatusUpdate">
+    <xs:annotation>
+      <xs:documentation>Digital Instruction status update</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="DI_Identifier"/>
+        <xs:element ref="DI_Status"/>
+      </xs:sequence>
+      <xs:attribute name="offlineMode" type="xs:boolean">
+        <xs:annotation>
+          <xs:documentation>Defines if the sender of the status update has activated the offline mode for this instruction in his tool</xs:documentation>
+        </xs:annotation>
+      </xs:attribute>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="DI_StatusUpdateRequest">
+    <xs:annotation>
+      <xs:documentation>DI Status Update request</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="DI_Identifier"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="DigestMethod">
+    <xs:annotation>
+      <xs:documentation>Specifies the hashing algorithm used to generate the checksum.The 'Algorithm' attribute contains a URI referencing the algorithm.
+Example: "http://www.w3.org/2001/04/xmlenc#sha256" for SHA-256.
+            </xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:attribute name="Algorithm" type="xs:anyURI" use="required"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="DigestValue">
+    <xs:annotation>
+      <xs:documentation>Contains the computed hash value of the target XML content. The value must be a 64-character hexadecimal string representing the SHA-256 hash of the selected XML portion. Before calculating the checksum, the relevant XML portion shall be canonicalised with the C14N method (https://www.w3.org/TR/xml-exc-c14n/).</xs:documentation>
+    </xs:annotation>
+    <xs:simpleType>
+      <xs:restriction base="xs:string">
+        <xs:length value="64"/>
+        <xs:pattern value="[A-Fa-f0-9]{64}"/>
+      </xs:restriction>
+    </xs:simpleType>
+  </xs:element>
   <xs:element name="DynamicBrakeForceInhibitionArea" type="SP_GenericArea_ComplexType">
     <xs:annotation>
       <xs:documentation>[SUBSET-126] Dynamic Brake Force Inhibition Area</xs:documentation>
-    </xs:annotation>
-  </xs:element>
-  <xs:element name="EarliestEndDateTime" type="xs:dateTime">
-    <xs:annotation>
-      <xs:documentation>Forecasted earliest time for end of interruption</xs:documentation>
     </xs:annotation>
   </xs:element>
   <xs:element name="EndSignalApplication">
@@ -844,6 +1441,9 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
     </xs:complexType>
   </xs:element>
   <xs:element name="Engine">
+    <xs:annotation>
+      <xs:documentation>Characteristics of the engine</xs:documentation>
+    </xs:annotation>
     <xs:complexType>
       <xs:sequence>
         <xs:element ref="EngineTractionType" minOccurs="0" maxOccurs="unbounded"/>
@@ -851,7 +1451,11 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:attribute ref="enginePower"/>
     </xs:complexType>
   </xs:element>
-  <xs:element name="EngineTractionType" type="TractionType_ComplexType"/>
+  <xs:element name="EngineTractionType" type="TractionType_ComplexType">
+    <xs:annotation>
+      <xs:documentation>Traction type of the engine</xs:documentation>
+    </xs:annotation>
+  </xs:element>
   <xs:element name="EstimatedVoltage">
     <xs:annotation>
       <xs:documentation>Estimated voltage of the traction system (V)</xs:documentation>
@@ -888,6 +1492,21 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:documentation>Estimated voltage at the start of the Segment Profile</xs:documentation>
     </xs:annotation>
   </xs:element>
+  <xs:element name="ExistingActiveDevice">
+    <xs:annotation>
+      <xs:documentation>Notify if another connection has an active driving mode for this function</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="TrainIdentification" minOccurs="0"/>
+      </xs:sequence>
+      <xs:attribute name="existingActiveDevice" type="xs:boolean" use="required">
+        <xs:annotation>
+          <xs:documentation>Is there an existing connection with an active driving mode for this function</xs:documentation>
+        </xs:annotation>
+      </xs:attribute>
+    </xs:complexType>
+  </xs:element>
   <xs:element name="ExpectedCurrentData">
     <xs:annotation>
       <xs:documentation>Energy data expected in the next timeframe (5 to 15 minutes)</xs:documentation>
@@ -899,9 +1518,25 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:attribute ref="expectedRegenerativeCurrent" use="required"/>
     </xs:complexType>
   </xs:element>
+  <xs:element name="FindingsReport" type="xs:string">
+    <xs:annotation>
+      <xs:documentation>Content of findings report</xs:documentation>
+    </xs:annotation>
+  </xs:element>
+  <xs:element name="FindingsReportAcknowledgement">
+    <xs:annotation>
+      <xs:documentation>Acknowledgement of reception of findings report</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="DI_Identifier"/>
+        <xs:element ref="FindingsReport" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
   <xs:element name="ForceDrivingModeChange">
     <xs:annotation>
-      <xs:documentation>Force On-Board DAS to change its Driving Mode (mainly used to make a DAS-OB readonly)</xs:documentation>
+      <xs:documentation>Force On-Board DAS to change its Driving Mode (mainly used to make a SFERA-OB/DAS readonly)</xs:documentation>
     </xs:annotation>
     <xs:complexType>
       <xs:sequence>
@@ -920,6 +1555,102 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
         <xs:element ref="TrainIdentification"/>
         <xs:element ref="LastForceStatusChangeMessage" minOccurs="0"/>
       </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="FTC_DrivingModeRequest">
+    <xs:annotation>
+      <xs:documentation>Request from Ground to Board of FTC driving mode. If the Train Identification attribute is not given, the Board will send the reply according to the train for which the communication layer has been established. In the IM-RU setup between IM SFERA-TS/FTC and RU SFERA-TS/FTC, if the communication layer is established for multiple trains, the train identifier must be given.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="TrainIdentification" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="FTC_ForceDrivingModeChange">
+    <xs:annotation>
+      <xs:documentation>Force On-Board FTC to change its Driving Mode (mainly used to make a SFERA-OB/FTC readonly)</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="TrainIdentification" minOccurs="0"/>
+      </xs:sequence>
+      <xs:attribute ref="identifier"/>
+      <xs:attribute ref="FTC_drivingMode" use="required"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="FTC_HandshakeAcknowledgement" type="HandshakeAcknowledgementType">
+    <xs:annotation>
+      <xs:documentation>Handshake between board and ground for SFERA/FTC connection or disconnection</xs:documentation>
+    </xs:annotation>
+  </xs:element>
+  <xs:element name="FTC_HandshakeReject" type="HandshakeRejectType">
+    <xs:annotation>
+      <xs:documentation>Rejection of FTC Handshake from Ground to Board</xs:documentation>
+    </xs:annotation>
+  </xs:element>
+  <xs:element name="FTC_HandshakeRequest">
+    <xs:annotation>
+      <xs:documentation>FTC Handshake request from board to ground</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:complexContent>
+        <xs:extension base="HandshakeRequestType">
+          <xs:sequence>
+            <xs:element ref="SupportedLanguage" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:extension>
+      </xs:complexContent>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="G2B_DI_EventPayload">
+    <xs:annotation>
+      <xs:documentation>Payload of the G2B DI Function Event Message</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:choice>
+        <xs:element ref="JourneyProfile" maxOccurs="unbounded"/>
+        <xs:element ref="Instruction" maxOccurs="unbounded"/>
+        <xs:element ref="DI_StatusUpdate"/>
+        <xs:element ref="FindingsReportAcknowledgement"/>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="G2B_DI_ReplyPayload">
+    <xs:annotation>
+      <xs:documentation>Payload of the G2B DI Function Reply Message</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:choice>
+        <xs:element ref="DI_HandshakeAcknowledgement"/>
+        <xs:element ref="DI_HandshakeReject"/>
+        <xs:element ref="FindingsReportAcknowledgement"/>
+        <xs:sequence>
+          <xs:element ref="DI_ForceDrivingModeChange" minOccurs="0" maxOccurs="unbounded"/>
+          <xs:element ref="Instruction" minOccurs="0" maxOccurs="unbounded"/>
+          <xs:element ref="InstructionRequestRejected" minOccurs="0"/>
+          <xs:element ref="G2B_MessageResponse" minOccurs="0"/>
+          <xs:element ref="DI_StatusUpdate" minOccurs="0"/>
+          <xs:element ref="SegmentProfile" minOccurs="0" maxOccurs="unbounded"/>
+          <xs:element ref="JourneyProfile" minOccurs="0" maxOccurs="unbounded"/>
+          <xs:element ref="ExistingActiveDevice" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="G2B_DI_Request">
+    <xs:annotation>
+      <xs:documentation>DI Request from ground to board</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:choice>
+        <xs:element ref="DI_DrivingModeRequest" maxOccurs="unbounded"/>
+        <xs:element ref="InstructionRequest"/>
+        <xs:element ref="SessionTerminationRequest"/>
+        <xs:element ref="DI_StatusUpdateRequest"/>
+        <xs:element ref="DI_EventNotificationRequest"/>
+        <xs:element ref="DI_ForceDrivingModeChange" maxOccurs="unbounded"/>
+      </xs:choice>
     </xs:complexType>
   </xs:element>
   <xs:element name="G2B_Error">
@@ -941,10 +1672,52 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
     <xs:complexType>
       <xs:choice>
         <xs:element ref="JourneyProfile" maxOccurs="unbounded"/>
-        <xs:element ref="PlaintextMessage" maxOccurs="unbounded"/>
         <xs:element ref="C_DAS_C_Advice" maxOccurs="unbounded"/>
         <xs:element ref="RelatedTrainInformation"/>
         <xs:element ref="NetworkSpecificEvent" maxOccurs="unbounded"/>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="G2B_FTC_EventPayload">
+    <xs:annotation>
+      <xs:documentation>Payload of the G2B FTC Function Event Message</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="JourneyProfile" maxOccurs="unbounded"/>
+        <xs:element ref="PlaintextMessage" maxOccurs="unbounded"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="G2B_FTC_ReplyPayload">
+    <xs:annotation>
+      <xs:documentation>Payload of the G2B FTC Function Reply Message</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:choice>
+        <xs:element ref="FTC_HandshakeAcknowledgement"/>
+        <xs:element ref="FTC_HandshakeReject"/>
+        <xs:sequence>
+          <xs:element ref="FTC_ForceDrivingModeChange" minOccurs="0" maxOccurs="unbounded"/>
+          <xs:element ref="PlaintextMessage" minOccurs="0" maxOccurs="unbounded"/>
+          <xs:element ref="SegmentProfile" minOccurs="0" maxOccurs="unbounded"/>
+          <xs:element ref="JourneyProfile" minOccurs="0" maxOccurs="unbounded"/>
+          <xs:element ref="G2B_MessageResponse" minOccurs="0"/>
+          <xs:element ref="ExistingActiveDevice" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="G2B_FTC_Request">
+    <xs:annotation>
+      <xs:documentation>FTC Request from ground to board</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:choice>
+        <xs:element ref="FTC_ForceDrivingModeChange" maxOccurs="unbounded"/>
+        <xs:element ref="FTC_DrivingModeRequest" maxOccurs="unbounded"/>
+        <xs:element ref="PlaintextMessageRequest" maxOccurs="unbounded"/>
+        <xs:element ref="SessionTerminationRequest"/>
       </xs:choice>
     </xs:complexType>
   </xs:element>
@@ -969,12 +1742,12 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
         <xs:element ref="SegmentProfile" minOccurs="0" maxOccurs="unbounded"/>
         <xs:element ref="TrainCharacteristics" minOccurs="0" maxOccurs="unbounded"/>
         <xs:element ref="G2B_MessageResponse" minOccurs="0"/>
-        <xs:element ref="PlaintextMessage" minOccurs="0" maxOccurs="unbounded"/>
         <xs:element ref="PositionSpeed" minOccurs="0" maxOccurs="unbounded"/>
         <xs:element ref="C_DAS_C_Advice" minOccurs="0" maxOccurs="unbounded"/>
         <xs:element ref="ForceDrivingModeChange" minOccurs="0" maxOccurs="unbounded"/>
         <xs:element ref="RelatedTrainInformation" minOccurs="0" maxOccurs="unbounded"/>
         <xs:element ref="NetworkSpecificEvent" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element ref="ExistingActiveDevice" minOccurs="0" maxOccurs="unbounded"/>
       </xs:sequence>
     </xs:complexType>
   </xs:element>
@@ -986,7 +1759,6 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:choice>
         <xs:element ref="DAS_DrivingModeRequest" maxOccurs="unbounded"/>
         <xs:element ref="SessionTerminationRequest" maxOccurs="unbounded"/>
-        <xs:element ref="PlaintextMessageRequest" maxOccurs="unbounded"/>
         <xs:element ref="StatusReportRequest" maxOccurs="unbounded"/>
         <xs:element ref="ForceDrivingModeChange" maxOccurs="unbounded"/>
         <xs:element ref="NetworkSpecificEventRequest" maxOccurs="unbounded"/>
@@ -1074,35 +1846,10 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:documentation>Additional rails inside the running rails, e.g. for derailment containment. Element to be used only in the case they are positioned in such a way that they will affect rolling resistance.</xs:documentation>
     </xs:annotation>
   </xs:element>
-  <xs:element name="HandoverPoint" type="teltsi_LocationIdent"/>
-  <xs:element name="HandshakeAcknowledgement">
+  <xs:element name="HandoverPoint" type="teltsi_LocationIdent">
     <xs:annotation>
-      <xs:documentation>Handshake between board and ground for SFERA connection or disconnection</xs:documentation>
+      <xs:documentation>Location where the responsibility for operation changes or can change between two involved IMs</xs:documentation>
     </xs:annotation>
-    <xs:complexType>
-      <xs:sequence>
-        <xs:element ref="DAS_OperatingModeSelected"/>
-        <xs:element ref="SP_Zone" minOccurs="0"/>
-        <xs:element ref="AdditionalInfo" minOccurs="0" maxOccurs="unbounded"/>
-      </xs:sequence>
-      <xs:attribute ref="timeout_ATOTS_Response"/>
-      <xs:attribute ref="reportingTime"/>
-      <xs:attribute ref="minimumPositionUpdateRequestPeriod"/>
-      <xs:attribute ref="ATOTS_ID"/>
-      <xs:attribute ref="relatedTrainSupported"/>
-    </xs:complexType>
-  </xs:element>
-  <xs:element name="HandshakeReject">
-    <xs:annotation>
-      <xs:documentation>Rejection of Handshake from Ground to Board</xs:documentation>
-    </xs:annotation>
-    <xs:complexType>
-      <xs:sequence>
-        <xs:element ref="SP_Zone" minOccurs="0"/>
-        <xs:element ref="HandshakeRejectReason" minOccurs="0" maxOccurs="unbounded"/>
-      </xs:sequence>
-      <xs:attribute ref="ATOTS_ID"/>
-    </xs:complexType>
   </xs:element>
   <xs:element name="HandshakeRejectReason">
     <xs:annotation>
@@ -1117,28 +1864,175 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
         <xs:enumeration value="Architecture not supported"/>
         <xs:enumeration value="Connectivity not supported"/>
         <xs:enumeration value="Driving Modes not supported"/>
+        <xs:enumeration value="Company unauthorised to access the data regarding this train"/>
+        <xs:enumeration value="Internal error while processing the request, unable to proceed"/>
       </xs:restriction>
     </xs:simpleType>
-  </xs:element>
-  <xs:element name="HandshakeRequest">
-    <xs:annotation>
-      <xs:documentation>Handshake request from board to ground</xs:documentation>
-    </xs:annotation>
-    <xs:complexType>
-      <xs:sequence>
-        <xs:element ref="TrainIdentification" minOccurs="0"/>
-        <xs:element ref="DAS_OperatingModesSupported" maxOccurs="unbounded"/>
-        <xs:element ref="AdditionalInfo" minOccurs="0" maxOccurs="unbounded"/>
-      </xs:sequence>
-      <xs:attribute ref="statusReportsEnabled"/>
-      <xs:attribute ref="relatedTrainRequest"/>
-      <xs:attribute ref="ATO_HandingOver"/>
-    </xs:complexType>
   </xs:element>
   <xs:element name="IM_ID" type="teltsi_CompanyCode">
     <xs:annotation>
       <xs:documentation>ID of the Infrastructure Manager. It is a UIC RICS Code.</xs:documentation>
     </xs:annotation>
+  </xs:element>
+  <xs:element name="Instruction">
+    <xs:annotation>
+      <xs:documentation>Definition of a Digital Instruction</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="DI_GeneralInfo"/>
+        <xs:element ref="InstructionContent" maxOccurs="unbounded"/>
+        <xs:element ref="DI_StatusUpdate" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="InstructionContent">
+    <xs:annotation>
+      <xs:documentation>Content of the Digital Instruction</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="InstructionTemplateIdentifier"/>
+        <xs:element ref="InstructionSection" maxOccurs="unbounded"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="InstructionField">
+    <xs:annotation>
+      <xs:documentation>Instruction field. Name is only used for readability purposes.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:choice>
+        <xs:element name="TextField" maxOccurs="unbounded">
+          <xs:annotation>
+            <xs:documentation>Text field</xs:documentation>
+          </xs:annotation>
+          <xs:complexType>
+            <xs:complexContent>
+              <xs:extension base="MultilingualText_ComplexType">
+                <xs:sequence>
+                  <xs:element name="TextFieldMetadata" minOccurs="0">
+                    <xs:annotation>
+                      <xs:documentation>Additional metadata on the text field.</xs:documentation>
+                    </xs:annotation>
+                    <xs:complexType>
+                      <xs:sequence>
+                        <xs:element ref="TAF_TAP_LocationIdent" minOccurs="0"/>
+                        <xs:element ref="teltsi_GNSS_DynamicPosition" minOccurs="0"/>
+                        <xs:element ref="Line_Track_KM" minOccurs="0"/>
+                        <xs:element ref="Contact" minOccurs="0"/>
+                      </xs:sequence>
+                      <xs:attribute ref="signal_ID_Physical"/>
+                    </xs:complexType>
+                  </xs:element>
+                </xs:sequence>
+              </xs:extension>
+            </xs:complexContent>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="Tickbox" type="xs:boolean">
+          <xs:annotation>
+            <xs:documentation>Tickbox. Checked if true, unchecked if untrue.</xs:documentation>
+          </xs:annotation>
+        </xs:element>
+      </xs:choice>
+      <xs:attribute ref="identifier" use="required"/>
+      <xs:attribute ref="name"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="InstructionRequest">
+    <xs:annotation>
+      <xs:documentation>Digital Instruction Request</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="AccessCode" minOccurs="0"/>
+        <xs:element ref="TrainIdentification" minOccurs="0"/>
+      </xs:sequence>
+      <xs:attribute ref="driverID"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="InstructionRequestRejected">
+    <xs:annotation>
+      <xs:documentation>Rejection of DI request</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="InstructionRequestRejectReason">
+          <xs:annotation>
+            <xs:documentation>Reason for the rejection of the DI request</xs:documentation>
+          </xs:annotation>
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:enumeration value="DI cancelled by the signaller"/>
+              <xs:enumeration value="Unknown train"/>
+              <xs:enumeration value="No DI with this access code for the train"/>
+              <xs:enumeration value="Retry delay not reached"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+        <xs:choice>
+          <xs:element name="TryAgainAfter" type="UTCDateTimeType" minOccurs="0">
+            <xs:annotation>
+              <xs:documentation>Date and time after which it is possible to try again to request the instruction.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="NoFurtherRequestPossible" minOccurs="0">
+            <xs:annotation>
+              <xs:documentation>Informs the device requesting an instruction that the allowed number of retries has been reached.</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+        </xs:choice>
+        <xs:element ref="AdditionalInfo" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="InstructionSection">
+    <xs:annotation>
+      <xs:documentation>Instruction section. Name is only used for readability purposes.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="InstructionField" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute ref="identifier" use="required"/>
+      <xs:attribute ref="name"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="InstructionTemplateIdentifier">
+    <xs:annotation>
+      <xs:documentation>Identifier of instruction template. Company shall be included for national instructions, not for European Instructions</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="teltsi_Company" minOccurs="0"/>
+        <xs:choice>
+          <xs:element name="EI_TypeIdentifier" type="EI_TypeIdentifier_SimpleType">
+            <xs:annotation>
+              <xs:documentation>Identifier of the type of European Instruction</xs:documentation>
+            </xs:annotation>
+          </xs:element>
+          <xs:element name="InstructionTypeIdentifier">
+            <xs:annotation>
+              <xs:documentation>Identifier of the type of National Instruction</xs:documentation>
+            </xs:annotation>
+            <xs:simpleType>
+              <xs:restriction base="xs:string"/>
+            </xs:simpleType>
+          </xs:element>
+        </xs:choice>
+        <xs:element name="InstructionVersion" type="xs:string">
+          <xs:annotation>
+            <xs:documentation>Version of the regulation that defines the instruction</xs:documentation>
+          </xs:annotation>
+        </xs:element>
+        <xs:element name="XSLT_Version" type="xs:string" minOccurs="0">
+          <xs:annotation>
+            <xs:documentation>Version of the XSLT recommended to display the instruction</xs:documentation>
+          </xs:annotation>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
   </xs:element>
   <xs:element name="JourneyProfile">
     <xs:annotation>
@@ -1169,18 +2063,22 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:sequence>
         <xs:element ref="Applicable_OTN" minOccurs="0" maxOccurs="unbounded"/>
         <xs:element ref="PlatformChange" minOccurs="0" maxOccurs="unbounded"/>
-        <xs:element name="JP_ContextInformation_NSPs" minOccurs="0" maxOccurs="unbounded">
-          <xs:complexType>
-            <xs:complexContent>
-              <xs:extension base="NSPList_ComplexType">
-                <xs:sequence>
-                  <xs:element ref="JP_ContextInformation_NSP_Constraints"/>
-                </xs:sequence>
-              </xs:extension>
-            </xs:complexContent>
-          </xs:complexType>
-        </xs:element>
+        <xs:element ref="JP_ContextInformation_NSPs" minOccurs="0" maxOccurs="unbounded"/>
       </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="JP_ContextInformation_NSPs">
+    <xs:annotation>
+      <xs:documentation>NSPs for JP context information</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:complexContent>
+        <xs:extension base="NSPList_ComplexType">
+          <xs:sequence>
+            <xs:element ref="JP_ContextInformation_NSP_Constraints"/>
+          </xs:sequence>
+        </xs:extension>
+      </xs:complexContent>
     </xs:complexType>
   </xs:element>
   <xs:element name="JP_ContextInformation_NSP_Constraints" type="TemporaryConstraints_ComplexType">
@@ -1289,7 +2187,7 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
   </xs:element>
   <xs:element name="LastPlaintextMessage">
     <xs:annotation>
-      <xs:documentation>Identifier of the last PlainTextMessage message received by the board side of the communication. If this attribute is used, one or more PlainTextMessage replies will only be sent if more recent advice is available. If no more recent advice is available, a simple "OK" message response is sent. If the LastPlainTextMessage attribute is not used, all messages relevant to the train will be sent. This can be used after the DAS-OB application restarted for example.</xs:documentation>
+      <xs:documentation>Identifier of the last PlainTextMessage message received by the board side of the communication. If this attribute is used, one or more PlainTextMessage replies will only be sent if more recent information is available. If no more recent information is available, a simple "OK" message response is sent. If the LastPlainTextMessage attribute is not used, all messages relevant to the train will be sent. This can be used after the SFERA-OB/FTC function restarted for example.</xs:documentation>
     </xs:annotation>
     <xs:complexType>
       <xs:attribute ref="identifier" use="required"/>
@@ -1302,11 +2200,6 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
     <xs:complexType>
       <xs:attribute ref="identifier" use="required"/>
     </xs:complexType>
-  </xs:element>
-  <xs:element name="LatestEndDateTime" type="xs:dateTime">
-    <xs:annotation>
-      <xs:documentation>Forecasted latest time for end of interruption</xs:documentation>
-    </xs:annotation>
   </xs:element>
   <xs:element name="LeavingEnteringStatus" type="LeavingEnteringStatusType">
     <xs:annotation>
@@ -1344,6 +2237,16 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
           <xs:attribute ref="dynamicBrakeForceLimit" use="required"/>
         </xs:extension>
       </xs:complexContent>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="Line_Track_KM">
+    <xs:annotation>
+      <xs:documentation>Line identifier, track identifier, km reference</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:attribute ref="lineIdentifier"/>
+      <xs:attribute ref="trackIdentifier"/>
+      <xs:attribute ref="kmRef"/>
     </xs:complexType>
   </xs:element>
   <xs:element name="LineAndTrackIdentifier">
@@ -1463,6 +2366,7 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:attribute ref="NID_OPERATIONAL"/>
       <xs:attribute ref="NID_ENGINE"/>
       <xs:attribute ref="EuropeanVehicleNumber"/>
+      <xs:attribute ref="systemEnvironment"/>
     </xs:complexType>
   </xs:element>
   <xs:element name="MessageText" type="MultilingualText_ComplexType">
@@ -1504,6 +2408,31 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:documentation>Network-Specific Temporary Constraint</xs:documentation>
     </xs:annotation>
   </xs:element>
+  <xs:element name="NetworkSpecificEvent">
+    <xs:annotation>
+      <xs:documentation>Network Specific Event</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:complexContent>
+        <xs:extension base="NSPList_ComplexType">
+          <xs:sequence>
+            <xs:element ref="TrainIdentification" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:extension>
+      </xs:complexContent>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="NetworkSpecificEventRequest">
+    <xs:annotation>
+      <xs:documentation>Network Specific Event request</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="TrainIdentification" minOccurs="0"/>
+        <xs:element ref="LastNetworkSpecificEvent" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
   <xs:element name="NetworkSpecificParameter">
     <xs:annotation>
       <xs:documentation>Generic Network-Specific Parameter</xs:documentation>
@@ -1528,31 +2457,6 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
           </xs:sequence>
         </xs:extension>
       </xs:complexContent>
-    </xs:complexType>
-  </xs:element>
-  <xs:element name="NetworkSpecificEvent">
-    <xs:annotation>
-      <xs:documentation>Network Specific Event</xs:documentation>
-    </xs:annotation>
-    <xs:complexType>
-      <xs:complexContent>
-        <xs:extension base="NSPList_ComplexType">
-          <xs:sequence>
-            <xs:element ref="TrainIdentification" minOccurs="0" maxOccurs="unbounded"/>
-          </xs:sequence>
-        </xs:extension>
-      </xs:complexContent>
-    </xs:complexType>
-  </xs:element>
-  <xs:element name="NetworkSpecificEventRequest">
-    <xs:annotation>
-      <xs:documentation>Network Specific Event request</xs:documentation>
-    </xs:annotation>
-    <xs:complexType>
-      <xs:sequence>
-        <xs:element ref="TrainIdentification" minOccurs="0"/>
-        <xs:element ref="LastNetworkSpecificEvent" minOccurs="0"/>
-      </xs:sequence>
     </xs:complexType>
   </xs:element>
   <xs:element name="NextTimingPointTrainInformation">
@@ -1665,6 +2569,11 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:documentation>If the Timing Point is a Passing Point, point of the track where passing times are applied.</xs:documentation>
     </xs:annotation>
   </xs:element>
+  <xs:element name="PayloadChecksum" type="ChecksumType">
+    <xs:annotation>
+      <xs:documentation>The payload checksum. This element contains the hashing algorithm and its resulting hash.</xs:documentation>
+    </xs:annotation>
+  </xs:element>
   <xs:element name="PermittedBrakingDistanceArea">
     <xs:annotation>
       <xs:documentation>Permitted Braking Distance Area</xs:documentation>
@@ -1704,6 +2613,7 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:attribute ref="groundContactIdentifier" use="required"/>
       <xs:attribute ref="plaintextMessageDirection" use="required"/>
       <xs:attribute ref="previousPlaintextMessageIdentifier"/>
+      <xs:attribute ref="driverID"/>
     </xs:complexType>
   </xs:element>
   <xs:element name="PlaintextMessageRequest">
@@ -1790,7 +2700,7 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
   </xs:element>
   <xs:element name="PositionSpeedRequest">
     <xs:annotation>
-      <xs:documentation>Request from Board to Ground of position and speed. If the Train Identification attribute is not given, the Ground will send the reply according to the train for which the communication layer has been established. In the IM-RU setup between IM DAS-TS and RU DAS-TS, if the communication layer is established for multiple trains, the train identifier must be given.</xs:documentation>
+      <xs:documentation>Request from Board to Ground of position and speed. If the Train Identification attribute is not given, the Ground will send the reply according to the train for which the communication layer has been established. In the IM-RU setup between IM SFERA-TS/DAS and RU SFERA-TS/DAS, if the communication layer is established for multiple trains, the train identifier must be given.</xs:documentation>
     </xs:annotation>
     <xs:complexType>
       <xs:sequence>
@@ -1849,11 +2759,11 @@ TD/2011-11 v4.0, https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
   </xs:element>
   <xs:element name="RatedVoltage">
     <xs:annotation>
-      <xs:documentation>Rated voltage of the traction system (V)</xs:documentation>
+      <xs:documentation>Rated voltage of the traction system (V). This element is an exception in SP_Characteristics, as it can have multiple RatedVoltageStart subelements. This is due to the fact that in some cases, two traction systems exist; in those cases, both shall be defined either from the start of the SP (via unbounded RatedVoltageStart) or from a specific location (via unbounded RatedVoltageChange).</xs:documentation>
     </xs:annotation>
     <xs:complexType>
       <xs:sequence>
-        <xs:element ref="RatedVoltageStart"/>
+        <xs:element ref="RatedVoltageStart" maxOccurs="unbounded"/>
         <xs:element ref="RatedVoltageChange" minOccurs="0" maxOccurs="unbounded"/>
       </xs:sequence>
     </xs:complexType>
@@ -1926,10 +2836,43 @@ or to send them in combination.</xs:documentation>
       <xs:attribute ref="DAS_drivingMode" use="required"/>
     </xs:complexType>
   </xs:element>
+  <xs:element name="Reported_DI_DrivingMode">
+    <xs:annotation>
+      <xs:documentation>Report of DI Driving Mode</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="TrainIdentification" minOccurs="0"/>
+        <xs:element ref="AccessCode" minOccurs="0"/>
+      </xs:sequence>
+      <xs:attribute ref="DI_drivingMode" use="required"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="Reported_FTC_DrivingMode">
+    <xs:annotation>
+      <xs:documentation>Report of FTC Driving Mode</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="TrainIdentification" minOccurs="0"/>
+      </xs:sequence>
+      <xs:attribute ref="FTC_drivingMode" use="required"/>
+    </xs:complexType>
+  </xs:element>
   <xs:element name="RequestFromSegmentProfile" type="SegmentProfileIdentification_ComplexType">
     <xs:annotation>
       <xs:documentation>Segment Profile from which the JP is requested</xs:documentation>
     </xs:annotation>
+  </xs:element>
+  <xs:element name="RequestIfOtherActiveDevice">
+    <xs:annotation>
+      <xs:documentation>Request if another connection has an active driving mode for this function</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="TrainIdentification" minOccurs="0"/>
+      </xs:sequence>
+    </xs:complexType>
   </xs:element>
   <xs:element name="RestrictionReason" type="MultilingualText_ComplexType">
     <xs:annotation>
@@ -2094,7 +3037,7 @@ or to send them in combination.</xs:documentation>
   </xs:element>
   <xs:element name="Signal_ID">
     <xs:annotation>
-      <xs:documentation>Signal identification. The identification may include the identifier of the physical signal of the track and the identifier of the single signal object that contains the specific information (and possibly application). For a single physical signal there may be several signal objects. The pair (signal_ID_Physical, signal_ID_Object) must be unique within an SP. the signal_ID_Object must be documented if 2 or more signal objects are related to the signal_ID_Physical.</xs:documentation>
+      <xs:documentation>Signal identification. The identification may include the identifier of the physical signal of the track and the identifier of the single signal object that contains the specific information (and possibly application). For a single physical signal there may be several signal objects. The pair (signal_ID_Physical, signal_ID_Object) must be unique within an SP and all temporarySignalConstraints positioned on that SP via the JP. The signal_ID_Object must be documented if 2 or more signal objects are related to the signal_ID_Physical.</xs:documentation>
     </xs:annotation>
     <xs:complexType>
       <xs:attribute ref="signal_ID_Physical" use="required"/>
@@ -2286,9 +3229,18 @@ or to send them in combination.</xs:documentation>
       </xs:sequence>
     </xs:complexType>
   </xs:element>
+  <xs:element name="SP_EndDeviation" type="SegmentProfileIdentification_ComplexType">
+    <xs:annotation>
+      <xs:documentation>Segment Profile in the original itinerary until which the alternative itinerary goes. Only to be used when the alternative route ends before this SP.</xs:documentation>
+    </xs:annotation>
+  </xs:element>
   <xs:element name="SP_NextSP">
     <xs:annotation>
-      <xs:documentation>Data for the next Segment Profile if it is in a different "Zone"</xs:documentation>
+      <xs:documentation>Data for the next Segment Profile if it is in a different "Zone". 
+If the value of directionOfApplicationOnSP is Nominal, this means that the next SP prolonges the current SP at the end of the SP (location = SP_Length).
+If the value of directionOfApplicationOnSP is Reverse, this means that the next SP prolonges the current SP at the beginning of the SP (location = 0).
+The value Both cannot be used, as only one next SP can be instantiated.
+</xs:documentation>
     </xs:annotation>
     <xs:complexType>
       <xs:sequence>
@@ -2298,11 +3250,6 @@ or to send them in combination.</xs:documentation>
       <xs:attribute ref="SP_ID"/>
       <xs:attribute ref="directionOfApplicationOnSP"/>
     </xs:complexType>
-  </xs:element>
-  <xs:element name="SP_EndDeviation" type="SegmentProfileIdentification_ComplexType">
-    <xs:annotation>
-      <xs:documentation>Segment Profile in the original itinerary until which the alternative itinerary goes. Only to be used when the alternative route ends before this SP.</xs:documentation>
-    </xs:annotation>
   </xs:element>
   <xs:element name="SP_Points">
     <xs:annotation>
@@ -2533,6 +3480,16 @@ or to send them in combination.</xs:documentation>
       <xs:attribute ref="superElevationValue" use="required"/>
     </xs:complexType>
   </xs:element>
+  <xs:element name="SupportedLanguage">
+    <xs:annotation>
+      <xs:documentation>ISO 639-1 language code</xs:documentation>
+    </xs:annotation>
+    <xs:simpleType>
+      <xs:restriction base="xs:string">
+        <xs:maxLength value="2"/>
+      </xs:restriction>
+    </xs:simpleType>
+  </xs:element>
   <xs:element name="SwitchOffEddyCurrentBrakeArea" type="SP_GenericArea_ComplexType">
     <xs:annotation>
       <xs:documentation>[SUBSET-126] Switch Off Eddy Current Brake for Service Brake Area</xs:documentation>
@@ -2682,6 +3639,8 @@ ObjectType shall always be TR.</xs:documentation>
             <xs:element ref="TemporaryConstraintReason" minOccurs="0" maxOccurs="unbounded"/>
           </xs:sequence>
           <xs:attribute ref="temporaryConstraintType" use="required"/>
+          <xs:attribute ref="kmRefStart"/>
+          <xs:attribute ref="kmRefEnd"/>
         </xs:extension>
       </xs:complexContent>
     </xs:complexType>
@@ -2788,12 +3747,17 @@ and it can be attached to a specific Subsidiary Location by providing the mandat
         <xs:element ref="SP_Zone"/>
       </xs:sequence>
       <xs:attribute ref="TP_ID" use="required"/>
-      <xs:attribute ref="forecastedArrival" use="required"/>
+      <xs:attribute ref="forecastedArrival"/>
+      <xs:attribute ref="forecastedDeparture">
+        <xs:annotation>
+          <xs:documentation>Forecasted departure from the Timing Point. In TimingPointEstimation, to be used in case of delayed departure.</xs:documentation>
+        </xs:annotation>
+      </xs:attribute>
     </xs:complexType>
   </xs:element>
   <xs:element name="TimingPointReference">
     <xs:annotation>
-      <xs:documentation>Reference to a Timing Point in the Segment Profile. It could be either the ID of a specific TimingPoint or a Stopping Zone. In the latter case, it is up to the DAS-OB to choose the exact Timing Point.</xs:documentation>
+      <xs:documentation>Reference to a Timing Point in the Segment Profile. It could be either the ID of a specific TimingPoint or a Stopping Zone. In the latter case, it is up to the SFERA-OB/DAS to choose the exact Timing Point.</xs:documentation>
     </xs:annotation>
     <xs:complexType>
       <xs:choice>
@@ -2962,7 +3926,11 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:documentation>Identification of the train. Train identification can be TAF/TAP or OTN. At least one of the two should be used; TAF/TAP Identifier takes priority if both communicating parties support it.</xs:documentation>
     </xs:annotation>
   </xs:element>
-  <xs:element name="TrainLocation" type="teltsi_LocationIdent"/>
+  <xs:element name="TrainLocation" type="teltsi_LocationIdent">
+    <xs:annotation>
+      <xs:documentation>Location of the train</xs:documentation>
+    </xs:annotation>
+  </xs:element>
   <xs:element name="TrainLocationInformation">
     <xs:annotation>
       <xs:documentation>Information about the current location and occupation of the train</xs:documentation>
@@ -3129,6 +4097,21 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:attribute ref="windHeading" use="required"/>
     </xs:complexType>
   </xs:element>
+  <xs:element name="Z_UniqueID">
+    <xs:annotation>
+      <xs:documentation>Unique ID. Field Z of the instruction. It is composed of the company code and a unique ID in free text.</xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="teltsi_Company"/>
+        <xs:element name="UniqueID" type="teltsi_FreeText">
+          <xs:annotation>
+            <xs:documentation>This field shall be unique at least for a single day.</xs:documentation>
+          </xs:annotation>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
   <xs:complexType name="AdvisedSpeed_ComplexType">
     <xs:annotation>
       <xs:documentation>Complex type for Advised speed (also used in C-DAS-C advice)</xs:documentation>
@@ -3163,6 +4146,15 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
     </xs:sequence>
     <xs:attribute ref="identifier"/>
     <xs:attribute ref="highest_BFC_AdhesionRate"/>
+  </xs:complexType>
+  <xs:complexType name="ChecksumType">
+    <xs:annotation>
+      <xs:documentation>A reusable complex type that defines a checksum structure. It consists of a hashing algorithm (DigestMethod) and the corresponding hash value (DigestValue).</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element ref="DigestMethod"/>
+      <xs:element ref="DigestValue"/>
+    </xs:sequence>
   </xs:complexType>
   <xs:complexType name="CurrentLimitation_ComplexType">
     <xs:annotation>
@@ -3210,6 +4202,33 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
     <xs:attribute ref="gradientValue" use="required"/>
     <xs:attribute ref="gradientDirection" use="required"/>
   </xs:complexType>
+  <xs:complexType name="HandshakeAcknowledgementType">
+    <xs:annotation>
+      <xs:documentation>Complex Type for Handshake Acknowledgement</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element ref="SupportedLanguage" maxOccurs="unbounded"/>
+      <xs:element ref="AdditionalInfo" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="HandshakeRejectType">
+    <xs:annotation>
+      <xs:documentation>Complex Type for Handshake Reject</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element ref="SP_Zone" minOccurs="0"/>
+      <xs:element ref="HandshakeRejectReason" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="HandshakeRequestType">
+    <xs:annotation>
+      <xs:documentation>Complex Type for Handshake Request</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element ref="TrainIdentification" minOccurs="0"/>
+      <xs:element ref="AdditionalInfo" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
   <xs:complexType name="InfrastructureTractionType_ComplexType">
     <xs:annotation>
       <xs:documentation>Complex type for Traction Type</xs:documentation>
@@ -3233,6 +4252,31 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
     <xs:attribute ref="lineIdentifier"/>
     <xs:attribute ref="lineName"/>
     <xs:attribute ref="trackIdentifier"/>
+  </xs:complexType>
+  <xs:complexType name="Location_ComplexType">
+    <xs:annotation>
+      <xs:documentation>Complex Type for Location</xs:documentation>
+    </xs:annotation>
+    <xs:sequence>
+      <xs:element name="LocationText" type="MultilingualText_ComplexType" maxOccurs="unbounded">
+        <xs:annotation>
+          <xs:documentation>Free text for the description of the location.</xs:documentation>
+        </xs:annotation>
+      </xs:element>
+      <xs:element name="LocationMetadata" minOccurs="0">
+        <xs:annotation>
+          <xs:documentation>Additional metadata for the location.</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element ref="TAF_TAP_LocationIdent" minOccurs="0"/>
+            <xs:element ref="teltsi_GNSS_DynamicPosition" minOccurs="0"/>
+            <xs:element ref="Line_Track_KM" minOccurs="0"/>
+          </xs:sequence>
+          <xs:attribute ref="signal_ID_Physical"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
   </xs:complexType>
   <xs:complexType name="MultilingualText_ComplexType">
     <xs:annotation>
@@ -3268,6 +4312,9 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
     </xs:sequence>
   </xs:complexType>
   <xs:complexType name="PhysicalCharacteristics_ComplexType">
+    <xs:annotation>
+      <xs:documentation>Complex type for physical characteristics</xs:documentation>
+    </xs:annotation>
     <xs:sequence>
       <xs:element ref="PhysicalCharacteristics_NSPs" minOccurs="0" maxOccurs="unbounded"/>
     </xs:sequence>
@@ -3525,6 +4572,9 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
     </xs:restriction>
   </xs:simpleType>
   <xs:simpleType name="ClaimTypeType">
+    <xs:annotation>
+      <xs:documentation>Simple Type for ClaimType</xs:documentation>
+    </xs:annotation>
     <xs:restriction base="xs:string">
       <xs:enumeration value="Planned"/>
       <xs:enumeration value="Reserved"/>
@@ -3552,6 +4602,22 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:documentation>Simple Type for distance attributes (m)</xs:documentation>
     </xs:annotation>
     <xs:restriction base="xs:double"/>
+  </xs:simpleType>
+  <xs:simpleType name="EI_TypeIdentifier_SimpleType">
+    <xs:annotation>
+      <xs:documentation>Simple Type for European Instruction Identifier</xs:documentation>
+    </xs:annotation>
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="EI1"/>
+      <xs:enumeration value="EI2"/>
+      <xs:enumeration value="EI3"/>
+      <xs:enumeration value="EI4"/>
+      <xs:enumeration value="EI5"/>
+      <xs:enumeration value="EI6"/>
+      <xs:enumeration value="EI7"/>
+      <xs:enumeration value="EI8"/>
+      <xs:enumeration value="EI9"/>
+    </xs:restriction>
   </xs:simpleType>
   <xs:simpleType name="energyType">
     <xs:annotation>
@@ -3581,6 +4647,9 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
     <xs:restriction base="xs:decimal"/>
   </xs:simpleType>
   <xs:simpleType name="LeavingEnteringStatusType">
+    <xs:annotation>
+      <xs:documentation>Simple type for LeavingEnteringStatus</xs:documentation>
+    </xs:annotation>
     <xs:restriction base="xs:string">
       <xs:enumeration value="Entering"/>
       <xs:enumeration value="Leaving"/>
@@ -3646,6 +4715,9 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
     <xs:restriction base="xs:double"/>
   </xs:simpleType>
   <xs:simpleType name="relatedTrainRequestType">
+    <xs:annotation>
+      <xs:documentation>Simple type for relatedTrainRequest</xs:documentation>
+    </xs:annotation>
     <xs:restriction base="xs:string">
       <xs:enumeration value="None"/>
       <xs:enumeration value="OwnTrain"/>
@@ -3659,21 +4731,6 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:documentation>Speed Type</xs:documentation>
     </xs:annotation>
     <xs:restriction base="xs:decimal"/>
-  </xs:simpleType>
-  <xs:simpleType name="tractionTypeType">
-    <xs:annotation>
-      <xs:documentation>Simple Type for TractionTypes</xs:documentation>
-    </xs:annotation>
-    <xs:restriction base="xs:string">
-      <xs:enumeration value="600V DC"/>
-      <xs:enumeration value="750V DC"/>
-      <xs:enumeration value="1500V DC"/>
-      <xs:enumeration value="3000V DC"/>
-      <xs:enumeration value="25000V AC 50Hz"/>
-      <xs:enumeration value="15000V AC 16Hz2/3"/>
-      <xs:enumeration value="Self-propelled"/>
-      <xs:enumeration value="Powerless"/>
-    </xs:restriction>
   </xs:simpleType>
   <xs:simpleType name="trainPartType">
     <xs:annotation>
@@ -3706,8 +4763,13 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
     <xs:annotation>
       <xs:documentation>Simple Type for voltage (V)</xs:documentation>
     </xs:annotation>
-    <xs:restriction base="xs:int"/>
+    <xs:restriction base="xs:unsignedShort"/>
   </xs:simpleType>
+  <xs:attribute name="adviceIdentifier" type="xs:string">
+    <xs:annotation>
+      <xs:documentation>Identifier of the C_DAS_C advice</xs:documentation>
+    </xs:annotation>
+  </xs:attribute>
   <xs:attribute name="adviceType">
     <xs:annotation>
       <xs:documentation>Type of C-DAS-C Advice</xs:documentation>
@@ -3750,11 +4812,6 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
   <xs:attribute name="amountLevelCrossings" type="xs:unsignedByte">
     <xs:annotation>
       <xs:documentation>Amount of guarded level crossings (to be used only if levelCrossingGuarding is true)</xs:documentation>
-    </xs:annotation>
-  </xs:attribute>
-  <xs:attribute name="applicationDistance" type="distanceType">
-    <xs:annotation>
-      <xs:documentation>How far (in m) after the signal the speed must be maintained.</xs:documentation>
     </xs:annotation>
   </xs:attribute>
   <xs:attribute name="arrivalTime" type="UTCDateTimeType">
@@ -3872,11 +4929,6 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:documentation>Delay between braking command and start of braking.</xs:documentation>
     </xs:annotation>
   </xs:attribute>
-  <xs:attribute name="C_DAS_C_Able" type="xs:boolean">
-    <xs:annotation>
-      <xs:documentation>1 = The device is able to receive C-DAS-C messages. 0 (Default) = The device is unable to receive C-DAS-C messages</xs:documentation>
-    </xs:annotation>
-  </xs:attribute>
   <xs:attribute name="centralisedOpening" type="xs:boolean">
     <xs:annotation>
       <xs:documentation>[SUBSET-126] This variable defines if the doors are to be opened centralised (1) or by the passengers (0)</xs:documentation>
@@ -3931,19 +4983,9 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:documentation>Identifier to be used to reach the contact on the communication platform defined in ContactType (e.g. telephone number, GSM-R number, pseudo...)</xs:documentation>
     </xs:annotation>
   </xs:attribute>
-  <xs:attribute name="contactNotes" type="xs:string">
-    <xs:annotation>
-      <xs:documentation>Notes related to the contact</xs:documentation>
-    </xs:annotation>
-  </xs:attribute>
   <xs:attribute name="contactRole" type="xs:string">
     <xs:annotation>
       <xs:documentation>Role of the contact</xs:documentation>
-    </xs:annotation>
-  </xs:attribute>
-  <xs:attribute name="contactType" type="xs:string">
-    <xs:annotation>
-      <xs:documentation>Type of contact. Communication platform to be used to contact this person: e.g. telephone, GSM-R, social network, messaging app, etc.</xs:documentation>
     </xs:annotation>
   </xs:attribute>
   <xs:attribute name="correlation_ID" type="UUIDv4_Type">
@@ -3970,7 +5012,7 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
   </xs:attribute>
   <xs:attribute name="curveRadius" type="xs:unsignedShort">
     <xs:annotation>
-      <xs:documentation>Radius of the curve (m). If the radius is set to 0, it indicates a straight line.</xs:documentation>
+      <xs:documentation>Radius of the curve (m). If the radius is set to 0, it indicates a straight line. This attribute doesn't support values above 65535, as any value above 65535 can be considered as 0.</xs:documentation>
     </xs:annotation>
   </xs:attribute>
   <xs:attribute name="DAS_architecture">
@@ -3981,18 +5023,6 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:restriction base="xs:string">
         <xs:enumeration value="GroundAdviceCalculation"/>
         <xs:enumeration value="BoardAdviceCalculation"/>
-      </xs:restriction>
-    </xs:simpleType>
-  </xs:attribute>
-  <xs:attribute name="DAS_Behaviour">
-    <xs:annotation>
-      <xs:documentation>Behaviour of DAS (Standalone or Connected)</xs:documentation>
-    </xs:annotation>
-    <xs:simpleType>
-      <xs:restriction base="xs:string">
-        <xs:enumeration value="Standalone"/>
-        <xs:enumeration value="Connected"/>
-        <xs:enumeration value="C-DAS-C_Only"/>
       </xs:restriction>
     </xs:simpleType>
   </xs:attribute>
@@ -4024,9 +5054,9 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       </xs:restriction>
     </xs:simpleType>
   </xs:attribute>
-  <xs:attribute name="datePublished" type="UTCDateTimeType">
+  <xs:attribute name="dataFirstAvailable" type="UTCDateTimeType">
     <xs:annotation>
-      <xs:documentation>date of publication of the element</xs:documentation>
+      <xs:documentation>Date and time of first availability of the requested data. Only used in DAS function.</xs:documentation>
     </xs:annotation>
   </xs:attribute>
   <xs:attribute name="dateEndApplication" type="UTCDateTimeType">
@@ -4034,14 +5064,14 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
       <xs:documentation>date of end of application of the element</xs:documentation>
     </xs:annotation>
   </xs:attribute>
+  <xs:attribute name="datePublished" type="UTCDateTimeType">
+    <xs:annotation>
+      <xs:documentation>date of publication of the element</xs:documentation>
+    </xs:annotation>
+  </xs:attribute>
   <xs:attribute name="dateStartApplication" type="UTCDateTimeType">
     <xs:annotation>
       <xs:documentation>date of start of application of the element</xs:documentation>
-    </xs:annotation>
-  </xs:attribute>
-  <xs:attribute name="dataFirstAvailable" type="UTCDateTimeType">
-    <xs:annotation>
-      <xs:documentation>Date and time of first availability of the requested data</xs:documentation>
     </xs:annotation>
   </xs:attribute>
   <xs:attribute name="daylightSaving" type="xs:boolean">
@@ -4056,8 +5086,7 @@ TD/2011-11 v4.0. https://www.era.europa.eu/system/files/2022-11/List%20of%20CCS%
   </xs:attribute>
   <xs:attribute name="DelayCategory">
     <xs:annotation>
-      <xs:documentation>Category of the delay. Delay could be measured, delay can be expected (for example before departure), announcement that the delay will be published (upcoming) or can be unkown
-			</xs:documentation>
+      <xs:documentation>Category of the delay. Delay could be measured, delay can be expected (for example before departure), announcement that the delay will be published (upcoming) or can be unknown</xs:documentation>
     </xs:annotation>
     <xs:simpleType>
       <xs:restriction base="xs:string">
@@ -4094,15 +5123,22 @@ The special value 0 indicates "maximum allowed track speed/most restrictive spee
       <xs:documentation>Description of the element</xs:documentation>
     </xs:annotation>
   </xs:attribute>
-  <xs:attribute name="destinationCompany" type="teltsi_CompanyCode">
-    <xs:annotation>
-      <xs:documentation>ID of the company to which the message is addressed. Must be a UIC RICS Code: : https://uic.org/rics</xs:documentation>
-    </xs:annotation>
-  </xs:attribute>
   <xs:attribute name="destinationDevice" type="deviceType">
     <xs:annotation>
       <xs:documentation>ID of the device to which the message is addressed. For any given company, this ID must be unique. Maximum 128 characters. For G2B messages, if this attribute is empty, the message is directed to all devices in the train. For B2G messages, this attribute can be ignored.</xs:documentation>
     </xs:annotation>
+  </xs:attribute>
+  <xs:attribute name="DI_drivingMode">
+    <xs:annotation>
+      <xs:documentation>DI driving mode (see enumeration)</xs:documentation>
+    </xs:annotation>
+    <xs:simpleType>
+      <xs:restriction base="xs:string">
+        <xs:enumeration value="Inactive"/>
+        <xs:enumeration value="Read-Only"/>
+        <xs:enumeration value="DI Active Driver"/>
+      </xs:restriction>
+    </xs:simpleType>
   </xs:attribute>
   <xs:attribute name="directionOfApplicationOnSP">
     <xs:annotation>
@@ -4141,19 +5177,10 @@ The special value 0 indicates "maximum allowed track speed/most restrictive spee
       <xs:documentation>The distanceBeforeSignal attribute gives the point from which to restart accelerating. Depending on the type of signalling, the position of this point will be defined by the visual identification by the driver, the position of a balise, or the time at which the driver will receive an updated information for in-cab signalling. This distance applies to the front of the train.</xs:documentation>
     </xs:annotation>
   </xs:attribute>
-  <xs:attribute name="distanceToPowerConstraint" type="distanceType">
-    <xs:annotation>
-      <xs:documentation>Distance (in m) until the Power Constraint is to be applied</xs:documentation>
-    </xs:annotation>
-  </xs:attribute>
-  <xs:attribute name="distanceToTractionTypeTransition" type="distanceType">
-    <xs:annotation>
-      <xs:documentation>Distance (in m) from the actual Transition Point</xs:documentation>
-    </xs:annotation>
-  </xs:attribute>
   <xs:attribute name="driverID" type="xs:string">
     <xs:annotation>
-      <xs:documentation>[SUBSET-126] ATO: Driver identifier number as defined in SUBSET-027 v300 §4.2.3.7.</xs:documentation>
+      <xs:documentation>[SUBSET-126] ATO: Driver identifier number as defined in SUBSET-027 v300 §4.2.3.7.
+driverID can only be provided for board to ground messages, to identify the driver responsible for the information being sent. It is not to be used from ground to board as routing is based on the TrainIdentification.</xs:documentation>
     </xs:annotation>
   </xs:attribute>
   <xs:attribute name="dynamicBrakeForceLimit" type="xs:unsignedShort">
@@ -4181,12 +5208,12 @@ The special value 0 indicates "maximum allowed track speed/most restrictive spee
       <xs:documentation>References the kilometre where the optimalSpeed changes next, preferably linked with a kilometer sign near the track</xs:documentation>
     </xs:annotation>
   </xs:attribute>
-  <xs:attribute name="endLine" type="xs:int">
+  <xs:attribute name="endLine" type="xs:unsignedInt">
     <xs:annotation>
       <xs:documentation>References the (national) line number at the end of the message</xs:documentation>
     </xs:annotation>
   </xs:attribute>
-  <xs:attribute name="endLineAbs" type="xs:int">
+  <xs:attribute name="endLineAbs" type="xs:unsignedInt">
     <xs:annotation>
       <xs:documentation>References the (national) line number where the optimalSpeed changes next</xs:documentation>
     </xs:annotation>
@@ -4194,11 +5221,6 @@ The special value 0 indicates "maximum allowed track speed/most restrictive spee
   <xs:attribute name="endLocation" type="distanceType">
     <xs:annotation>
       <xs:documentation>[SUBSET-126] Distance of the element's end location from the beginning of the Segment Profile (m)</xs:documentation>
-    </xs:annotation>
-  </xs:attribute>
-  <xs:attribute name="endPointOfDownLineSpeedApplication" type="distanceType">
-    <xs:annotation>
-      <xs:documentation>How far (in m) after the considered signal the speed advice must cease to be respected.</xs:documentation>
     </xs:annotation>
   </xs:attribute>
   <xs:attribute name="endSignal" type="xs:string">
@@ -4256,7 +5278,7 @@ The special value 0 indicates "maximum allowed track speed/most restrictive spee
       <xs:documentation>Maximum power of the engine. Expressed in W</xs:documentation>
     </xs:annotation>
   </xs:attribute>
-  <xs:attribute name="engines" type="xs:int">
+  <xs:attribute name="engines" type="xs:unsignedByte">
     <xs:annotation>
       <xs:documentation>Number of engines</xs:documentation>
     </xs:annotation>
@@ -4289,7 +5311,7 @@ The special value 0 indicates "maximum allowed track speed/most restrictive spee
   </xs:attribute>
   <xs:attribute name="forecastedArrival" type="UTCDateTimeType">
     <xs:annotation>
-      <xs:documentation>Forecasted arrival at the Timing Point</xs:documentation>
+      <xs:documentation>Forecasted arrival at the Timing Point. Not to be used if the train is already at the Timing Point.</xs:documentation>
     </xs:annotation>
   </xs:attribute>
   <xs:attribute name="forecastedDeparture" type="UTCDateTimeType">
@@ -4301,6 +5323,18 @@ The special value 0 indicates "maximum allowed track speed/most restrictive spee
     <xs:annotation>
       <xs:documentation>Frequency of the traction system in Hz. If the value is 0, DC is used.</xs:documentation>
     </xs:annotation>
+  </xs:attribute>
+  <xs:attribute name="FTC_drivingMode">
+    <xs:annotation>
+      <xs:documentation>DI driving mode (see enumeration)</xs:documentation>
+    </xs:annotation>
+    <xs:simpleType>
+      <xs:restriction base="xs:string">
+        <xs:enumeration value="Inactive"/>
+        <xs:enumeration value="Read-Only"/>
+        <xs:enumeration value="FTC Active Driver"/>
+      </xs:restriction>
+    </xs:simpleType>
   </xs:attribute>
   <xs:attribute name="gradient_PBD" type="gradientValueType">
     <xs:annotation>
@@ -4369,6 +5403,16 @@ The special value 0 indicates "maximum allowed track speed/most restrictive spee
   <xs:attribute name="kmRef" type="xs:double">
     <xs:annotation>
       <xs:documentation>KM reference point (in km)</xs:documentation>
+    </xs:annotation>
+  </xs:attribute>
+  <xs:attribute name="kmRefEnd" type="xs:double">
+    <xs:annotation>
+      <xs:documentation>KM reference point for the end of the temporary constraint (in km)</xs:documentation>
+    </xs:annotation>
+  </xs:attribute>
+  <xs:attribute name="kmRefStart" type="xs:double">
+    <xs:annotation>
+      <xs:documentation>KM reference point for the start of the temporary constraint (in km)</xs:documentation>
     </xs:annotation>
   </xs:attribute>
   <xs:attribute name="language">
@@ -4471,11 +5515,6 @@ The special value 0 indicates "maximum allowed track speed/most restrictive spee
       <xs:documentation>Maximum current that may be returned to charging infrastructure. Expressed in A.</xs:documentation>
     </xs:annotation>
   </xs:attribute>
-  <xs:attribute name="maximumCantDeficiency" type="xs:int">
-    <xs:annotation>
-      <xs:documentation>Maximum Cant Deficiency supported by the train (in mm)</xs:documentation>
-    </xs:annotation>
-  </xs:attribute>
   <xs:attribute name="maximumNumberOfCars" type="xs:short">
     <xs:annotation>
       <xs:documentation>Maximum number of cars</xs:documentation>
@@ -4519,11 +5558,6 @@ The special value 0 indicates "maximum allowed track speed/most restrictive spee
   <xs:attribute name="message_ID" type="UUIDv4_Type">
     <xs:annotation>
       <xs:documentation>Identifier of the SFERA message</xs:documentation>
-    </xs:annotation>
-  </xs:attribute>
-  <xs:attribute name="text" type="xs:string">
-    <xs:annotation>
-      <xs:documentation>String containing the text</xs:documentation>
     </xs:annotation>
   </xs:attribute>
   <xs:attribute name="minAdvisedSpeed" type="speedType">
@@ -4741,11 +5775,6 @@ If the text comes from a dispatcher who has introduced it in one language, only 
       <xs:documentation>Distance from the head of the train of the last point of the rolling stock that has to clear a zone with a power constraint (lowered pantograph, main switch off…) for that power constraint to be lifted. Expressed in m.</xs:documentation>
     </xs:annotation>
   </xs:attribute>
-  <xs:attribute name="positionSpeedRequest" type="xs:boolean">
-    <xs:annotation>
-      <xs:documentation>Request for position/speed update by board</xs:documentation>
-    </xs:annotation>
-  </xs:attribute>
   <xs:attribute name="powerConstraintInstruction">
     <xs:annotation>
       <xs:documentation>Instruction for Power Constraint</xs:documentation>
@@ -4774,11 +5803,6 @@ If the text comes from a dispatcher who has introduced it in one language, only 
         <xs:enumeration value="No Advice"/>
       </xs:restriction>
     </xs:simpleType>
-  </xs:attribute>
-  <xs:attribute name="preciseDelayReason" type="xs:string">
-    <xs:annotation>
-      <xs:documentation>Precise reason of the delay</xs:documentation>
-    </xs:annotation>
   </xs:attribute>
   <xs:attribute name="previousPlaintextMessageIdentifier">
     <xs:annotation>
@@ -4818,7 +5842,15 @@ or to send them in combination. Predefined reasonCodes are:
 - beingPassed: host train being passed on a single-track line
 - timeSupplementRequired: recovery time is required due to an upcoming temporary speed restriction
 - energyOptimisation: optimisation of energy consumption
-- endOfReason: the reason previously communicated is not valid anymore.</xs:documentation>
+- endOfReason: the reason previously communicated is not valid anymore
+- fixedTime: to indicate goal of the speedadvice is for the train to arrive on a fixed time. (not as conflict resolution)
+- maxSpeed: to indicate a “maximal speed” advice
+- cancel: an indication to cancel the previously given advice and focus on signals
+- lowSpeed: no speed advice due to speed lower than IM-specific minimum speed.
+- trainDelayed: aim at short running time due to current delay.
+- expectedFurtherDelay: aim at short running time due to expected delay in the future.
+- criticalDwellTime: aim at short running time due to expected overrun of dwell time at the next stop.
+			</xs:documentation>
     </xs:annotation>
     <xs:simpleType>
       <xs:restriction base="xs:string">
@@ -4836,6 +5868,13 @@ or to send them in combination. Predefined reasonCodes are:
         <xs:enumeration value="timeSupplementRequired"/>
         <xs:enumeration value="energyOptimisation"/>
         <xs:enumeration value="endOfReason"/>
+        <xs:enumeration value="fixedTime"/>
+        <xs:enumeration value="maxSpeed"/>
+        <xs:enumeration value="cancel"/>
+        <xs:enumeration value="lowSpeed"/>
+        <xs:enumeration value="trainDelayed"/>
+        <xs:enumeration value="expectedFurtherDelay"/>
+        <xs:enumeration value="criticalDwellTime"/>
         <xs:enumeration value="nationalUse1"/>
         <xs:enumeration value="nationalUse2"/>
         <xs:enumeration value="nationalUse3"/>
@@ -4849,9 +5888,9 @@ or to send them in combination. Predefined reasonCodes are:
       </xs:restriction>
     </xs:simpleType>
   </xs:attribute>
-  <xs:attribute name="referenceIDAbs" type="UUIDv4_Type">
+  <xs:attribute name="referenceIDAbs" type="xs:string">
     <xs:annotation>
-      <xs:documentation>References the ID of the message, that defined the absolute speed, which is still valid</xs:documentation>
+      <xs:documentation>References the identifier of the C_DAS_C_Advice, that defined the absolute speed, which is still valid</xs:documentation>
     </xs:annotation>
   </xs:attribute>
   <xs:attribute name="relatedTrainRequest" type="relatedTrainRequestType">
@@ -4922,7 +5961,7 @@ or to send them in combination. Predefined reasonCodes are:
   </xs:attribute>
   <xs:attribute name="routingError" type="xs:boolean">
     <xs:annotation>
-      <xs:documentation>[SUBSET-126] ATO: Routing Error, from Subset-126 (boolean). This parameter can also be used by the DAS-OB to notify the DAS-TS that the train is not on the expected route.</xs:documentation>
+      <xs:documentation>[SUBSET-126] ATO: Routing Error, from Subset-126 (boolean). This parameter can also be used by the SFERA-OB/DAS to notify the SFERA-TS/DAS that the train is not on the expected route.</xs:documentation>
     </xs:annotation>
   </xs:attribute>
   <xs:attribute name="sessionTerminationReason">
@@ -4932,7 +5971,7 @@ or to send them in combination. Predefined reasonCodes are:
     <xs:simpleType>
       <xs:restriction base="xs:string">
         <xs:enumeration value="End of Journey reached"/>
-        <xs:enumeration value="DAS-TS/ATO-TS Termination Request"/>
+        <xs:enumeration value="SFERA-TS or ATO-TS Termination Request"/>
         <xs:enumeration value="Last SP left"/>
         <xs:enumeration value="Cab inactive"/>
         <xs:enumeration value="TRN or train length not valid"/>
@@ -4984,11 +6023,6 @@ or to send them in combination. Predefined reasonCodes are:
       <xs:documentation>[SUBSET-126] ATO: Slip/slide reported by TCMS/Train, from Subset-126 (boolean)</xs:documentation>
     </xs:annotation>
   </xs:attribute>
-  <xs:attribute name="sourceCompany" type="teltsi_CompanyCode">
-    <xs:annotation>
-      <xs:documentation>ID of the company sending the message. Must be a UIC RICS Code: : https://uic.org/rics</xs:documentation>
-    </xs:annotation>
-  </xs:attribute>
   <xs:attribute name="sourceDevice" type="deviceType">
     <xs:annotation>
       <xs:documentation>ID of the device sending the message. For any given company, this ID must be unique. Maximum 128 characters.</xs:documentation>
@@ -5022,7 +6056,7 @@ or to send them in combination. Predefined reasonCodes are:
       </xs:restriction>
     </xs:simpleType>
   </xs:attribute>
-  <xs:attribute name="SP_Gauge" type="xs:int">
+  <xs:attribute name="SP_Gauge" type="xs:unsignedShort">
     <xs:annotation>
       <xs:documentation>Gauge of the segment profile (in mm). Is needed to calculate rolling resistance.</xs:documentation>
     </xs:annotation>
@@ -5128,7 +6162,7 @@ category to go faster or lower than the “international basic static speed” g
       <xs:documentation>References the kilometre at the beginning of the message, preferably linked with a kilometer sign near the track</xs:documentation>
     </xs:annotation>
   </xs:attribute>
-  <xs:attribute name="startLine" type="xs:int">
+  <xs:attribute name="startLine" type="xs:unsignedInt">
     <xs:annotation>
       <xs:documentation>References the (national) line number at the beginning of the message</xs:documentation>
     </xs:annotation>
@@ -5136,11 +6170,6 @@ category to go faster or lower than the “international basic static speed” g
   <xs:attribute name="startLocation" type="distanceType">
     <xs:annotation>
       <xs:documentation>[SUBSET-126] Distance of the element's start location from the beginning of the Segment Profile (m)</xs:documentation>
-    </xs:annotation>
-  </xs:attribute>
-  <xs:attribute name="startPointOfDownLineSpeedApplication" type="distanceType">
-    <xs:annotation>
-      <xs:documentation>How far (in m) after the considered signal the speed advice must be respected. 0 = As soon as possible</xs:documentation>
     </xs:annotation>
   </xs:attribute>
   <xs:attribute name="startSignal" type="xs:string">
@@ -5205,6 +6234,17 @@ Examples : “1” “14” “2M” “1bis”</xs:documentation>
     <xs:annotation>
       <xs:documentation>Height difference (in m) between outside and inside rail in a curve. Negative values may be used when the outside rail is lower than the inside rail.</xs:documentation>
     </xs:annotation>
+  </xs:attribute>
+  <xs:attribute name="systemEnvironment">
+    <xs:annotation>
+      <xs:documentation>The system environment in which this message is transmitted. It can be "production" or "non-production".</xs:documentation>
+    </xs:annotation>
+    <xs:simpleType>
+      <xs:restriction base="xs:string">
+        <xs:enumeration value="Production"/>
+        <xs:enumeration value="Non-production"/>
+      </xs:restriction>
+    </xs:simpleType>
   </xs:attribute>
   <xs:attribute name="TAF_TAP_location_abbreviation">
     <xs:annotation>
@@ -5273,6 +6313,11 @@ Junction</xs:documentation>
         <xs:enumeration value="CancelledSignal"/>
       </xs:restriction>
     </xs:simpleType>
+  </xs:attribute>
+  <xs:attribute name="text" type="xs:string">
+    <xs:annotation>
+      <xs:documentation>String containing the text</xs:documentation>
+    </xs:annotation>
   </xs:attribute>
   <xs:attribute name="TFC_estimatedVoltage" type="voltageType">
     <xs:annotation>
@@ -5420,7 +6465,7 @@ Other</xs:documentation>
       <xs:documentation>Traction Force (in N)</xs:documentation>
     </xs:annotation>
   </xs:attribute>
-  <xs:attribute name="tractionReactionTime" type="xs:int">
+  <xs:attribute name="tractionReactionTime" type="xs:unsignedShort">
     <xs:annotation>
       <xs:documentation>Delay between traction command and start of tractioning. Expressed in s</xs:documentation>
     </xs:annotation>
@@ -5440,12 +6485,12 @@ Other</xs:documentation>
       <xs:documentation>[SUBSET-126] The variable defines if the train is requested to be held at the Stopping Point (1) or not (0)</xs:documentation>
     </xs:annotation>
   </xs:attribute>
-  <xs:attribute name="trainLength" type="xs:integer">
+  <xs:attribute name="trainLength" type="xs:unsignedShort">
     <xs:annotation>
       <xs:documentation>The total length of a train. Expressed in m</xs:documentation>
     </xs:annotation>
   </xs:attribute>
-  <xs:attribute name="trainMaxSpeed" type="xs:integer">
+  <xs:attribute name="trainMaxSpeed" type="xs:unsignedShort">
     <xs:annotation>
       <xs:documentation>The maximum possible speed of the train in km/h</xs:documentation>
     </xs:annotation>
@@ -5455,7 +6500,7 @@ Other</xs:documentation>
       <xs:documentation>[SUBSET-126] ATO: Train is moving, from Subset-126 (boolean)</xs:documentation>
     </xs:annotation>
   </xs:attribute>
-  <xs:attribute name="trainWeight" type="xs:int">
+  <xs:attribute name="trainWeight" type="xs:unsignedShort">
     <xs:annotation>
       <xs:documentation>The sum of all weights of wagons and traction units. Expressed in tonnes (t)</xs:documentation>
     </xs:annotation>
@@ -5543,7 +6588,7 @@ Resolution: 15 min
       <xs:documentation>Voltage value (V)</xs:documentation>
     </xs:annotation>
   </xs:attribute>
-  <xs:attribute name="wagons" type="xs:int">
+  <xs:attribute name="wagons" type="xs:unsignedShort">
     <xs:annotation>
       <xs:documentation>Number of wagons</xs:documentation>
     </xs:annotation>

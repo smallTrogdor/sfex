@@ -12,6 +12,8 @@ Sfera Explorer (SFEX) is a client-side GUI for files that follow the SFERA proto
 - Search them for elements such as signals, stopping points or speed restrictions.
 - Lint them against the SFERA XSD and report what is invalid and where.
 
+Sfera Explorer follows SFERA 4.00. Lint validates against `SFERA_v4.00.xsd`, and the client warns when an uploaded message states a SFERA version with another major number.
+
 Sfera Explorer processes files locally. It does not send them to a server.
 
 The project is in an early stage. Nothing is implemented yet.
