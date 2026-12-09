@@ -14,6 +14,8 @@ export interface SkippedFile {
   readonly fileName: string;
   /** The root element, when the file is well-formed. */
   readonly root?: string;
+  /** The SFERA version in the file's MessageHeader. Only a message has one. */
+  readonly sferaVersion?: string;
   readonly reason: SkipReason;
 }
 
@@ -31,7 +33,19 @@ export function readSferaFile(fileName: string, text: string): ReadResult {
   }
   const root = xml.documentElement.localName;
   if (!isProfileRoot(root)) {
-    return { ok: false, skipped: { fileName, root, reason: { kind: 'unsupportedRoot', root } } };
+    // Not firstChild from sfera-xml-lookup, which would close an import cycle through journey-files.
+    const sferaVersion = Array.from(xml.documentElement.children)
+      .find((child) => child.localName === 'MessageHeader')
+      ?.getAttribute('SFERA_version');
+    return {
+      ok: false,
+      skipped: {
+        fileName,
+        root,
+        ...(sferaVersion ? { sferaVersion } : {}),
+        reason: { kind: 'unsupportedRoot', root },
+      },
+    };
   }
   // File.text() has already dropped any byte order mark.
   const declaration = /^(<\?xml[^?]*\?>)/.exec(text)?.[1];

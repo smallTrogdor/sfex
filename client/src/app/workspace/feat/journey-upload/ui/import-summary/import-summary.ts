@@ -4,8 +4,10 @@ import { SbbTableWrapper } from '@sbb-esta/lyne-angular/table';
 import { SbbTag, SbbTagGroup } from '@sbb-esta/lyne-angular/tag';
 import type { SbbTagElement } from '@sbb-esta/lyne-elements/tag.pure.js';
 import {
+  hasIncompatibleSferaVersion,
   needsAttention,
   PROFILE_ROOTS,
+  SFERA_VERSION,
   type ImportedFile,
   type ImportedFileReason,
   type ImportedFileStatus,
@@ -134,7 +136,7 @@ const STATUS_LABEL: Record<ImportedFileStatus, string> = {
               <td>{{ file.root }}</td>
               <td class="file">{{ file.fileName }}</td>
               <td class="sbb-table-align-end">{{ formatSize(file.size) }}</td>
-              <td class="note">{{ file.reason ? describeReason(file.reason) : '' }}</td>
+              <td class="note">{{ describeNote(file) }}</td>
             </tr>
           }
         </tbody>
@@ -153,7 +155,7 @@ export class ImportSummary {
   protected readonly filter = signal<Filter>('all');
   protected readonly query = signal('');
   protected readonly statusLabel = STATUS_LABEL;
-  protected readonly describeReason = describeReason;
+  protected readonly describeNote = describeNote;
   protected readonly formatSize = formatSize;
 
   protected readonly chips = computed(() => {
@@ -230,6 +232,16 @@ function typeRank({ root }: ImportedFile): number {
   }
   const index = (PROFILE_ROOTS as readonly string[]).indexOf(root);
   return index === -1 ? PROFILE_ROOTS.length : index;
+}
+
+/** The reason the Journey does not use the file, then any warning about its SFERA version. */
+function describeNote(file: ImportedFile): string {
+  const reason = file.reason ? describeReason(file.reason) : undefined;
+  const warning = hasIncompatibleSferaVersion(file)
+    ? `The message states SFERA version ${file.sferaVersion}. Sfera Explorer follows SFERA ${SFERA_VERSION}. ` +
+      'A version with another major number is not compatible.'
+    : undefined;
+  return [reason, warning].filter((part) => part !== undefined).join('. ');
 }
 
 function describeReason(reason: ImportedFileReason): string {

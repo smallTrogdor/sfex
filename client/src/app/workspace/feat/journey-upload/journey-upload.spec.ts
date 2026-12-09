@@ -106,6 +106,27 @@ describe('JourneyUpload', () => {
     ]);
   });
 
+  it('warns about a message whose SFERA version has another major number', async () => {
+    const message = (fileName: string, version: string): File =>
+      new File(
+        [
+          `<SFERA_G2B_ReplyMessage><MessageHeader SFERA_version="${version}"/></SFERA_G2B_ReplyMessage>`,
+        ],
+        fileName,
+      );
+
+    await drop([message('old.xml', '3.00'), message('new.xml', '4.01')], dropzone());
+
+    expect(rows().map(([, , file, note]) => [file, note])).toEqual([
+      [
+        'old.xml',
+        'Unsupported root SFERA_G2B_ReplyMessage. The message states SFERA version 3.00. ' +
+          'Sfera Explorer follows SFERA 4.00. A version with another major number is not compatible.',
+      ],
+      ['new.xml', 'Unsupported root SFERA_G2B_ReplyMessage'],
+    ]);
+  });
+
   it('notes a second JourneyProfile and a second TrainCharacteristics', async () => {
     const secondJourneyProfile = new File([await JP.text()], 'jp-2.xml');
     const secondTrainCharacteristics = new File(['<TrainCharacteristics/>'], 'tc-2.xml');

@@ -219,6 +219,39 @@ describe('WorkspaceStore', () => {
       ]);
     });
 
+    it('records the SFERA version that an uploaded message states', async () => {
+      const message = new File(
+        [
+          '<?xml version="1.0"?>\n<SFERA_G2B_ReplyMessage>\n' +
+            '  <MessageHeader SFERA_version="3.00" message_ID="M-1"/>\n' +
+            '</SFERA_G2B_ReplyMessage>\n',
+        ],
+        'reply.xml',
+      );
+
+      await store.upload([message, JP]);
+
+      expect(store.importedFiles()[0]).toEqual({
+        fileName: 'reply.xml',
+        size: message.size,
+        root: 'SFERA_G2B_ReplyMessage',
+        sferaVersion: '3.00',
+        status: 'skipped',
+        reason: { kind: 'unsupportedRoot', root: 'SFERA_G2B_ReplyMessage' },
+      });
+    });
+
+    it('records no SFERA version when a message states an empty one', async () => {
+      const message = new File(
+        ['<SFERA_G2B_ReplyMessage><MessageHeader SFERA_version=""/></SFERA_G2B_ReplyMessage>'],
+        'reply.xml',
+      );
+
+      await store.upload([message]);
+
+      expect(store.importedFiles()[0]).not.toHaveProperty('sferaVersion');
+    });
+
     it('accepts a file with invalid content', async () => {
       const invalid = new File(
         ['<?xml version="1.0"?>\n<TrainCharacteristics><Unknown/></TrainCharacteristics>\n'],
