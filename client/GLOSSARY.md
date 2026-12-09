@@ -34,11 +34,12 @@ _Avoid_: Band, divider, segment header
 **Review**:
 The step where the user sees, per file, how the XML differs from what was imported, before exporting or editing further.
 
-**Skipped file**:
-An uploaded file that the editor cannot read as a **JourneyProfile**, **SegmentProfile** or **TrainCharacteristics**, because it is not well-formed XML or has another root.
+**Skipped source file**:
+A **Source file** that yields no **Journey file**.
+_Avoid_: Skipped file, rejected file
 
 **Unused file**:
-An uploaded file that the editor reads but the **Journey** does not use: a second **JourneyProfile**, a second **TrainCharacteristics**, or a **SegmentProfile** that the **JourneyProfile** does not reference.
+A **Journey file** that the **Journey** holds but does not use: a second **TrainCharacteristics**, or a **SegmentProfile** that the **JourneyProfile** does not reference.
 
 **Source file**:
 A file the user uploads. Import turns it into zero or more **Journey files**: a bare profile or **auxiliary file** becomes one, and a message becomes the **Journey files** it carries.

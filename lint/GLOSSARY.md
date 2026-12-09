@@ -49,5 +49,5 @@ XML whose root element is a Journey Profile, a Segment Profile or a Train Charac
 _Avoid_: Fragment, snippet
 
 **Accepted root**:
-A root element that **lint** treats as a SFERA file: one of the six SFERA message elements, the root of a **bare profile**, a ground-to-board event payload or a Related Train Information. Any other root is reported, even where the SFERA XSD allows it.
+A root element that **lint** and the client treat as a SFERA file: the root of a **bare profile**, a ground-to-board event payload, a Related Train Information, a ground-to-board reply message or a ground-to-board event message. Any other root is reported, even where the SFERA XSD allows it.
 _Avoid_: Valid root, top-level element
