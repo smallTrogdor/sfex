@@ -2,7 +2,7 @@ import type { JourneyFile } from './sfera-file';
 
 /** The uploaded documents sorted by root. Each group keeps the upload order. */
 export interface JourneyFiles {
-  /** The first JourneyProfile. Several JourneyProfiles are out of scope. */
+  /** The JourneyProfile. A Journey holds at most one. */
   readonly journeyProfile?: JourneyFile;
   readonly segmentProfiles: readonly JourneyFile[];
   readonly trainCharacteristics?: JourneyFile;

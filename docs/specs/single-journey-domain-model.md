@@ -2,7 +2,7 @@
 
 ## Problem Statement
 
-The test team needs SFERA Explorer to support building test journeys that can eventually be exported as SFERA XML files. The app currently contains an Angular/Lyne demonstration, but no journey domain model.
+The test team needs Sfera Explorer to support building test journeys that can eventually be exported as SFERA XML files. The app currently contains an Angular/Lyne demonstration, but no journey domain model.
 
 The first step is not a complete representation of the SFERA XSD. It is a small structural model of one Journey: its JourneyProfile, SegmentProfiles, TrainCharacteristics, and the references connecting them. Definitions and references must retain identifiers and major/minor versions so that a later validator can determine whether the profile files required by a JourneyProfile are present with the expected versions.
 

@@ -17,6 +17,7 @@ export {
   needsAttention,
   PROFILE_ROOTS,
   type SourceFileSummary,
+  type DiagnosticCounts,
   type SourceFileReason,
   type SourceFileStatus,
   type ProfileRoot,
