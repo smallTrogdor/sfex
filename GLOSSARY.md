@@ -5,11 +5,27 @@ The SFERA vocabulary that more than one Sfera Explorer component uses. Terms tha
 ## Language
 
 **Journey**:
-The complete package of SFERA files for one train journey: its **JourneyProfiles**, **SegmentProfiles** and **TrainCharacteristics**. A Journey can be incomplete. It can lack a **JourneyProfile** or some **SegmentProfiles** while the user builds it up.
-_Avoid_: Test journey, document set when meaning the SFERA content
+The complete package of **Journey files** for one train journey: its **JourneyProfiles**, **SegmentProfiles**, **TrainCharacteristics** and **auxiliary files**. A Journey can be incomplete. It can lack a **JourneyProfile** or some **SegmentProfiles** while the user builds it up.
+_Avoid_: Test journey, project, document set when meaning the SFERA content
+
+**Complete Journey**:
+A **Journey** with at least one **JourneyProfile** and at least one **TrainCharacteristics**, in which every **SegmentProfileReference** of the **JourneyProfile** is resolved.
+_Avoid_: Valid journey, finished journey
+
+**Journey file**:
+One static SFERA file of a **Journey**, with a **JourneyProfile**, a **SegmentProfile**, a **TrainCharacteristics** or an **auxiliary file** as its root. It is never a message.
+_Avoid_: Message, document when meaning the SFERA content
+
+**Auxiliary file**:
+A **Journey file** that is not a profile: a **RelatedTrainInformation** or a ground-to-board event payload.
+_Avoid_: Event file, extra file
+
+**SFERA version**:
+The version of the SFERA specification, written as a major and a minor number such as 4.00. Sfera Explorer follows one SFERA version. A message states its SFERA version and a **Journey file** does not. Two SFERA versions are compatible when their major numbers match.
+_Avoid_: Schema version, XSD version, or plain "version", which means the version of a profile
 
 **JourneyProfile**:
-A description of a train journey whose route is an ordered sequence of **SegmentProfileReferences**.
+A description of a train journey whose route is an ordered sequence of **SegmentProfileReferences**. When a **Journey** has several JourneyProfiles, the first one is the original and each later one updates it.
 
 **SegmentProfile**:
 A definition of a section of railway track, distinct from a journey's reference to the section.

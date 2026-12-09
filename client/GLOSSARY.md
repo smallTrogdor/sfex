@@ -35,3 +35,7 @@ An uploaded file that the editor cannot read as a **JourneyProfile**, **SegmentP
 
 **Unused file**:
 An uploaded file that the editor reads but the **Journey** does not use: a second **JourneyProfile**, a second **TrainCharacteristics**, or a **SegmentProfile** that the **JourneyProfile** does not reference.
+
+**Source file**:
+A file the user uploads. Import turns it into zero or more **Journey files**: a bare profile or **auxiliary file** becomes one, and a message becomes the **Journey files** it carries.
+_Avoid_: Upload, input file
