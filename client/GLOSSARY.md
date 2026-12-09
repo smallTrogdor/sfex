@@ -9,8 +9,12 @@ Something physical at a location in the **Journey**, for now a **Service Point**
 _Avoid_: Element, row, item
 
 **Service Point**:
-A place where a train can stop or pass, made of one **TimingPoint**, the **TAF_TAP_Location** it refers to, and the **JourneyProfile** constraints on that **TimingPoint**. A **TimingPoint** that the **JourneyProfile** does not constrain is not a **Service Point**. Every edit to a **Service Point** changes all of these together.
+A place where a train can stop or pass, defined in a **SegmentProfile** by one **TimingPoint** and the **TAF_TAP_Location** it refers to. It is a **Service Point** of the **Journey** only while the **JourneyProfile** constrains its **TimingPoint**. Every edit to a **Service Point** changes its **TimingPoint**, its **TAF_TAP_Location** and those constraints together.
 _Avoid_: Station, TimingPoint or TAF_TAP_Location when meaning the whole
+
+**Unmodeled content**:
+Content of a **Journey file** that is not part of a **JourneyPoint**, and that the client neither shows nor edits. It stays where it is when the user edits the **Journey**.
+_Avoid_: Unmodeled element, unmodeled JourneyPoint, foreign content
 
 **Signal name**:
 The name domain experts know a **Signal** by, as shown on the sign at the signal. The files store it as the visual identifier of the **Signal**'s physical characteristics. It is not the physical signal id, which only identifies the **Signal** in the files.
