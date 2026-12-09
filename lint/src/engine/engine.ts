@@ -21,7 +21,7 @@ import type {
 import { elementLines } from './element-lines';
 import { elementPath } from './element-path';
 import { extractFacts } from './facts';
-import xsdText from '../../../SFERA_v3.00.xsd?raw';
+import xsdText from '../../../SFERA_v4.00.xsd?raw';
 
 /** What the engine found in the bytes of one document. */
 export type EngineResult =

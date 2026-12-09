@@ -11,6 +11,6 @@ The XSD file in the repo stays the only copy that anyone replaces. The bundled t
 
 ## Consequences
 
-- The XSD adds 316 kB to the package, or 47 kB after gzip.
+- The XSD adds 360 kB to the package, or 53 kB after gzip. The bundled XSD is SFERA 4.00, which replaced 3.00 in issue #100.
 - The SFERA Core Group statement in `README.md` allows including the unmodified XSD in the software. The project owner judged that verbatim text inside the package is covered. The build must never transform, trim or minify the XSD text.
 - Supporting a second SFERA version means bundling a second XSD and adding a way to choose between them.

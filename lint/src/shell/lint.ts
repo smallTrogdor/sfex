@@ -66,7 +66,7 @@ function assertUniqueKeys(documents: DocumentSet): void {
 /**
  * Lints a document set and returns the diagnostics. Each document gets the well-formedness check,
  * then the accepted-root check if it is well-formed, then the diagnostics of schema validation
- * against the SFERA v3.00 XSD if its root is an accepted root. Then the domain rules run on the
+ * against the SFERA v4.00 XSD if its root is an accepted root. Then the domain rules run on the
  * Journey, which holds the facts of every document with an accepted root. The diagnostics of the
  * domain rules follow those of the per-document checks. An empty document set gives an empty
  * Journey, which gets the warning that it has no JourneyProfile.

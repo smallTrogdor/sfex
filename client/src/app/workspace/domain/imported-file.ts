@@ -1,3 +1,5 @@
+import { isCompatibleSferaVersion } from './sfera-version';
+
 /** The roots of the files that make up a Journey, in the order the import summary lists them. */
 export const PROFILE_ROOTS = ['JourneyProfile', 'SegmentProfile', 'TrainCharacteristics'] as const;
 
@@ -29,13 +31,20 @@ export interface ImportedFile {
   readonly size: number;
   /** The root element, when the file is well-formed. */
   readonly root?: string;
+  /** The SFERA version that the file states. Only a message states one. */
+  readonly sferaVersion?: string;
   readonly status: ImportedFileStatus;
   readonly reason?: ImportedFileReason;
   /** Position of the SegmentProfileReference of a used SegmentProfile in the JourneyProfile. */
   readonly segmentIndex?: number;
 }
 
-/** Skipped and Unused files need the user's attention. */
+/** Whether the file states a SFERA version whose major number differs from the one Sfera Explorer follows. */
+export function hasIncompatibleSferaVersion({ sferaVersion }: ImportedFile): boolean {
+  return sferaVersion !== undefined && !isCompatibleSferaVersion(sferaVersion);
+}
+
+/** Skipped and Unused files, and files with an incompatible SFERA version, need the user's attention. */
 export function needsAttention(file: ImportedFile): boolean {
-  return file.status !== 'used';
+  return file.status !== 'used' || hasIncompatibleSferaVersion(file);
 }

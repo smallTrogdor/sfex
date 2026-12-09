@@ -12,7 +12,7 @@ export function stopSkipPassLabel(value: string | undefined): string {
   return STOP_SKIP_PASS.find((option) => option.value === value)?.label ?? value ?? '';
 }
 
-/** The values of the `SignalFunction` enumeration in the SFERA v3.00 XSD, in XSD order. */
+/** The values of the `SignalFunction` enumeration in the SFERA v4.00 XSD, in XSD order. */
 export const SIGNAL_FUNCTIONS = [
   'entry',
   'exit',

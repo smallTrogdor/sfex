@@ -7,11 +7,11 @@ function messageWithDateTime(dateTime: string): Uint8Array {
   return new TextEncoder().encode(
     [
       '<SFERA_B2G_EventMessage>',
-      '  <MessageHeader SFERA_version="3.00" message_ID="0f8fad5b-d9cb-469f-a165-70867728950e"',
+      '  <MessageHeader SFERA_version="4.00" message_ID="0f8fad5b-d9cb-469f-a165-70867728950e"',
       '      timestamp="2026-01-01T00:00:00Z" sourceDevice="TMS">',
       '    <MessageReference>',
       '      <MessageType>SF00</MessageType>',
-      '      <MessageTypeVersion>3.00</MessageTypeVersion>',
+      '      <MessageTypeVersion>4.00</MessageTypeVersion>',
       '      <MessageIdentifier>M-1</MessageIdentifier>',
       `      <MessageDateTime>${dateTime}</MessageDateTime>`,
       '    </MessageReference>',

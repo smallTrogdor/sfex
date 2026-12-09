@@ -12,6 +12,7 @@ export { diffLines, foldContext, type DiffLine, type DiffRow } from './line-diff
 export { compareJourneyOrder } from './journey-order';
 export type { JourneyPosition, JourneyPoint, ServicePoint, Signal } from './journey-points';
 export {
+  hasIncompatibleSferaVersion,
   isProfileRoot,
   needsAttention,
   PROFILE_ROOTS,
@@ -22,6 +23,7 @@ export {
   type SkipReason,
 } from './imported-file';
 export type { ReviewProblem } from './review-problem';
+export { SFERA_VERSION } from './sfera-version';
 export { matchesSearch } from './journey-search';
 export {
   SIGNAL_FUNCTIONS,

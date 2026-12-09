@@ -165,7 +165,7 @@ export const SCHEMA_HINT_CASES: readonly SchemaHintCase[] = [
     name: 'a date-time value with whitespace around it',
     fixture: 'hints/wrong-type-spaced.xml',
     message:
-      "Element 'EarliestEndDateTime': ' 2026-01-01T00:00:00Z ' is not a valid value of the atomic type 'xs:dateTime'.",
-    hint: "Change the value of 'EarliestEndDateTime' to a valid 'xs:dateTime' without whitespace around it.",
+      "Element 'TrainReadyTime': ' 2026-01-01T00:00:00Z ' is not a valid value of the atomic type 'xs:dateTime'.",
+    hint: "Change the value of 'TrainReadyTime' to a valid 'xs:dateTime' without whitespace around it.",
   },
 ];
