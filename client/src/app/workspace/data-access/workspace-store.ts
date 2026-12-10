@@ -34,6 +34,8 @@ import { readSferaFile, writeSferaFile, type JourneyFile } from './sfera-file';
 
 /** Edits within this time of each other cause one lint run, after the last edit (#112). */
 const LINT_DEBOUNCE_MS = 150;
+/** SPIKE: the debounces the status line offers, to compare how they feel. */
+export const LINT_DEBOUNCE_CHOICES: readonly number[] = [LINT_DEBOUNCE_MS, 5000];
 
 /** What lint reported for one revision of the Journey. */
 export interface JourneyLint {
@@ -76,6 +78,8 @@ export class WorkspaceStore {
   readonly latestLint = this.lintResult.asReadonly();
   /** True from an edit until lint has reported on it. */
   readonly linting = this.lintPending.asReadonly();
+  /** SPIKE: how long lint waits after the last edit. The next edit uses a new value. */
+  readonly lintDebounceMs = signal(LINT_DEBOUNCE_MS);
 
   /** The JourneyPoints of the Journey, in journey order. */
   readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
@@ -185,13 +189,13 @@ export class WorkspaceStore {
     return lintTexts(this.currentTexts().map((text, index) => ({ key: String(index), text })));
   }
 
-  /** Lints the Journey once no edit has come for `LINT_DEBOUNCE_MS`. Each edit restarts the wait. */
+  /** Lints the Journey once no edit has come for `lintDebounceMs`. Each edit restarts the wait. */
   private scheduleLint(): void {
     const revision = ++this.revision;
     this.lastEditAt = performance.now();
     this.lintPending.set(true);
     clearTimeout(this.lintTimer);
-    this.lintTimer = setTimeout(() => void this.lintRevision(revision), LINT_DEBOUNCE_MS);
+    this.lintTimer = setTimeout(() => void this.lintRevision(revision), this.lintDebounceMs());
   }
 
   private async lintRevision(revision: number): Promise<void> {

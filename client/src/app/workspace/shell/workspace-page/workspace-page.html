@@ -44,15 +44,27 @@
 
 @if (journeyLoaded()) {
   <!-- SPIKE #118: lint state, rough. -->
-  <p class="lint-status" role="status">
-    @if (linting()) {
-      Lint läuft…
-    } @else if (latestLint(); as lint) {
-      Lint: {{ lint.errors }} Fehler, {{ lint.warnings }} Warnungen ·
-      {{ lint.lintMs.toFixed(0) }} ms
-      @if (lint.afterEditMs !== undefined) {
-        · {{ lint.afterEditMs.toFixed(0) }} ms nach der letzten Änderung
+  <div class="lint-status">
+    <label>
+      Lint nach
+      <select (change)="lintDebounceMs.set(+$any($event.target).value)">
+        @for (choice of debounceChoices; track choice) {
+          <option [value]="choice" [selected]="choice === lintDebounceMs()">
+            {{ choice < 1000 ? choice + ' ms' : choice / 1000 + ' s' }}
+          </option>
+        }
+      </select>
+    </label>
+    <span role="status">
+      @if (linting()) {
+        Lint läuft…
+      } @else if (latestLint(); as lint) {
+        Lint: {{ lint.errors }} Fehler, {{ lint.warnings }} Warnungen ·
+        {{ lint.lintMs.toFixed(0) }} ms
+        @if (lint.afterEditMs !== undefined) {
+          · {{ lint.afterEditMs.toFixed(0) }} ms nach der letzten Änderung
+        }
       }
-    }
-  </p>
+    </span>
+  </div>
 }
