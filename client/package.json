@@ -12,7 +12,7 @@
     "typecheck": "tsc --project tsconfig.app.json --noEmit && tsc --project tsconfig.spec.json --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prototype:lint-worker": "echo \"PROTOTYPE #112: open http://localhost:4200/prototype/lint-worker and pick the resources/ folder\" && ng serve"
+    "prototype:lint-worker": "echo \"PROTOTYPE #112: open http://localhost:4200/prototype/lint-worker and pick the resources/ folder\" && ng serve --configuration production"
   },
   "private": true,
   "packageManager": "npm@11.20.0",

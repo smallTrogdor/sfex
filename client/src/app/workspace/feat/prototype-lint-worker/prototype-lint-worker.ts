@@ -1,12 +1,61 @@
 // PROTOTYPE for #112, throwaway. Question: does the client run lint on the main thread or in a
 // Web Worker that it owns, given that it lints after every edit? Open /prototype/lint-worker, pick
 // the `resources/` folder, and run both variants. Each run makes one real edit through the store.
+// A typing session types a word into a Service Point name, one edit per keystroke, and a lint
+// policy decides when lint runs: after every keystroke, or debounced.
 import { Component, computed, inject, signal } from '@angular/core';
 import { lint, type LintDocument } from 'sfex-lint';
 import { WorkspaceStore } from '../../data-access';
 import type { LintRequest, LintResponse } from './lint.worker';
 
 type Variant = 'main' | 'worker';
+
+/** When lint runs during typing: after every keystroke, or once the typist pauses that long. */
+type LintPolicy = 'no lint (control)' | 'every keystroke' | 'debounce 150 ms' | 'debounce 400 ms';
+
+const POLICIES: readonly LintPolicy[] = [
+  'no lint (control)',
+  'every keystroke',
+  'debounce 150 ms',
+  'debounce 400 ms',
+];
+
+const DEBOUNCE_MS: Record<LintPolicy, number | undefined> = {
+  'no lint (control)': undefined,
+  'every keystroke': undefined,
+  'debounce 150 ms': 150,
+  'debounce 400 ms': 400,
+};
+
+/** What the simulated typist types, one keystroke and one edit per character. */
+const TYPED_NAME = 'Bern Wankdorf';
+
+interface Session {
+  readonly n: number;
+  readonly thread: Variant;
+  readonly policy: LintPolicy;
+  readonly keystrokes: number;
+  readonly intervalMs: number;
+  /** How often lint ran. */
+  readonly lintRuns: number;
+  /** How late the edit of a keystroke ran after the typist pressed the key: input lag. */
+  readonly meanKeyLagMs: number;
+  readonly worstKeyLagMs: number;
+  /** From the typist pressing the last key to the diagnostics of the final name. */
+  readonly lastKeyToDiagnosticsMs: number;
+  /** Sum of the long tasks (over 50 ms) on the main thread during the session. */
+  readonly longTasksMs: number;
+  readonly longestFrameMs: number;
+}
+
+const SESSION_COLUMNS: readonly (keyof Session)[] = [
+  'lintRuns',
+  'meanKeyLagMs',
+  'worstKeyLagMs',
+  'lastKeyToDiagnosticsMs',
+  'longTasksMs',
+  'longestFrameMs',
+];
 
 interface Run {
   readonly n: number;
@@ -74,19 +123,91 @@ const COLUMNS: readonly (keyof Run)[] = [
       </section>
 
       <section class="actions">
-        <button (click)="run('main')" [disabled]="busy() || !ready()">
+        <button (click)="run('main')" [disabled]="running() || !ready()">
           Edit + lint on main thread
         </button>
-        <button (click)="run('worker')" [disabled]="busy() || !ready()">
+        <button (click)="run('worker')" [disabled]="running() || !ready()">
           Edit + lint in worker
         </button>
-        <button (click)="runBoth(10)" [disabled]="busy() || !ready()">
+        <button (click)="runBoth(10)" [disabled]="running() || !ready()">
           10 × each, alternating
         </button>
-        <button (click)="restartWorker()" [disabled]="busy()">
+        <button (click)="restartWorker()" [disabled]="running()">
           Restart worker (next run is cold)
         </button>
-        <button (click)="runs.set([])" [disabled]="busy()">Clear runs</button>
+        <button (click)="runs.set([])" [disabled]="running()">Clear runs</button>
+      </section>
+
+      <section>
+        <h2>Typing session</h2>
+        <p>
+          Types "{{ typedName }}" into the name of the first Service Point, one edit per keystroke.
+        </p>
+        <div class="actions">
+          <label>
+            Thread
+            <select #thread>
+              <option value="main">main thread</option>
+              <option value="worker">worker</option>
+            </select>
+          </label>
+          <label>
+            Lint
+            <select #policy>
+              @for (policy of policies; track policy) {
+                <option [value]="policy">{{ policy }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            Keystroke every
+            <select #interval>
+              <option value="120">120 ms (fast typist)</option>
+              <option value="250">250 ms (slow typist)</option>
+            </select>
+          </label>
+          <button
+            (click)="typeSession($any(thread.value), $any(policy.value), +interval.value)"
+            [disabled]="running() || !ready()"
+          >
+            Type
+          </button>
+          <button (click)="typeAll(+interval.value)" [disabled]="running() || !ready()">
+            All 7 variants at this speed
+          </button>
+          <button (click)="sessions.set([])" [disabled]="running()">Clear sessions</button>
+        </div>
+        <p>
+          Name now: <code>{{ currentName() }}</code>
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>thread</th>
+              <th>lint</th>
+              <th>keys</th>
+              <th>every (ms)</th>
+              @for (column of sessionColumns; track column) {
+                <th>{{ column }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (session of sessions(); track session.n) {
+              <tr>
+                <td>{{ session.n }}</td>
+                <td>{{ session.thread }}</td>
+                <td>{{ session.policy }}</td>
+                <td>{{ session.keystrokes }}</td>
+                <td>{{ session.intervalMs }}</td>
+                @for (column of sessionColumns; track column) {
+                  <td>{{ format(session[column]) }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
       </section>
 
       <section>
@@ -215,8 +336,19 @@ export class PrototypeLintWorker {
   private editCount = 0;
 
   protected readonly columns = COLUMNS;
+  protected readonly sessionColumns = SESSION_COLUMNS;
+  protected readonly policies = POLICIES;
+  protected readonly typedName = TYPED_NAME;
   protected readonly runs = signal<readonly Run[]>([]);
+  protected readonly sessions = signal<readonly Session[]>([]);
+  protected readonly currentName = computed(() => {
+    const point = this.store.journeyPoints().find((candidate) => candidate.kind === 'servicePoint');
+    return point?.kind === 'servicePoint' ? (point.name ?? '') : '';
+  });
   protected readonly busy = signal(false);
+  /** True for the whole of a batch of sessions, also in the pauses between them. */
+  private readonly batch = signal(false);
+  protected readonly running = computed(() => this.busy() || this.batch());
   protected readonly status = signal('No Journey loaded.');
   protected readonly ready = this.store.journeyLoaded;
   private readonly frame = signal(0);
@@ -247,6 +379,7 @@ export class PrototypeLintWorker {
         mainCold: this.mainCold,
         medians: this.medians(),
         lastRun: this.runs().at(-1),
+        lastSession: this.sessions().at(-1),
       },
       null,
       2,
@@ -260,6 +393,8 @@ export class PrototypeLintWorker {
     };
     requestAnimationFrame(tick);
     (globalThis as { prototypeRuns?: () => readonly Run[] }).prototypeRuns = () => this.runs();
+    (globalThis as { prototypeSessions?: () => readonly Session[] }).prototypeSessions = () =>
+      this.sessions();
   }
 
   protected async load(event: Event): Promise<void> {
@@ -379,6 +514,125 @@ export class PrototypeLintWorker {
       },
     ]);
     this.busy.set(false);
+  }
+
+  protected async typeAll(intervalMs: number): Promise<void> {
+    this.batch.set(true);
+    for (const thread of ['main', 'worker'] as const) {
+      // Without lint, the thread makes no difference, so the control runs once.
+      for (const policy of thread === 'main' ? POLICIES : POLICIES.slice(1)) {
+        await this.typeSession(thread, policy, intervalMs);
+        // Let the render after the session settle before the next one starts.
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+    }
+    this.batch.set(false);
+  }
+
+  /**
+   * The typist presses one key every `intervalMs`, on a fixed schedule, whether or not the page
+   * keeps up. Each keystroke sets the name to the next prefix of the word. The session ends when
+   * the diagnostics of the full word arrive.
+   */
+  protected async typeSession(
+    thread: Variant,
+    policy: LintPolicy,
+    intervalMs: number,
+  ): Promise<void> {
+    this.busy.set(true);
+    const key = this.servicePointKey();
+    await nextFrame();
+    const frames = watchFrames();
+    const longTasks: number[] = [];
+    const observer = new PerformanceObserver((list) =>
+      longTasks.push(...list.getEntries().map((entry) => entry.duration)),
+    );
+    observer.observe({ type: 'longtask' });
+
+    const keystrokes = TYPED_NAME.length;
+    const debounceMs = DEBOUNCE_MS[policy];
+    const lags: number[] = [];
+    let revision = 0;
+    let lintRuns = 0;
+    let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+    let finalDiagnosticsAt = 0;
+    let resolveFinal = (): void => undefined;
+    const finalDiagnostics = new Promise<void>((resolve) => (resolveFinal = resolve));
+
+    const lintRevision = async (linted: number): Promise<void> => {
+      lintRuns++;
+      const documents = this.encodeJourney();
+      if (thread === 'main') {
+        await lint(documents);
+      } else {
+        await this.lintInWorker(documents);
+      }
+      // A result for an older revision is dropped, as #118 asks.
+      if (linted === revision && linted === keystrokes) {
+        finalDiagnosticsAt = performance.now();
+        resolveFinal();
+      }
+    };
+
+    const start = performance.now();
+    const pressedAt = (index: number): number => start + (index + 1) * intervalMs;
+    for (let index = 0; index < keystrokes; index++) {
+      setTimeout(
+        () => {
+          lags.push(performance.now() - pressedAt(index));
+          this.store.setServicePointName(key, TYPED_NAME.slice(0, index + 1));
+          const current = ++revision;
+          if (policy === 'no lint (control)') {
+            if (current === keystrokes) {
+              finalDiagnosticsAt = performance.now();
+              resolveFinal();
+            }
+          } else if (debounceMs === undefined) {
+            void lintRevision(current);
+          } else {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => void lintRevision(current), debounceMs);
+          }
+        },
+        (index + 1) * intervalMs,
+      );
+    }
+    await finalDiagnostics;
+    await nextFrame();
+    await nextFrame();
+    const longestFrameMs = frames.stop();
+    longTasks.push(...observer.takeRecords().map((entry) => entry.duration));
+    observer.disconnect();
+
+    this.sessions.update((sessions) => [
+      ...sessions,
+      {
+        n: sessions.length + 1,
+        thread,
+        policy,
+        keystrokes,
+        intervalMs,
+        lintRuns,
+        meanKeyLagMs: lags.reduce((sum, lag) => sum + lag, 0) / lags.length,
+        worstKeyLagMs: Math.max(...lags),
+        lastKeyToDiagnosticsMs: finalDiagnosticsAt - pressedAt(keystrokes - 1),
+        longTasksMs: longTasks.reduce((sum, ms) => sum + ms, 0),
+        longestFrameMs,
+      },
+    ]);
+    if (thread === 'worker') {
+      this.workerCold = false;
+    }
+    this.busy.set(false);
+  }
+
+  /** Serializes and encodes every document, as `lintJourney` does. */
+  private encodeJourney(): LintDocument[] {
+    const texts = (
+      this.store as unknown as { currentTexts: () => readonly string[] }
+    ).currentTexts();
+    const encoder = new TextEncoder();
+    return texts.map((text, index) => ({ key: String(index), content: encoder.encode(text) }));
   }
 
   protected format(value: unknown): string {
