@@ -345,7 +345,7 @@ describe('WorkspacePage', () => {
   });
 
   describe('searching', () => {
-    it('selects the card a search jumps to and blinks its border on every jump', async () => {
+    it('selects the card a search jumps to and blinks its border once', async () => {
       const store = fixture.debugElement.injector.get(WorkspaceStore);
       await store.upload([
         new File([JOURNEY_PROFILE], 'SFERA_JP.xml'),
@@ -370,7 +370,7 @@ describe('WorkspacePage', () => {
       option.dispatchEvent(new Event('optionselected'));
       await fixture.whenStable();
 
-      expect(foundBlinks(animate)).toBe(2);
+      expect(foundBlinks(animate)).toBe(1);
     });
   });
 

@@ -143,8 +143,8 @@ const FOUND_BLINK: Keyframe[] = [
 export class JourneyCard {
   readonly journeyPoint = input.required<JourneyPoint>();
   readonly selected = input(false);
-  /** Counts the search jumps to this card, or 0 when no search found it. Each new count blinks. */
-  readonly found = input(0);
+  /** The search result the user jumped to. Its border blinks when it becomes found. */
+  readonly found = input(false);
   readonly selectCard = output();
   /** The user pressed the Delete key on the focused card. */
   readonly deleteCard = output();
@@ -153,7 +153,7 @@ export class JourneyCard {
 
   constructor() {
     afterRenderEffect(() => {
-      if (this.found() > 0) {
+      if (this.found()) {
         this.foundRing().nativeElement.animate(FOUND_BLINK, FOUND_BLINK_MS);
       }
     });
