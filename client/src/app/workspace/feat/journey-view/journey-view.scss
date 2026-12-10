@@ -9,19 +9,21 @@
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  gap: 2rem 1rem;
 }
 
 .search {
-  flex: 0 1 30rem;
+  flex: 1 1 30rem;
 }
 
+// The count takes a row of its own, under the Add button.
 .count {
+  flex-basis: 100%;
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 0.75rem;
+  text-align: right;
   color: var(--sbb-color-4);
 }
 
@@ -78,10 +80,6 @@ sbb-sidebar {
   margin: 1rem 0 0;
   font-size: 0.875rem;
   color: var(--sbb-color-4);
-}
-
-.toolbar .count {
-  margin-left: auto;
 }
 
 .ghost {

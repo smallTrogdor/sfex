@@ -22,15 +22,15 @@
         }
       </sbb-autocomplete>
     </sbb-form-field>
-    <p class="count">{{ servicePointCount() }} Service Points · {{ signalCount() }} Signals</p>
     <sbb-secondary-button
-      size="m"
+      size="s"
       icon-name="plus-small"
       [disabled]="!!adding()"
       (click)="openAdd()"
     >
       Add
     </sbb-secondary-button>
+    <p class="count">{{ servicePointCount() }} Service Points · {{ signalCount() }} Signals</p>
   </div>
 
   <div class="frame">
