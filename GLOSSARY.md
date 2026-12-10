@@ -51,7 +51,7 @@ A description of a train journey whose route is an ordered sequence of **Segment
 A definition of a section of railway track, distinct from a journey's reference to the section.
 
 **SegmentProfileReference**:
-The place of a **SegmentProfile** in a **JourneyProfile**. A **JourneyProfile** refers to each **SegmentProfile** at most once, and each reference can carry journey-specific information and **TrainCharacteristicsRefs**.
+The place of a **SegmentProfile** in a **JourneyProfile**. A **JourneyProfile** refers to each **SegmentProfile** at most once, and each reference constrains each **TimingPoint** of its **SegmentProfile** at most once. A train that passes one place twice, such as at a switchback, passes it in two **SegmentProfiles**. Each reference can carry journey-specific information and **TrainCharacteristicsRefs**.
 _Avoid_: SegmentProfile when referring to a journey occurrence
 
 **Unresolved SegmentProfileReference**:
@@ -69,11 +69,11 @@ A definition of a train's properties, separate from the places in a journey wher
 A reference to **TrainCharacteristics** associated with a **SegmentProfileReference**, indicating a change in the train properties applicable to the journey.
 
 **TimingPoint**:
-A point in a **SegmentProfile**, at a location within it, that a **JourneyProfile** can attach times and stop or pass instructions to.
+A point in a **SegmentProfile**, at a location within it, that a **JourneyProfile** can attach times and stop or pass instructions to. Its TP_ID identifies it within its **SegmentProfile**, so two TimingPoints of one **SegmentProfile** never share a TP_ID. TimingPoints in different **SegmentProfiles** can share one, and TimingPoints that share a TP_ID refer to the same **TAF_TAP_Location**.
 
 **TAF_TAP_Location**:
 A named railway location in a **SegmentProfile**, identified by a country code and a primary location code.
 _Avoid_: Station, operating point
 
 **Signal**:
-A lineside signal in a **SegmentProfile**, at a location within it, identified by its physical signal id.
+A lineside signal in a **SegmentProfile**, at a location within it, identified by its physical signal id. Two Signals of one **SegmentProfile** never share a physical signal id. Signals in different **SegmentProfiles** can share one.

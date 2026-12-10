@@ -61,7 +61,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 27. As a test-team member, I want to edit the Signal name, so that signals carry the names of my test track.
 28. As a test-team member, I want to choose signal functions with a multi-select that autocompletes from the values the SFERA XSD allows, so that I pick only valid functions.
 29. As a test-team member, I want to type a location for a Service Point or Signal, so that I can place it at an exact metre.
-30. As a test-team member, I want the TP_ID to be visible but not editable, so that references to it do not break.
+30. As a test-team member, I want to edit the TP_ID of a Service Point, so that I can correct a duplicate TP_ID. The edit changes only that TimingPoint and the constraint of its card.
 
 ### Adding
 
@@ -121,13 +121,14 @@ Every edit changes the XML documents directly. Content the editor does not model
 - One workspace store, provided at the workspace shell, owns the documents. It exposes readonly signals and commands named after user intents.
 - Each upload replaces the whole set of files.
 - The editor skips a file only when it is not well-formed XML or its root is not the root of a Profile. It accepts every other file, also with invalid content, because fixing such files is one reason to use the editor. Lint reports invalid content. The projection shows what it can resolve and leaves out what it cannot.
-- Two JourneyPoints with the same key, from duplicate TP_IDs or physical signal ids in the uploaded files, get a `#2` suffix. Lint reports the duplicates in #45 and #46.
+- The key of a Service Point combines the SP_ID and the TP_ID, and the key of a Signal combines the SP_ID and the physical signal id. The same TP_ID in two SegmentProfiles, as at a switchback, gives two keys.
+- A second TimingPoint or Signal with the same id in one SegmentProfile, or a second TimingPointConstraints on one TP_ID in one SegmentProfileReference, gets no card. The card of the first one, in document order, notes the duplicate, and lint reports it in #44, #45 and #46. Editing the duplicate is in #125.
 
 ### Domain rules
 
-- A Service Point is one TimingPoint, the TAF_TAP_Location it refers to, and the JourneyProfile TimingPointConstraints that reference its TP_ID. A TimingPoint without a constraint is not shown.
+- A Service Point is one TimingPoint, the TAF_TAP_Location it refers to, and the TimingPointConstraints in its SegmentProfileReference that references its TP_ID. A TimingPoint without a constraint is not shown.
 - TAF_TAP_Location lookup runs across all SegmentProfiles by country code and primary location code.
-- A Signal is one Signal element in SP_Points. Its Signal name is the `visualIdentifier` of its `SignalPhysicalCharacteristics`. A Signal without one shows an empty Signal name, which the user can edit. The physical signal id is never shown. It must be unique across the journey, which lint checks in #46.
+- A Signal is one Signal element in SP_Points. Its Signal name is the `visualIdentifier` of its `SignalPhysicalCharacteristics`. A Signal without one shows an empty Signal name, which the user can edit. The physical signal id is never shown. It is unique within its SegmentProfile, which lint checks in #46.
 - A JourneyProfile references each SegmentProfile at most once.
 - JourneyPoints sort by the pair segment index, then location, then XML document order. The values are compared in turn and never merged into one number. The das_client formula `segmentIndex * 100000 + location` breaks for SegmentProfiles over 100 km.
 - The prototype validated this ordering and drop rule:
@@ -162,9 +163,9 @@ Every edit changes the XML documents directly. Content the editor does not model
 - The user deletes with a destructive button at the bottom of the edit sidebar, or with the Delete key on a focused card. Both open the same confirmation. The card has no delete button.
 - A Lyne dialog asks before every delete and names the JourneyPoint and its location, for example "Delete Service Point Bachtal at 500 m?". A delete cannot be undone.
 - When the TAF_TAP_Location stays because another TimingPoint refers to it, the dialog says so in one line, for example "The location CH 00002 stays, because Bachtal in SP_LONG still uses it." No message follows the delete.
-- Deleting a Service Point removes the `TimingPointConstraints` of its card. Two cards with the same TP_ID in one SegmentProfileReference, `tp:X` and `tp:X#2`, are two constraints on one TimingPoint, and deleting one card leaves the other.
+- Deleting a Service Point removes the `TimingPointConstraints` of its card.
 - The TimingPoint goes with the last constraint on it: it is removed when no `TimingPointConstraints` in the SegmentProfileReference of its SegmentProfile references its TP_ID any more.
-- Only that SegmentProfileReference counts. The same TP_ID in another SegmentProfile and its constraints stay.
+- Only that SegmentProfileReference counts. The same TP_ID in another SegmentProfile is another Service Point, and it stays.
 - When the TimingPoint is removed, its TAF_TAP_Location is removed too, unless another TimingPoint in any uploaded SegmentProfile refers to it by country code and primary location code. TimingPoints without a constraint count too, so a delete never leaves a TimingPoint that refers to nothing.
 - Only TimingPoints count as references. A `To_TAF_TAP_Location` or other content the editor does not model may be left dangling, and lint reports it.
 - A Service Point whose TAF_TAP_Location was not found can be deleted. The delete removes its constraint and, if it was the last one, its TimingPoint.
@@ -259,7 +260,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 - Review of SegmentProfiles inserted or removed in the editor.
 - A TAF_TAP_Location that several TimingPoints refer to, in the Segment view. It moves with the Service Point that moves.
 - Removing an uploaded SegmentProfile, in #64.
-- A TP_ID that appears in more than one SegmentProfile, in #65.
+- Editing a second TimingPoint, TimingPointConstraints or Signal with the same id in one SegmentProfile, in #125.
 
 ## Further Notes
 

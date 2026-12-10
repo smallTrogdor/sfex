@@ -25,19 +25,18 @@ Each SegmentProfile, TrainCharacteristics definition, and corresponding referenc
 5. As a test-team member, I want the Journey to contain its SegmentProfile definitions, so that the definitions needed for this journey are kept together.
 6. As a test-team member, I want the Journey to contain its TrainCharacteristics definitions, so that the train-property definitions needed for this journey are kept together.
 7. As a test-team member, I want SegmentProfileReferences to preserve their order, so that the route is represented in traversal order.
-8. As a test-team member, I want to reference the same SegmentProfile more than once in a JourneyProfile, so that repeated traversals are not collapsed into a single occurrence.
-9. As a test-team member, I want each segment occurrence to have its own TrainCharacteristicsRefs, so that references remain attached to the appropriate part of the journey.
-10. As a test-team member, I want a segment reference to support no TrainCharacteristicsRefs, so that segments without a new train-characteristics reference can be represented.
-11. As a test-team member, I want a segment reference to support multiple TrainCharacteristicsRefs, so that the model does not impose a one-reference limit absent from the XML structure.
-12. As a test-team member, I want SegmentProfile definitions and references to retain their identifiers, so that later validation can relate requested profiles to available definitions.
-13. As a test-team member, I want SegmentProfile definitions and references to retain major and minor versions, so that later validation can distinguish different versions of the same profile.
-14. As a test-team member, I want TrainCharacteristics definitions and references to retain their identifiers and both versions, so that later validation has the same information for train-property files.
-15. As a test-team member, I want a JourneyProfile with no segment references yet, so that I can start with an empty journey.
-16. As a test-team member, I want to retain a reference before its corresponding definition exists, so that I can build the journey incrementally.
-17. As a test-team member, I want to leave identifiers or versions unspecified while drafting, so that the model does not force me to invent values before I know them.
-18. As a test-team member, I want definitions without signals, timing points, or train-property payloads at this stage, so that establishing the structural model does not require implementing the full XSD.
-19. As a test-team member, I want empty collections to be usable immediately in a new Journey, so that downstream editing code does not need to invent the initial structural shape.
-20. As a maintainer, I want the domain model to be independent of Angular components and XML tooling, so that future editing, import/export, and validation can use the same structural contract.
+8. As a test-team member, I want each segment occurrence to have its own TrainCharacteristicsRefs, so that references remain attached to the appropriate part of the journey.
+9. As a test-team member, I want a segment reference to support no TrainCharacteristicsRefs, so that segments without a new train-characteristics reference can be represented.
+10. As a test-team member, I want a segment reference to support multiple TrainCharacteristicsRefs, so that the model does not impose a one-reference limit absent from the XML structure.
+11. As a test-team member, I want SegmentProfile definitions and references to retain their identifiers, so that later validation can relate requested profiles to available definitions.
+12. As a test-team member, I want SegmentProfile definitions and references to retain major and minor versions, so that later validation can distinguish different versions of the same profile.
+13. As a test-team member, I want TrainCharacteristics definitions and references to retain their identifiers and both versions, so that later validation has the same information for train-property files.
+14. As a test-team member, I want a JourneyProfile with no segment references yet, so that I can start with an empty journey.
+15. As a test-team member, I want to retain a reference before its corresponding definition exists, so that I can build the journey incrementally.
+16. As a test-team member, I want to leave identifiers or versions unspecified while drafting, so that the model does not force me to invent values before I know them.
+17. As a test-team member, I want definitions without signals, timing points, or train-property payloads at this stage, so that establishing the structural model does not require implementing the full XSD.
+18. As a test-team member, I want empty collections to be usable immediately in a new Journey, so that downstream editing code does not need to invent the initial structural shape.
+19. As a maintainer, I want the domain model to be independent of Angular components and XML tooling, so that future editing, import/export, and validation can use the same structural contract.
 
 ## Implementation Decisions
 
@@ -101,4 +100,4 @@ UIC's SFERA XSD must remain unmodified. Project documentation must use original 
 
 Publication target: a GitHub issue in smallTrogdor/sfex labelled ready-for-agent.
 
-A later design session settled that a JourneyProfile refers to each SegmentProfile at most once. Story 8 and its tests stay because they restrict nothing, but no view or edit has to support a repeated SegmentProfile.
+A later design session settled that a JourneyProfile refers to each SegmentProfile at most once, and #110 removed the story that asked for repeated references. A train that passes one place twice, such as at a switchback, passes it in two SegmentProfiles. The reference arrays still keep repeated occurrences, so that a file with a repeated reference stays representable and lint can report it. No view or edit has to support a repeated SegmentProfile.
