@@ -41,3 +41,18 @@
     </sbb-step>
   </sbb-stepper>
 </main>
+
+@if (journeyLoaded()) {
+  <!-- SPIKE #118: lint state, rough. -->
+  <p class="lint-status" role="status">
+    @if (linting()) {
+      Lint läuft…
+    } @else if (latestLint(); as lint) {
+      Lint: {{ lint.errors }} Fehler, {{ lint.warnings }} Warnungen ·
+      {{ lint.lintMs.toFixed(0) }} ms
+      @if (lint.afterEditMs !== undefined) {
+        · {{ lint.afterEditMs.toFixed(0) }} ms nach der letzten Änderung
+      }
+    }
+  </p>
+}

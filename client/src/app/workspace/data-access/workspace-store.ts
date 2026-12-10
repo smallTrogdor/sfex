@@ -32,6 +32,20 @@ import { indexJourney, projectJourney, type IndexedJourneyPoint } from './journe
 import { lintTexts, type ReviewFile } from './review';
 import { readSferaFile, writeSferaFile, type JourneyFile } from './sfera-file';
 
+/** Edits within this time of each other cause one lint run, after the last edit (#112). */
+const LINT_DEBOUNCE_MS = 150;
+
+/** What lint reported for one revision of the Journey. */
+export interface JourneyLint {
+  readonly problems: ReadonlyMap<string, readonly ReviewProblem[]>;
+  readonly errors: number;
+  readonly warnings: number;
+  /** Serialization, encoding and lint, on the main thread. */
+  readonly lintMs: number;
+  /** From the last edit to this result, the debounce included. */
+  readonly afterEditMs?: number;
+}
+
 /** The one owner of the uploaded documents of the Journey. */
 @Injectable()
 export class WorkspaceStore {
@@ -51,6 +65,17 @@ export class WorkspaceStore {
   /** The text of each document as exported. Nothing reads it, and nothing serializes, outside Review. */
   private readonly currentTexts = computed(() => this.documents().map(writeSferaFile));
   private uploadCount = 0;
+  /** Counts the changes of the Journey, so a lint result for an older one is dropped. */
+  private revision = 0;
+  private lintTimer: ReturnType<typeof setTimeout> | undefined;
+  private lastEditAt = 0;
+  private readonly lintResult = signal<JourneyLint | undefined>(undefined);
+  private readonly lintPending = signal(false);
+
+  /** What lint reported for the latest revision that it finished. */
+  readonly latestLint = this.lintResult.asReadonly();
+  /** True from an edit until lint has reported on it. */
+  readonly linting = this.lintPending.asReadonly();
 
   /** The JourneyPoints of the Journey, in journey order. */
   readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
@@ -99,6 +124,7 @@ export class WorkspaceStore {
     const result = addJourneyPoint(draft, files, indexJourney(files), gap, secureRandom);
     if (result.ok) {
       this.documents.set(copies);
+      this.scheduleLint();
     }
     return result;
   }
@@ -123,14 +149,24 @@ export class WorkspaceStore {
     this.documents.set(journeyImport.documents);
     this.baselines.set(baselines);
     this.lastImport.set(journeyImport);
+    // After import, lint runs at once and its result is also the first result of the Journey.
+    clearTimeout(this.lintTimer);
+    const revision = ++this.revision;
+    this.lintPending.set(true);
+    const start = performance.now();
     let problems: ReadonlyMap<string, readonly ReviewProblem[]>;
     try {
       problems = await lintTexts(baselines.map((text, index) => ({ key: String(index), text })));
     } catch {
+      this.lintPending.set(false);
       return;
     }
     if (upload === this.uploadCount) {
       this.lastImport.set({ ...journeyImport, files: countDiagnostics(journeyImport, problems) });
+    }
+    if (revision === this.revision) {
+      this.lintResult.set(toJourneyLint(problems, performance.now() - start));
+      this.lintPending.set(false);
     }
   }
 
@@ -147,6 +183,35 @@ export class WorkspaceStore {
    */
   lintJourney(): Promise<ReadonlyMap<string, readonly ReviewProblem[]>> {
     return lintTexts(this.currentTexts().map((text, index) => ({ key: String(index), text })));
+  }
+
+  /** Lints the Journey once no edit has come for `LINT_DEBOUNCE_MS`. Each edit restarts the wait. */
+  private scheduleLint(): void {
+    const revision = ++this.revision;
+    this.lastEditAt = performance.now();
+    this.lintPending.set(true);
+    clearTimeout(this.lintTimer);
+    this.lintTimer = setTimeout(() => void this.lintRevision(revision), LINT_DEBOUNCE_MS);
+  }
+
+  private async lintRevision(revision: number): Promise<void> {
+    const start = performance.now();
+    let problems: ReadonlyMap<string, readonly ReviewProblem[]>;
+    try {
+      problems = await this.lintJourney();
+    } catch {
+      if (revision === this.revision) {
+        this.lintPending.set(false);
+      }
+      return;
+    }
+    // An edit after this revision has its own lint run coming, so this result is already old.
+    if (revision !== this.revision) {
+      return;
+    }
+    const end = performance.now();
+    this.lintResult.set(toJourneyLint(problems, end - start, end - this.lastEditAt));
+    this.lintPending.set(false);
   }
 
   /** Sets the name of the Service Point's TAF_TAP_Location. A blank name removes it. */
@@ -234,6 +299,7 @@ export class WorkspaceStore {
     const refusal = change(entry, files, entries);
     if (refusal === undefined) {
       this.documents.set(copies);
+      this.scheduleLint();
     }
     return refusal;
   }
@@ -271,6 +337,16 @@ export class WorkspaceStore {
       })),
     );
   }
+}
+
+function toJourneyLint(
+  problems: ReadonlyMap<string, readonly ReviewProblem[]>,
+  lintMs: number,
+  afterEditMs?: number,
+): JourneyLint {
+  const all = [...problems.values()].flat();
+  const errors = all.filter((problem) => problem.severity === 'error').length;
+  return { problems, errors, warnings: all.length - errors, lintMs, afterEditMs };
 }
 
 function secureRandom(): number {

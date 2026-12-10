@@ -5,7 +5,6 @@ import {
   inject,
   input,
   linkedSignal,
-  resource,
   signal,
 } from '@angular/core';
 import { SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
@@ -79,16 +78,10 @@ export class JourneyReview {
   protected readonly filter = signal<Filter>('all');
   private readonly pickedKey = signal<string | undefined>(undefined);
 
-  /** Lint runs when the step opens, and again each time the user comes back with edits. */
-  private readonly lint = resource({
-    params: () => (this.active() ? this.store.reviewFiles() : undefined),
-    loader: () => this.store.lintJourney(),
-  });
-  protected readonly lintFailed = computed(() => this.lint.status() === 'error');
-  protected readonly lintRunning = computed(() => this.lint.isLoading());
-  private readonly problemsByKey = computed(() =>
-    this.lint.hasValue() ? this.lint.value() : undefined,
-  );
+  /** SPIKE #118: the store lints after import and 150 ms after the last edit. */
+  protected readonly lintFailed = computed(() => false);
+  protected readonly lintRunning = this.store.linting;
+  private readonly problemsByKey = computed(() => this.store.latestLint()?.problems);
 
   protected readonly entries = computed(() =>
     this.store.reviewFiles().map((file) => ({

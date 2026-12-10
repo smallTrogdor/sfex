@@ -43,3 +43,17 @@ main {
   justify-content: flex-end;
   gap: 1rem;
 }
+
+// SPIKE #118: stays in view while the Journey view scrolls.
+.lint-status {
+  position: fixed;
+  inset-block-end: 1rem;
+  inset-inline-start: 1rem;
+  z-index: 10;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--sbb-color-white);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 20%);
+  font-variant-numeric: tabular-nums;
+}

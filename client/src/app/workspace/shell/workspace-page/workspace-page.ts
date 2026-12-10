@@ -37,7 +37,11 @@ const REVIEW_STEP = 2;
   templateUrl: './workspace-page.html',
 })
 export class WorkspacePage {
-  protected readonly journeyLoaded = inject(WorkspaceStore).journeyLoaded;
+  private readonly store = inject(WorkspaceStore);
+  protected readonly journeyLoaded = this.store.journeyLoaded;
+  /** SPIKE #118: lint state while editing, to feel the 150 ms debounce on the main thread. */
+  protected readonly linting = this.store.linting;
+  protected readonly latestLint = this.store.latestLint;
   /** Whether the user is on the Review step. Review lints the files only then. */
   protected readonly reviewing = signal(false);
   protected readonly REVIEW_STEP = REVIEW_STEP;
