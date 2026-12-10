@@ -9,7 +9,7 @@ Something physical at a location in the **Journey**, for now a **Service Point**
 _Avoid_: Element, row, item
 
 **Service Point**:
-A place where a train can stop or pass, defined in a **SegmentProfile** by one **TimingPoint** and the **TAF_TAP_Location** it refers to. It is a **Service Point** of the **Journey** only while the **JourneyProfile** constrains its **TimingPoint**. Every edit to a **Service Point** changes its **TimingPoint**, its **TAF_TAP_Location** and those constraints together.
+A place where a train can stop or pass, defined in a **SegmentProfile** by one **TimingPoint** and the **TAF_TAP_Location** it refers to. It is a **Service Point** of the **Journey** only while the **JourneyProfile** constrains its **TimingPoint**. Every edit to a **Service Point** changes its **TimingPoint**, its **TAF_TAP_Location** and those constraints together. Several **Service Points** can share one **TAF_TAP_Location**, such as the two passes of a switchback station, and an edit to it changes all of them.
 _Avoid_: Station, TimingPoint or TAF_TAP_Location when meaning the whole
 
 **Unmodeled content**:
@@ -26,6 +26,10 @@ The one list of **JourneyPoints** in journey order, one card each, where the use
 **Segment view**:
 A layer on top of the **Journey view** that shows where each **SegmentProfile** starts and ends. The user drags these boundaries and adds or removes **SegmentProfiles** there.
 _Avoid_: Segment boxes
+
+**SegmentProfile editor**:
+A view of one **SegmentProfile** with all its **TimingPoints** and **Signals** in document order, also those that no **JourneyProfile** constrains and those of an **Unreferenced SegmentProfile**. The user edits there what the **Journey view** cannot show, such as a second **TimingPoint** with the same TP_ID.
+_Avoid_: Segment view, which is the layer on the **Journey view**
 
 **Segment boundary**:
 Where one **SegmentProfile** ends and the next begins in the **Segment view**. Every **SegmentProfileReference** has one. The user drags it to move **JourneyPoints** between the two **SegmentProfiles**.
