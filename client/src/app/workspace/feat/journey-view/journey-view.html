@@ -60,7 +60,7 @@
                 <app-journey-card
                   [journeyPoint]="point"
                   [selected]="point.key === selectedKey()"
-                  [found]="point.key === foundKey()"
+                  [found]="point.key === foundKey() ? foundCount() : 0"
                   (selectCard)="select(point.key)"
                   (deleteCard)="requestDelete(point.key)"
                 />

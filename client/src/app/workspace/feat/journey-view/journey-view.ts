@@ -109,8 +109,10 @@ export class JourneyView {
 
   protected readonly query = signal('');
   protected readonly selectedKey = signal<string | undefined>(undefined);
-  /** The card the last search or add jumped to. */
+  /** The card the last search jumped to. */
   protected readonly foundKey = signal<string | undefined>(undefined);
+  /** Counts the search jumps, so that a jump to the found card blinks it again. */
+  protected readonly foundCount = signal(0);
   protected readonly locationCodeError = signal<string | undefined>(undefined);
 
   protected readonly adding = signal<AddStep | undefined>(undefined);
@@ -220,6 +222,7 @@ export class JourneyView {
     this.cancelAdd();
     this.select(point.key);
     this.foundKey.set(point.key);
+    this.foundCount.update((count) => count + 1);
     this.scrollTo(point.key);
   }
 
@@ -296,7 +299,6 @@ export class JourneyView {
     if (result.ok) {
       this.cancelAdd();
       this.selectedKey.set(result.key);
-      this.foundKey.set(result.key);
       this.scrollTo(result.key);
     } else if (draft.kind === 'servicePoint' && result.refusal.reason !== 'noPlace') {
       this.addError.set(describeRefusal(draft, result.refusal));

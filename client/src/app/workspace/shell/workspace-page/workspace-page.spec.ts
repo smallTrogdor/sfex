@@ -332,5 +332,56 @@ describe('WorkspacePage', () => {
       expect(page.querySelector('li.ghost')).toBeNull();
       expect(store.journeyPoints()).toHaveLength(2);
     });
+
+    it('marks an inserted JourneyPoint as selected without the found blink', async () => {
+      const animate = vi.spyOn(Element.prototype, 'animate');
+      const ghost = await placeSignal('P9');
+
+      await press(ghost, 'Enter');
+
+      expect(texts(page.querySelector('sbb-card.selected')!)).toContain('P9');
+      expect(foundBlinks(animate)).toBe(0);
+    });
+  });
+
+  describe('searching', () => {
+    it('selects the card a search jumps to and blinks its border on every jump', async () => {
+      const store = fixture.debugElement.injector.get(WorkspaceStore);
+      await store.upload([
+        new File([JOURNEY_PROFILE], 'SFERA_JP.xml'),
+        new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
+      ]);
+      await fixture.whenStable();
+      const search = page.querySelector<HTMLInputElement>('#journey-search')!;
+      search.value = 'B400';
+      search.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      const animate = vi.spyOn(Element.prototype, 'animate');
+      const option = Array.from(page.querySelectorAll('sbb-option')).find((element) =>
+        element.textContent?.includes('B400'),
+      )!;
+
+      option.dispatchEvent(new Event('optionselected'));
+      await fixture.whenStable();
+
+      expect(texts(page.querySelector('sbb-card.selected')!)).toContain('B400');
+      expect(foundBlinks(animate)).toBe(1);
+
+      option.dispatchEvent(new Event('optionselected'));
+      await fixture.whenStable();
+
+      expect(foundBlinks(animate)).toBe(2);
+    });
+  });
+
+  /** How often the found border of a card started to blink. */
+  function foundBlinks(animate: { mock: { contexts: unknown[] } }): number {
+    return animate.mock.contexts.filter(
+      (element) => element instanceof Element && element.classList.contains('found-ring'),
+    ).length;
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 });
