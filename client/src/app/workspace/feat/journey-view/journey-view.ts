@@ -109,7 +109,7 @@ export class JourneyView {
 
   protected readonly query = signal('');
   protected readonly selectedKey = signal<string | undefined>(undefined);
-  /** The card the last search or add jumped to. */
+  /** The card the last search jumped to. */
   protected readonly foundKey = signal<string | undefined>(undefined);
   protected readonly locationCodeError = signal<string | undefined>(undefined);
 
@@ -296,7 +296,6 @@ export class JourneyView {
     if (result.ok) {
       this.cancelAdd();
       this.selectedKey.set(result.key);
-      this.foundKey.set(result.key);
       this.scrollTo(result.key);
     } else if (draft.kind === 'servicePoint' && result.refusal.reason !== 'noPlace') {
       this.addError.set(describeRefusal(draft, result.refusal));

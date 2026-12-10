@@ -1,8 +1,26 @@
-import { Component, computed, input, output } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  ElementRef,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import { SbbCard, SbbCardButton } from '@sbb-esta/lyne-angular/card';
 import { SbbChipLabel } from '@sbb-esta/lyne-angular/chip-label';
 import { SbbTitle } from '@sbb-esta/lyne-angular/title';
 import { stopSkipPassLabel, type JourneyPoint } from '../../../../domain';
+
+/** The found border blinks once over 600 ms, stays for 300 ms, then fades out over 960 ms. */
+const FOUND_BLINK_MS = 600 + 300 + 960;
+const FOUND_BLINK: Keyframe[] = [
+  { opacity: 1, offset: 0 },
+  { opacity: 0, offset: 300 / FOUND_BLINK_MS },
+  { opacity: 1, offset: 600 / FOUND_BLINK_MS },
+  { opacity: 1, offset: 900 / FOUND_BLINK_MS },
+  { opacity: 0, offset: 1 },
+];
 
 /** The card of one JourneyPoint in the Journey view. */
 @Component({
@@ -11,19 +29,30 @@ import { stopSkipPassLabel, type JourneyPoint } from '../../../../domain';
   styles: `
     :host {
       display: block;
+      position: relative;
     }
     sbb-card {
       --sbb-card-hover-shift: 0;
-      transition:
-        box-shadow 0.15s,
-        background-color 0.15s;
+      box-shadow: none;
+      transition: background-color 0.15s;
+    }
+    sbb-card:hover:not(.selected) {
+      --sbb-card-background-color: color-mix(
+        in srgb,
+        var(--sbb-background-color-4) 25%,
+        var(--sbb-background-color-3)
+      );
     }
     sbb-card.selected {
-      box-shadow: 0 0 0 2px var(--sbb-color-charcoal);
+      --sbb-card-background-color: var(--sbb-background-color-4);
     }
-    sbb-card.found {
-      box-shadow: 0 0 0 3px var(--sbb-color-orange);
-      background-color: color-mix(in srgb, var(--sbb-color-peach) 25%, transparent);
+    .found-ring {
+      position: absolute;
+      inset: 0;
+      border: var(--sbb-border-width-2x) solid var(--sbb-color-primary);
+      border-radius: var(--sbb-border-radius-4x);
+      pointer-events: none;
+      opacity: 0;
     }
     .line {
       display: flex;
@@ -83,7 +112,7 @@ import { stopSkipPassLabel, type JourneyPoint } from '../../../../domain';
   `,
   template: `
     @let r = journeyPoint();
-    <sbb-card color="milk" [class.selected]="selected()" [class.found]="found()">
+    <sbb-card color="milk" [class.selected]="selected()">
       <sbb-card-button (click)="selectCard.emit()" (keydown.delete)="requestDelete($event)"
         >Edit {{ label() }}</sbb-card-button
       >
@@ -108,16 +137,27 @@ import { stopSkipPassLabel, type JourneyPoint } from '../../../../domain';
         <span class="location">{{ r.location }} m</span>
       </div>
     </sbb-card>
+    <span #foundRing class="found-ring" aria-hidden="true"></span>
   `,
 })
 export class JourneyCard {
   readonly journeyPoint = input.required<JourneyPoint>();
   readonly selected = input(false);
-  /** The search result the user jumped to. */
+  /** The search result the user jumped to. Its border blinks when it becomes found. */
   readonly found = input(false);
   readonly selectCard = output();
   /** The user pressed the Delete key on the focused card. */
   readonly deleteCard = output();
+
+  private readonly foundRing = viewChild.required<ElementRef<HTMLElement>>('foundRing');
+
+  constructor() {
+    afterRenderEffect(() => {
+      if (this.found()) {
+        this.foundRing().nativeElement.animate(FOUND_BLINK, FOUND_BLINK_MS);
+      }
+    });
+  }
 
   protected requestDelete(event: Event): void {
     event.preventDefault();
