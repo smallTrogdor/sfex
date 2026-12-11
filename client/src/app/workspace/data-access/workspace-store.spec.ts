@@ -21,6 +21,8 @@ const JP = new File([journeyProfile], 'SFERA_JP_TEST.xml');
 const SP_LONG = new File([longSegment], 'SFERA_SP_LONG.xml');
 const SP_SHORT = new File([shortSegment], 'SFERA_SP_SHORT.xml');
 const TC = new File([trainCharacteristics], 'SFERA_TC_TEST.xml');
+const BROKEN = new File([notWellFormed], 'not-well-formed.xml');
+const MESSAGE = new File([unsupportedRoot], 'unsupported-root.xml');
 
 /**
  * The rule ids that lint reports on the fixture journey, in the order of their lines. Its
@@ -28,8 +30,6 @@ const TC = new File([trainCharacteristics], 'SFERA_TC_TEST.xml');
  * SP_MISSING.
  */
 const FIXTURE_RULE_IDS = ['timing-point-constraints-match', 'segment-profile-reference-match'];
-const BROKEN = new File([notWellFormed], 'not-well-formed.xml');
-const MESSAGE = new File([unsupportedRoot], 'unsupported-root.xml');
 
 describe('WorkspaceStore', () => {
   let store: WorkspaceStore;

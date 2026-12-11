@@ -1,1 +1,1 @@
-export { repeats, type Repeat } from './repeats';
+export { repeats } from './repeats';

@@ -109,6 +109,7 @@ function timingPointConstraints(segmentProfileReference: XmlElement): TimingPoin
   );
 }
 
+/** Returns each SegmentProfile of the document with its TimingPoints and Signals. */
 function segmentProfiles(xml: XmlDocument): SegmentProfile[] {
   return elements(xml.root, '//SegmentProfile').flatMap((element) => {
     const profile = identification(element, 'SP');
@@ -118,6 +119,7 @@ function segmentProfiles(xml: XmlDocument): SegmentProfile[] {
   });
 }
 
+/** Returns each SegmentProfileReference inside a JourneyProfile with its TimingPointConstraints. */
 function segmentProfileReferences(xml: XmlDocument): SegmentProfileReference[] {
   return elements(xml.root, '//JourneyProfile//SegmentProfileReference').flatMap((element) => {
     const reference = identification(element, 'SP');
