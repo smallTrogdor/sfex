@@ -1,6 +1,8 @@
-// Features read --page-gutter to bleed to the window edges.
+// Features read --page-gutter to bleed to the window edges, and --page-padding-block to end at
+// the lower edge of the window.
 :host {
   --page-gutter: clamp(1.25rem, 3vw, 3rem);
+  --page-padding-block: clamp(1.5rem, 3vw, 2.5rem);
 
   display: flex;
   flex-direction: column;
@@ -27,7 +29,7 @@ h1 {
 }
 
 main {
-  padding: clamp(1.5rem, 3vw, 2.5rem) var(--page-gutter);
+  padding: var(--page-padding-block) var(--page-gutter);
 }
 
 .view {

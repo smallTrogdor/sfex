@@ -77,6 +77,26 @@
   align-items: start;
 }
 
+// With a selected file, the list and the details reach down to the lower edge of the window and
+// each scrolls on its own. The File explorer measures --body-top, the top of the body in the page.
 .body.split {
   grid-template-columns: 26rem minmax(0, 1fr);
+  align-items: stretch;
+  height: calc(100vh - var(--body-top, 0px) - var(--page-padding-block, 1.5rem));
+  min-height: 20rem;
+}
+
+.body.split > * {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+// Only the confirmation of the clear has the error colour.
+.destructive {
+  --sbb-button-color-default-background: var(--sbb-color-error);
+  --sbb-button-color-default-border: var(--sbb-color-error);
+  --sbb-button-color-hover-background: var(--sbb-color-error);
+  --sbb-button-color-hover-border: var(--sbb-color-error);
+  --sbb-button-color-active-background: var(--sbb-color-error);
+  --sbb-button-color-active-border: var(--sbb-color-error);
 }

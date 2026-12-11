@@ -1,4 +1,5 @@
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
+import { SbbTransparentButton } from '@sbb-esta/lyne-angular/button';
 import type { JourneyFileRow, ReviewProblem } from '../../../../domain';
 
 /**
@@ -6,21 +7,27 @@ import type { JourneyFileRow, ReviewProblem } from '../../../../domain';
  * replaced, what lint reports on it, and its XML as exported now. The XML is read only.
  */
 @Component({
+  imports: [SbbTransparentButton],
   selector: 'app-journey-file-details',
   styles: `
     :host {
-      position: sticky;
-      top: var(--sbb-spacing-fixed-4x);
       display: flex;
       flex-direction: column;
       gap: var(--sbb-spacing-fixed-4x);
       min-width: 0;
+      overflow-y: auto;
       padding: 1.5rem;
       border: 1px solid var(--sbb-color-cloud);
       border-radius: var(--sbb-border-radius-4x);
       background: var(--sbb-color-white);
     }
+    header {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--sbb-spacing-fixed-4x);
+    }
     h2 {
+      flex: 1;
       margin: 0;
       font-size: 1.25rem;
       word-break: break-all;
@@ -62,8 +69,8 @@ import type { JourneyFileRow, ReviewProblem } from '../../../../domain';
     pre {
       margin: 0;
       padding: 1rem;
-      overflow: auto;
-      max-height: 28rem;
+      overflow-x: auto;
+      flex: none;
       border-radius: var(--sbb-border-radius-2x);
       background: var(--sbb-color-milk);
       font-size: 0.75rem;
@@ -75,7 +82,16 @@ import type { JourneyFileRow, ReviewProblem } from '../../../../domain';
     }
   `,
   template: `
-    <h2>{{ file().fileName }}</h2>
+    <header>
+      <h2>{{ file().fileName }}</h2>
+      <sbb-transparent-button
+        size="s"
+        icon-name="cross-small"
+        aria-label="Close the details"
+        title="Close the details"
+        (click)="closed.emit()"
+      />
+    </header>
     <dl>
       <dt>Type</dt>
       <dd>{{ file().root }}</dd>
@@ -113,4 +129,6 @@ export class JourneyFileDetails {
   readonly problems = input.required<readonly ReviewProblem[] | undefined>();
   /** The text of the file as exported now. */
   readonly text = input.required<string>();
+
+  readonly closed = output<void>();
 }

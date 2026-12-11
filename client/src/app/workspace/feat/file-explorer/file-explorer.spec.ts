@@ -76,7 +76,7 @@ describe('FileExplorer', () => {
   function button(label: string, scope: ParentNode = page): HTMLElement & { disabled: boolean } {
     const found = Array.from(
       scope.querySelectorAll<HTMLElement & { disabled: boolean }>(
-        'sbb-button, sbb-secondary-button',
+        'sbb-button, sbb-secondary-button, sbb-transparent-button',
       ),
     ).find((candidate) => text(candidate) === label);
     if (!found) {
@@ -279,6 +279,16 @@ describe('FileExplorer', () => {
       expect(group('TrainCharacteristics').open).toBe(true);
     });
 
+    it('marks every group with a chevron that tells it opens and closes', async () => {
+      await upload([JP, SP_A]);
+
+      expect(
+        Array.from(page.querySelectorAll('app-journey-file-list details')).every(
+          (group) => group.querySelector('summary .chevron') !== null,
+        ),
+      ).toBe(true);
+    });
+
     it('starts a group with 10 files open', async () => {
       await upload(
         Array.from({ length: 10 }, (_, index) => segmentProfile(`SP_${index}`, `sp-${index}.xml`)),
@@ -416,6 +426,25 @@ describe('FileExplorer', () => {
       await click(row('sp-b.xml'));
 
       expect(text(details()?.querySelector('h2'))).toBe('sp-b.xml');
+    });
+
+    it('closes on the close button at its top', async () => {
+      await click(row('sp-a.xml'));
+
+      await click(details()!.querySelector<HTMLElement>('[aria-label="Close the details"]')!);
+
+      expect(details()).toBeNull();
+      expect(page.querySelector('.body')?.classList).not.toContain('split');
+    });
+
+    it('reaches down to the lower edge of the window, and scrolls on its own', async () => {
+      await click(row('jp.xml'));
+      await fixture.whenStable();
+
+      const bottom = details()!.getBoundingClientRect().bottom;
+      expect(bottom).toBeLessThanOrEqual(window.innerHeight);
+      expect(bottom).toBeGreaterThan(window.innerHeight - 60);
+      expect(getComputedStyle(details()!).overflowY).toBe('auto');
     });
 
     it('closes on Escape', async () => {
@@ -756,6 +785,16 @@ describe('FileExplorer', () => {
 
   describe('clearing the Journey', () => {
     beforeEach(() => upload([JP, SP_A]));
+
+    it('offers the clear as a tertiary button, and marks only its confirmation as destructive', async () => {
+      expect(button('Clear Journey').localName).toBe('sbb-transparent-button');
+      expect(button('Clear Journey').classList).not.toContain('destructive');
+
+      await click(button('Clear Journey'));
+      const clearDialog = await opened('Clear the Journey?');
+
+      expect(button('Clear', clearDialog).classList).toContain('destructive');
+    });
 
     it('asks first and keeps the Journey on cancel', async () => {
       await click(button('Clear Journey'));

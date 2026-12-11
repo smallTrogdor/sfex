@@ -1,10 +1,10 @@
 import { Component, input, output } from '@angular/core';
-import { SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
+import { SbbTransparentButton, SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
 
 /** The search and the three actions above the list of Journey files. */
 @Component({
-  imports: [SbbButton, SbbFormField, SbbSecondaryButton],
+  imports: [SbbTransparentButton, SbbButton, SbbFormField, SbbSecondaryButton],
   selector: 'app-explorer-toolbar',
   styles: `
     :host {
@@ -14,16 +14,6 @@ import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
     }
     .search {
       flex: 1;
-    }
-    .clear {
-      --sbb-button-color-default-text: var(--sbb-color-error);
-      --sbb-button-color-default-border: var(--sbb-color-error);
-      --sbb-button-color-hover-text: var(--sbb-color-white);
-      --sbb-button-color-hover-background: var(--sbb-color-error);
-      --sbb-button-color-hover-border: var(--sbb-color-error);
-      --sbb-button-color-active-text: var(--sbb-color-white);
-      --sbb-button-color-active-background: var(--sbb-color-error);
-      --sbb-button-color-active-border: var(--sbb-color-error);
     }
   `,
   template: `
@@ -44,9 +34,9 @@ import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
     <sbb-secondary-button size="s" icon-name="plus-small" (click)="create.emit()">
       Create more files
     </sbb-secondary-button>
-    <sbb-secondary-button class="clear" size="s" icon-name="trash-small" (click)="clear.emit()">
+    <sbb-transparent-button size="s" icon-name="trash-small" (click)="clear.emit()">
       Clear Journey
-    </sbb-secondary-button>
+    </sbb-transparent-button>
   `,
 })
 export class ExplorerToolbar {

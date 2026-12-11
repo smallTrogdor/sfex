@@ -1,4 +1,5 @@
 import {
+  afterRenderEffect,
   Component,
   computed,
   effect,
@@ -72,6 +73,7 @@ const CREATED_FOR_RULE: Readonly<Record<string, 'journeyProfile' | 'trainCharact
     '(dragleave)': 'leave($event)',
     '(drop)': 'takeDrop($event)',
     '(document:keydown.escape)': 'closeDetails($event)',
+    '(window:resize)': 'measureBody()',
   },
   styleUrl: './file-explorer.scss',
   templateUrl: './file-explorer.html',
@@ -81,6 +83,7 @@ export class FileExplorer {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly uploadDialog = viewChild.required<SbbDialog>('uploadDialog');
   private readonly addDialog = viewChild.required<SbbDialog>('addDialog');
+  private readonly body = viewChild<ElementRef<HTMLElement>>('body');
 
   protected readonly files = this.store.journeyFiles;
   protected readonly missing = this.store.missingSegmentProfiles;
@@ -130,6 +133,12 @@ export class FileExplorer {
   );
 
   constructor() {
+    // The warnings and the toolbar above the body decide where it starts.
+    afterRenderEffect(() => {
+      this.selectedFile();
+      this.warnings();
+      this.measureBody();
+    });
     effect(() => {
       if (this.uploadPreview()) {
         this.uploadDialog().open();
@@ -160,6 +169,15 @@ export class FileExplorer {
     ).some((dialog) => dialog.isOpen);
     if (!inDialog && !dialogOpen && this.host.nativeElement.offsetParent !== null) {
       this.selected.set(undefined);
+    }
+  }
+
+  /** Tells the styles where the body starts in the page, so that it ends at the lower edge of the window. */
+  protected measureBody(): void {
+    const body = this.body()?.nativeElement;
+    if (body) {
+      const top = body.getBoundingClientRect().top + window.scrollY;
+      body.style.setProperty('--body-top', `${top}px`);
     }
   }
 

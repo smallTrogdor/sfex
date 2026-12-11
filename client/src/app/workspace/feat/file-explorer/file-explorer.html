@@ -59,7 +59,7 @@
     </ul>
   }
 
-  <div class="body" [class.split]="selectedFile() !== undefined">
+  <div #body class="body" [class.split]="selectedFile() !== undefined">
     <app-journey-file-list
       [files]="files()"
       [missing]="missing()"
@@ -73,6 +73,7 @@
         [file]="file"
         [problems]="selectedProblems()"
         [text]="selectedText()"
+        (closed)="selected.set(undefined)"
       />
     }
   </div>
@@ -117,6 +118,6 @@
   </sbb-dialog-content>
   <sbb-dialog-actions>
     <sbb-secondary-button size="m" sbb-dialog-close>Cancel</sbb-secondary-button>
-    <sbb-button size="m" [sbb-dialog-close]="confirmClear">Clear</sbb-button>
+    <sbb-button class="destructive" size="m" [sbb-dialog-close]="confirmClear">Clear</sbb-button>
   </sbb-dialog-actions>
 </sbb-dialog>

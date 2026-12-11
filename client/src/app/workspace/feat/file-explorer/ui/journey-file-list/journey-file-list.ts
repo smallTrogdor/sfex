@@ -42,6 +42,7 @@ const GROUP_LABELS: Readonly<Record<JourneyFileRoot, string>> = {
     }
     summary {
       display: flex;
+      align-items: center;
       gap: var(--sbb-spacing-fixed-4x);
       padding: 0.75rem 1rem;
       cursor: pointer;
@@ -52,9 +53,29 @@ const GROUP_LABELS: Readonly<Record<JourneyFileRoot, string>> = {
       font-weight: normal;
       color: var(--sbb-color-4);
     }
+    summary:hover {
+      background: var(--sbb-color-milk);
+    }
     summary .problems {
-      margin-left: auto;
       font-weight: normal;
+    }
+    .spacer {
+      flex: 1;
+    }
+    /* Points down on a closed group and up on an open one. */
+    .chevron {
+      flex: none;
+      width: 0.5rem;
+      height: 0.5rem;
+      margin: 0 0.25rem 0.25rem;
+      border: solid currentcolor;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+      transition: transform var(--sbb-animation-duration-2x, 0.2s);
+    }
+    details[open] > summary .chevron {
+      margin-bottom: -0.25rem;
+      transform: rotate(-135deg);
     }
     ul {
       margin: 0;
@@ -118,6 +139,8 @@ const GROUP_LABELS: Readonly<Record<JourneyFileRoot, string>> = {
         <summary>
           Missing SegmentProfiles&ngsp;
           <span class="count">{{ shownMissing().length }}</span>
+          <span class="spacer"></span>
+          <span class="chevron" aria-hidden="true"></span>
         </summary>
         <ul aria-label="Missing SegmentProfiles">
           @for (reference of shownMissing(); track $index) {
@@ -146,8 +169,12 @@ const GROUP_LABELS: Readonly<Record<JourneyFileRoot, string>> = {
           <span class="count">{{ group.files.length }}</span>
           @if (group.withProblems > 0) {
             &ngsp;
+            <span class="spacer"></span>
             <span class="problems">{{ group.withProblems }} with problems</span>
+          } @else {
+            <span class="spacer"></span>
           }
+          <span class="chevron" aria-hidden="true"></span>
         </summary>
         <ul [attr.aria-label]="group.label">
           @for (file of group.files; track file.fileName) {
