@@ -340,3 +340,71 @@ $sv-line: var(--sbb-color-graphite);
   color: var(--sbb-color-4);
   writing-mode: vertical-rl;
 }
+
+// Variant D: the rule of B and the sticky side line of C. The text sits beside the line only, with
+// the length first and the SP_ID last. Rule and line share one distinct colour.
+$sv-d-line: var(--sbb-color-sky);
+$sv-d-empty-row: 1.75rem;
+
+[data-sv='D'] {
+  .card-list {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+  }
+
+  .card-list > li:not(.sv-rail),
+  .card-list > .cdk-drag-placeholder {
+    grid-column: 2;
+  }
+
+  // The rule of a SegmentProfile with cards carries no text and joins the side line.
+  .sv-b:not(.empty) {
+    height: 2px;
+    margin: 0 0 0.5rem -0.75rem;
+    background: $sv-d-line;
+
+    > * {
+      display: none;
+    }
+  }
+
+  // A SegmentProfile without cards has no side line, so its rule keeps a label.
+  .sv-b.empty {
+    height: 1.25rem;
+    margin: 0 0 0.5rem -0.75rem;
+    font-size: 0.6875rem;
+
+    &::after {
+      content: '';
+      flex: 1 1 auto;
+      align-self: center;
+      border-top: 2px dashed $sv-d-line;
+    }
+  }
+
+  > .sv-b.empty {
+    margin-left: 1.25rem;
+  }
+
+  .sv-rail {
+    // Starts at the rule of its own SegmentProfile, below the labels of the empty ones above.
+    margin-top: calc(var(--sv-empty-above, 0) * #{$sv-d-empty-row});
+    border-right-color: $sv-d-line;
+  }
+
+  .sv-rail-label {
+    padding-top: 0.375rem;
+    font-size: 0.6875rem;
+    color: var(--sbb-color-metal);
+  }
+
+  .sv-length {
+    color: var(--sbb-color-granite);
+    font-weight: bold;
+  }
+
+  .sv-id {
+    color: var(--sbb-color-smoke);
+  }
+}
