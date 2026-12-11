@@ -196,11 +196,11 @@ sbb-sidebar {
   padding: 0.75rem 1rem;
   border: 2px dashed var(--sbb-color-red);
   border-radius: 1rem;
-  background: var(--sbb-color-white);
+  background: var(--sbb-background-color-1);
 
   &:focus-visible {
-    outline: 3px solid var(--sbb-color-charcoal);
-    outline-offset: 2px;
+    outline: var(--sbb-focus-outline-color) solid var(--sbb-focus-outline-width);
+    outline-offset: var(--sbb-focus-outline-offset, 2px);
   }
 }
 
@@ -232,7 +232,7 @@ sbb-sidebar {
   padding: 1rem;
   border: 2px dashed var(--sbb-color-red);
   border-radius: 1rem;
-  background: color-mix(in srgb, var(--sbb-color-red) 8%, var(--sbb-color-white));
+  background: color-mix(in srgb, var(--sbb-color-red) 8%, var(--sbb-background-color-1));
   font-size: 0.875rem;
   font-weight: bold;
 }

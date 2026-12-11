@@ -25,9 +25,9 @@
   align-items: flex-start;
   gap: 0.75rem;
   padding: 2rem;
-  border: 1px solid var(--sbb-color-cloud);
+  border: 1px solid var(--sbb-color-4);
   border-radius: var(--sbb-border-radius-4x);
-  background: var(--sbb-color-white);
+  background: var(--sbb-background-color-1);
 }
 
 .start h2 {
@@ -88,6 +88,10 @@
 
 .body.split > * {
   min-height: 0;
+}
+
+// The details panel scrolls only its XML, not the whole panel; see journey-file-details.
+.body.split > app-journey-file-list {
   overflow-y: auto;
 }
 

@@ -15,11 +15,10 @@ import type { JourneyFileRow, ReviewProblem } from '../../../../domain';
       flex-direction: column;
       gap: var(--sbb-spacing-fixed-4x);
       min-width: 0;
-      overflow-y: auto;
       padding: 1.5rem;
-      border: 1px solid var(--sbb-color-cloud);
+      border: 1px solid var(--sbb-color-4);
       border-radius: var(--sbb-border-radius-4x);
-      background: var(--sbb-color-white);
+      background: var(--sbb-background-color-1);
     }
     header {
       display: flex;
@@ -69,10 +68,11 @@ import type { JourneyFileRow, ReviewProblem } from '../../../../domain';
     pre {
       margin: 0;
       padding: 1rem;
-      overflow-x: auto;
-      flex: none;
+      overflow: auto;
+      flex: 1 1 auto;
+      min-height: 0;
       border-radius: var(--sbb-border-radius-2x);
-      background: var(--sbb-color-milk);
+      background: var(--sbb-background-color-3);
       font-size: 0.75rem;
     }
     .note {
