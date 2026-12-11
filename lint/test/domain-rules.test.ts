@@ -32,6 +32,59 @@ const referenceMatch = ofRule('segment-profile-reference-match');
 const versionInteger = ofRule('profile-version-integer');
 const referenced = ofRule('segment-profile-referenced');
 const journeyProfilePresent = ofRule('journey-profile-present');
+const constraintsMatch = ofRule('timing-point-constraints-match');
+const timingPointIdUnique = ofRule('timing-point-id-unique');
+const physicalSignalIdUnique = ofRule('physical-signal-id-unique');
+
+function timingPointConstraints(timingPointId: string): string[] {
+  return [
+    '        <TimingPointConstraints>',
+    `          <TimingPointReference><TP_ID_Reference TP_ID="${timingPointId}"/></TimingPointReference>`,
+    '        </TimingPointConstraints>',
+  ];
+}
+
+/**
+ * A reply message whose JourneyProfile references SP_A, SP_B and a SegmentProfile that the message
+ * does not have. SP_A and SP_B share the TP_ID `TP_1` and the physical signal id `S_1`, and SP_A
+ * has both twice.
+ */
+const pointsReply = encode(
+  '<SFERA_G2B_ReplyMessage>',
+  '  <G2B_ReplyPayload>',
+  '    <JourneyProfile>',
+  '      <SegmentProfileReference SP_ID="SP_A" SP_VersionMajor="1">',
+  ...timingPointConstraints('TP_1'),
+  ...timingPointConstraints('TP_B'),
+  ...timingPointConstraints('TP_1'),
+  '      </SegmentProfileReference>',
+  '      <SegmentProfileReference SP_ID="SP_B" SP_VersionMajor="1">',
+  ...timingPointConstraints('TP_1'),
+  '      </SegmentProfileReference>',
+  '      <SegmentProfileReference SP_ID="SP_MISSING" SP_VersionMajor="1">',
+  ...timingPointConstraints('TP_X'),
+  ...timingPointConstraints('TP_X'),
+  '      </SegmentProfileReference>',
+  '    </JourneyProfile>',
+  '    <SegmentProfile SP_ID="SP_A" SP_VersionMajor="1">',
+  '      <SP_Points>',
+  '        <TimingPoint TP_ID="TP_1" location="0"/>',
+  '        <TimingPoint TP_ID="TP_1" location="10"/>',
+  '        <Signal><Signal_ID signal_ID_Physical="S_1" location="5"/></Signal>',
+  '        <Signal><Signal_ID signal_ID_Physical="S_1" location="6"/></Signal>',
+  '      </SP_Points>',
+  '    </SegmentProfile>',
+  '    <SegmentProfile SP_ID="SP_B" SP_VersionMajor="1">',
+  '      <SP_Points>',
+  '        <TimingPoint TP_ID="TP_1" location="0"/>',
+  '        <TimingPoint TP_ID="TP_B" location="10"/>',
+  '        <Signal><Signal_ID signal_ID_Physical="S_1" location="5"/></Signal>',
+  '      </SP_Points>',
+  '    </SegmentProfile>',
+  '  </G2B_ReplyPayload>',
+  '</SFERA_G2B_ReplyMessage>',
+);
+const pointsPayload = '/SFERA_G2B_ReplyMessage/G2B_ReplyPayload';
 
 test('a valid Journey whose references all match gives no diagnostic', async () => {
   const content = encode(
@@ -383,4 +436,69 @@ test('a JourneyProfile without SegmentProfileReferences gives no warning about t
 
   expect(journeyProfilePresent(diagnostics)).toEqual([]);
   expect(referenced(diagnostics).map(({ key }) => key)).toEqual(['sp-1.xml', 'sp-2.xml']);
+});
+
+test('a TimingPointConstraints on a TP_ID that its SegmentProfile lacks or that the reference already constrains gives an error, and the constraints of an unresolved reference give none', async () => {
+  const diagnostics = await lint([{ key: 'reply.xml', content: pointsReply }]);
+
+  // TP_B is a TimingPoint of SP_B only. The reference to SP_MISSING gets its error from
+  // `segment-profile-reference-match`.
+  const reference = `${pointsPayload}/JourneyProfile/SegmentProfileReference[1]`;
+  expect(referenceMatch(diagnostics).map(({ line }) => line)).toEqual([20]);
+  expect(constraintsMatch(diagnostics)).toEqual([
+    {
+      key: 'reply.xml',
+      ruleId: 'timing-point-constraints-match',
+      severity: 'error',
+      message:
+        "The TimingPointConstraints refers to TP_ID 'TP_B', which no TimingPoint of SegmentProfile 'SP_A' has.",
+      line: 8,
+      path: `${reference}/TimingPointConstraints[2]`,
+      hint: "Correct the TP_ID of the TP_ID_Reference, or add a TimingPoint with TP_ID 'TP_B' to SegmentProfile 'SP_A'.",
+    },
+    {
+      key: 'reply.xml',
+      ruleId: 'timing-point-constraints-match',
+      severity: 'error',
+      message:
+        "The SegmentProfileReference to 'SP_A' constrains TP_ID 'TP_1' more than once. The first TimingPointConstraints is on line 5.",
+      line: 11,
+      path: `${reference}/TimingPointConstraints[3]`,
+      hint: 'Remove this TimingPointConstraints, or model the second pass of the train in its own SegmentProfile with its own SegmentProfileReference.',
+    },
+  ]);
+});
+
+test('a second TimingPoint with the same TP_ID in one SegmentProfile gives an error, and the same TP_ID in another SegmentProfile gives none', async () => {
+  const diagnostics = await lint([{ key: 'reply.xml', content: pointsReply }]);
+
+  expect(timingPointIdUnique(diagnostics)).toEqual([
+    {
+      key: 'reply.xml',
+      ruleId: 'timing-point-id-unique',
+      severity: 'error',
+      message:
+        "TP_ID 'TP_1' is on more than one TimingPoint of SegmentProfile 'SP_A'. The first one is on line 31.",
+      line: 32,
+      path: `${pointsPayload}/SegmentProfile[1]/SP_Points/TimingPoint[2]`,
+      hint: "Give the TimingPoint a TP_ID that no other TimingPoint of SegmentProfile 'SP_A' has.",
+    },
+  ]);
+});
+
+test('a second Signal with the same signal_ID_Physical in one SegmentProfile gives an error, and the same id in another SegmentProfile gives none', async () => {
+  const diagnostics = await lint([{ key: 'reply.xml', content: pointsReply }]);
+
+  expect(physicalSignalIdUnique(diagnostics)).toEqual([
+    {
+      key: 'reply.xml',
+      ruleId: 'physical-signal-id-unique',
+      severity: 'error',
+      message:
+        "signal_ID_Physical 'S_1' is on more than one Signal of SegmentProfile 'SP_A'. The first one is on line 33.",
+      line: 34,
+      path: `${pointsPayload}/SegmentProfile[1]/SP_Points/Signal[2]`,
+      hint: "Give the Signal a signal_ID_Physical that no other Signal of SegmentProfile 'SP_A' has.",
+    },
+  ]);
 });

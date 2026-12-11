@@ -1,9 +1,12 @@
 import { checkAcceptedRoot } from '../check/accepted-root';
 import { checkJourneyProfilePresent } from '../check/journey-profile-present';
+import { checkPhysicalSignalIdUnique } from '../check/physical-signal-id-unique';
 import { checkProfileVersionInteger } from '../check/profile-version-integer';
 import { checkSchemaValidation } from '../check/schema-validation';
 import { checkSegmentProfileReferenceMatch } from '../check/segment-profile-reference-match';
 import { checkSegmentProfileReferenced } from '../check/segment-profile-referenced';
+import { checkTimingPointConstraintsMatch } from '../check/timing-point-constraints-match';
+import { checkTimingPointIdUnique } from '../check/timing-point-id-unique';
 import { checkWellFormedness } from '../check/well-formedness';
 import { runEngine } from '../engine';
 import type { Diagnostic, DocumentSet, Journey, JourneyDocument, LintDocument } from '../model';
@@ -39,8 +42,8 @@ function lintDocument({ key, content }: LintDocument): DocumentResult {
 /**
  * Runs the domain rules on the Journey. The rules have no order among them (ADR 0005). A rule
  * declares that it depends on another rule by taking that rule's result as a parameter, so it
- * runs after that rule. No rule depends on another yet. Issue #44 will take the `resolved` result
- * of `segment-profile-reference-match`.
+ * runs after that rule. `timing-point-constraints-match` takes the `resolved` result of
+ * `segment-profile-reference-match`.
  */
 function runDomainRules(journey: Journey): Diagnostic[] {
   const referenceMatch = checkSegmentProfileReferenceMatch(journey);
@@ -48,6 +51,9 @@ function runDomainRules(journey: Journey): Diagnostic[] {
     ...referenceMatch.diagnostics,
     ...checkProfileVersionInteger(journey),
     ...checkSegmentProfileReferenced(journey),
+    ...checkTimingPointConstraintsMatch(journey, referenceMatch.resolved),
+    ...checkTimingPointIdUnique(journey),
+    ...checkPhysicalSignalIdUnique(journey),
     ...checkJourneyProfilePresent(journey),
   ];
 }

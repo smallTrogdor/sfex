@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { JourneyDocument, ProfileIdentification } from '../../model';
+import type { JourneyDocument, SegmentProfile, SegmentProfileReference } from '../../model';
 import { checkSegmentProfileReferenceMatch } from './segment-profile-reference-match';
 
 function profile(
@@ -7,13 +7,15 @@ function profile(
   versionMajor: string,
   versionMinor?: string,
   path = '/SegmentProfile',
-): ProfileIdentification {
+): SegmentProfile {
   return {
     id,
     versionMajor,
     ...(versionMinor === undefined ? {} : { versionMinor }),
     line: 2,
     path,
+    timingPoints: [],
+    signals: [],
   };
 }
 
@@ -22,8 +24,15 @@ function reference(
   versionMajor: string,
   versionMinor?: string,
   path = '/JourneyProfile/SegmentProfileReference',
-): ProfileIdentification {
-  return { ...profile(id, versionMajor, versionMinor, path), line: 5 };
+): SegmentProfileReference {
+  return {
+    id,
+    versionMajor,
+    ...(versionMinor === undefined ? {} : { versionMinor }),
+    line: 5,
+    path,
+    timingPointConstraints: [],
+  };
 }
 
 function document(key: string, facts: Partial<Omit<JourneyDocument, 'key'>>): JourneyDocument {
@@ -38,10 +47,10 @@ function document(key: string, facts: Partial<Omit<JourneyDocument, 'key'>>): Jo
   };
 }
 
-const journeyProfile = (...references: ProfileIdentification[]): JourneyDocument =>
+const journeyProfile = (...references: SegmentProfileReference[]): JourneyDocument =>
   document('jp.xml', { segmentProfileReferences: references });
 
-const segmentProfiles = (...profiles: ProfileIdentification[]): JourneyDocument =>
+const segmentProfiles = (...profiles: SegmentProfile[]): JourneyDocument =>
   document('sp.xml', { segmentProfiles: profiles });
 
 test('a reference to a SegmentProfile that the Journey does not have gives one diagnostic on the reference', () => {

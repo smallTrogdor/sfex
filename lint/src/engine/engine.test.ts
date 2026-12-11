@@ -51,7 +51,19 @@ test('a well-formed document gives schema findings and the root element', async 
     ],
     facts: {
       ...noFacts,
-      segmentProfiles: [{ id: 'SP-1', versionMajor: '1', line: 2, path: '/SegmentProfile' }],
+      segmentProfiles: [
+        {
+          id: 'SP-1',
+          versionMajor: '1',
+          line: 2,
+          path: '/SegmentProfile',
+          timingPoints: [
+            { id: 'TP-1', line: 7, path: '/SegmentProfile/SP_Points/TimingPoint[1]' },
+            { id: 'TP-2', line: 8, path: '/SegmentProfile/SP_Points/TimingPoint[2]' },
+          ],
+          signals: [],
+        },
+      ],
     },
   });
 });
@@ -107,6 +119,8 @@ test('a reply message gives the facts of its JourneyProfiles, SegmentProfiles an
         versionMinor: '0',
         line: 12,
         path: `${payload}/SegmentProfile`,
+        timingPoints: [],
+        signals: [],
       },
     ],
     segmentProfileReferences: [
@@ -116,12 +130,14 @@ test('a reply message gives the facts of its JourneyProfiles, SegmentProfiles an
         versionMinor: '0',
         line: 4,
         path: `${payload}/JourneyProfile[1]/SegmentProfileReference[1]`,
+        timingPointConstraints: [],
       },
       {
         id: 'SP_B',
         versionMajor: '03',
         line: 10,
         path: `${payload}/JourneyProfile[2]/SegmentProfileReference`,
+        timingPointConstraints: [],
       },
     ],
     trainCharacteristics: [
@@ -211,6 +227,7 @@ test('a SegmentProfileReference inside an AlternativeItinerary gives a fact', ()
         versionMajor: '1',
         line: 3,
         path: '/JourneyProfile/AlternativeItinerary/SegmentProfileReference',
+        timingPointConstraints: [],
       },
     ],
   });
@@ -257,6 +274,116 @@ test('the root and the schema findings after line 65 535 have the correct lines'
   expect(result.wellFormed && result.facts.segmentProfiles.map(({ line }) => line)).toEqual([
     70_002,
   ]);
+});
+
+test('a SegmentProfile gives its TimingPoints and Signals, and a SegmentProfileReference gives its TimingPointConstraints', () => {
+  const content = bytes(
+    '<SFERA_G2B_ReplyMessage>',
+    '  <G2B_ReplyPayload>',
+    '    <JourneyProfile>',
+    '      <SegmentProfileReference SP_ID="SP_A" SP_VersionMajor="1">',
+    '        <TimingPointConstraints>',
+    '          <TimingPointReference>',
+    '            <TP_ID_Reference TP_ID="TP_1"/>',
+    '          </TimingPointReference>',
+    '        </TimingPointConstraints>',
+    '        <TimingPointConstraints TP_StopSkipPass="Stopping_Point">',
+    '          <TimingPointReference>',
+    '            <TimingPointZoneReference/>',
+    '          </TimingPointReference>',
+    '        </TimingPointConstraints>',
+    '        <TimingPointConstraints>',
+    '          <TimingPointReference>',
+    '            <TP_ID_Reference TP_ID="TP_2"/>',
+    '          </TimingPointReference>',
+    '        </TimingPointConstraints>',
+    '      </SegmentProfileReference>',
+    '    </JourneyProfile>',
+    '    <SegmentProfile SP_ID="SP_A" SP_VersionMajor="1">',
+    '      <SP_Points>',
+    '        <TimingPoint TP_ID="TP_1" location="0"/>',
+    '        <TimingPoint location="10"/>',
+    '        <TimingPoint TP_ID="TP_2" location="20"/>',
+    '        <Signal>',
+    '          <Signal_ID signal_ID_Physical="S_1" location="5"/>',
+    '        </Signal>',
+    '        <Signal>',
+    '          <Signal_ID location="6"/>',
+    '        </Signal>',
+    '        <Signal/>',
+    '      </SP_Points>',
+    '    </SegmentProfile>',
+    '  </G2B_ReplyPayload>',
+    '</SFERA_G2B_ReplyMessage>',
+  );
+
+  const result = runEngine(content);
+
+  // A TimingPoint without `TP_ID`, a Signal without `signal_ID_Physical` and a constraint on a
+  // TimingPointZone have no fact.
+  const payload = '/SFERA_G2B_ReplyMessage/G2B_ReplyPayload';
+  const reference = `${payload}/JourneyProfile/SegmentProfileReference`;
+  const points = `${payload}/SegmentProfile/SP_Points`;
+  expect(result.wellFormed && result.facts.segmentProfileReferences).toEqual([
+    {
+      id: 'SP_A',
+      versionMajor: '1',
+      line: 4,
+      path: reference,
+      timingPointConstraints: [
+        { timingPointId: 'TP_1', line: 5, path: `${reference}/TimingPointConstraints[1]` },
+        { timingPointId: 'TP_2', line: 15, path: `${reference}/TimingPointConstraints[3]` },
+      ],
+    },
+  ]);
+  expect(result.wellFormed && result.facts.segmentProfiles).toEqual([
+    {
+      id: 'SP_A',
+      versionMajor: '1',
+      line: 22,
+      path: `${payload}/SegmentProfile`,
+      timingPoints: [
+        { id: 'TP_1', line: 24, path: `${points}/TimingPoint[1]` },
+        { id: 'TP_2', line: 26, path: `${points}/TimingPoint[3]` },
+      ],
+      signals: [{ physicalId: 'S_1', line: 27, path: `${points}/Signal[1]` }],
+    },
+  ]);
+});
+
+test('a TimingPoint, a Signal and a TimingPointConstraints after line 65 535 have the correct lines', () => {
+  const comments = Array.from({ length: 70_000 }, () => '<!-- A comment before the root. -->');
+  const content = bytes(
+    ...comments,
+    '<G2B_EventPayload>',
+    '  <JourneyProfile>',
+    '    <SegmentProfileReference SP_ID="SP_A" SP_VersionMajor="1">',
+    '      <TimingPointConstraints>',
+    '        <TimingPointReference>',
+    '          <TP_ID_Reference TP_ID="TP_1"/>',
+    '        </TimingPointReference>',
+    '      </TimingPointConstraints>',
+    '    </SegmentProfileReference>',
+    '  </JourneyProfile>',
+    '  <SegmentProfile SP_ID="SP_A" SP_VersionMajor="1">',
+    '    <SP_Points>',
+    '      <TimingPoint TP_ID="TP_1" location="0"/>',
+    '      <Signal>',
+    '        <Signal_ID signal_ID_Physical="S_1" location="5"/>',
+    '      </Signal>',
+    '    </SP_Points>',
+    '  </SegmentProfile>',
+    '</G2B_EventPayload>',
+  );
+
+  const result = runEngine(content);
+
+  const facts = result.wellFormed ? result.facts : undefined;
+  expect(
+    facts?.segmentProfileReferences[0]?.timingPointConstraints.map(({ line }) => line),
+  ).toEqual([70_004]);
+  expect(facts?.segmentProfiles[0]?.timingPoints.map(({ line }) => line)).toEqual([70_013]);
+  expect(facts?.segmentProfiles[0]?.signals.map(({ line }) => line)).toEqual([70_014]);
 });
 
 test('an engine fault is thrown and the memory of the document is released', async () => {

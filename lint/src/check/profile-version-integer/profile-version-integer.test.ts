@@ -1,16 +1,28 @@
 import { expect, test } from 'vitest';
-import type { DocumentFacts, JourneyDocument, ProfileIdentification } from '../../model';
+import type {
+  DocumentFacts,
+  JourneyDocument,
+  SegmentProfile,
+  SegmentProfileReference,
+} from '../../model';
 import { checkProfileVersionInteger } from './profile-version-integer';
 
 const NOT_INTEGERS = ['2.1', '-1', '+1', ' 1', 'a', ''];
 
-function identification(versionMajor: string, versionMinor?: string): ProfileIdentification {
+/** An identification that fits each of the four kinds of element with a version. */
+function identification(
+  versionMajor: string,
+  versionMinor?: string,
+): SegmentProfile & SegmentProfileReference {
   return {
     id: 'ID_A',
     versionMajor,
     ...(versionMinor === undefined ? {} : { versionMinor }),
     line: 7,
     path: '/Element',
+    timingPoints: [],
+    signals: [],
+    timingPointConstraints: [],
   };
 }
 

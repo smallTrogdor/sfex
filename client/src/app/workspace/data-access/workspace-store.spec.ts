@@ -21,6 +21,13 @@ const JP = new File([journeyProfile], 'SFERA_JP_TEST.xml');
 const SP_LONG = new File([longSegment], 'SFERA_SP_LONG.xml');
 const SP_SHORT = new File([shortSegment], 'SFERA_SP_SHORT.xml');
 const TC = new File([trainCharacteristics], 'SFERA_TC_TEST.xml');
+
+/**
+ * The rule ids that lint reports on the fixture journey, in the order of their lines. Its
+ * JourneyProfile constrains the TimingPoint Ghost, which SP_LONG does not have, and references
+ * SP_MISSING.
+ */
+const FIXTURE_RULE_IDS = ['timing-point-constraints-match', 'segment-profile-reference-match'];
 const BROKEN = new File([notWellFormed], 'not-well-formed.xml');
 const MESSAGE = new File([unsupportedRoot], 'unsupported-root.xml');
 
@@ -187,7 +194,8 @@ describe('WorkspaceStore', () => {
       expect(store.importRows()).toEqual([
         bareRow(SP_SHORT, 'SegmentProfile', { segmentIndex: 2 }),
         bareRow(TC, 'TrainCharacteristics'),
-        bareRow(JP, 'JourneyProfile', { diagnostics: { errors: 1, warnings: 0 } }),
+        // The reference to SP_MISSING, and the constraint on Ghost.
+        bareRow(JP, 'JourneyProfile', { diagnostics: { errors: 2, warnings: 0 } }),
         bareRow(SP_LONG, 'SegmentProfile', { segmentIndex: 0 }),
       ]);
       expect(store.trainNumber()).toBe('9901');
@@ -417,7 +425,8 @@ describe('WorkspaceStore', () => {
         },
       ]);
       expect(store.importRows().map((row) => row.diagnostics)).toEqual([
-        { errors: 1, warnings: 0 },
+        // The reference to SP_MISSING, and the constraint on Ghost.
+        { errors: 2, warnings: 0 },
         { errors: 0, warnings: 0 },
         { errors: 0, warnings: 0 },
         { errors: 0, warnings: 0 },
@@ -1290,10 +1299,11 @@ describe('WorkspaceStore', () => {
     it('reports a problem that an edit introduced, with its line in the exported file', async () => {
       await store.upload([JP, SP_LONG, SP_SHORT, TC]);
       const baseline = await store.lintJourney();
-      // The fixture journey references SP_MISSING on purpose; nothing else is wrong yet.
-      expect([...baseline.values()].flat().map((problem) => problem.ruleId)).toEqual([
-        'segment-profile-reference-match',
-      ]);
+      // The fixture journey references SP_MISSING and constrains Ghost on purpose; nothing else
+      // is wrong yet.
+      expect([...baseline.values()].flat().map((problem) => problem.ruleId)).toEqual(
+        FIXTURE_RULE_IDS,
+      );
 
       store.setLocationCode('tp:Alpwil', { countryCode: 'CH', primaryLocationCode: 'TOOLONGCODE' });
 
@@ -1353,8 +1363,9 @@ describe('WorkspaceStore', () => {
       await store.upload([JP, SP_LONG, SP_SHORT, TC]);
 
       expect(store.lint().status).toBe('done');
-      // The fixture journey references SP_MISSING on purpose; nothing else is wrong yet.
-      expect(ruleIds()).toEqual(['segment-profile-reference-match']);
+      // The fixture journey references SP_MISSING and constrains Ghost on purpose; nothing else
+      // is wrong yet.
+      expect(ruleIds()).toEqual(FIXTURE_RULE_IDS);
     });
 
     it('lints once, 150 ms after the last of several edits', async () => {
@@ -1371,7 +1382,7 @@ describe('WorkspaceStore', () => {
 
       expect(lintJourney).not.toHaveBeenCalled();
       expect(store.lint().status).toBe('checking');
-      expect(ruleIds()).toEqual(['segment-profile-reference-match']);
+      expect(ruleIds()).toEqual(FIXTURE_RULE_IDS);
 
       await vi.advanceTimersByTimeAsync(1);
 

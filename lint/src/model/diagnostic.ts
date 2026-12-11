@@ -78,6 +78,36 @@ export interface SegmentProfileReferencedDiagnostic extends DiagnosticBase {
   readonly hint: string;
 }
 
+/** A diagnostic from the domain rule `timing-point-constraints-match`. */
+export interface TimingPointConstraintsMatchDiagnostic extends DiagnosticBase {
+  readonly ruleId: 'timing-point-constraints-match';
+  /** The line where the start tag of the TimingPointConstraints ends, starting at 1. */
+  readonly line: number;
+  /** The XPath of the TimingPointConstraints. */
+  readonly path: string;
+  readonly hint: string;
+}
+
+/** A diagnostic from the domain rule `timing-point-id-unique`. */
+export interface TimingPointIdUniqueDiagnostic extends DiagnosticBase {
+  readonly ruleId: 'timing-point-id-unique';
+  /** The line where the start tag of the TimingPoint ends, starting at 1. */
+  readonly line: number;
+  /** The XPath of the TimingPoint. */
+  readonly path: string;
+  readonly hint: string;
+}
+
+/** A diagnostic from the domain rule `physical-signal-id-unique`. */
+export interface PhysicalSignalIdUniqueDiagnostic extends DiagnosticBase {
+  readonly ruleId: 'physical-signal-id-unique';
+  /** The line where the start tag of the Signal ends, starting at 1. */
+  readonly line: number;
+  /** The XPath of the Signal. */
+  readonly path: string;
+  readonly hint: string;
+}
+
 /**
  * A diagnostic from the domain rule `journey-profile-present`. It is about the Journey as a whole,
  * so it has no key, line or path (ADR 0006).
@@ -100,4 +130,7 @@ export type Diagnostic =
   | SegmentProfileReferenceMatchDiagnostic
   | ProfileVersionIntegerDiagnostic
   | SegmentProfileReferencedDiagnostic
+  | TimingPointConstraintsMatchDiagnostic
+  | TimingPointIdUniqueDiagnostic
+  | PhysicalSignalIdUniqueDiagnostic
   | JourneyProfilePresentDiagnostic;

@@ -20,11 +20,52 @@ export interface ProfileIdentification {
   readonly path: string;
 }
 
+/** A TimingPoint in the `SP_Points` of a SegmentProfile. */
+export interface TimingPoint {
+  /** The value of `TP_ID`. */
+  readonly id: string;
+  /** The line where the start tag of the TimingPoint ends, starting at 1. */
+  readonly line: number;
+  /** The path of the TimingPoint in the form that the engine writes in a schema finding. */
+  readonly path: string;
+}
+
+/** A Signal in the `SP_Points` of a SegmentProfile. */
+export interface Signal {
+  /** The value of `signal_ID_Physical` of its `Signal_ID`. */
+  readonly physicalId: string;
+  /** The line where the start tag of the Signal ends, starting at 1. */
+  readonly line: number;
+  /** The path of the Signal in the form that the engine writes in a schema finding. */
+  readonly path: string;
+}
+
+/** A TimingPointConstraints of a SegmentProfileReference that names its TimingPoint by `TP_ID`. */
+export interface TimingPointConstraints {
+  /** The value of `TP_ID` of its `TP_ID_Reference`. */
+  readonly timingPointId: string;
+  /** The line where the start tag of the TimingPointConstraints ends, starting at 1. */
+  readonly line: number;
+  /** The path of the TimingPointConstraints in the form that the engine writes in a schema finding. */
+  readonly path: string;
+}
+
 /** A SegmentProfile, as a bare profile or inside a SFERA message. */
-export type SegmentProfile = ProfileIdentification;
+export interface SegmentProfile extends ProfileIdentification {
+  /** The TimingPoints with a `TP_ID`, in document order. */
+  readonly timingPoints: readonly TimingPoint[];
+  /** The Signals with a `signal_ID_Physical`, in document order. */
+  readonly signals: readonly Signal[];
+}
 
 /** A SegmentProfileReference inside a JourneyProfile, also inside an AlternativeItinerary. */
-export type SegmentProfileReference = ProfileIdentification;
+export interface SegmentProfileReference extends ProfileIdentification {
+  /**
+   * The TimingPointConstraints with a `TP_ID_Reference`, in document order. A constraint on a
+   * TimingPointZone is not among them.
+   */
+  readonly timingPointConstraints: readonly TimingPointConstraints[];
+}
 
 /** A TrainCharacteristics, as a bare profile or inside a SFERA message. */
 export type TrainCharacteristics = ProfileIdentification;
