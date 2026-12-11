@@ -1,27 +1,24 @@
-import { needsAttention, type SourceFileSummary } from './source-file-summary';
+import { needsAttention, type ImportRow } from './import-row';
 
 describe('needsAttention', () => {
-  const inJourney: SourceFileSummary = {
+  const inJourney: ImportRow = {
     fileName: 'sp.xml',
-    size: 1,
     root: 'SegmentProfile',
+    sourceFile: 'sp.xml',
+    size: 1,
     status: 'inJourney',
-    entered: [{ fileName: 'sp.xml', root: 'SegmentProfile' }],
-    superseded: [],
-    skippedJourneyFiles: [],
-    dropped: [],
     diagnostics: { errors: 0, warnings: 0 },
   };
 
-  it('ignores a file in the Journey without diagnostics and with a compatible SFERA version', () => {
+  it('ignores a Journey file without diagnostics and with a compatible SFERA version', () => {
     expect(needsAttention({ ...inJourney, sferaVersion: '4.10' })).toBe(false);
   });
 
-  it('flags a file with an incompatible SFERA version', () => {
+  it('flags a row with an incompatible SFERA version', () => {
     expect(needsAttention({ ...inJourney, sferaVersion: '3.00' })).toBe(true);
   });
 
-  it('flags a file with an error or a warning from lint', () => {
+  it('flags a Journey file with an error or a warning from lint', () => {
     expect(needsAttention({ ...inJourney, diagnostics: { errors: 1, warnings: 0 } })).toBe(true);
     expect(needsAttention({ ...inJourney, diagnostics: { errors: 0, warnings: 1 } })).toBe(true);
   });
@@ -29,19 +26,20 @@ describe('needsAttention', () => {
   it('flags a Skipped source file', () => {
     expect(
       needsAttention({
-        ...inJourney,
+        sourceFile: 'x',
         status: 'skipped',
-        entered: [],
         skipReason: { kind: 'notWellFormed' },
       }),
     ).toBe(true);
   });
 
-  it('flags a row with a Skipped Journey file', () => {
+  it('flags a Skipped Journey file', () => {
     expect(
       needsAttention({
         ...inJourney,
-        skippedJourneyFiles: [{ fileName: 'jp.xml', root: 'JourneyProfile', status: 'Invalid' }],
+        status: 'outOfJourney',
+        diagnostics: undefined,
+        skippedStatus: 'Invalid',
       }),
     ).toBe(true);
   });
@@ -50,16 +48,12 @@ describe('needsAttention', () => {
     expect(
       needsAttention({
         ...inJourney,
-        entered: [
-          {
-            fileName: 'sp.xml',
-            root: 'SegmentProfile',
-            replaced: { fileName: 'old.xml', edited: true },
-          },
-        ],
-        superseded: [{ fileName: 'a.xml', root: 'SegmentProfile', by: 'sp.xml' }],
+        replaced: { fileName: 'old.xml', edited: true },
         dropped: ['PositionSpeed'],
       }),
     ).toBe(false);
+    expect(needsAttention({ ...inJourney, status: 'outOfJourney', replacedBy: 'b.xml' })).toBe(
+      false,
+    );
   });
 });

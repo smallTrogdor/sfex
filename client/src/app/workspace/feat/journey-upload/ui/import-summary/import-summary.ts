@@ -1,41 +1,43 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
+import { SbbOption } from '@sbb-esta/lyne-angular/option';
+import { SbbSelect } from '@sbb-esta/lyne-angular/select';
 import { SbbTableWrapper } from '@sbb-esta/lyne-angular/table';
 import { SbbTag, SbbTagGroup } from '@sbb-esta/lyne-angular/tag';
 import type { SbbTagElement } from '@sbb-esta/lyne-elements/tag.pure.js';
 import {
   hasIncompatibleSferaVersion,
-  hasJourneyFileType,
-  isMessage,
   JOURNEY_FILE_ROOTS,
   needsAttention,
   SFERA_VERSION,
+  type ImportRow,
+  type ImportRowStatus,
   type JourneyFileRoot,
   type SkipReason,
-  type SourceFileStatus,
-  type SourceFileSummary,
 } from '../../../../domain';
 
-type Filter = 'all' | 'attention' | JourneyFileRoot;
+type Filter = 'all' | 'attention';
+type TypeFilter = 'all' | JourneyFileRoot;
 
-const STATUS_RANK: Record<SourceFileStatus, number> = {
+const STATUS_RANK: Record<ImportRowStatus, number> = {
   skipped: 0,
   inJourney: 1,
   outOfJourney: 2,
 };
-const STATUS_LABEL: Record<SourceFileStatus, string> = {
+const STATUS_LABEL: Record<ImportRowStatus, string> = {
   skipped: 'Skipped',
   inJourney: 'In Journey',
   outOfJourney: 'Not in Journey',
 };
 
 /**
- * One row per Source file of the last upload. The rows that need attention come first, and within
- * them the Skipped source files. Then the rows go by status, by type and the SegmentProfiles in
- * journey order. The note says what the row holds beyond its Journey files.
+ * One row per Journey file, with the Source file it came from, and one row per Skipped source
+ * file. The rows that need attention come first, and within them the Skipped source files. Then
+ * the rows go by status, by type and the SegmentProfiles in journey order. The note says what the
+ * row holds beyond its Journey file.
  */
 @Component({
-  imports: [SbbFormField, SbbTableWrapper, SbbTag, SbbTagGroup],
+  imports: [SbbFormField, SbbOption, SbbSelect, SbbTableWrapper, SbbTag, SbbTagGroup],
   selector: 'app-import-summary',
   styles: `
     :host {
@@ -50,6 +52,9 @@ const STATUS_LABEL: Record<SourceFileStatus, string> = {
     }
     .search {
       width: 18rem;
+    }
+    .type {
+      width: 16rem;
       margin-inline-start: auto;
     }
     .attention {
@@ -65,6 +70,9 @@ const STATUS_LABEL: Record<SourceFileStatus, string> = {
     }
     .file {
       font-family: var(--sbb-typo-font-family-monospace, monospace);
+    }
+    .source {
+      color: var(--sbb-color-4);
     }
     .note {
       width: 100%;
@@ -95,6 +103,10 @@ const STATUS_LABEL: Record<SourceFileStatus, string> = {
   `,
   template: `
     <div class="filters">
+      <sbb-form-field class="search" size="s">
+        <label for="import-search">Search files</label>
+        <input #search id="import-search" type="search" (input)="query.set(search.value)" />
+      </sbb-form-field>
       <sbb-tag-group size="s" accessibilityLabel="Show files" (input)="chooseFilter($event)">
         @for (chip of chips(); track chip.filter) {
           <sbb-tag [value]="chip.filter" [checked]="chip.filter === filter()">
@@ -105,9 +117,14 @@ const STATUS_LABEL: Record<SourceFileStatus, string> = {
           </sbb-tag>
         }
       </sbb-tag-group>
-      <sbb-form-field class="search" size="s">
-        <label for="import-search">Search file name</label>
-        <input #search id="import-search" type="search" (input)="query.set(search.value)" />
+      <sbb-form-field class="type" size="s" borderless>
+        <label for="import-type">Type</label>
+        <sbb-select id="import-type" [value]="type()" (change)="chooseType($event)">
+          <sbb-option value="all">All types</sbb-option>
+          @for (option of typeOptions(); track option.type) {
+            <sbb-option [value]="option.type">{{ option.type }} ({{ option.count }})</sbb-option>
+          }
+        </sbb-select>
       </sbb-form-field>
     </div>
 
@@ -118,23 +135,25 @@ const STATUS_LABEL: Record<SourceFileStatus, string> = {
             <th><span class="sbb-screen-reader-only">Status</span></th>
             <th>Type</th>
             <th>File</th>
+            <th>Source file</th>
             <th class="sbb-table-align-end">Size</th>
             <th>Diagnostics</th>
             <th>Note</th>
           </tr>
         </thead>
         <tbody>
-          @for (file of rows(); track $index) {
-            <tr [class]="file.status">
+          @for (row of rows(); track $index) {
+            <tr [class]="row.status">
               <td>
-                <span class="dot" [class]="file.status" aria-hidden="true"></span>
-                <span class="sbb-screen-reader-only">{{ statusLabel[file.status] }}</span>
+                <span class="dot" [class]="row.status" aria-hidden="true"></span>
+                <span class="sbb-screen-reader-only">{{ statusLabel[row.status] }}</span>
               </td>
-              <td>{{ file.root }}</td>
-              <td class="file">{{ file.fileName }}</td>
-              <td class="sbb-table-align-end">{{ formatSize(file.size) }}</td>
-              <td>{{ describeDiagnostics(file) }}</td>
-              <td class="note">{{ describeNote(file) }}</td>
+              <td>{{ row.root }}</td>
+              <td class="file">{{ row.fileName }}</td>
+              <td class="file source">{{ row.sourceFile }}</td>
+              <td class="sbb-table-align-end">{{ formatSize(row.size) }}</td>
+              <td>{{ describeDiagnostics(row) }}</td>
+              <td class="note">{{ describeNote(row) }}</td>
             </tr>
           }
         </tbody>
@@ -145,10 +164,11 @@ const STATUS_LABEL: Record<SourceFileStatus, string> = {
   `,
 })
 export class ImportSummary {
-  /** Every Source file, in upload order. */
-  readonly files = input.required<readonly SourceFileSummary[]>();
+  /** Every row, Journey files in the Journey's order first. */
+  readonly importRows = input.required<readonly ImportRow[]>();
 
   protected readonly filter = signal<Filter>('all');
+  protected readonly type = signal<TypeFilter>('all');
   protected readonly query = signal('');
   protected readonly statusLabel = STATUS_LABEL;
   protected readonly describeNote = describeNote;
@@ -156,28 +176,30 @@ export class ImportSummary {
   protected readonly formatSize = formatSize;
 
   protected readonly chips = computed(() => {
-    const files = this.files();
+    const rows = this.importRows();
     return [
-      { filter: 'all', label: 'All', count: files.length },
-      {
-        filter: 'attention',
-        label: 'Needs attention',
-        count: files.filter(needsAttention).length,
-      },
-      ...JOURNEY_FILE_ROOTS.map((type) => ({
-        filter: type,
-        label: type,
-        count: files.filter((file) => hasJourneyFileType(file, type)).length,
-      })),
+      { filter: 'all', label: 'All', count: rows.length },
+      { filter: 'attention', label: 'Needs attention', count: rows.filter(needsAttention).length },
     ] as const;
   });
 
+  protected readonly typeOptions = computed(() =>
+    JOURNEY_FILE_ROOTS.map((type) => ({
+      type,
+      count: this.importRows().filter((row) => row.root === type).length,
+    })),
+  );
+
   protected readonly rows = computed(() => {
     const filter = this.filter();
+    const type = this.type();
     const query = this.query().trim().toLowerCase();
-    return this.files()
-      .filter((file) => matchesFilter(file, filter))
-      .filter((file) => file.fileName.toLowerCase().includes(query))
+    return this.importRows()
+      .filter((row) => filter === 'all' || needsAttention(row))
+      .filter((row) => type === 'all' || row.root === type)
+      .filter((row) =>
+        [row.fileName ?? '', row.sourceFile].some((name) => name.toLowerCase().includes(query)),
+      )
       .sort(
         (a, b) =>
           Number(needsAttention(b)) - Number(needsAttention(a)) ||
@@ -188,34 +210,23 @@ export class ImportSummary {
   });
 
   protected chooseFilter(event: Event): void {
-    this.filter.set(chosenFilter(event));
+    this.filter.set((event.target as SbbTagElement<Filter>).value ?? 'all');
+  }
+
+  protected chooseType(event: Event): void {
+    this.type.set(((event.target as { value?: TypeFilter | null }).value ?? 'all') as TypeFilter);
   }
 
   protected readonly countLine = computed(() => {
-    const files = this.files();
-    const total = files.reduce((sum, file) => sum + file.size, 0);
-    const noun = files.length === 1 ? 'file' : 'files';
-    return `${this.rows().length} of ${files.length} ${noun}, ${formatSize(total)} in total.`;
+    const rows = this.importRows();
+    const total = rows.reduce((sum, row) => sum + (row.size ?? 0), 0);
+    const noun = rows.length === 1 ? 'file' : 'files';
+    return `${this.rows().length} of ${rows.length} ${noun}, ${formatSize(total)} in total.`;
   });
 }
 
-function chosenFilter(event: Event): Filter {
-  return (event.target as SbbTagElement<Filter>).value ?? 'all';
-}
-
-function matchesFilter(file: SourceFileSummary, filter: Filter): boolean {
-  switch (filter) {
-    case 'all':
-      return true;
-    case 'attention':
-      return needsAttention(file);
-    default:
-      return hasJourneyFileType(file, filter);
-  }
-}
-
-/** The Journey file types in their order, then messages and other roots, then files without a root. */
-function typeRank({ root }: SourceFileSummary): number {
+/** The Journey file types in their order, then other roots, then files without a root. */
+function typeRank({ root }: ImportRow): number {
   if (root === undefined) {
     return JOURNEY_FILE_ROOTS.length + 1;
   }
@@ -224,36 +235,28 @@ function typeRank({ root }: SourceFileSummary): number {
 }
 
 /**
- * What the row holds beyond its Journey files: why a Skipped source file yields nothing, the
- * Journey files a message yields, replacements and lost edits, renames, Skipped Journey files,
- * dropped content and the SFERA version warning.
+ * What the row holds beyond its Journey file: why a Skipped source file yields nothing, the status
+ * that skipped a Journey file, replacements and lost edits, a rename, dropped content and the SFERA
+ * version warning.
  */
-function describeNote(file: SourceFileSummary): string {
-  const message = isMessage(file);
+function describeNote(row: ImportRow): string {
   const parts = [
-    ...(file.skipReason ? [describeSkipReason(file.skipReason)] : []),
-    ...(message && file.entered.length > 0
-      ? [`Yields ${file.entered.map(({ fileName }) => fileName).join(', ')}`]
-      : []),
-    ...file.entered.flatMap(({ fileName, replaced, renamedFrom }) => [
-      ...(renamedFrom === undefined
-        ? []
-        : [`Renamed to ${fileName}, because another Journey file has the name ${renamedFrom}`]),
-      ...(replaced === undefined
-        ? []
-        : [
-            `${message ? `${fileName} replaces` : 'Replaces'} ${replaced.fileName}` +
-              (replaced.edited ? ', whose edits are lost' : ''),
-          ]),
-    ]),
-    ...file.superseded.map(({ fileName, by }) => `${fileName} replaced by ${by}`),
-    ...file.skippedJourneyFiles.map(
-      ({ fileName, status }) => `Skipped ${fileName} with status ${status}`,
-    ),
-    ...(file.dropped.length > 0 ? [`Dropped ${file.dropped.join(', ')}`] : []),
-    ...(hasIncompatibleSferaVersion(file)
+    ...(row.skipReason ? [describeSkipReason(row.skipReason)] : []),
+    ...(row.skippedStatus === undefined ? [] : [`Skipped with status ${row.skippedStatus}`]),
+    ...(row.replacedBy === undefined ? [] : [`Replaced by ${row.replacedBy} of the same upload`]),
+    ...(row.replaced === undefined
+      ? []
+      : [
+          `Replaces ${row.replaced.fileName}` +
+            (row.replaced.edited ? ', whose edits are lost' : ''),
+        ]),
+    ...(row.renamedFrom === undefined
+      ? []
+      : [`Renamed from ${row.renamedFrom}, because another Journey file has that name`]),
+    ...(row.dropped ? [`The message dropped ${row.dropped.join(', ')}`] : []),
+    ...(hasIncompatibleSferaVersion(row)
       ? [
-          `The message states SFERA version ${file.sferaVersion}. Sfera Explorer follows SFERA ${SFERA_VERSION}. ` +
+          `The message states SFERA version ${row.sferaVersion}. Sfera Explorer follows SFERA ${SFERA_VERSION}. ` +
             'A version with another major number is not compatible.',
         ]
       : []),
@@ -277,7 +280,7 @@ function describeSkipReason(reason: SkipReason): string {
 }
 
 /** What lint reports on the file, such as "2 errors, 1 warning". Empty when it reports nothing. */
-function describeDiagnostics({ diagnostics }: SourceFileSummary): string {
+function describeDiagnostics({ diagnostics }: ImportRow): string {
   if (!diagnostics) {
     return '';
   }
@@ -289,7 +292,10 @@ function describeDiagnostics({ diagnostics }: SourceFileSummary): string {
   ].join(', ');
 }
 
-function formatSize(bytes: number): string {
+function formatSize(bytes: number | undefined): string {
+  if (bytes === undefined) {
+    return '';
+  }
   if (bytes < 1024) {
     return `${bytes} B`;
   }

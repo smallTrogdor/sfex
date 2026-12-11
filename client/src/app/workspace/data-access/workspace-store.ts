@@ -1,12 +1,6 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { importSourceFile } from 'sfex-lint';
-import type {
-  JourneyPointDraft,
-  LocationCode,
-  LocationCodeRefusal,
-  SourceFileSummary,
-  StopSkipPass,
-} from '../domain';
+import type { JourneyPointDraft, LocationCode, LocationCodeRefusal, StopSkipPass } from '../domain';
 import {
   addJourneyPoint,
   placeAtGap,
@@ -28,7 +22,14 @@ import {
   type SignalEntry,
 } from './journey-edits';
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
-import { addToJourney, countDiagnostics, trainNumber, type ReadSourceFile } from './journey-import';
+import {
+  addToJourney,
+  EMPTY_IMPORT_LOG,
+  importRows,
+  trainNumber,
+  type ImportLog,
+  type ReadSourceFile,
+} from './journey-import';
 import { indexJourney, projectJourney, type IndexedJourneyPoint } from './journey-projection';
 import { lintTexts, type JourneyLint, type ProblemsByKey, type ReviewFile } from './review';
 import { writeSferaFile, type JourneyFile } from './sfera-file';
@@ -44,8 +45,8 @@ const LINT_DELAY_MS = 150;
 export class WorkspaceStore {
   /** The Journey files in the Journey's order. Each file name is unique. */
   private readonly documents = signal<readonly JourneyFile[]>([]);
-  /** What the last upload made of each Source file. Edits do not change it. */
-  private readonly lastImport = signal<readonly SourceFileSummary[]>([]);
+  /** What every upload since the last clear made of its Source files. Edits do not change it. */
+  private readonly importLog = signal<ImportLog>(EMPTY_IMPORT_LOG);
   /**
    * The Baseline of each Journey file by file name: its text right after it entered the Journey.
    * Review compares against this and not against the uploaded text, so the start tags that the
@@ -74,10 +75,12 @@ export class WorkspaceStore {
   /** The JourneyPoints of the Journey, in journey order. */
   readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
   /**
-   * Every Source file of the last upload in upload order, with what import made of it and, once
-   * lint has run on the Baselines, the counts of what lint reports.
+   * The rows of the Import summary: every Journey file of the Journey with its Source file and
+   * what lint reports on it now, then every file that an upload since the last clear kept out.
    */
-  readonly sourceFiles = this.lastImport.asReadonly();
+  readonly importRows = computed(() =>
+    importRows(this.documents(), this.importLog(), this.lint().problems),
+  );
   /** The operational train number of the JourneyProfile. */
   readonly trainNumber = computed(() => trainNumber(this.documents()));
   readonly journeyLoaded = computed(() => this.documents().length > 0);
@@ -136,8 +139,7 @@ export class WorkspaceStore {
 
   /**
    * Adds the Journey files of the given Source files to the Journey, then lints the Journey at
-   * once and adds the counts to the Source files. Lint decides what each Source file yields. When
-   * lint itself fails, the Source files go without counts.
+   * once. Lint decides what each Source file yields.
    */
   async upload(files: readonly File[]): Promise<void> {
     const upload = ++this.uploadCount;
@@ -145,19 +147,17 @@ export class WorkspaceStore {
     if (upload !== this.uploadCount) {
       return;
     }
-    const { journey, files: rows } = addToJourney(
+    const { journey, log } = addToJourney(
       { documents: this.documents(), baselines: this.baselines() },
+      this.importLog(),
       this.currentTexts(),
       read,
     );
     this.baselines.set(journey.baselines);
-    this.lastImport.set(rows);
+    this.importLog.set(log);
     this.setDocuments(journey.documents);
     clearTimeout(this.lintTimer);
-    const problems = await this.lintNow();
-    if (problems && upload === this.uploadCount) {
-      this.lastImport.set(countDiagnostics(rows, problems));
-    }
+    await this.lintNow();
   }
 
   /** Removes every Journey file, Baseline and edit, and the Import summary. */
@@ -165,7 +165,7 @@ export class WorkspaceStore {
     this.uploadCount += 1;
     clearTimeout(this.lintTimer);
     this.baselines.set(new Map());
-    this.lastImport.set([]);
+    this.importLog.set(EMPTY_IMPORT_LOG);
     this.setDocuments([]);
     this.lintRun.set({ revision: this.revision(), problems: new Map() });
   }

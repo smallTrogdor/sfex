@@ -2,9 +2,8 @@ import type { SourceFileImport } from 'sfex-lint';
 import {
   journeyFileIdentity,
   type DiagnosticCounts,
-  type EnteredJourneyFile,
+  type ImportRow,
   type ReviewProblem,
-  type SourceFileSummary,
 } from '../domain';
 import { sortJourneyFiles } from './journey-files';
 import { parseJourneyFile, writeSferaFile, type JourneyFile } from './sfera-file';
@@ -23,18 +22,29 @@ export interface JourneyContent {
   readonly baselines: ReadonlyMap<string, string>;
 }
 
-/** A Journey file of the upload on its way into the Journey. */
-interface Entering {
-  readonly row: number;
-  readonly file: JourneyFile;
-  readonly identity: string;
+/** What import recorded about a Journey file when it entered the Journey. */
+export type EnteredRecord = Pick<
+  ImportRow,
+  'sourceFile' | 'size' | 'sferaVersion' | 'replaced' | 'renamedFrom' | 'dropped'
+>;
+
+/** What every upload since the Journey was last cleared made of its Source files. */
+export interface ImportLog {
+  /** The record of each Journey file of the Journey, by file name. */
+  readonly entered: ReadonlyMap<string, EnteredRecord>;
+  /** The rows of the files that import kept out of the Journey, in upload order. */
+  readonly keptOut: readonly ImportRow[];
 }
 
-/** A row of the Import summary while import fills it in. */
-type RowDraft = { -readonly [K in keyof SourceFileSummary]: SourceFileSummary[K] } & {
-  entered: EnteredJourneyFile[];
-  superseded: SourceFileSummary['superseded'][number][];
-};
+export const EMPTY_IMPORT_LOG: ImportLog = { entered: new Map(), keptOut: [] };
+
+/** A Journey file of the upload on its way into the Journey. */
+interface Entering {
+  readonly source: ReadSourceFile;
+  readonly file: JourneyFile;
+  readonly size: number;
+  readonly identity: string;
+}
 
 /**
  * Adds the Journey files of an upload to the Journey. Within the upload, a later Journey file
@@ -44,29 +54,84 @@ type RowDraft = { -readonly [K in keyof SourceFileSummary]: SourceFileSummary[K]
  * gets its serialized content as its Baseline.
  *
  * `currentTexts` is the text of each Journey file as exported now, by file name. A replaced file
- * whose text differs from its Baseline had edits, and its row says so.
+ * whose text differs from its Baseline had edits, and its record says so.
  */
 export function addToJourney(
   journey: JourneyContent,
+  log: ImportLog,
   currentTexts: ReadonlyMap<string, string>,
   uploads: readonly ReadSourceFile[],
-): { readonly journey: JourneyContent; readonly files: readonly SourceFileSummary[] } {
-  const rows: RowDraft[] = [];
+): { readonly journey: JourneyContent; readonly log: ImportLog } {
+  const keptOut = [...log.keptOut];
   const entering: Entering[] = [];
-  uploads.forEach((upload, row) => {
-    const { draft, files } = readRow(upload);
-    rows.push(draft);
-    files.forEach((file) => entering.push({ row, file, identity: identity(file) }));
-  });
+  const dropped = new Map<ReadSourceFile, readonly string[]>();
+  /** The dropped content of the Source file, for the first row of that Source file only. */
+  const takeDropped = (source: ReadSourceFile): Pick<ImportRow, 'dropped'> => {
+    const names = dropped.get(source);
+    dropped.delete(source);
+    return names ? { dropped: names } : {};
+  };
+
+  for (const source of uploads) {
+    const { result } = source;
+    const stated = statedVersion(result);
+    const skippedRow = (skipReason: ImportRow['skipReason']): ImportRow => ({
+      sourceFile: source.fileName,
+      ...(result.root === undefined ? {} : { root: result.root }),
+      size: source.size,
+      status: 'skipped',
+      skipReason,
+      ...stated,
+    });
+    if (result.kind === 'skipped') {
+      keptOut.push(skippedRow(result.reason));
+      continue;
+    }
+    const files = result.journeyFiles.map(({ fileName, root, content }) =>
+      parseJourneyFile(fileName, root, content),
+    );
+    const parsed = files.filter((file) => file !== undefined);
+    if (parsed.length < files.length) {
+      keptOut.push(skippedRow({ kind: 'notWellFormed' }));
+      continue;
+    }
+    if (result.dropped.length > 0) {
+      dropped.set(source, result.dropped);
+    }
+    for (const skipped of result.skippedJourneyFiles) {
+      keptOut.push({
+        fileName: skipped.fileName,
+        root: skipped.root,
+        sourceFile: source.fileName,
+        status: 'outOfJourney',
+        skippedStatus: skipped.status,
+        ...stated,
+        ...takeDropped(source),
+      });
+    }
+    parsed.forEach((file, index) =>
+      entering.push({
+        source,
+        file,
+        size: result.journeyFiles[index].content.length,
+        identity: identity(file),
+      }),
+    );
+  }
 
   const last = new Map(entering.map((candidate, index) => [candidate.identity, index]));
   const remaining = entering.filter((candidate, index) => {
     const winner = entering[last.get(candidate.identity) ?? index];
     if (winner !== candidate) {
-      rows[candidate.row].superseded.push({
+      keptOut.push({
         fileName: candidate.file.fileName,
         root: candidate.file.root,
-        by: winner.file.fileName,
+        sourceFile: candidate.source.fileName,
+        size: candidate.size,
+        status: 'outOfJourney',
+        replacedBy: winner.file.fileName,
+        ...statedVersion(candidate.source.result),
+        ...takeDropped(candidate.source),
       });
     }
     return winner === candidate;
@@ -74,24 +139,27 @@ export function addToJourney(
 
   const documents = [...journey.documents];
   const baselines = new Map(journey.baselines);
-  for (const { row, file, identity: id } of remaining) {
+  const entered = new Map(log.entered);
+  for (const { source, file, size, identity: id } of remaining) {
     const index = documents.findIndex((document) => identity(document) === id);
     const replaced = index === -1 ? undefined : documents[index];
     const taken = new Set(
       documents.filter((_, other) => other !== index).map((document) => document.fileName),
     );
     const fileName = uniqueName(file.fileName, taken);
-    const entered = fileName === file.fileName ? file : { ...file, fileName };
+    const placed = fileName === file.fileName ? file : { ...file, fileName };
     if (replaced) {
-      documents[index] = entered;
+      documents[index] = placed;
       baselines.delete(replaced.fileName);
+      entered.delete(replaced.fileName);
     } else {
-      documents.push(entered);
+      documents.push(placed);
     }
-    baselines.set(fileName, writeSferaFile(entered));
-    rows[row].entered.push({
-      fileName,
-      root: file.root,
+    baselines.set(fileName, writeSferaFile(placed));
+    entered.set(fileName, {
+      sourceFile: source.fileName,
+      size,
+      ...statedVersion(source.result),
       ...(replaced && {
         replaced: {
           fileName: replaced.fileName,
@@ -99,62 +167,48 @@ export function addToJourney(
         },
       }),
       ...(fileName !== file.fileName && { renamedFrom: file.fileName }),
+      ...takeDropped(source),
     });
   }
 
-  return {
-    journey: { documents, baselines },
-    files: rows.map((row) => withStatus(row, documents)),
-  };
+  return { journey: { documents, baselines }, log: { entered, keptOut } };
 }
 
-/** The row of an uploaded file and the Journey files it yields, parsed. */
-function readRow({ fileName, size, result }: ReadSourceFile): {
-  draft: RowDraft;
-  files: JourneyFile[];
-} {
-  const draft: RowDraft = {
-    fileName,
-    size,
-    ...(result.root === undefined ? {} : { root: result.root }),
-    // A message can state an empty version, which says nothing.
-    ...(result.sferaVersion ? { sferaVersion: result.sferaVersion } : {}),
-    status: 'skipped',
-    entered: [],
-    superseded: [],
-    skippedJourneyFiles: [],
-    dropped: [],
-  };
-  if (result.kind === 'skipped') {
-    return { draft: { ...draft, skipReason: result.reason }, files: [] };
-  }
-  const files = result.journeyFiles.map(({ fileName, root, content }) =>
-    parseJourneyFile(fileName, root, content),
+/**
+ * The rows of the Import summary: each Journey file of the Journey in the Journey's order, with
+ * what lint reports on it now, then the files that import kept out.
+ */
+export function importRows(
+  documents: readonly JourneyFile[],
+  log: ImportLog,
+  problems: ReadonlyMap<string, readonly ReviewProblem[]> | undefined,
+): readonly ImportRow[] {
+  const references = children(
+    sortJourneyFiles(documents).journeyProfile?.xml.documentElement,
+    'SegmentProfileReference',
   );
-  const parsed = files.filter((file) => file !== undefined);
-  if (parsed.length < files.length) {
-    return { draft: { ...draft, skipReason: { kind: 'notWellFormed' } }, files: [] };
-  }
-  return {
-    draft: {
-      ...draft,
-      skippedJourneyFiles: [...result.skippedJourneyFiles],
-      dropped: [...result.dropped],
-    },
-    files: parsed,
-  };
+  const inJourney = documents.map(({ fileName, root, xml }): ImportRow => {
+    const segmentIndex =
+      root === 'SegmentProfile'
+        ? references.findIndex((reference) => sameSegmentProfile(reference, xml.documentElement))
+        : -1;
+    const found = problems?.get(fileName);
+    return {
+      fileName,
+      root,
+      status: 'inJourney',
+      sourceFile: fileName,
+      ...log.entered.get(fileName),
+      ...(segmentIndex === -1 ? {} : { segmentIndex }),
+      ...(found ? { diagnostics: counts(found) } : {}),
+    };
+  });
+  return [...inJourney, ...log.keptOut];
 }
 
-/** The row with its status and, for a SegmentProfile, its place in the JourneyProfile. */
-function withStatus(row: RowDraft, documents: readonly JourneyFile[]): SourceFileSummary {
-  const status =
-    row.skipReason !== undefined
-      ? 'skipped'
-      : row.entered.length > 0
-        ? 'inJourney'
-        : 'outOfJourney';
-  const segmentIndex = firstReferenceIndex(row, documents);
-  return { ...row, status, ...(segmentIndex === undefined ? {} : { segmentIndex }) };
+/** The SFERA version a message states. A message can state an empty version, which says nothing. */
+function statedVersion({ sferaVersion }: SourceFileImport): Pick<ImportRow, 'sferaVersion'> {
+  return sferaVersion ? { sferaVersion } : {};
 }
 
 /** What identifies a Journey file in the Journey. A rename keeps the name it was uploaded under. */
@@ -175,35 +229,6 @@ function uniqueName(fileName: string, taken: ReadonlySet<string>): string {
     n += 1;
   }
   return `${base}_${n}${extension}`;
-}
-
-/** The first SegmentProfileReference of the JourneyProfile that a SegmentProfile of the row matches. */
-function firstReferenceIndex(row: RowDraft, documents: readonly JourneyFile[]): number | undefined {
-  const references = children(
-    sortJourneyFiles(documents).journeyProfile?.xml.documentElement,
-    'SegmentProfileReference',
-  );
-  const segmentProfiles = row.entered
-    .filter((file) => file.root === 'SegmentProfile')
-    .flatMap(({ fileName }) => documents.filter((document) => document.fileName === fileName));
-  const index = references.findIndex((reference) =>
-    segmentProfiles.some((profile) => sameSegmentProfile(reference, profile.xml.documentElement)),
-  );
-  return index === -1 ? undefined : index;
-}
-
-/** The rows with the lint counts summed over the Journey files they let into the Journey. */
-export function countDiagnostics(
-  files: readonly SourceFileSummary[],
-  problems: ReadonlyMap<string, readonly ReviewProblem[]>,
-): readonly SourceFileSummary[] {
-  return files.map((file) => {
-    if (file.entered.length === 0) {
-      return file;
-    }
-    const found = file.entered.flatMap(({ fileName }) => problems.get(fileName) ?? []);
-    return { ...file, diagnostics: counts(found) };
-  });
 }
 
 function counts(problems: readonly ReviewProblem[]): DiagnosticCounts {

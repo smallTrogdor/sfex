@@ -44,7 +44,7 @@ export class JourneyUpload {
   private readonly clearDialog = viewChild(SbbDialog);
 
   protected readonly journeyLoaded = this.store.journeyLoaded;
-  protected readonly files = this.store.sourceFiles;
+  protected readonly rows = this.store.importRows;
   protected readonly confirmClear = CONFIRM_CLEAR;
   /** Whether files are dragged over the bar. */
   protected readonly dragging = signal(false);

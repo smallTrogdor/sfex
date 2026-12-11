@@ -47,5 +47,5 @@ A **Source file** that yields no **Journey file**.
 _Avoid_: Skipped file, rejected file
 
 **Import summary**:
-The list with one row per **Source file**. A row names the **Journey files** the **Source file** yielded and the **Journey files** they replaced, and says what needs the user's attention.
+The list with one row per **Journey file** of the **Journey**, each with the **Source file** it came from, and one row per file that import kept out: a **Skipped source file**, a **Skipped Journey file** or a **Journey file** that a later file of the same upload replaced. The rows cover every upload since the user last cleared the **Journey**. A row names the **Journey file** its file replaced and says what needs the user's attention.
 _Avoid_: Upload list, file table

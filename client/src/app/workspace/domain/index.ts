@@ -13,22 +13,17 @@ export { compareJourneyOrder } from './journey-order';
 export type { JourneyPosition, JourneyPoint, ServicePoint, Signal } from './journey-points';
 export {
   hasIncompatibleSferaVersion,
-  hasJourneyFileType,
-  isMessage,
   isProfileRoot,
   JOURNEY_FILE_ROOTS,
   needsAttention,
   PROFILE_ROOTS,
   type DiagnosticCounts,
-  type EnteredJourneyFile,
+  type ImportRow,
+  type ImportRowStatus,
   type JourneyFileRoot,
   type ProfileRoot,
   type SkipReason,
-  type SkippedJourneyFile,
-  type SourceFileStatus,
-  type SourceFileSummary,
-  type SupersededJourneyFile,
-} from './source-file-summary';
+} from './import-row';
 export { sameVersion, versionKey } from './profile-version';
 export type { ReviewProblem } from './review-problem';
 export { SFERA_VERSION } from './sfera-version';
