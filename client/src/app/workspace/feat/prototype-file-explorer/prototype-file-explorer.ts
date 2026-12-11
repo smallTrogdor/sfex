@@ -19,6 +19,7 @@ import { UploadPreview } from './upload-preview';
 import { VariantA } from './variant-a';
 import { VariantB } from './variant-b';
 import { VariantC } from './variant-c';
+import { VariantD } from './variant-d';
 
 const CONFIRM_CLEAR = 'clear';
 
@@ -36,6 +37,7 @@ const CONFIRM_CLEAR = 'clear';
     VariantA,
     VariantB,
     VariantC,
+    VariantD,
   ],
   selector: 'app-prototype-file-explorer',
   host: {
@@ -99,11 +101,23 @@ const CONFIRM_CLEAR = 'clear';
           }
         </app-variant-c>
       }
-      @default {
+      @case ('A') {
         <app-variant-a
           [rows]="rows()"
           [references]="store.segmentReferences()"
           [warnings]="warnings()"
+          (pick)="picker.click()"
+          (add)="adding.set($event)"
+          (clear)="clearDialog.open()"
+        />
+      }
+      @default {
+        <app-variant-d
+          [rows]="rows()"
+          [references]="store.segmentReferences()"
+          [warnings]="warnings()"
+          [problems]="store.lint().problems"
+          [textOf]="textOf"
           (pick)="picker.click()"
           (add)="adding.set($event)"
           (clear)="clearDialog.open()"

@@ -1,9 +1,10 @@
 // PROTOTYPE, throwaway. Shared shapes and texts of the file explorer variants.
 import type { ImportRow, JourneyFileRoot, SkipReason } from '../../domain';
 
-export type VariantKey = 'A' | 'B' | 'C';
+export type VariantKey = 'A' | 'B' | 'C' | 'D';
 
 export const VARIANTS: readonly { readonly key: VariantKey; readonly name: string }[] = [
+  { key: 'D', name: 'Merged A and C' },
   { key: 'A', name: 'Grouped list' },
   { key: 'B', name: 'Journey outline' },
   { key: 'C', name: 'List and detail' },

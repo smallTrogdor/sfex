@@ -61,7 +61,7 @@ export class WorkspacePage {
 
   protected readonly variant = computed<VariantKey>(() => {
     const key = this.queryParams()?.get('variant');
-    return VARIANTS.find((variant) => variant.key === key)?.key ?? 'A';
+    return VARIANTS.find((variant) => variant.key === key)?.key ?? 'D';
   });
 
   protected setVariant(variant: VariantKey): void {
