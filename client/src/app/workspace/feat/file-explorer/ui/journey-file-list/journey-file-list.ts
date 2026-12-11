@@ -36,9 +36,9 @@ const GROUP_LABELS: Readonly<Record<JourneyFileRoot, string>> = {
       min-width: 0;
     }
     details {
-      border: 1px solid var(--sbb-color-cloud);
+      border: 1px solid var(--sbb-color-4);
       border-radius: var(--sbb-border-radius-4x);
-      background: var(--sbb-color-white);
+      background: var(--sbb-background-color-1);
     }
     summary {
       display: flex;
@@ -54,7 +54,7 @@ const GROUP_LABELS: Readonly<Record<JourneyFileRoot, string>> = {
       color: var(--sbb-color-4);
     }
     summary:hover {
-      background: var(--sbb-color-milk);
+      background: var(--sbb-background-color-3);
     }
     summary .problems {
       font-weight: normal;
@@ -83,7 +83,7 @@ const GROUP_LABELS: Readonly<Record<JourneyFileRoot, string>> = {
       list-style: none;
     }
     li {
-      border-top: 1px solid var(--sbb-color-cloud);
+      border-top: 1px solid var(--sbb-color-4);
     }
     .row {
       display: flex;
@@ -103,10 +103,10 @@ const GROUP_LABELS: Readonly<Record<JourneyFileRoot, string>> = {
       cursor: pointer;
     }
     button.row:hover {
-      background: var(--sbb-color-milk);
+      background: var(--sbb-background-color-3);
     }
     button.row.selected {
-      background: var(--sbb-color-cloud);
+      background: var(--sbb-background-color-4);
     }
     li:last-child .row {
       border-radius: 0 0 var(--sbb-border-radius-4x) var(--sbb-border-radius-4x);

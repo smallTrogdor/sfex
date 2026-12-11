@@ -437,14 +437,26 @@ describe('FileExplorer', () => {
       expect(page.querySelector('.body')?.classList).not.toContain('split');
     });
 
-    it('reaches down to the lower edge of the window, and scrolls on its own', async () => {
+    it('reaches down to the lower edge of the window, with only its XML scrolling', async () => {
       await click(row('jp.xml'));
       await fixture.whenStable();
 
       const bottom = details()!.getBoundingClientRect().bottom;
       expect(bottom).toBeLessThanOrEqual(window.innerHeight);
       expect(bottom).toBeGreaterThan(window.innerHeight - 60);
-      expect(getComputedStyle(details()!).overflowY).toBe('auto');
+      expect(getComputedStyle(details()!).overflowY).not.toBe('auto');
+      expect(getComputedStyle(details()!.querySelector('pre')!).overflowY).toBe('auto');
+    });
+
+    it('keeps the file title in place while the XML scrolls', async () => {
+      await click(row('jp.xml'));
+      await fixture.whenStable();
+
+      const headerTop = details()!.querySelector('header')!.getBoundingClientRect().top;
+
+      details()!.querySelector('pre')!.scrollTop = 500;
+
+      expect(details()!.querySelector('header')!.getBoundingClientRect().top).toBe(headerTop);
     });
 
     it('closes on Escape', async () => {

@@ -52,7 +52,7 @@ import {
       font-weight: bold;
     }
     .skipped {
-      background: var(--sbb-color-cloud);
+      background: color-mix(in srgb, var(--sbb-color-4) 15%, transparent);
     }
     sbb-table-wrapper {
       max-height: 50vh;
