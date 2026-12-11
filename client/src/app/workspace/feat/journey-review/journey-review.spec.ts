@@ -76,12 +76,13 @@ describe('JourneyReview', () => {
       for (const file of store.reviewFiles()) {
         byKey.set(file.key, file.fileName === 'SFERA_SP.xml' ? lintProblems : []);
       }
-      return byKey;
+      return { byFile: byKey, journeyWide: [] };
     });
-    await store.upload([
+    await store.stageUpload([
       new File([JOURNEY_PROFILE], 'SFERA_JP.xml'),
       new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
     ]);
+    await store.confirmUpload();
     fixture.componentRef.setInput('active', true);
     await vi.waitFor(() => {
       fixture.detectChanges();

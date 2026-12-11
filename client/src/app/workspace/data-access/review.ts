@@ -1,10 +1,9 @@
 import { lint, type Diagnostic } from 'sfex-lint';
-import type { ReviewProblem } from '../domain';
-import type { JourneyFileRoot } from '../domain';
+import type { JourneyFileRoot, JourneyProblem, ReviewProblem } from '../domain';
 
-/** One Journey file as the Review step lists it. */
+/** One Journey file as Review lists it. */
 export interface ReviewFile {
-  /** Identifies the file in the Review step. It is the file name, which is unique in the Journey. */
+  /** Identifies the file in Review. It is the file name, which is unique in the Journey. */
   readonly key: string;
   readonly fileName: string;
   readonly root: JourneyFileRoot;
@@ -14,6 +13,13 @@ export interface ReviewFile {
 
 /** What lint reports, by file key, with an entry for every file. */
 export type ProblemsByKey = ReadonlyMap<string, readonly ReviewProblem[]>;
+
+/** What one lint run reports on the Journey. */
+export interface LintResult {
+  readonly byFile: ProblemsByKey;
+  /** The problems about the Journey as a whole, which belong to no file. */
+  readonly journeyWide: readonly JourneyProblem[];
+}
 
 /** What lint reports on the Journey as it is now. */
 export interface JourneyLint {
@@ -27,6 +33,8 @@ export interface JourneyLint {
    * undefined after a failed run.
    */
   readonly problems?: ProblemsByKey;
+  /** The problems about the Journey as a whole from the latest lint run that finished. */
+  readonly journeyProblems: readonly JourneyProblem[];
 }
 
 /** The text of a file as exported, and what lint should check. */
@@ -38,24 +46,27 @@ export interface ReviewText {
 /**
  * Lints the texts and groups what lint reports by file key, in line order. Lint reads bytes, and
  * the files are UTF-8, so the texts are encoded as UTF-8. Files without a problem get an empty list.
- * A diagnostic about the Journey as a whole has no file key, and the Review step does not show it
- * yet.
+ * A diagnostic about the Journey as a whole has no file key and goes to `journeyWide`.
  */
-export async function lintTexts(texts: readonly ReviewText[]): Promise<ProblemsByKey> {
+export async function lintTexts(texts: readonly ReviewText[]): Promise<LintResult> {
   const encoder = new TextEncoder();
   const diagnostics = await lint(
     texts.map(({ key, text }) => ({ key, content: encoder.encode(text) })),
   );
   const problems = new Map<string, ReviewProblem[]>(texts.map(({ key }) => [key, []]));
+  const journeyWide: JourneyProblem[] = [];
   for (const diagnostic of diagnostics) {
-    if (diagnostic.key !== null) {
+    if (diagnostic.key === null) {
+      const { ruleId, severity, message, hint } = diagnostic;
+      journeyWide.push({ ruleId, severity, message, hint });
+    } else {
       problems.get(diagnostic.key)?.push(toProblem(diagnostic));
     }
   }
   for (const list of problems.values()) {
     list.sort((a, b) => a.line - b.line);
   }
-  return problems;
+  return { byFile: problems, journeyWide };
 }
 
 function toProblem(diagnostic: Exclude<Diagnostic, { key: null }>): ReviewProblem {

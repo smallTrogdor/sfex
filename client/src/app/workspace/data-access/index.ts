@@ -1,4 +1,5 @@
 export { saveArchive, type JourneyArchive } from './journey-archive';
+export type { CreateResult } from './journey-create';
 export type { DeletePreview } from './journey-delete';
 export type { AddRefusal, AddResult } from './journey-add';
 export type { ReviewFile } from './review';

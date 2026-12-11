@@ -1,0 +1,122 @@
+<input
+  #picker
+  type="file"
+  multiple
+  hidden
+  aria-label="Files to upload"
+  (change)="takeFromPicker(picker)"
+/>
+
+@if (files().length === 0) {
+  <div class="start">
+    <article>
+      <h2>Import files</h2>
+      <p>
+        Start from the SFERA files you have: bare JourneyProfile, SegmentProfile,
+        TrainCharacteristics, RelatedTrainInformation and G2B_EventPayload files, or
+        SFERA_G2B_ReplyMessage and SFERA_G2B_EventMessage files. You can also drop them anywhere on
+        this view. You see what each file does before it enters the Journey.
+      </p>
+      <sbb-button icon-name="upload-small" (click)="picker.click()">Choose files</sbb-button>
+    </article>
+    <article>
+      <h2>New Journey</h2>
+      <p>
+        Start without files. Create a JourneyProfile, a TrainCharacteristics and the SegmentProfiles
+        you need.
+      </p>
+      <sbb-button icon-name="plus-small" (click)="openAdd(newJourneyPreset)">
+        Create a Journey
+      </sbb-button>
+    </article>
+  </div>
+} @else {
+  <app-explorer-toolbar
+    [query]="query()"
+    (queryChange)="query.set($event)"
+    (upload)="picker.click()"
+    (create)="openAdd(nothingPreset)"
+    (clear)="clearDialog.open()"
+  />
+
+  @if (warnings().length > 0) {
+    <ul class="warnings" aria-label="Warnings about the Journey">
+      @for (warning of warnings(); track $index) {
+        <li>
+          <span>
+            {{ warning.message }}
+            @if (warning.hint) {
+              <span class="hint">{{ warning.hint }}</span>
+            }
+          </span>
+          @if (createdFor(warning); as preset) {
+            <sbb-secondary-button size="s" (click)="openAdd(preset)"
+              >Create it</sbb-secondary-button
+            >
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="body" [class.split]="selectedFile() !== undefined">
+    <app-journey-file-list
+      [files]="files()"
+      [missing]="missing()"
+      [query]="query()"
+      [selected]="selected()"
+      (fileToggle)="toggle($event)"
+      (createMissing)="addMissing($event)"
+    />
+    @if (selectedFile(); as file) {
+      <app-journey-file-details
+        [file]="file"
+        [problems]="selectedProblems()"
+        [text]="selectedText()"
+      />
+    }
+  </div>
+}
+
+<sbb-dialog #uploadDialog="sbbDialog" (close)="uploadDialogClosed()">
+  <sbb-dialog-title>Upload files</sbb-dialog-title>
+  <sbb-dialog-content>
+    @if (uploadPreview(); as rows) {
+      <app-upload-preview
+        [rows]="rows"
+        (remove)="removeFromUpload($event)"
+        (confirm)="confirmUpload()"
+        (cancelled)="discardUpload()"
+      />
+    }
+  </sbb-dialog-content>
+</sbb-dialog>
+
+<sbb-dialog #addDialog="sbbDialog" (close)="adding.set(undefined)">
+  <sbb-dialog-title>{{ addTitle() }}</sbb-dialog-title>
+  <sbb-dialog-content>
+    @if (adding(); as preset) {
+      <app-add-journey-files-form
+        [preset]="preset"
+        [inventory]="inventory()"
+        [suggestedImId]="suggested().imId"
+        [suggestedRuId]="suggested().ruId"
+        [random]="random"
+        [refusal]="refusal()"
+        (create)="create($event)"
+        (cancelled)="adding.set(undefined)"
+      />
+    }
+  </sbb-dialog-content>
+</sbb-dialog>
+
+<sbb-dialog #clearDialog="sbbDialog" (close)="clearDialogClosed($event.result)">
+  <sbb-dialog-title>Clear the Journey?</sbb-dialog-title>
+  <sbb-dialog-content>
+    <p>This removes every Journey file and every edit. It cannot be undone.</p>
+  </sbb-dialog-content>
+  <sbb-dialog-actions>
+    <sbb-secondary-button size="m" sbb-dialog-close>Cancel</sbb-secondary-button>
+    <sbb-button size="m" [sbb-dialog-close]="confirmClear">Clear</sbb-button>
+  </sbb-dialog-actions>
+</sbb-dialog>

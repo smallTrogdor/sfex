@@ -35,17 +35,21 @@ _Avoid_: Segment view, which is the layer on the **Journey view**
 Where one **SegmentProfile** ends and the next begins in the **Segment view**. Every **SegmentProfileReference** has one. The user drags it to move **JourneyPoints** between the two **SegmentProfiles**.
 _Avoid_: Band, divider, segment header
 
+**File explorer**:
+The view that lists the **Journey files** of the **Journey** and is where the user uploads, creates and clears them.
+_Avoid_: Import step, upload view, file list
+
 **Review**:
-The step where the user sees, per **Journey file**, how the XML differs from its **Baseline**, before exporting or editing further.
+The view where the user sees, per **Journey file**, how the XML differs from its **Baseline**, before exporting or editing further.
 
 **Baseline**:
 The content a **Journey file** had when it entered the **Journey**. A file the user creates has an empty Baseline.
 _Avoid_: Original, imported version
 
-**Skipped source file**:
-A **Source file** that yields no **Journey file**.
-_Avoid_: Skipped file, rejected file
+**Upload preview**:
+The list of what each file of an upload would do to the **Journey**, shown before the upload enters it. A file enters as a new **Journey file**, replaces a **Journey file**, replaces a **Journey file** the user edited, or is skipped. The user removes files from the upload, then confirms or cancels it.
+_Avoid_: Import summary, upload list, file table
 
-**Import summary**:
-The list with one row per **Journey file** of the **Journey**, each with the **Source file** it came from, and one row per file that import kept out: a **Skipped source file**, a **Skipped Journey file** or a **Journey file** that a later file of the same upload replaced. The rows cover every upload since the user last cleared the **Journey**. A row names the **Journey file** its file replaced and says what needs the user's attention.
-_Avoid_: Upload list, file table
+**Skipped source file**:
+A **Source file** that yields no **Journey file**. The **Upload preview** lists it with the reason, and it leaves no record once the user confirms the upload.
+_Avoid_: Skipped file, rejected file

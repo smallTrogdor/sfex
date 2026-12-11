@@ -1,4 +1,5 @@
 import type { StopSkipPass } from './journey-values';
+import { randomCharacters } from './random-id';
 
 /** Every field of a new JourneyPoint, filled in before the user places it. */
 export type JourneyPointDraft =
@@ -25,8 +26,6 @@ export const JOURNEY_POINT_KIND_LABELS: Readonly<Record<JourneyPointKind, string
 
 export const NEW_SERVICE_POINT_COUNTRY = 'CH';
 
-const ID_CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-
 export function generateTimingPointId(random: () => number): string {
   return `TP_${randomCharacters(20, random)}`;
 }
@@ -44,11 +43,4 @@ export function nextPrimaryLocationCode(used: ReadonlySet<string>): string {
     }
   }
   return '';
-}
-
-function randomCharacters(count: number, random: () => number): string {
-  return Array.from(
-    { length: count },
-    () => ID_CHARACTERS[Math.floor(random() * ID_CHARACTERS.length)],
-  ).join('');
 }

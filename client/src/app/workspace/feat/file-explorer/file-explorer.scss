@@ -1,0 +1,82 @@
+// The whole view takes a drop, so it has a height also while the Journey is empty.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-height: 60vh;
+  border-radius: var(--sbb-border-radius-4x);
+  outline: 2px dashed transparent;
+  outline-offset: 0.75rem;
+}
+
+:host(.dragging) {
+  outline-color: var(--sbb-color-2);
+}
+
+.start {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+.start article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 2rem;
+  border: 1px solid var(--sbb-color-cloud);
+  border-radius: var(--sbb-border-radius-4x);
+  background: var(--sbb-color-white);
+}
+
+.start h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.start p {
+  flex: 1;
+  margin: 0;
+  color: var(--sbb-color-4);
+}
+
+.warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.warnings li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  border-left: 4px solid var(--sbb-color-peach);
+  background: color-mix(in srgb, var(--sbb-color-peach) 12%, transparent);
+}
+
+.warnings li > span {
+  flex: 1;
+}
+
+.hint {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--sbb-color-4);
+}
+
+// The list has the full width until a file is selected. Then the details take the rest.
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.body.split {
+  grid-template-columns: 26rem minmax(0, 1fr);
+}

@@ -1,0 +1,255 @@
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
+import {
+  SbbDialog,
+  SbbDialogActions,
+  SbbDialogClose,
+  SbbDialogContent,
+  SbbDialogTitle,
+} from '@sbb-esta/lyne-angular/dialog';
+import { WorkspaceStore } from '../../data-access';
+import type {
+  CreateRefusal,
+  JourneyFileRow,
+  JourneyProblem,
+  NewJourneyFiles,
+  SegmentProfileIdentification,
+} from '../../domain';
+import { AddJourneyFilesForm, type AddJourneyFilesPreset } from './ui/add-journey-files-form';
+import { ExplorerToolbar } from './ui/explorer-toolbar';
+import { JourneyFileDetails } from './ui/journey-file-details';
+import { JourneyFileList } from './ui/journey-file-list';
+import { UploadPreview } from './ui/upload-preview';
+
+/** The result of the dialog button that confirms the clear. */
+const CONFIRM_CLEAR = 'clear';
+
+const NOTHING_PRESET: AddJourneyFilesPreset = {
+  journeyProfile: false,
+  trainCharacteristics: false,
+  segmentProfiles: [],
+};
+
+/** The lint rules about a file that the Journey lacks, and the file that Add Journey files creates for each. */
+const CREATED_FOR_RULE: Readonly<Record<string, 'journeyProfile' | 'trainCharacteristics'>> = {
+  'journey-profile-present': 'journeyProfile',
+  'train-characteristics-present': 'trainCharacteristics',
+};
+
+/**
+ * The File explorer: the Journey files of the Journey, grouped by type, with the details of one
+ * file next to the list. The user uploads files here through the Upload preview, creates files
+ * with the Add Journey files flow, and clears the Journey after a confirmation.
+ */
+@Component({
+  imports: [
+    AddJourneyFilesForm,
+    ExplorerToolbar,
+    JourneyFileDetails,
+    JourneyFileList,
+    SbbButton,
+    SbbDialog,
+    SbbDialogActions,
+    SbbDialogClose,
+    SbbDialogContent,
+    SbbDialogTitle,
+    SbbSecondaryButton,
+    UploadPreview,
+  ],
+  selector: 'app-file-explorer',
+  host: {
+    '[class.dragging]': 'dragging()',
+    '(dragover)': 'allowDrop($event)',
+    '(dragleave)': 'leave($event)',
+    '(drop)': 'takeDrop($event)',
+    '(document:keydown.escape)': 'closeDetails($event)',
+  },
+  styleUrl: './file-explorer.scss',
+  templateUrl: './file-explorer.html',
+})
+export class FileExplorer {
+  private readonly store = inject(WorkspaceStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly uploadDialog = viewChild.required<SbbDialog>('uploadDialog');
+  private readonly addDialog = viewChild.required<SbbDialog>('addDialog');
+
+  protected readonly files = this.store.journeyFiles;
+  protected readonly missing = this.store.missingSegmentProfiles;
+  protected readonly uploadPreview = this.store.uploadPreview;
+  protected readonly inventory = this.store.journeyInventory;
+  protected readonly suggested = this.store.suggestedCompanyIds;
+  protected readonly confirmClear = CONFIRM_CLEAR;
+  protected readonly nothingPreset = NOTHING_PRESET;
+  protected readonly newJourneyPreset: AddJourneyFilesPreset = {
+    ...NOTHING_PRESET,
+    journeyProfile: true,
+    trainCharacteristics: true,
+  };
+  protected readonly random = secureRandom;
+
+  protected readonly query = signal('');
+  /** Whether files are dragged over the File explorer. */
+  protected readonly dragging = signal(false);
+  /** The file name of the selected Journey file. Nothing once that file left the Journey. */
+  protected readonly selected = linkedSignal<readonly JourneyFileRow[], string | undefined>({
+    source: this.files,
+    computation: (files, previous) =>
+      files.some((file) => file.fileName === previous?.value) ? previous?.value : undefined,
+  });
+  /** What the Add Journey files flow starts with, while it is open. */
+  protected readonly adding = signal<AddJourneyFilesPreset | undefined>(undefined);
+  /** The title of the Add Journey files flow. It is New Journey when the flow opens on an empty Journey. */
+  protected readonly addTitle = signal('Add Journey files');
+  /** Whether the Upload preview dialog closes because the staged upload is gone, not because the user closed it. */
+  private uploadSettled = false;
+  /** Why the store refused the last create of the open Add Journey files flow. */
+  protected readonly refusal = signal<CreateRefusal | undefined>(undefined);
+
+  protected readonly selectedFile = computed(() =>
+    this.files().find((file) => file.fileName === this.selected()),
+  );
+  protected readonly selectedProblems = computed(() =>
+    this.store.lint().problems?.get(this.selected() ?? ''),
+  );
+  protected readonly selectedText = computed(
+    () => this.store.journeyFileText(this.selected() ?? '') ?? '',
+  );
+
+  /** What lint reports about the Journey as a whole. An empty Journey shows the two ways to start instead. */
+  protected readonly warnings = computed(() =>
+    this.files().length === 0 ? [] : this.store.lint().journeyProblems,
+  );
+
+  constructor() {
+    effect(() => {
+      if (this.uploadPreview()) {
+        this.uploadDialog().open();
+      } else if (this.uploadDialog().isOpen) {
+        this.uploadSettled = true;
+        this.uploadDialog().close();
+      }
+    });
+    effect(() => {
+      if (this.adding()) {
+        this.addDialog().open();
+      } else {
+        this.addDialog().close();
+      }
+    });
+  }
+
+  /** A click on the selected file closes its details. */
+  protected toggle(fileName: string): void {
+    this.selected.update((selected) => (selected === fileName ? undefined : fileName));
+  }
+
+  /** Escape closes the details, unless the File explorer is hidden or one of its dialogs is open. */
+  protected closeDetails(event: Event): void {
+    const inDialog = event.target instanceof Element && event.target.closest('sbb-dialog');
+    const dialogOpen = Array.from(
+      this.host.nativeElement.querySelectorAll<HTMLElement & { isOpen: boolean }>('sbb-dialog'),
+    ).some((dialog) => dialog.isOpen);
+    if (!inDialog && !dialogOpen && this.host.nativeElement.offsetParent !== null) {
+      this.selected.set(undefined);
+    }
+  }
+
+  protected takeFromPicker(picker: HTMLInputElement): void {
+    this.stage(Array.from(picker.files ?? []));
+    picker.value = '';
+  }
+
+  protected allowDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.dragging.set(true);
+  }
+
+  /** Leaving the File explorer for one of its children is no leave. */
+  protected leave(event: DragEvent): void {
+    if (!this.host.nativeElement.contains(event.relatedTarget as Node | null)) {
+      this.dragging.set(false);
+    }
+  }
+
+  protected takeDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.dragging.set(false);
+    this.stage(Array.from(event.dataTransfer?.files ?? []));
+  }
+
+  protected removeFromUpload(sourceIndex: number): void {
+    this.store.removeFromUpload(sourceIndex);
+  }
+
+  protected confirmUpload(): void {
+    void this.store.confirmUpload();
+  }
+
+  protected discardUpload(): void {
+    this.store.discardUpload();
+  }
+
+  /**
+   * The user who closes the dialog discards the staged upload. A dialog that closes after a confirm
+   * or a cancel discards nothing, so that an upload that arrives meanwhile keeps its preview.
+   */
+  protected uploadDialogClosed(): void {
+    if (!this.uploadSettled) {
+      this.store.discardUpload();
+    } else if (this.uploadPreview()) {
+      this.uploadDialog().open();
+    }
+    this.uploadSettled = false;
+  }
+
+  protected openAdd(preset: AddJourneyFilesPreset): void {
+    this.refusal.set(undefined);
+    this.addTitle.set(this.files().length === 0 ? 'New Journey' : 'Add Journey files');
+    this.adding.set(preset);
+  }
+
+  /** The file that Add Journey files creates to resolve the warning, if it creates one. */
+  protected createdFor({ ruleId }: JourneyProblem): AddJourneyFilesPreset | undefined {
+    const file = CREATED_FOR_RULE[ruleId];
+    return file && { ...NOTHING_PRESET, [file]: true };
+  }
+
+  protected addMissing(reference: SegmentProfileIdentification): void {
+    this.openAdd({ ...NOTHING_PRESET, segmentProfiles: [reference] });
+  }
+
+  /** Creates the files and closes the flow, or keeps it open with the reason for the refusal. */
+  protected create(request: NewJourneyFiles): void {
+    const result = this.store.createJourneyFiles(request);
+    if (result.ok) {
+      this.adding.set(undefined);
+    } else {
+      this.refusal.set(result.refusal);
+    }
+  }
+
+  protected clearDialogClosed(result: unknown): void {
+    if (result === CONFIRM_CLEAR) {
+      this.store.clear();
+    }
+  }
+
+  private stage(files: readonly File[]): void {
+    if (files.length > 0) {
+      void this.store.stageUpload(files);
+    }
+  }
+}
+
+function secureRandom(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+}

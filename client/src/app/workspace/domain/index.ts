@@ -11,19 +11,38 @@ export {
 export { diffLines, foldContext, type DiffLine, type DiffRow } from './line-diff';
 export { compareJourneyOrder } from './journey-order';
 export type { JourneyPosition, JourneyPoint, ServicePoint, Signal } from './journey-points';
+export { JOURNEY_FILE_ROOTS, type JourneyFileRoot } from './journey-file-root';
 export {
-  hasIncompatibleSferaVersion,
-  isProfileRoot,
-  JOURNEY_FILE_ROOTS,
-  needsAttention,
-  PROFILE_ROOTS,
+  hasProblems,
+  matchesFileSearch,
   type DiagnosticCounts,
-  type ImportRow,
-  type ImportRowStatus,
-  type JourneyFileRoot,
-  type ProfileRoot,
+  type JourneyFileRow,
+} from './journey-file-row';
+export type { JourneyProblem } from './journey-problem';
+export {
+  buildNewJourneyFiles,
+  generateJourneyProfileFileName,
+  generateSegmentProfileId,
+  generateTrainCharacteristicsId,
+  isCompleteNewJourneyFiles,
+  NEW_PROFILE_VERSION,
+  newJourneyFileNames,
+  refuseNewJourneyFiles,
+  type CreateRefusal,
+  type ExistingSegmentProfile,
+  type JourneyInventory,
+  type NewJourneyFiles,
+  type NewSegmentProfile,
+  type SegmentProfileIdentification,
+} from './new-journey-files';
+export {
+  countUploadEffects,
+  hasIncompatibleSferaVersion,
+  sortUploadPreview,
   type SkipReason,
-} from './import-row';
+  type UploadEffect,
+  type UploadPreviewRow,
+} from './upload-preview';
 export { sameVersion, versionKey } from './profile-version';
 export type { ReviewProblem } from './review-problem';
 export { SFERA_VERSION } from './sfera-version';

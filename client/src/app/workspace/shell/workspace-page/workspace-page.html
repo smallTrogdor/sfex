@@ -3,41 +3,30 @@
   <h1 class="sbb-header-info"><strong>Sfera Explorer</strong></h1>
 </sbb-header>
 
-<main>
-  <sbb-stepper
-    class="steps"
-    aria-label="Journey editor steps"
-    (stepchange)="reviewing.set($event.selectedIndex === REVIEW_STEP)"
-  >
-    <sbb-step-label>Importieren</sbb-step-label>
-    <sbb-step>
-      <section class="step" aria-label="Journey files">
-        <app-journey-upload />
-        <div class="actions">
-          <sbb-button sbb-stepper-next [disabled]="!journeyLoaded()">Weiter</sbb-button>
-        </div>
+<sbb-icon-sidebar-container class="frame">
+  <sbb-icon-sidebar aria-label="Views of the workspace">
+    @for (entry of entries; track entry.view) {
+      <sbb-icon-sidebar-button
+        [iconName]="entry.icon"
+        [attr.aria-label]="entry.label"
+        [attr.title]="entry.label"
+        [attr.aria-current]="view() === entry.view ? 'page' : null"
+        [class.sbb-active]="view() === entry.view"
+        (click)="view.set(entry.view)"
+      />
+    }
+  </sbb-icon-sidebar>
+  <sbb-icon-sidebar-content>
+    <main>
+      <section class="view" aria-label="File explorer" [hidden]="view() !== 'files'">
+        <app-file-explorer />
       </section>
-    </sbb-step>
-
-    <sbb-step-label>Bearbeiten</sbb-step-label>
-    <sbb-step>
-      <section class="step" aria-label="Journey view">
+      <section class="view" aria-label="Journey view" [hidden]="view() !== 'journey'">
         <app-journey-view />
-        <div class="actions">
-          <sbb-secondary-button sbb-stepper-previous>Zurück</sbb-secondary-button>
-          <sbb-button sbb-stepper-next>Weiter</sbb-button>
-        </div>
       </section>
-    </sbb-step>
-
-    <sbb-step-label>Überprüfen</sbb-step-label>
-    <sbb-step>
-      <section class="step" aria-label="Review and export">
-        <app-journey-review [active]="reviewing()" />
-        <div class="actions">
-          <sbb-secondary-button sbb-stepper-previous>Zurück</sbb-secondary-button>
-        </div>
+      <section class="view" aria-label="Review and export" [hidden]="view() !== 'review'">
+        <app-journey-review [active]="view() === 'review'" />
       </section>
-    </sbb-step>
-  </sbb-stepper>
-</main>
+    </main>
+  </sbb-icon-sidebar-content>
+</sbb-icon-sidebar-container>

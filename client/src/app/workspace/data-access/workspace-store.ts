@@ -1,12 +1,25 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { importSourceFile } from 'sfex-lint';
-import type { JourneyPointDraft, LocationCode, LocationCodeRefusal, StopSkipPass } from '../domain';
+import {
+  sortUploadPreview,
+  type JourneyPointDraft,
+  type LocationCode,
+  type LocationCodeRefusal,
+  type NewJourneyFiles,
+  type StopSkipPass,
+} from '../domain';
 import {
   addJourneyPoint,
   placeAtGap,
   suggestPrimaryLocationCode,
   type AddResult,
 } from './journey-add';
+import {
+  createJourneyFiles,
+  journeyInventory,
+  suggestCompanyIds,
+  type CreateResult,
+} from './journey-create';
 import { deleteJourneyPoint, previewDelete, type DeletePreview } from './journey-delete';
 import { zipJourney, type JourneyArchive } from './journey-archive';
 import {
@@ -24,14 +37,13 @@ import {
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
 import {
   addToJourney,
-  EMPTY_IMPORT_LOG,
-  importRows,
-  trainNumber,
+  journeyFileRows,
+  missingSegmentProfiles,
   type ImportLog,
   type ReadSourceFile,
 } from './journey-import';
 import { indexJourney, projectJourney, type IndexedJourneyPoint } from './journey-projection';
-import { lintTexts, type JourneyLint, type ProblemsByKey, type ReviewFile } from './review';
+import { lintTexts, type JourneyLint, type LintResult, type ReviewFile } from './review';
 import { writeSferaFile, type JourneyFile } from './sfera-file';
 
 /**
@@ -40,13 +52,34 @@ import { writeSferaFile, type JourneyFile } from './sfera-file';
  */
 const LINT_DELAY_MS = 150;
 
+/** The lint result of an empty Journey. Lint does not run on it. */
+const NO_PROBLEMS: LintResult = { byFile: new Map(), journeyWide: [] };
+
 /** The one owner of the Journey files of the Journey. */
 @Injectable()
 export class WorkspaceStore {
   /** The Journey files in the Journey's order. Each file name is unique. */
   private readonly documents = signal<readonly JourneyFile[]>([]);
-  /** What every upload since the last clear made of its Source files. Edits do not change it. */
-  private readonly importLog = signal<ImportLog>(EMPTY_IMPORT_LOG);
+  /** What import recorded about each uploaded Journey file of the Journey. Edits do not change it. */
+  private readonly importLog = signal<ImportLog>(new Map());
+  /** The Source files of the staged upload as lint read them. Undefined while no upload is staged. */
+  private readonly stagedUpload = signal<readonly ReadSourceFile[] | undefined>(undefined);
+  /**
+   * What the staged upload makes of the Journey as it is now. The Upload preview shows it, and
+   * confirming commits it, so the two cannot disagree.
+   */
+  private readonly stagedResult = computed(() => {
+    const staged = this.stagedUpload();
+    return (
+      staged &&
+      addToJourney(
+        { documents: this.documents(), baselines: this.baselines() },
+        this.importLog(),
+        this.currentTexts(),
+        staged,
+      )
+    );
+  });
   /**
    * The Baseline of each Journey file by file name: its text right after it entered the Journey.
    * Review compares against this and not against the uploaded text, so the start tags that the
@@ -61,11 +94,11 @@ export class WorkspaceStore {
   private uploadCount = 0;
   /** Counts the changes of the documents. Lint keeps a result only for the latest revision. */
   private readonly revision = signal(0);
-  /** The revision that the latest finished lint run checked, and its problems unless it failed. */
+  /** The revision that the latest finished lint run checked, and its result unless it failed. */
   private readonly lintRun = signal<{
     readonly revision: number;
-    readonly problems?: ProblemsByKey;
-  }>({ revision: 0, problems: new Map() });
+    readonly result?: LintResult;
+  }>({ revision: 0, result: NO_PROBLEMS });
   private lintTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
@@ -75,16 +108,27 @@ export class WorkspaceStore {
   /** The JourneyPoints of the Journey, in journey order. */
   readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
   /**
-   * The rows of the Import summary: every Journey file of the Journey with its Source file and
-   * what lint reports on it now, then every file that an upload since the last clear kept out.
+   * The rows of the File explorer: every Journey file of the Journey in the Journey's order, with
+   * its Source file and what lint reports on it now.
    */
-  readonly importRows = computed(() =>
-    importRows(this.documents(), this.importLog(), this.lint().problems),
+  readonly journeyFiles = computed(() =>
+    journeyFileRows(this.documents(), this.importLog(), this.lint().problems),
   );
-  /** The operational train number of the JourneyProfile. */
-  readonly trainNumber = computed(() => trainNumber(this.documents()));
+  /** The SegmentProfileReferences of the JourneyProfile that no Journey file matches. */
+  readonly missingSegmentProfiles = computed(() => missingSegmentProfiles(this.documents()));
+  /**
+   * The Upload preview: what each file of the staged upload would do to the Journey, the rows
+   * that need attention first. Undefined while no upload is staged.
+   */
+  readonly uploadPreview = computed(() => {
+    const result = this.stagedResult();
+    return result && sortUploadPreview(result.preview);
+  });
+  /** Whether the Journey has a JourneyProfile and a TrainCharacteristics, and its SegmentProfiles. */
+  readonly journeyInventory = computed(() => journeyInventory(this.documents()));
+  /** The `IM_ID` and the `TC_RU_ID` that the Add Journey files form starts with. */
+  readonly suggestedCompanyIds = computed(() => suggestCompanyIds(this.documents()));
   readonly journeyLoaded = computed(() => this.documents().length > 0);
-  readonly journeyFileCount = computed(() => this.documents().length);
   /**
    * Every Journey file in the Journey's order, auxiliary files included, with whether it differs
    * from its Baseline.
@@ -101,11 +145,12 @@ export class WorkspaceStore {
   });
   /** What lint reports on the Journey as it is now. */
   readonly lint = computed<JourneyLint>(() => {
-    const { revision, problems } = this.lintRun();
+    const { revision, result } = this.lintRun();
+    const found = { problems: result?.byFile, journeyProblems: result?.journeyWide ?? [] };
     if (revision !== this.revision()) {
-      return { status: 'checking', problems };
+      return { status: 'checking', ...found };
     }
-    return problems ? { status: 'done', problems } : { status: 'failed' };
+    return result ? { status: 'done', ...found } : { status: 'failed', journeyProblems: [] };
   });
   /** The primary location code that the form of a new Service Point starts with. */
   readonly suggestedPrimaryLocationCode = computed(() =>
@@ -138,36 +183,82 @@ export class WorkspaceStore {
   }
 
   /**
-   * Adds the Journey files of the given Source files to the Journey, then lints the Journey at
-   * once. Lint decides what each Source file yields.
+   * Stages the given Source files as one upload. Lint decides what each Source file yields.
+   * Staging changes nothing in the Journey. It replaces an upload that is already staged.
    */
-  async upload(files: readonly File[]): Promise<void> {
+  async stageUpload(files: readonly File[]): Promise<void> {
     const upload = ++this.uploadCount;
     const read = await Promise.all(files.map(readSourceFile));
-    if (upload !== this.uploadCount) {
+    if (upload === this.uploadCount) {
+      this.stagedUpload.set(read);
+    }
+  }
+
+  /**
+   * Takes one Source file out of the staged upload, by its position in the upload. Every Journey
+   * file that the Source file yields leaves the Upload preview with it.
+   */
+  removeFromUpload(sourceIndex: number): void {
+    this.stagedUpload.update((staged) => staged?.filter((_, index) => index !== sourceIndex));
+  }
+
+  /** Drops the staged upload, and an upload that is still being read. The Journey stays as it is. */
+  discardUpload(): void {
+    this.uploadCount += 1;
+    this.stagedUpload.set(undefined);
+  }
+
+  /**
+   * Adds the staged upload to the Journey as the Upload preview announced, then lints the Journey
+   * at once. The files that import keeps out leave no record. Does nothing when no file would
+   * enter the Journey.
+   */
+  async confirmUpload(): Promise<void> {
+    const result = this.stagedResult();
+    this.stagedUpload.set(undefined);
+    if (!result || result.preview.every((row) => row.effect === 'skipped')) {
       return;
     }
-    const { journey, log } = addToJourney(
-      { documents: this.documents(), baselines: this.baselines() },
-      this.importLog(),
-      this.currentTexts(),
-      read,
-    );
-    this.baselines.set(journey.baselines);
-    this.importLog.set(log);
-    this.setDocuments(journey.documents);
+    this.baselines.set(result.journey.baselines);
+    this.importLog.set(result.log);
+    this.setDocuments(result.journey.documents);
     clearTimeout(this.lintTimer);
     await this.lintNow();
   }
 
-  /** Removes every Journey file, Baseline and edit, and the Import summary. */
+  /**
+   * Creates the Journey files of the Add Journey files form, each with an empty Baseline, then
+   * lints the Journey. A JourneyProfile of the Journey gets a SegmentProfileReference for each new
+   * SegmentProfile in the same change. A refused request changes nothing.
+   */
+  createJourneyFiles(request: NewJourneyFiles): CreateResult {
+    const result = createJourneyFiles(
+      { documents: this.copyDocuments(), baselines: this.baselines() },
+      request,
+    );
+    if (!result.ok) {
+      return result;
+    }
+    this.baselines.set(result.journey.baselines);
+    this.setDocuments(result.journey.documents);
+    clearTimeout(this.lintTimer);
+    void this.lintNow();
+    return { ok: true };
+  }
+
+  /** Removes every Journey file, Baseline and edit, and the staged upload. */
   clear(): void {
-    this.uploadCount += 1;
+    this.discardUpload();
     clearTimeout(this.lintTimer);
     this.baselines.set(new Map());
-    this.importLog.set(EMPTY_IMPORT_LOG);
+    this.importLog.set(new Map());
     this.setDocuments([]);
-    this.lintRun.set({ revision: this.revision(), problems: new Map() });
+    this.lintRun.set({ revision: this.revision(), result: NO_PROBLEMS });
+  }
+
+  /** The text of the Journey file as exported now. Nothing if no Journey file has the name. */
+  journeyFileText(fileName: string): string | undefined {
+    return this.currentTexts().get(fileName);
   }
 
   /** The text of the file before the edits and as exported now. Nothing if no file has the key. */
@@ -178,10 +269,10 @@ export class WorkspaceStore {
   }
 
   /**
-   * Lints every Journey file as it would be exported, and returns the problems by file name.
-   * Every file has an entry. It rejects when lint itself fails, which is not a problem of a file.
+   * Lints every Journey file as it would be exported. Every file has an entry in the problems by
+   * file name. It rejects when lint itself fails, which is not a problem of a file.
    */
-  lintJourney(): Promise<ProblemsByKey> {
+  lintJourney(): Promise<LintResult> {
     return lintTexts([...this.currentTexts()].map(([key, text]) => ({ key, text })));
   }
 
@@ -288,15 +379,14 @@ export class WorkspaceStore {
 
   /**
    * Lints the Journey as it is now and keeps the result, unless the Journey changed meanwhile.
-   * Returns the problems, or nothing when lint itself failed.
+   * A run in which lint itself failed keeps no result.
    */
-  private async lintNow(): Promise<ProblemsByKey | undefined> {
+  private async lintNow(): Promise<void> {
     const revision = this.revision();
-    const problems = await this.lintJourney().catch(() => undefined);
+    const result = await this.lintJourney().catch(() => undefined);
     if (revision === this.revision()) {
-      this.lintRun.set({ revision, problems });
+      this.lintRun.set({ revision, result });
     }
-    return problems;
   }
 
   private copyDocuments(): JourneyFile[] {
