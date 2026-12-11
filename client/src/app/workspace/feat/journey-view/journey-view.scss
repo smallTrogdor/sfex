@@ -284,6 +284,9 @@ $sv-line: var(--sbb-color-graphite);
   }
 }
 
+// The line of variant C, in a colour that stands apart from the grey cards.
+$sv-c-line: var(--sbb-color-sky);
+
 // Variant C: a margin column with one line per SegmentProfile. The name runs along the line and
 // sticks to the top while its cards scroll. Only a SegmentProfile without cards takes a row.
 [data-sv='C'] {
@@ -311,7 +314,7 @@ $sv-line: var(--sbb-color-graphite);
       top: 50%;
       left: -0.75rem;
       width: 0.5rem;
-      border-top: 2px dashed $sv-line;
+      border-top: 2px dashed $sv-c-line;
     }
   }
 
@@ -322,7 +325,7 @@ $sv-line: var(--sbb-color-graphite);
 
 .sv-rail {
   grid-column: 1;
-  border-right: 2px solid $sv-line;
+  border-right: 2px solid $sv-c-line;
   // A long name must not stretch the rows of its cards.
   contain: size;
 }
@@ -339,4 +342,14 @@ $sv-line: var(--sbb-color-graphite);
   text-overflow: ellipsis;
   color: var(--sbb-color-4);
   writing-mode: vertical-rl;
+}
+
+// The length leads and is bold. The SP_ID comes last, in a lighter grey.
+.sv-length {
+  color: var(--sbb-color-iron);
+  font-weight: bold;
+}
+
+.sv-id {
+  color: var(--sbb-color-smoke);
 }

@@ -202,8 +202,9 @@
                     tabindex="0"
                     [attr.aria-label]="'Segment boundary ' + rail.boundary.segmentProfileId"
                   >
-                    <strong>{{ rail.boundary.segmentProfileId }}</strong>
-                    {{ rail.boundary.name }} · {{ rail.boundary.length }} m
+                    <span class="sv-length">{{ rail.boundary.length }} m</span>
+                    · {{ rail.boundary.name }} ·
+                    <span class="sv-id">{{ rail.boundary.segmentProfileId }}</span>
                   </span>
                 </li>
               }
