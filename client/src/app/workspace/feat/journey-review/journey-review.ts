@@ -32,8 +32,8 @@ const ROOT_NAMES = {
 
 /**
  * The Review step: every file of the Journey with how it differs from the upload and what lint
- * finds in it, then the export. The store lints the files as they would be exported after each
- * change, so the step shows the latest result. Errors do not block the export.
+ * finds in it, then the export. After each change, the store lints the files as they would be
+ * exported. The step shows the latest result. Errors do not block the export.
  */
 @Component({
   imports: [

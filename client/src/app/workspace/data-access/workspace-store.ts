@@ -1,11 +1,5 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
-import type {
-  JourneyPointDraft,
-  LocationCode,
-  LocationCodeRefusal,
-  ReviewProblem,
-  StopSkipPass,
-} from '../domain';
+import type { JourneyPointDraft, LocationCode, LocationCodeRefusal, StopSkipPass } from '../domain';
 import {
   addJourneyPoint,
   placeAtGap,
@@ -29,7 +23,7 @@ import {
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
 import { countDiagnostics, summarizeImport, type JourneyImport } from './journey-import';
 import { indexJourney, projectJourney, type IndexedJourneyPoint } from './journey-projection';
-import { lintTexts, type JourneyLint, type ReviewFile } from './review';
+import { lintTexts, type JourneyLint, type ProblemsByKey, type ReviewFile } from './review';
 import { readSferaFile, writeSferaFile, type JourneyFile } from './sfera-file';
 
 /**
@@ -54,7 +48,7 @@ export class WorkspaceStore {
    * line do not show up as the user's edits.
    */
   private readonly baselines = signal<readonly string[]>([]);
-  /** The text of each document as exported. Nothing reads it, and nothing serializes, outside Review. */
+  /** The text of each document as exported. Lint and Review read it. */
   private readonly currentTexts = computed(() => this.documents().map(writeSferaFile));
   private uploadCount = 0;
   /** Counts the changes of the documents. Lint keeps a result only for the latest revision. */
@@ -62,7 +56,7 @@ export class WorkspaceStore {
   /** The revision that the latest finished lint run checked, and its problems unless it failed. */
   private readonly lintRun = signal<{
     readonly revision: number;
-    readonly problems?: ReadonlyMap<string, readonly ReviewProblem[]>;
+    readonly problems?: ProblemsByKey;
   }>({ revision: 0, problems: new Map() });
   private lintTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -166,7 +160,7 @@ export class WorkspaceStore {
    * Lints every file as it would be exported, and returns the problems by file key. Every file
    * has an entry. It rejects when lint itself fails, which is not a problem of a file.
    */
-  lintJourney(): Promise<ReadonlyMap<string, readonly ReviewProblem[]>> {
+  lintJourney(): Promise<ProblemsByKey> {
     return lintTexts(this.currentTexts().map((text, index) => ({ key: String(index), text })));
   }
 
@@ -275,14 +269,9 @@ export class WorkspaceStore {
    * Lints the Journey as it is now and keeps the result, unless the Journey changed meanwhile.
    * Returns the problems, or nothing when lint itself failed.
    */
-  private async lintNow(): Promise<ReadonlyMap<string, readonly ReviewProblem[]> | undefined> {
+  private async lintNow(): Promise<ProblemsByKey | undefined> {
     const revision = this.revision();
-    let problems: ReadonlyMap<string, readonly ReviewProblem[]> | undefined;
-    try {
-      problems = await this.lintJourney();
-    } catch {
-      problems = undefined;
-    }
+    const problems = await this.lintJourney().catch(() => undefined);
     if (revision === this.revision()) {
       this.lintRun.set({ revision, problems });
     }

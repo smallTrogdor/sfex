@@ -12,6 +12,9 @@ export interface ReviewFile {
   readonly changed: boolean;
 }
 
+/** What lint reports, by file key, with an entry for every file. */
+export type ProblemsByKey = ReadonlyMap<string, readonly ReviewProblem[]>;
+
 /** What lint reports on the Journey as it is now. */
 export interface JourneyLint {
   /**
@@ -20,10 +23,10 @@ export interface JourneyLint {
    */
   readonly status: 'checking' | 'done' | 'failed';
   /**
-   * The problems by file key from the latest lint run that finished, with an entry for every file.
-   * Undefined before the first run and after a failed one.
+   * The problems from the latest lint run that finished. Empty before the first upload, and
+   * undefined after a failed run.
    */
-  readonly problems?: ReadonlyMap<string, readonly ReviewProblem[]>;
+  readonly problems?: ProblemsByKey;
 }
 
 /** The text of a file as exported, and what lint should check. */
@@ -38,9 +41,7 @@ export interface ReviewText {
  * A diagnostic about the Journey as a whole has no file key, and the Review step does not show it
  * yet.
  */
-export async function lintTexts(
-  texts: readonly ReviewText[],
-): Promise<ReadonlyMap<string, readonly ReviewProblem[]>> {
+export async function lintTexts(texts: readonly ReviewText[]): Promise<ProblemsByKey> {
   const encoder = new TextEncoder();
   const diagnostics = await lint(
     texts.map(({ key, text }) => ({ key, content: encoder.encode(text) })),
