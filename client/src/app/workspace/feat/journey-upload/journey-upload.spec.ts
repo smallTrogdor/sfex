@@ -330,22 +330,6 @@ describe('JourneyUpload', () => {
     expect(rows()).toEqual([['Skipped', '', '', 'broken.xml', '', 'Not well-formed XML']]);
   });
 
-  function chips(): string[] {
-    return Array.from(page.querySelectorAll('sbb-tag'), (tag) =>
-      (tag.textContent ?? '').replace(/\s+/g, ' ').trim(),
-    );
-  }
-
-  function chip(label: string): HTMLElement {
-    const found = Array.from(page.querySelectorAll<HTMLElement>('sbb-tag')).find((tag) =>
-      tag.textContent?.trim().startsWith(label),
-    );
-    if (!found) {
-      throw new Error(`No chip ${label}`);
-    }
-    return found;
-  }
-
   function typeSelect(): HTMLElement & { value: string } {
     return page.querySelector<HTMLElement & { value: string }>('sbb-select')!;
   }
@@ -363,34 +347,17 @@ describe('JourneyUpload', () => {
     await fixture.whenStable();
   }
 
-  it('puts the search first, then the attention chips, then a type select', async () => {
+  it('puts the stretched search first, then the File Type select, and no chips', async () => {
     await drop([TC], dropzone());
 
     const filters = page.querySelector('.filters')!;
     expect(
-      Array.from(filters.children, (child) =>
-        child.matches('sbb-form-field')
-          ? child.querySelector('input, sbb-select')!.localName
-          : child.localName,
-      ),
-    ).toEqual(['input', 'sbb-tag-group', 'sbb-select']);
-  });
-
-  it('counts the rows that need attention and shows only them on the chip', async () => {
-    await drop([TC, SP_A, BROKEN, JP, SP_OTHER, SP_B], dropzone());
-
-    expect(chips()).toEqual(['All 6', 'Needs attention 6']);
-
-    chip('Needs attention').click();
-    await fixture.whenStable();
-    expect(fileNames()).toEqual([
-      'broken.xml',
-      'jp.xml',
-      'sp-b.xml',
-      'sp-a.xml',
-      'sp-other.xml',
-      'tc.xml',
-    ]);
+      Array.from(filters.children, (child) => child.querySelector('input, sbb-select')!.localName),
+    ).toEqual(['input', 'sbb-select']);
+    expect(filters.querySelector('label[for="import-type"]')?.textContent?.trim()).toBe(
+      'File Type',
+    );
+    expect(page.querySelector('sbb-tag')).toBeNull();
   });
 
   it('offers every Journey file type with its count in the type select and filters by it', async () => {
@@ -415,10 +382,9 @@ describe('JourneyUpload', () => {
     expect(fileNames()).toHaveLength(5);
   });
 
-  it('counts a Skipped Journey file as needing attention', async () => {
+  it('gives a Skipped Journey file its own row', async () => {
     await drop([new File(['<JourneyProfile JP_Status="Invalid"/>'], 'jp.xml')], dropzone());
 
-    expect(chips()[1]).toBe('Needs attention 1');
     expect(rows()).toEqual([
       ['Not in Journey', 'JourneyProfile', 'jp.xml', 'jp.xml', '', 'Skipped with status Invalid'],
     ]);

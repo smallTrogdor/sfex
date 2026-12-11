@@ -3,8 +3,6 @@ import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
 import { SbbOption } from '@sbb-esta/lyne-angular/option';
 import { SbbSelect } from '@sbb-esta/lyne-angular/select';
 import { SbbTableWrapper } from '@sbb-esta/lyne-angular/table';
-import { SbbTag, SbbTagGroup } from '@sbb-esta/lyne-angular/tag';
-import type { SbbTagElement } from '@sbb-esta/lyne-elements/tag.pure.js';
 import {
   hasIncompatibleSferaVersion,
   JOURNEY_FILE_ROOTS,
@@ -16,7 +14,6 @@ import {
   type SkipReason,
 } from '../../../../domain';
 
-type Filter = 'all' | 'attention';
 type TypeFilter = 'all' | JourneyFileRoot;
 
 const STATUS_RANK: Record<ImportRowStatus, number> = {
@@ -37,7 +34,7 @@ const STATUS_LABEL: Record<ImportRowStatus, string> = {
  * row holds beyond its Journey file.
  */
 @Component({
-  imports: [SbbFormField, SbbOption, SbbSelect, SbbTableWrapper, SbbTag, SbbTagGroup],
+  imports: [SbbFormField, SbbOption, SbbSelect, SbbTableWrapper],
   selector: 'app-import-summary',
   styles: `
     :host {
@@ -51,15 +48,10 @@ const STATUS_LABEL: Record<ImportRowStatus, string> = {
       gap: var(--sbb-spacing-fixed-4x);
     }
     .search {
-      width: 18rem;
+      flex: 1;
     }
     .type {
       width: 16rem;
-      margin-inline-start: auto;
-    }
-    .attention {
-      color: var(--sbb-color-error);
-      font-weight: 700;
     }
     table {
       width: 100%;
@@ -107,18 +99,8 @@ const STATUS_LABEL: Record<ImportRowStatus, string> = {
         <label for="import-search">Search files</label>
         <input #search id="import-search" type="search" (input)="query.set(search.value)" />
       </sbb-form-field>
-      <sbb-tag-group size="s" accessibilityLabel="Show files" (input)="chooseFilter($event)">
-        @for (chip of chips(); track chip.filter) {
-          <sbb-tag [value]="chip.filter" [checked]="chip.filter === filter()">
-            {{ chip.label }}
-            <span slot="amount" [class.attention]="chip.filter === 'attention' && chip.count > 0">{{
-              chip.count
-            }}</span>
-          </sbb-tag>
-        }
-      </sbb-tag-group>
       <sbb-form-field class="type" size="s" borderless>
-        <label for="import-type">Type</label>
+        <label for="import-type">File Type</label>
         <sbb-select id="import-type" [value]="type()" (change)="chooseType($event)">
           <sbb-option value="all">All types</sbb-option>
           @for (option of typeOptions(); track option.type) {
@@ -167,21 +149,12 @@ export class ImportSummary {
   /** Every row, Journey files in the Journey's order first. */
   readonly importRows = input.required<readonly ImportRow[]>();
 
-  protected readonly filter = signal<Filter>('all');
   protected readonly type = signal<TypeFilter>('all');
   protected readonly query = signal('');
   protected readonly statusLabel = STATUS_LABEL;
   protected readonly describeNote = describeNote;
   protected readonly describeDiagnostics = describeDiagnostics;
   protected readonly formatSize = formatSize;
-
-  protected readonly chips = computed(() => {
-    const rows = this.importRows();
-    return [
-      { filter: 'all', label: 'All', count: rows.length },
-      { filter: 'attention', label: 'Needs attention', count: rows.filter(needsAttention).length },
-    ] as const;
-  });
 
   protected readonly typeOptions = computed(() =>
     JOURNEY_FILE_ROOTS.map((type) => ({
@@ -191,11 +164,9 @@ export class ImportSummary {
   );
 
   protected readonly rows = computed(() => {
-    const filter = this.filter();
     const type = this.type();
     const query = this.query().trim().toLowerCase();
     return this.importRows()
-      .filter((row) => filter === 'all' || needsAttention(row))
       .filter((row) => type === 'all' || row.root === type)
       .filter((row) =>
         [row.fileName ?? '', row.sourceFile].some((name) => name.toLowerCase().includes(query)),
@@ -208,10 +179,6 @@ export class ImportSummary {
           (a.segmentIndex ?? Infinity) - (b.segmentIndex ?? Infinity),
       );
   });
-
-  protected chooseFilter(event: Event): void {
-    this.filter.set((event.target as SbbTagElement<Filter>).value ?? 'all');
-  }
 
   protected chooseType(event: Event): void {
     this.type.set(((event.target as { value?: TypeFilter | null }).value ?? 'all') as TypeFilter);
