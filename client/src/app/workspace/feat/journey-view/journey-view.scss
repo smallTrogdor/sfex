@@ -156,3 +156,187 @@ sbb-sidebar {
 .delete {
   margin-top: 2rem;
 }
+
+// PROTOTYPE for #66, to the end of the file. The Segment view layer in three variants.
+$sv-line: var(--sbb-color-graphite);
+
+.sv-inline-toggle {
+  margin-left: 0.75rem;
+  cursor: pointer;
+
+  input {
+    margin: 0 0.25rem 0 0;
+    vertical-align: -1px;
+  }
+}
+
+.sv-handle {
+  position: absolute;
+  z-index: 1;
+  top: 1.25rem;
+  left: 0;
+  padding: 0.5rem 0.125rem;
+  border: 0;
+  border-radius: 0 0.375rem 0.375rem 0;
+  background: var(--sbb-color-cloud);
+  color: var(--sbb-color-4);
+  font: inherit;
+  font-size: 0.6875rem;
+  writing-mode: vertical-rl;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    background: var(--sbb-color-charcoal);
+    color: var(--sbb-color-white);
+  }
+}
+
+.sv-b {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  color: var(--sbb-color-4);
+
+  &.missing {
+    font-style: italic;
+  }
+}
+
+.sv-b:focus-visible,
+.sv-rail-label:focus-visible {
+  outline: 2px solid var(--sbb-color-charcoal);
+  outline-offset: 2px;
+}
+
+.cdk-drag-preview .sv-b {
+  display: none;
+}
+
+// Variant A: one vertical line beside the cards of each SegmentProfile, with its name on top.
+[data-sv='A'] {
+  padding-left: 1.25rem;
+
+  .sv-b {
+    margin: 0.75rem 0 0.125rem -1.25rem;
+
+    &.empty {
+      margin-bottom: 0.75rem;
+
+      &::after {
+        content: '';
+        position: absolute;
+        top: 100%;
+        left: 0.25rem;
+        height: 0.5rem;
+        border-left: 2px dashed $sv-line;
+      }
+    }
+  }
+
+  .sv-card {
+    position: relative;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: -8px;
+      bottom: 0;
+      left: -1rem;
+      width: 2px;
+      background: $sv-line;
+    }
+
+    &.sv-first::before {
+      top: 0;
+    }
+  }
+}
+
+// Variant B: a horizontal rule across the list where each SegmentProfile starts.
+[data-sv='B'] .sv-b {
+  margin: 0.75rem 0 0.25rem;
+
+  &::before,
+  &::after {
+    content: '';
+    align-self: center;
+    height: 1px;
+    background: $sv-line;
+  }
+
+  &::before {
+    width: 1rem;
+  }
+
+  &::after {
+    flex: 1 1 auto;
+  }
+
+  &.missing::before,
+  &.missing::after {
+    height: 0;
+    background: none;
+    border-top: 1px dashed $sv-line;
+  }
+}
+
+// Variant C: a margin column with one line per SegmentProfile. The name runs along the line and
+// sticks to the top while its cards scroll. Only a SegmentProfile without cards takes a row.
+[data-sv='C'] {
+  .card-list {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+  }
+
+  .card-list > li:not(.sv-rail),
+  .card-list > .cdk-drag-placeholder {
+    grid-column: 2;
+  }
+
+  .sv-b:not(.empty) {
+    display: none;
+  }
+
+  .sv-b.empty {
+    margin: 0.25rem 0 0.375rem;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: -0.75rem;
+      width: 0.5rem;
+      border-top: 2px dashed $sv-line;
+    }
+  }
+
+  > .sv-b.empty {
+    margin-left: 2.5rem;
+  }
+}
+
+.sv-rail {
+  grid-column: 1;
+  border-right: 2px solid $sv-line;
+  // A long name must not stretch the rows of its cards.
+  contain: size;
+}
+
+.sv-rail-label {
+  position: sticky;
+  top: 0;
+  display: block;
+  max-height: 100%;
+  overflow: hidden;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--sbb-color-4);
+  writing-mode: vertical-rl;
+}

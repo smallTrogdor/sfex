@@ -31,6 +31,7 @@ import {
   type ReadSourceFile,
 } from './journey-import';
 import { indexJourney, projectJourney, type IndexedJourneyPoint } from './journey-projection';
+import { readPrototypeSegmentBoundaries } from './prototype-segment-boundaries';
 import { lintTexts, type JourneyLint, type ProblemsByKey, type ReviewFile } from './review';
 import { writeSferaFile, type JourneyFile } from './sfera-file';
 
@@ -74,6 +75,10 @@ export class WorkspaceStore {
 
   /** The JourneyPoints of the Journey, in journey order. */
   readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
+  /** PROTOTYPE for #66: every SegmentProfileReference in JourneyProfile order. */
+  readonly prototypeSegmentBoundaries = computed(() =>
+    readPrototypeSegmentBoundaries(sortJourneyFiles(this.documents())),
+  );
   /**
    * The rows of the Import summary: every Journey file of the Journey with its Source file and
    * what lint reports on it now, then every file that an upload since the last clear kept out.

@@ -30,82 +30,193 @@
     >
       Add
     </sbb-secondary-button>
-    <p class="count">{{ servicePointCount() }} Service Points · {{ signalCount() }} Signals</p>
+    <!-- PROTOTYPE #66, variant A: the checkbox sits in a popover behind a view options button. -->
+    @if (variant().key === 'A') {
+      <sbb-mini-button
+        id="prototype-view-options"
+        icon-name="context-menu-small"
+        aria-label="View options"
+      />
+      <sbb-popover trigger="prototype-view-options">
+        <sbb-checkbox
+          #toggleA
+          size="s"
+          [checked]="segmentView()"
+          (change)="segmentView.set(toggleA.checked)"
+        >
+          Segment view
+        </sbb-checkbox>
+      </sbb-popover>
+    }
+    <p class="count">
+      {{ servicePointCount() }} Service Points · {{ signalCount() }} Signals
+      <!-- PROTOTYPE #66, variant B: the checkbox sits at the end of the count line. -->
+      @if (variant().key === 'B') {
+        <label class="sv-inline-toggle">
+          <input
+            #toggleB
+            type="checkbox"
+            [checked]="segmentView()"
+            (change)="segmentView.set(toggleB.checked)"
+          />
+          Segment view
+        </label>
+      }
+    </p>
   </div>
 
+  <!-- PROTOTYPE #66: the label of one Segment boundary, shared by the variants. -->
+  <ng-template #boundaryLabel let-boundary let-empty="empty">
+    <div
+      class="sv-b"
+      [class.empty]="empty"
+      [class.missing]="!boundary.uploaded"
+      tabindex="0"
+      [attr.aria-label]="'Segment boundary ' + boundary.segmentProfileId"
+    >
+      <strong>{{ boundary.segmentProfileId }}</strong>
+      @if (!boundary.uploaded) {
+        <span>not uploaded</span>
+      } @else {
+        <span>{{ boundary.name }}</span>
+        <span>{{ boundary.length }} m</span>
+        @if (empty) {
+          <span>no JourneyPoints</span>
+        }
+      }
+    </div>
+  </ng-template>
+
   <div class="frame">
+    <!-- PROTOTYPE #66, variant C: a tab on the left edge of the list switches the layer. -->
+    @if (variant().key === 'C') {
+      <button
+        type="button"
+        class="sv-handle"
+        [attr.aria-pressed]="segmentView()"
+        (click)="segmentView.set(!segmentView())"
+      >
+        Segments
+      </button>
+    }
     <sbb-sidebar-container>
       <sbb-sidebar-content>
         @if (listEntries().length === 0) {
           <p class="empty">The Journey has no Service Points or Signals to show.</p>
         }
-        <ol
-          class="card-list"
-          aria-label="Journey view"
-          cdkDropList
-          cdkDropListLockAxis="y"
-          (cdkDropListDropped)="drop($event)"
-          (cdkDropListSorted)="hoverGap.set($event.currentIndex)"
-        >
-          @for (entry of listEntries(); track entry.key) {
-            @if (entry.point; as point) {
-              <li
-                [id]="cardId(point.key)"
-                cdkDrag
-                [cdkDragData]="point.key"
-                [cdkDragStartDelay]="dragStartDelay"
-                [cdkDragDisabled]="!!adding()"
-              >
-                <div class="placeholder" *cdkDragPlaceholder></div>
-                <app-journey-card
-                  [journeyPoint]="point"
-                  [selected]="point.key === selectedKey()"
-                  [found]="point.key === foundKey()"
-                  (selectCard)="select(point.key)"
-                  (deleteCard)="requestDelete(point.key)"
-                />
-              </li>
-            } @else {
-              <li
-                #ghostCard
-                class="ghost"
-                cdkDrag
-                tabindex="0"
-                aria-label="New JourneyPoint. Up and down move it, Enter inserts it, Escape aborts."
-                (keydown)="ghostKeydown($event)"
-                (cdkDragEnded)="hoverGap.set(undefined)"
-              >
-                <div class="drop-line" *cdkDragPlaceholder>
-                  @if (preview(); as place) {
-                    Lands in {{ place.segmentProfileId }} at {{ place.location }} m
+        <div class="sv" [attr.data-sv]="segmentView() ? variant().key : null">
+          <ol
+            class="card-list"
+            aria-label="Journey view"
+            cdkDropList
+            cdkDropListLockAxis="y"
+            (cdkDropListDropped)="drop($event)"
+            (cdkDropListSorted)="hoverGap.set($event.currentIndex)"
+          >
+            @for (entry of listEntries(); track entry.key) {
+              @if (entry.point; as point) {
+                <li
+                  [id]="cardId(point.key)"
+                  cdkDrag
+                  [cdkDragData]="point.key"
+                  [cdkDragStartDelay]="dragStartDelay"
+                  [cdkDragDisabled]="!!adding()"
+                >
+                  <div class="placeholder" *cdkDragPlaceholder></div>
+                  @if (segmentView()) {
+                    @for (boundary of overlay().above.get(point.key); track boundary.segmentIndex) {
+                      <ng-container
+                        *ngTemplateOutlet="
+                          boundaryLabel;
+                          context: { $implicit: boundary, empty: !$last }
+                        "
+                      />
+                    }
                   }
-                </div>
-                <span class="grip" aria-hidden="true">⠿</span>
-                <span class="ghost-label">
-                  <strong>{{ draftLabel() }}</strong>
-                  @if (preview(); as place) {
-                    <small>{{ place.segmentProfileId }} · {{ place.location }} m</small>
-                  }
-                </span>
-                <span class="ghost-actions">
-                  <sbb-secondary-button
-                    size="s"
-                    icon-name="arrow-up-small"
-                    aria-label="Move up"
-                    (click)="moveGhost(-1)"
-                  />
-                  <sbb-secondary-button
-                    size="s"
-                    icon-name="arrow-down-small"
-                    aria-label="Move down"
-                    (click)="moveGhost(1)"
-                  />
-                  <sbb-button size="s" (click)="insert()">Insert</sbb-button>
-                </span>
-              </li>
+                  <div class="sv-card" [class.sv-first]="overlay().above.has(point.key)">
+                    <app-journey-card
+                      [journeyPoint]="point"
+                      [selected]="point.key === selectedKey()"
+                      [found]="point.key === foundKey()"
+                      (selectCard)="select(point.key)"
+                      (deleteCard)="requestDelete(point.key)"
+                    />
+                  </div>
+                </li>
+              } @else {
+                <li
+                  #ghostCard
+                  class="ghost"
+                  cdkDrag
+                  tabindex="0"
+                  aria-label="New JourneyPoint. Up and down move it, Enter inserts it, Escape aborts."
+                  (keydown)="ghostKeydown($event)"
+                  (cdkDragEnded)="hoverGap.set(undefined)"
+                >
+                  <div class="drop-line" *cdkDragPlaceholder>
+                    @if (preview(); as place) {
+                      Lands in {{ place.segmentProfileId }} at {{ place.location }} m
+                    }
+                  </div>
+                  <span class="grip" aria-hidden="true">⠿</span>
+                  <span class="ghost-label">
+                    <strong>{{ draftLabel() }}</strong>
+                    @if (preview(); as place) {
+                      <small>{{ place.segmentProfileId }} · {{ place.location }} m</small>
+                    }
+                  </span>
+                  <span class="ghost-actions">
+                    <sbb-secondary-button
+                      size="s"
+                      icon-name="arrow-up-small"
+                      aria-label="Move up"
+                      (click)="moveGhost(-1)"
+                    />
+                    <sbb-secondary-button
+                      size="s"
+                      icon-name="arrow-down-small"
+                      aria-label="Move down"
+                      (click)="moveGhost(1)"
+                    />
+                    <sbb-button size="s" (click)="insert()">Insert</sbb-button>
+                  </span>
+                </li>
+              }
+            }
+            @if (segmentView() && variant().key === 'C') {
+              @for (rail of overlay().rails; track rail.boundary.segmentIndex) {
+                <li
+                  class="sv-rail"
+                  [style.grid-row]="rail.start + ' / span ' + rail.count"
+                  [title]="
+                    rail.boundary.segmentProfileId +
+                    ' · ' +
+                    rail.boundary.name +
+                    ' · ' +
+                    rail.boundary.length +
+                    ' m'
+                  "
+                >
+                  <span
+                    class="sv-rail-label"
+                    tabindex="0"
+                    [attr.aria-label]="'Segment boundary ' + rail.boundary.segmentProfileId"
+                  >
+                    <strong>{{ rail.boundary.segmentProfileId }}</strong>
+                    {{ rail.boundary.name }} · {{ rail.boundary.length }} m
+                  </span>
+                </li>
+              }
+            }
+          </ol>
+          @if (segmentView()) {
+            @for (boundary of overlay().trailing; track boundary.segmentIndex) {
+              <ng-container
+                *ngTemplateOutlet="boundaryLabel; context: { $implicit: boundary, empty: true }"
+              />
             }
           }
-        </ol>
+        </div>
       </sbb-sidebar-content>
 
       <sbb-sidebar
@@ -220,3 +331,12 @@
 }
 
 <p class="sbb-screen-reader-only" aria-live="polite">{{ announcement() }}</p>
+
+@if (devMode) {
+  <app-prototype-switcher
+    [variants]="variants"
+    [current]="variant()"
+    [status]="prototypeStatus()"
+    (pick)="pickVariant($event)"
+  />
+}

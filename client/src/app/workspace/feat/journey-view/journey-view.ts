@@ -1,7 +1,19 @@
 import { CdkDrag, CdkDragPlaceholder, CdkDropList, type CdkDragDrop } from '@angular/cdk/drag-drop';
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  isDevMode,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SbbAutocomplete } from '@sbb-esta/lyne-angular/autocomplete';
-import { SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
+import { SbbButton, SbbMiniButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
+import { SbbCheckbox } from '@sbb-esta/lyne-angular/checkbox';
 import {
   SbbDialog,
   SbbDialogActions,
@@ -11,6 +23,7 @@ import {
 } from '@sbb-esta/lyne-angular/dialog';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
 import { SbbOption, SbbOptionHint } from '@sbb-esta/lyne-angular/option';
+import { SbbPopover } from '@sbb-esta/lyne-angular/popover';
 import {
   SbbSidebar,
   SbbSidebarCloseButton,
@@ -18,7 +31,11 @@ import {
   SbbSidebarContent,
   SbbSidebarTitle,
 } from '@sbb-esta/lyne-angular/sidebar';
-import { WorkspaceStore, type DeletePreview } from '../../data-access';
+import {
+  WorkspaceStore,
+  type DeletePreview,
+  type PrototypeSegmentBoundary,
+} from '../../data-access';
 import {
   JOURNEY_POINT_KIND_LABELS,
   matchesSearch,
@@ -32,10 +49,26 @@ import {
 import { JourneyCard, journeyPointLabel } from './ui/journey-card';
 import { JourneyPointTypePicker } from './ui/journey-point-type-picker';
 import { NewJourneyPointForm } from './ui/new-journey-point-form';
+import { PrototypeSwitcher, type PrototypeVariant } from './ui/prototype-switcher';
 import { ServicePointForm } from './ui/service-point-form';
 import { SignalForm } from './ui/signal-form';
 
 const MAX_MATCHES = 12;
+
+// PROTOTYPE for #66. Three variants of the Segment view overlay, switchable via `?variant=`, on
+// the existing Journey view. Each variant also hides the checkbox in a different place.
+const PROTOTYPE_VARIANTS: readonly PrototypeVariant[] = [
+  { key: 'A', name: 'Rail beside the cards, checkbox in a view options popover' },
+  { key: 'B', name: 'Rules across the list, checkbox in the count line' },
+  { key: 'C', name: 'Sticky margin column, toggle on the list edge' },
+];
+
+/** PROTOTYPE for #66: the rail of one SegmentProfile in variant C, as rows of the card grid. */
+interface PrototypeRail {
+  readonly boundary: PrototypeSegmentBoundary;
+  readonly start: number;
+  count: number;
+}
 /**
  * How long a card must be pressed before it drags, in milliseconds. A mouse drags at once. A
  * finger holds the card first, so that a swipe still scrolls the list.
@@ -75,16 +108,21 @@ interface ListEntry {
     JourneyCard,
     JourneyPointTypePicker,
     NewJourneyPointForm,
+    NgTemplateOutlet,
+    PrototypeSwitcher,
     SbbAutocomplete,
     SbbButton,
+    SbbCheckbox,
     SbbDialog,
     SbbDialogActions,
     SbbDialogClose,
     SbbDialogContent,
     SbbDialogTitle,
     SbbFormField,
+    SbbMiniButton,
     SbbOption,
     SbbOptionHint,
+    SbbPopover,
     SbbSecondaryButton,
     SbbSidebar,
     SbbSidebarCloseButton,
@@ -106,6 +144,56 @@ export class JourneyView {
 
   protected readonly journeyLoaded = this.store.journeyLoaded;
   protected readonly journeyPoints = this.store.journeyPoints;
+
+  // PROTOTYPE for #66, down to `pickVariant`.
+  private readonly router = inject(Router);
+  private readonly queryParams = toSignal(inject(ActivatedRoute).queryParamMap);
+  protected readonly devMode = isDevMode();
+  protected readonly variants = PROTOTYPE_VARIANTS;
+  protected readonly variant = computed(
+    () =>
+      PROTOTYPE_VARIANTS.find(({ key }) => key === this.queryParams()?.get('variant')) ??
+      PROTOTYPE_VARIANTS[0],
+  );
+  /** Whether the Segment view is on. Off by default, and lost on reload. */
+  protected readonly segmentView = signal(false);
+  protected readonly boundaries = this.store.prototypeSegmentBoundaries;
+  /**
+   * Where the Segment boundaries sit in the list: above which card, as which grid rows, and
+   * which ones come after the last card.
+   */
+  protected readonly overlay = computed(() => {
+    const boundaries = this.boundaries();
+    const above = new Map<string, readonly PrototypeSegmentBoundary[]>();
+    const rails: PrototypeRail[] = [];
+    let next = 0;
+    this.listEntries().forEach(({ key, point }, row) => {
+      if (!point) {
+        return;
+      }
+      if (point.segmentIndex >= next) {
+        above.set(key, boundaries.slice(next, point.segmentIndex + 1));
+        next = point.segmentIndex + 1;
+        rails.push({ boundary: boundaries[point.segmentIndex], start: row + 1, count: 0 });
+      }
+      const rail = rails[rails.length - 1];
+      rail.count = row + 2 - rail.start;
+    });
+    return { above, rails, trailing: boundaries.slice(next) };
+  });
+  protected readonly prototypeStatus = computed(() =>
+    this.segmentView()
+      ? `Segment view on, ${this.boundaries().length} Segment boundaries`
+      : 'Segment view off',
+  );
+
+  protected pickVariant(variant: string): void {
+    void this.router.navigate([], {
+      queryParams: { variant },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
 
   protected readonly query = signal('');
   protected readonly selectedKey = signal<string | undefined>(undefined);
