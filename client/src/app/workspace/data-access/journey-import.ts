@@ -2,12 +2,14 @@ import type { SourceFileImport } from 'sfex-lint';
 import {
   journeyFileIdentity,
   type DiagnosticCounts,
-  type ImportRow,
+  type JourneyFileRow,
   type ReviewProblem,
+  type SegmentProfileIdentification,
+  type UploadPreviewRow,
 } from '../domain';
 import { sortJourneyFiles } from './journey-files';
 import { parseJourneyFile, writeSferaFile, type JourneyFile } from './sfera-file';
-import { children, childText, firstChild, sameSegmentProfile } from './sfera-xml-lookup';
+import { children, sameSegmentProfile } from './sfera-xml-lookup';
 
 /** One uploaded Source file, as lint read it. */
 export interface ReadSourceFile {
@@ -22,25 +24,27 @@ export interface JourneyContent {
   readonly baselines: ReadonlyMap<string, string>;
 }
 
-/** What import recorded about a Journey file when it entered the Journey. */
-export type EnteredRecord = Pick<
-  ImportRow,
-  'sourceFile' | 'size' | 'sferaVersion' | 'replaced' | 'renamedFrom' | 'dropped'
->;
+/** What import recorded about a Journey file when an upload added it to the Journey. */
+export type EnteredRecord = Pick<JourneyFileRow, 'sourceFile' | 'replaced' | 'renamedFrom'>;
 
-/** What every upload since the Journey was last cleared made of its Source files. */
-export interface ImportLog {
-  /** The record of each Journey file of the Journey, by file name. */
-  readonly entered: ReadonlyMap<string, EnteredRecord>;
-  /** The rows of the files that import kept out of the Journey, in upload order. */
-  readonly keptOut: readonly ImportRow[];
+/**
+ * The record of each uploaded Journey file of the Journey, by file name. A file that import kept
+ * out has no record, and neither has a file the user created.
+ */
+export type ImportLog = ReadonlyMap<string, EnteredRecord>;
+
+/** What adding an upload to the Journey gives. */
+export interface UploadResult {
+  readonly journey: JourneyContent;
+  readonly log: ImportLog;
+  /** One row per file of the upload with what it does to the Journey. */
+  readonly preview: readonly UploadPreviewRow[];
 }
-
-export const EMPTY_IMPORT_LOG: ImportLog = { entered: new Map(), keptOut: [] };
 
 /** A Journey file of the upload on its way into the Journey. */
 interface Entering {
   readonly source: ReadSourceFile;
+  readonly sourceIndex: number;
   readonly file: JourneyFile;
   readonly size: number;
   readonly identity: string;
@@ -55,55 +59,60 @@ interface Entering {
  *
  * `currentTexts` is the text of each Journey file as exported now, by file name. A replaced file
  * whose text differs from its Baseline had edits, and its record says so.
+ *
+ * The call changes neither the given Journey nor the given log. The same call therefore gives the
+ * Upload preview of a staged upload and the Journey after the user confirms it.
  */
 export function addToJourney(
   journey: JourneyContent,
   log: ImportLog,
   currentTexts: ReadonlyMap<string, string>,
   uploads: readonly ReadSourceFile[],
-): { readonly journey: JourneyContent; readonly log: ImportLog } {
-  const keptOut = [...log.keptOut];
+): UploadResult {
+  const preview: UploadPreviewRow[] = [];
   const entering: Entering[] = [];
   const dropped = new Map<ReadSourceFile, readonly string[]>();
   /** The dropped content of the Source file, for the first row of that Source file only. */
-  const takeDropped = (source: ReadSourceFile): Pick<ImportRow, 'dropped'> => {
+  const takeDropped = (source: ReadSourceFile): Pick<UploadPreviewRow, 'dropped'> => {
     const names = dropped.get(source);
     dropped.delete(source);
     return names ? { dropped: names } : {};
   };
 
-  for (const source of uploads) {
+  uploads.forEach((source, sourceIndex) => {
     const { result } = source;
     const stated = statedVersion(result);
-    const skippedRow = (skipReason: ImportRow['skipReason']): ImportRow => ({
+    const skippedRow = (skipReason: UploadPreviewRow['skipReason']): UploadPreviewRow => ({
+      sourceIndex,
       sourceFile: source.fileName,
       ...(result.root === undefined ? {} : { root: result.root }),
       size: source.size,
-      status: 'skipped',
+      effect: 'skipped',
       skipReason,
       ...stated,
     });
     if (result.kind === 'skipped') {
-      keptOut.push(skippedRow(result.reason));
-      continue;
+      preview.push(skippedRow(result.reason));
+      return;
     }
     const files = result.journeyFiles.map(({ fileName, root, content }) =>
       parseJourneyFile(fileName, root, content),
     );
     const parsed = files.filter((file) => file !== undefined);
     if (parsed.length < files.length) {
-      keptOut.push(skippedRow({ kind: 'notWellFormed' }));
-      continue;
+      preview.push(skippedRow({ kind: 'notWellFormed' }));
+      return;
     }
     if (result.dropped.length > 0) {
       dropped.set(source, result.dropped);
     }
     for (const skipped of result.skippedJourneyFiles) {
-      keptOut.push({
+      preview.push({
+        sourceIndex,
+        sourceFile: source.fileName,
         fileName: skipped.fileName,
         root: skipped.root,
-        sourceFile: source.fileName,
-        status: 'outOfJourney',
+        effect: 'skipped',
         skippedStatus: skipped.status,
         ...stated,
         ...takeDropped(source),
@@ -112,23 +121,25 @@ export function addToJourney(
     parsed.forEach((file, index) =>
       entering.push({
         source,
+        sourceIndex,
         file,
         size: result.journeyFiles[index].content.length,
         identity: identity(file),
       }),
     );
-  }
+  });
 
   const last = new Map(entering.map((candidate, index) => [candidate.identity, index]));
   const remaining = entering.filter((candidate, index) => {
     const winner = entering[last.get(candidate.identity) ?? index];
     if (winner !== candidate) {
-      keptOut.push({
+      preview.push({
+        sourceIndex: candidate.sourceIndex,
+        sourceFile: candidate.source.fileName,
         fileName: candidate.file.fileName,
         root: candidate.file.root,
-        sourceFile: candidate.source.fileName,
         size: candidate.size,
-        status: 'outOfJourney',
+        effect: 'skipped',
         replacedBy: winner.file.fileName,
         ...statedVersion(candidate.source.result),
         ...takeDropped(candidate.source),
@@ -139,75 +150,99 @@ export function addToJourney(
 
   const documents = [...journey.documents];
   const baselines = new Map(journey.baselines);
-  const entered = new Map(log.entered);
-  for (const { source, file, size, identity: id } of remaining) {
+  const entered = new Map(log);
+  for (const { source, sourceIndex, file, size, identity: id } of remaining) {
     const index = documents.findIndex((document) => identity(document) === id);
-    const replaced = index === -1 ? undefined : documents[index];
+    const replacedFile = index === -1 ? undefined : documents[index];
     const taken = new Set(
       documents.filter((_, other) => other !== index).map((document) => document.fileName),
     );
     const fileName = uniqueName(file.fileName, taken);
     const placed = fileName === file.fileName ? file : { ...file, fileName };
-    if (replaced) {
+    if (replacedFile) {
       documents[index] = placed;
-      baselines.delete(replaced.fileName);
-      entered.delete(replaced.fileName);
+      baselines.delete(replacedFile.fileName);
+      entered.delete(replacedFile.fileName);
     } else {
       documents.push(placed);
     }
     baselines.set(fileName, writeSferaFile(placed));
-    entered.set(fileName, {
+    const replaced = replacedFile && {
+      fileName: replacedFile.fileName,
+      edited:
+        currentTexts.get(replacedFile.fileName) !== journey.baselines.get(replacedFile.fileName),
+    };
+    const record: EnteredRecord = {
       sourceFile: source.fileName,
-      size,
-      ...statedVersion(source.result),
-      ...(replaced && {
-        replaced: {
-          fileName: replaced.fileName,
-          edited: currentTexts.get(replaced.fileName) !== journey.baselines.get(replaced.fileName),
-        },
-      }),
+      ...(replaced && { replaced }),
       ...(fileName !== file.fileName && { renamedFrom: file.fileName }),
+    };
+    entered.set(fileName, record);
+    preview.push({
+      sourceIndex,
+      sourceFile: source.fileName,
+      fileName,
+      root: file.root,
+      size,
+      effect: replaced ? (replaced.edited ? 'lost' : 'replace') : 'new',
+      ...(record.replaced && { replaced: record.replaced }),
+      ...(record.renamedFrom !== undefined && { renamedFrom: record.renamedFrom }),
+      ...statedVersion(source.result),
       ...takeDropped(source),
     });
   }
 
-  return { journey: { documents, baselines }, log: { entered, keptOut } };
+  return { journey: { documents, baselines }, log: entered, preview };
 }
 
 /**
- * The rows of the Import summary: each Journey file of the Journey in the Journey's order, with
- * what lint reports on it now, then the files that import kept out.
+ * The rows of the File explorer: each Journey file of the Journey in the Journey's order, with
+ * the Source file it came from and what lint reports on it now.
  */
-export function importRows(
+export function journeyFileRows(
   documents: readonly JourneyFile[],
   log: ImportLog,
   problems: ReadonlyMap<string, readonly ReviewProblem[]> | undefined,
-): readonly ImportRow[] {
-  const references = children(
-    sortJourneyFiles(documents).journeyProfile?.xml.documentElement,
-    'SegmentProfileReference',
-  );
-  const inJourney = documents.map(({ fileName, root, xml }): ImportRow => {
-    const segmentIndex =
-      root === 'SegmentProfile'
-        ? references.findIndex((reference) => sameSegmentProfile(reference, xml.documentElement))
-        : -1;
+): readonly JourneyFileRow[] {
+  return documents.map(({ fileName, root }): JourneyFileRow => {
     const found = problems?.get(fileName);
     return {
       fileName,
       root,
-      status: 'inJourney',
-      sourceFile: fileName,
-      ...log.entered.get(fileName),
-      ...(segmentIndex === -1 ? {} : { segmentIndex }),
+      ...log.get(fileName),
       ...(found ? { diagnostics: counts(found) } : {}),
     };
   });
-  return [...inJourney, ...log.keptOut];
+}
+
+/**
+ * The SegmentProfileReferences of the JourneyProfile that no SegmentProfile of the Journey
+ * matches, in the order of the JourneyProfile.
+ */
+export function missingSegmentProfiles(
+  documents: readonly JourneyFile[],
+): readonly SegmentProfileIdentification[] {
+  const { journeyProfile, segmentProfiles } = sortJourneyFiles(documents);
+  return children(journeyProfile?.xml.documentElement, 'SegmentProfileReference')
+    .filter(
+      (reference) =>
+        !segmentProfiles.some(({ xml }) => sameSegmentProfile(reference, xml.documentElement)),
+    )
+    .map(segmentProfileIdentification);
+}
+
+/** The `SP_ID` and the versions of a SegmentProfile or of a SegmentProfileReference. */
+export function segmentProfileIdentification(element: Element): SegmentProfileIdentification {
+  const versionMinor = element.getAttribute('SP_VersionMinor');
+  return {
+    spId: element.getAttribute('SP_ID') ?? '',
+    versionMajor: element.getAttribute('SP_VersionMajor') ?? '',
+    ...(versionMinor === null ? {} : { versionMinor }),
+  };
 }
 
 /** The SFERA version a message states. A message can state an empty version, which says nothing. */
-function statedVersion({ sferaVersion }: SourceFileImport): Pick<ImportRow, 'sferaVersion'> {
+function statedVersion({ sferaVersion }: SourceFileImport): Pick<UploadPreviewRow, 'sferaVersion'> {
   return sferaVersion ? { sferaVersion } : {};
 }
 
@@ -217,7 +252,7 @@ function identity({ root, uploadedName, xml }: JourneyFile): string {
 }
 
 /** The name, or the name with `_<n>` before its extension, that no other Journey file has. */
-function uniqueName(fileName: string, taken: ReadonlySet<string>): string {
+export function uniqueName(fileName: string, taken: ReadonlySet<string>): string {
   if (!taken.has(fileName)) {
     return fileName;
   }
@@ -234,13 +269,4 @@ function uniqueName(fileName: string, taken: ReadonlySet<string>): string {
 function counts(problems: readonly ReviewProblem[]): DiagnosticCounts {
   const errors = problems.filter((problem) => problem.severity === 'error').length;
   return { errors, warnings: problems.length - errors };
-}
-
-/** The operational train number of the JourneyProfile of the Journey. */
-export function trainNumber(documents: readonly JourneyFile[]): string | undefined {
-  const trainIdentification = firstChild(
-    sortJourneyFiles(documents).journeyProfile?.xml.documentElement,
-    'TrainIdentification',
-  );
-  return childText(firstChild(trainIdentification, 'OTN_ID'), 'teltsi_OperationalTrainNumber');
 }

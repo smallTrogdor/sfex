@@ -1,35 +1,33 @@
-import { Component, inject, signal } from '@angular/core';
-import { SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
+import { Component, signal } from '@angular/core';
 import { SbbHeader } from '@sbb-esta/lyne-angular/header';
 import {
-  SbbStep,
-  SbbStepLabel,
-  SbbStepper,
-  SbbStepperNext,
-  SbbStepperPrevious,
-} from '@sbb-esta/lyne-angular/stepper';
+  SbbIconSidebar,
+  SbbIconSidebarButton,
+  SbbIconSidebarContainer,
+  SbbIconSidebarContent,
+} from '@sbb-esta/lyne-angular/icon-sidebar';
 import { WorkspaceStore } from '../../data-access';
+import { FileExplorer } from '../../feat/file-explorer';
 import { JourneyReview } from '../../feat/journey-review';
-import { JourneyUpload } from '../../feat/journey-upload';
 import { JourneyView } from '../../feat/journey-view';
 
-/** The position of the Review step in the stepper. */
-const REVIEW_STEP = 2;
+type View = 'files' | 'journey' | 'review';
 
-/** The editor flow: import the files, edit the Journey, review and export the files. */
+/**
+ * The workspace: the File explorer, the Journey view, and Review and export. The icon sidebar
+ * opens each of them at any time. The three views stay mounted, so each keeps its state while
+ * another one is current.
+ */
 @Component({
   imports: [
+    FileExplorer,
     JourneyReview,
-    JourneyUpload,
     JourneyView,
-    SbbButton,
     SbbHeader,
-    SbbSecondaryButton,
-    SbbStep,
-    SbbStepLabel,
-    SbbStepper,
-    SbbStepperNext,
-    SbbStepperPrevious,
+    SbbIconSidebar,
+    SbbIconSidebarButton,
+    SbbIconSidebarContainer,
+    SbbIconSidebarContent,
   ],
   providers: [WorkspaceStore],
   selector: 'app-workspace-page',
@@ -37,8 +35,15 @@ const REVIEW_STEP = 2;
   templateUrl: './workspace-page.html',
 })
 export class WorkspacePage {
-  protected readonly journeyLoaded = inject(WorkspaceStore).journeyLoaded;
-  /** Whether the user is on the Review step. Review compares the files only then. */
-  protected readonly reviewing = signal(false);
-  protected readonly REVIEW_STEP = REVIEW_STEP;
+  protected readonly entries: readonly {
+    readonly view: View;
+    readonly icon: string;
+    readonly label: string;
+  }[] = [
+    { view: 'files', icon: 'document-text-small', label: 'File explorer' },
+    { view: 'journey', icon: 'pen-small', label: 'Journey view' },
+    { view: 'review', icon: 'download-small', label: 'Review and export' },
+  ];
+  /** The current view. Review compares the files only while it is the current one. */
+  protected readonly view = signal<View>('files');
 }

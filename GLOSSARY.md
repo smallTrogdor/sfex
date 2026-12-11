@@ -17,7 +17,7 @@ One static SFERA file that import yields from a **Source file**, with a **Profil
 _Avoid_: Message, document when meaning the SFERA content
 
 **Skipped Journey file**:
-A **Journey file** that import yields but does not let into the **Journey**, because its status is Invalid or Unavailable.
+A **Journey file** that import yields but does not let into the **Journey**, because its status is Invalid or Unavailable. The client lists it in the **Upload preview** with its status, and it leaves no record once the user confirms the upload.
 _Avoid_: Skipped profile, filtered profile, left-out profile
 
 **Profile**:

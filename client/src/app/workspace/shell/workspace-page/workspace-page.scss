@@ -1,8 +1,11 @@
-// Features read --page-gutter to bleed to the window edges.
+// Features read --page-gutter to bleed to the window edges, and --page-padding-block to end at
+// the lower edge of the window.
 :host {
-  --page-gutter: clamp(1.25rem, 5vw, 4rem);
+  --page-gutter: clamp(1.25rem, 3vw, 3rem);
+  --page-padding-block: clamp(1.5rem, 3vw, 2.5rem);
 
-  display: block;
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
   color: var(--sbb-color-3);
 }
@@ -20,26 +23,22 @@ h1 {
   height: 2rem;
 }
 
+// The icon sidebar container fills the page below the header.
+.frame {
+  flex: 1;
+}
+
 main {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-  padding: clamp(1.5rem, 5vw, 3rem) var(--page-gutter);
+  padding: var(--page-padding-block) var(--page-gutter);
 }
 
-.steps {
-  width: 100%;
-}
-
-.step {
+.view {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  padding-block: 1.5rem;
 }
 
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 1rem;
+// The views that are not current stay mounted and keep their state.
+.view[hidden] {
+  display: none;
 }

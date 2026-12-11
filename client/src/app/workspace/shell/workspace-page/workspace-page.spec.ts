@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import type { SbbButtonElement } from '@sbb-esta/lyne-elements/button.pure.js';
+import { page as browser } from 'vitest/browser';
 import { WorkspaceStore } from '../../data-access';
 import { WorkspacePage } from './workspace-page';
 
@@ -58,6 +58,9 @@ describe('WorkspacePage', () => {
   let page: HTMLElement;
 
   beforeEach(async () => {
+    // Sfera Explorer supports desktop browsers only (client ADR 0002). In a narrower window, Lyne
+    // closes the sidebar of the Journey view on its own.
+    await browser.viewport(1440, 900);
     await TestBed.configureTestingModule({
       imports: [WorkspacePage],
     }).compileComponents();
@@ -67,32 +70,105 @@ describe('WorkspacePage', () => {
     await fixture.whenStable();
   });
 
-  function weiter(): SbbButtonElement | null {
-    return page.querySelector<SbbButtonElement>('sbb-button[sbb-stepper-next]');
+  function entries(): HTMLElement[] {
+    return Array.from(page.querySelectorAll<HTMLElement>('sbb-icon-sidebar-button'));
   }
 
-  it('starts at the import step and offers no next step before the first upload', () => {
+  /** The label of the entry that the sidebar marks as the current view. */
+  function currentEntry(): (string | null)[] {
+    return entries()
+      .filter(
+        (entry) =>
+          entry.getAttribute('aria-current') === 'page' && entry.classList.contains('sbb-active'),
+      )
+      .map((entry) => entry.getAttribute('aria-label'));
+  }
+
+  /** The labels of the views that the shell shows. The others stay mounted and hidden. */
+  function shownViews(): (string | null)[] {
+    return Array.from(page.querySelectorAll<HTMLElement>('main > section'))
+      .filter((section) => !section.hidden)
+      .map((section) => section.getAttribute('aria-label'));
+  }
+
+  async function open(label: string): Promise<void> {
+    entries()
+      .find((entry) => entry.getAttribute('aria-label') === label)
+      ?.click();
+    await fixture.whenStable();
+  }
+
+  /** Uploads the JourneyProfile and the SegmentProfile, and confirms the upload. */
+  async function uploadJourney(store: WorkspaceStore): Promise<void> {
+    await store.stageUpload([
+      new File([JOURNEY_PROFILE], 'SFERA_JP.xml'),
+      new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
+    ]);
+    await store.confirmUpload();
+    await fixture.whenStable();
+  }
+
+  it('starts in the File explorer and offers the three views in the icon sidebar', () => {
     expect(page.querySelector('h1')?.textContent).toContain('Sfera Explorer');
-    expect(
-      Array.from(page.querySelectorAll('sbb-step-label'), (label) => label.textContent?.trim()),
-    ).toEqual(['Importieren', 'Bearbeiten', 'Überprüfen']);
-    expect(page.textContent).toContain('No Journey is loaded.');
-    expect(weiter()?.disabled).toBe(true);
-    for (const tag of ['sbb-stepper', 'sbb-file-selector-dropzone', 'sbb-button']) {
+    expect(entries().map((entry) => entry.getAttribute('aria-label'))).toEqual([
+      'File explorer',
+      'Journey view',
+      'Review and export',
+    ]);
+    expect(currentEntry()).toEqual(['File explorer']);
+    expect(shownViews()).toEqual(['File explorer']);
+    expect(page.querySelector('app-file-explorer')?.textContent).toContain('New Journey');
+    for (const tag of ['sbb-icon-sidebar', 'sbb-icon-sidebar-button', 'sbb-button']) {
       expect(page.querySelector(tag)).toBeInstanceOf(customElements.get(tag));
     }
+  });
+
+  it('opens every view on an empty Journey and marks the current one', async () => {
+    await open('Review and export');
+
+    expect(currentEntry()).toEqual(['Review and export']);
+    expect(shownViews()).toEqual(['Review and export']);
+
+    await open('Journey view');
+
+    expect(currentEntry()).toEqual(['Journey view']);
+    expect(shownViews()).toEqual(['Journey view']);
+    expect(page.querySelector('app-journey-view')?.textContent).toContain('No Journey is loaded.');
+  });
+
+  it('has no Zurück and no Weiter button', async () => {
+    await uploadJourney(fixture.debugElement.injector.get(WorkspaceStore));
+
+    const labels = Array.from(page.querySelectorAll('sbb-button, sbb-secondary-button'), (button) =>
+      button.textContent?.trim(),
+    );
+    expect(labels).not.toContain('Zurück');
+    expect(labels).not.toContain('Weiter');
+    expect(page.querySelector('sbb-stepper')).toBeNull();
+  });
+
+  it('keeps the search and the selected file of the File explorer after a switch to another view', async () => {
+    await uploadJourney(fixture.debugElement.injector.get(WorkspaceStore));
+    const search = page.querySelector<HTMLInputElement>('#file-search')!;
+    search.value = 'SP';
+    search.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    page.querySelector<HTMLElement>('app-journey-file-list button')?.click();
+    await fixture.whenStable();
+    expect(page.querySelector('app-journey-file-details h2')?.textContent).toBe('SFERA_SP.xml');
+
+    await open('Journey view');
+    await open('File explorer');
+
+    expect(page.querySelector<HTMLInputElement>('#file-search')?.value).toBe('SP');
+    expect(page.querySelector('app-journey-file-details h2')?.textContent).toBe('SFERA_SP.xml');
   });
 
   it('shows a card per JourneyPoint of the uploaded Journey and edits the selected one', async () => {
     const store = fixture.debugElement.injector.get(WorkspaceStore);
 
-    await store.upload([
-      new File([JOURNEY_PROFILE], 'SFERA_JP.xml'),
-      new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
-    ]);
-    await fixture.whenStable();
+    await uploadJourney(store);
 
-    expect(weiter()?.disabled).toBe(false);
     const cards = Array.from(page.querySelectorAll('app-journey-card sbb-card'), texts);
     expect(cards).toEqual([
       ['Edit Alpwil', 'Alpwil', 'AW · Stop', '0 m'],
@@ -117,14 +193,9 @@ describe('WorkspacePage', () => {
 
     beforeEach(async () => {
       store = fixture.debugElement.injector.get(WorkspaceStore);
-      await store.upload([
-        new File([JOURNEY_PROFILE], 'SFERA_JP.xml'),
-        new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
-      ]);
-      await fixture.whenStable();
-      // A drag needs the cards laid out, so the Journey view must be the visible step.
-      weiter()!.click();
-      await fixture.whenStable();
+      await uploadJourney(store);
+      // A drag needs the cards laid out, so the Journey view must be the current view.
+      await open('Journey view');
     });
 
     function cards(): HTMLElement[] {
@@ -182,14 +253,9 @@ describe('WorkspacePage', () => {
 
     beforeEach(async () => {
       store = fixture.debugElement.injector.get(WorkspaceStore);
-      await store.upload([
-        new File([JOURNEY_PROFILE], 'SFERA_JP.xml'),
-        new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
-      ]);
-      await fixture.whenStable();
-      // Focus can only move to a card of the visible step.
-      weiter()!.click();
-      await fixture.whenStable();
+      await uploadJourney(store);
+      // Focus can only move to a card of the current view.
+      await open('Journey view');
     });
 
     function dialog(): HTMLElement & { isOpen: boolean } {
@@ -260,11 +326,7 @@ describe('WorkspacePage', () => {
 
     beforeEach(async () => {
       store = fixture.debugElement.injector.get(WorkspaceStore);
-      await store.upload([
-        new File([JOURNEY_PROFILE], 'SFERA_JP.xml'),
-        new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
-      ]);
-      await fixture.whenStable();
+      await uploadJourney(store);
     });
 
     function button(tag: string, text: string): HTMLElement {
@@ -352,11 +414,7 @@ describe('WorkspacePage', () => {
   describe('searching', () => {
     it('selects the card a search jumps to and blinks its border once', async () => {
       const store = fixture.debugElement.injector.get(WorkspaceStore);
-      await store.upload([
-        new File([JOURNEY_PROFILE], 'SFERA_JP.xml'),
-        new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
-      ]);
-      await fixture.whenStable();
+      await uploadJourney(store);
       const search = page.querySelector<HTMLInputElement>('#journey-search')!;
       search.value = 'B400';
       search.dispatchEvent(new Event('input'));

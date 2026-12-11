@@ -7,14 +7,15 @@ import trainCharacteristics from './fixtures/SFERA_TC_TEST.xml' with { loader: '
 import notWellFormed from './fixtures/not-well-formed.xml' with { loader: 'text' };
 import unsupportedRoot from './fixtures/unsupported-root.xml' with { loader: 'text' };
 import type {
-  ImportRow,
   JourneyFileRoot,
+  JourneyFileRow,
+  NewJourneyFiles,
   JourneyPoint,
-  ReviewProblem,
   ServicePoint,
   Signal,
 } from '../domain';
 import type { AddResult } from './journey-add';
+import type { LintResult } from './review';
 import { WorkspaceStore } from './workspace-store';
 
 const JP = new File([journeyProfile], 'SFERA_JP_TEST.xml');
@@ -59,14 +60,29 @@ describe('WorkspaceStore', () => {
     return (await unzip(store.exportArchive().blob))[fileName];
   }
 
+  /** Stages the files as one upload and confirms it. */
+  async function upload(files: readonly File[]): Promise<void> {
+    await store.stageUpload(files);
+    await store.confirmUpload();
+  }
+
+  /** The operational train number in the JourneyProfile of the Journey. */
+  function trainNumber(): string | undefined {
+    const file = store.reviewFiles().find(({ root }) => root === 'JourneyProfile');
+    const text = file && store.journeyFileText(file.fileName);
+    return /<teltsi_OperationalTrainNumber>(.*?)</.exec(text ?? '')?.[1];
+  }
+
   /** The row of a bare Journey file that entered the Journey without replacing another. */
-  function bareRow(file: File, root: JourneyFileRoot, extra: Partial<ImportRow> = {}): ImportRow {
+  function bareRow(
+    file: File,
+    root: JourneyFileRoot,
+    extra: Partial<JourneyFileRow> = {},
+  ): JourneyFileRow {
     return {
       fileName: file.name,
       root,
       sourceFile: file.name,
-      size: file.size,
-      status: 'inJourney',
       diagnostics: { errors: 0, warnings: 0 },
       ...extra,
     };
@@ -74,7 +90,7 @@ describe('WorkspaceStore', () => {
 
   describe('JourneyPoints', () => {
     it('lists the Service Points and Signals of the Journey in journey order', async () => {
-      await store.upload([SP_SHORT, TC, JP, SP_LONG]);
+      await upload([SP_SHORT, TC, JP, SP_LONG]);
 
       expect(store.journeyPoints()).toEqual([
         {
@@ -185,41 +201,47 @@ describe('WorkspaceStore', () => {
     it('holds no Journey before the first upload', () => {
       expect(store.journeyLoaded()).toBe(false);
       expect(store.journeyPoints()).toEqual([]);
-      expect(store.importRows()).toEqual([]);
+      expect(store.journeyFiles()).toEqual([]);
+      expect(store.uploadPreview()).toBeUndefined();
     });
 
-    it('gives a row per Journey file in the Journey order, with its Source file, size and lint counts', async () => {
-      await store.upload([SP_SHORT, TC, JP, SP_LONG]);
+    it('gives a row per Journey file in the Journey order, with its Source file and lint counts', async () => {
+      await upload([SP_SHORT, TC, JP, SP_LONG]);
 
-      expect(store.importRows()).toEqual([
-        bareRow(SP_SHORT, 'SegmentProfile', { segmentIndex: 2 }),
+      expect(store.journeyFiles()).toEqual([
+        bareRow(SP_SHORT, 'SegmentProfile'),
         bareRow(TC, 'TrainCharacteristics'),
         // The reference to SP_MISSING, and the constraint on Ghost.
         bareRow(JP, 'JourneyProfile', { diagnostics: { errors: 2, warnings: 0 } }),
-        bareRow(SP_LONG, 'SegmentProfile', { segmentIndex: 0 }),
+        bareRow(SP_LONG, 'SegmentProfile'),
       ]);
-      expect(store.trainNumber()).toBe('9901');
+      expect(trainNumber()).toBe('9901');
     });
 
-    it('gives a row to each Skipped source file after the Journey files and loads the others', async () => {
-      await store.upload([BROKEN, JP, MESSAGE, SP_LONG]);
+    it('previews each Skipped source file with its reason and loads the others', async () => {
+      await store.stageUpload([BROKEN, JP, MESSAGE, SP_LONG]);
 
-      expect(store.importRows().filter((row) => row.status === 'skipped')).toEqual([
+      expect(store.uploadPreview()?.filter((row) => row.effect === 'skipped')).toEqual([
         {
+          sourceIndex: 0,
           sourceFile: 'not-well-formed.xml',
           size: BROKEN.size,
-          status: 'skipped',
+          effect: 'skipped',
           skipReason: { kind: 'notWellFormed' },
         },
         {
+          sourceIndex: 2,
           sourceFile: 'unsupported-root.xml',
           root: 'SFERA_B2G_ReplyMessage',
           size: MESSAGE.size,
           sferaVersion: '4.00',
-          status: 'skipped',
+          effect: 'skipped',
           skipReason: { kind: 'unsupportedRoot', root: 'SFERA_B2G_ReplyMessage' },
         },
       ]);
+
+      await store.confirmUpload();
+
       expect(store.journeyLoaded()).toBe(true);
       expect(store.journeyPoints().map((point) => point.key)).toEqual([
         'tp:Alpwil',
@@ -230,7 +252,7 @@ describe('WorkspaceStore', () => {
       ]);
     });
 
-    it('records the SFERA version that a message states, also when it yields nothing', async () => {
+    it('previews the SFERA version that a message states, also when it yields nothing', async () => {
       const message = new File(
         [
           '<?xml version="1.0"?>\n<SFERA_G2B_ReplyMessage>\n' +
@@ -240,27 +262,28 @@ describe('WorkspaceStore', () => {
         'reply.xml',
       );
 
-      await store.upload([message, JP]);
+      await store.stageUpload([message, JP]);
 
-      expect(store.importRows().at(-1)).toEqual({
+      expect(store.uploadPreview()?.[0]).toEqual({
+        sourceIndex: 0,
         sourceFile: 'reply.xml',
         root: 'SFERA_G2B_ReplyMessage',
         size: message.size,
         sferaVersion: '3.00',
-        status: 'skipped',
+        effect: 'skipped',
         skipReason: { kind: 'noJourneyFiles' },
       });
     });
 
-    it('records no SFERA version when a message states an empty one', async () => {
+    it('previews no SFERA version when a message states an empty one', async () => {
       const message = new File(
         ['<SFERA_G2B_ReplyMessage><MessageHeader SFERA_version=""/></SFERA_G2B_ReplyMessage>'],
         'reply.xml',
       );
 
-      await store.upload([message]);
+      await store.stageUpload([message]);
 
-      expect(store.importRows()[0]).not.toHaveProperty('sferaVersion');
+      expect(store.uploadPreview()?.[0]).not.toHaveProperty('sferaVersion');
     });
 
     it('accepts a file with invalid content', async () => {
@@ -269,9 +292,9 @@ describe('WorkspaceStore', () => {
         'invalid.xml',
       );
 
-      await store.upload([invalid]);
+      await upload([invalid]);
 
-      expect(store.importRows().map((row) => row.status)).toEqual(['inJourney']);
+      expect(store.journeyFiles().map((row) => row.fileName)).toEqual(['invalid.xml']);
       expect(store.journeyLoaded()).toBe(true);
     });
 
@@ -282,21 +305,23 @@ describe('WorkspaceStore', () => {
         'SFERA_TC_OTHER.xml',
       );
 
-      await store.upload([JP, TC, secondJourneyProfile, secondTrainCharacteristics]);
+      await store.stageUpload([JP, TC, secondJourneyProfile, secondTrainCharacteristics]);
 
       expect(
-        store.importRows().map(({ fileName, status, replacedBy }) => ({
+        store.uploadPreview()?.map(({ fileName, effect, replacedBy }) => ({
           fileName,
-          status,
+          effect,
           replacedBy,
         })),
       ).toEqual([
-        { fileName: 'SFERA_TC_TEST.xml', status: 'inJourney', replacedBy: undefined },
-        { fileName: 'SFERA_JP_OTHER.xml', status: 'inJourney', replacedBy: undefined },
-        { fileName: 'SFERA_TC_OTHER.xml', status: 'inJourney', replacedBy: undefined },
-        { fileName: 'SFERA_JP_TEST.xml', status: 'outOfJourney', replacedBy: 'SFERA_JP_OTHER.xml' },
+        { fileName: 'SFERA_JP_TEST.xml', effect: 'skipped', replacedBy: 'SFERA_JP_OTHER.xml' },
+        { fileName: 'SFERA_TC_TEST.xml', effect: 'new', replacedBy: undefined },
+        { fileName: 'SFERA_JP_OTHER.xml', effect: 'new', replacedBy: undefined },
+        { fileName: 'SFERA_TC_OTHER.xml', effect: 'new', replacedBy: undefined },
       ]);
-      expect(store.importRows().at(-1)).not.toHaveProperty('diagnostics');
+
+      await store.confirmUpload();
+
       expect(Object.keys(await unzip(store.exportArchive().blob))).toEqual([
         'SFERA_TC_TEST.xml',
         'SFERA_JP_OTHER.xml',
@@ -307,14 +332,17 @@ describe('WorkspaceStore', () => {
     it('lets the later of two equal SegmentProfiles in one upload win', async () => {
       const copy = new File([shortSegment.replace('Chilchberg', 'Chilchberg Nord')], 'copy.xml');
 
-      await store.upload([SP_SHORT, copy]);
+      await store.stageUpload([SP_SHORT, copy]);
 
-      expect(store.reviewFiles().map((file) => file.fileName)).toEqual(['copy.xml']);
-      expect(store.importRows().at(-1)).toMatchObject({
+      expect(store.uploadPreview()?.[0]).toMatchObject({
         fileName: 'SFERA_SP_SHORT.xml',
-        status: 'outOfJourney',
+        effect: 'skipped',
         replacedBy: 'copy.xml',
       });
+
+      await store.confirmUpload();
+
+      expect(store.reviewFiles().map((file) => file.fileName)).toEqual(['copy.xml']);
       expect(await exported('copy.xml')).toContain('Chilchberg Nord');
     });
 
@@ -324,9 +352,9 @@ describe('WorkspaceStore', () => {
         'SFERA_SP_OTHER.xml',
       );
 
-      await store.upload([JP, SP_LONG, other]);
+      await upload([JP, SP_LONG, other]);
 
-      expect(store.importRows()[2]).toEqual(
+      expect(store.journeyFiles()[2]).toEqual(
         bareRow(other, 'SegmentProfile', { diagnostics: { errors: 0, warnings: 1 } }),
       );
     });
@@ -334,31 +362,39 @@ describe('WorkspaceStore', () => {
     it('counts a reference to a skipped SegmentProfile as an error of the JourneyProfile', async () => {
       const brokenLong = new File(['<SegmentProfile SP_ID="SP_LONG">'], 'SFERA_SP_LONG.xml');
 
-      await store.upload([JP, brokenLong, SP_SHORT]);
+      await upload([JP, brokenLong, SP_SHORT]);
 
-      expect(store.importRows()[0].diagnostics).toEqual({ errors: 2, warnings: 0 });
-      expect(store.importRows().at(-1)).not.toHaveProperty('diagnostics');
+      expect(store.journeyFiles()).toHaveLength(2);
+      expect(store.journeyFiles()[0].diagnostics).toEqual({ errors: 2, warnings: 0 });
     });
 
-    it('counts no diagnostic about the Journey as a whole', async () => {
-      await store.upload([TC]);
+    it('gives a diagnostic about the Journey as a whole as a Journey problem, and counts it on no file', async () => {
+      await upload([TC]);
 
-      expect(store.importRows().map((row) => row.diagnostics)).toEqual([
+      expect(store.journeyFiles().map((row) => row.diagnostics)).toEqual([
         { errors: 0, warnings: 0 },
+      ]);
+      expect(store.lint().journeyProblems).toEqual([
+        {
+          ruleId: 'journey-profile-present',
+          severity: 'warning',
+          message: 'The Journey has no JourneyProfile.',
+          hint: 'Add a JourneyProfile that references the SegmentProfiles of the Journey.',
+        },
       ]);
     });
 
     it('updates the lint counts of a row after an edit', async () => {
-      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+      await upload([JP, SP_LONG, SP_SHORT, TC]);
 
       store.setLocationCode('tp:Alpwil', { countryCode: 'CH', primaryLocationCode: 'TOOLONGCODE' });
       await vi.waitFor(() => expect(store.lint().status).toBe('done'));
 
-      expect(store.importRows()[1].diagnostics?.errors).toBeGreaterThan(0);
+      expect(store.journeyFiles()[1].diagnostics?.errors).toBeGreaterThan(0);
     });
 
     it('shows no JourneyPoints without a JourneyProfile', async () => {
-      await store.upload([SP_LONG, SP_SHORT, TC]);
+      await upload([SP_LONG, SP_SHORT, TC]);
 
       expect(store.journeyLoaded()).toBe(true);
       expect(store.journeyPoints()).toEqual([]);
@@ -377,10 +413,10 @@ describe('WorkspaceStore', () => {
     );
 
     it('gives each Journey file of a reply its own row under its lifted name, with the reply as Source file', async () => {
-      await store.upload([replyMessage]);
+      await store.stageUpload([replyMessage]);
 
       expect(
-        store.importRows().map(({ fileName, root, sourceFile, sferaVersion, dropped }) => ({
+        store.uploadPreview()?.map(({ fileName, root, sourceFile, sferaVersion, dropped }) => ({
           fileName,
           root,
           sourceFile,
@@ -424,7 +460,11 @@ describe('WorkspaceStore', () => {
           dropped: undefined,
         },
       ]);
-      expect(store.importRows().map((row) => row.diagnostics)).toEqual([
+
+      await store.confirmUpload();
+
+      expect(store.journeyFiles().map((row) => row.sourceFile)).toEqual(Array(5).fill('reply.xml'));
+      expect(store.journeyFiles().map((row) => row.diagnostics)).toEqual([
         // The reference to SP_MISSING, and the constraint on Ghost.
         { errors: 2, warnings: 0 },
         { errors: 0, warnings: 0 },
@@ -433,13 +473,12 @@ describe('WorkspaceStore', () => {
         // The OwnTrain lacks its content.
         { errors: 1, warnings: 0 },
       ]);
-      expect(store.importRows()[1].segmentIndex).toBe(0);
-      expect(store.trainNumber()).toBe('9901');
+      expect(trainNumber()).toBe('9901');
       expect(store.journeyPoints().map((point) => point.key)).toContain('tp:Alpwil');
     });
 
     it('shows no difference in Review for a lifted file that the user did not touch', async () => {
-      await store.upload([replyMessage]);
+      await upload([replyMessage]);
 
       expect(store.reviewFiles().every((file) => !file.changed)).toBe(true);
       const texts = store.reviewTexts('SegmentProfile_SP_SHORT_v1.0.xml');
@@ -459,7 +498,7 @@ describe('WorkspaceStore', () => {
       );
       const related = new File(['<RelatedTrainInformation/>\n'], 'rti.xml');
 
-      await store.upload([JP, event, related]);
+      await upload([JP, event, related]);
 
       expect(store.reviewFiles()).toEqual([
         {
@@ -476,10 +515,10 @@ describe('WorkspaceStore', () => {
           '<?xml version="1.0" encoding="UTF-8"?>\n<G2B_EventPayload>\n    <JourneyProfile/>\n  </G2B_EventPayload>\n',
         'rti.xml': '<RelatedTrainInformation/>\n',
       });
-      expect(store.trainNumber()).toBe('9901');
+      expect(trainNumber()).toBe('9901');
     });
 
-    it('gives a Skipped Journey file and an error reply their rows', async () => {
+    it('previews a Skipped Journey file and an error reply, and keeps no record of them', async () => {
       const invalid = reply('invalid.xml', '<JourneyProfile JP_Status="Invalid"/>', shortSegment);
       const error = reply(
         'error.xml',
@@ -487,33 +526,46 @@ describe('WorkspaceStore', () => {
         '<G2B_MessageResponse result="ERROR"><G2B_Error errorCode="13"/></G2B_MessageResponse>',
       );
 
-      await store.upload([invalid, error]);
+      await store.stageUpload([invalid, error]);
 
-      expect(store.importRows()).toEqual([
+      expect(store.uploadPreview()).toEqual([
         {
+          sourceIndex: 0,
+          fileName: 'invalid.xml',
+          root: 'JourneyProfile',
+          sourceFile: 'invalid.xml',
+          sferaVersion: '4.00',
+          effect: 'skipped',
+          skippedStatus: 'Invalid',
+        },
+        {
+          sourceIndex: 1,
+          sourceFile: 'error.xml',
+          root: 'SFERA_G2B_ReplyMessage',
+          size: error.size,
+          sferaVersion: '4.00',
+          effect: 'skipped',
+          skipReason: { kind: 'errorReply', code: '13' },
+        },
+        {
+          sourceIndex: 0,
           fileName: 'SegmentProfile_SP_SHORT_v1.0.xml',
           root: 'SegmentProfile',
           sourceFile: 'invalid.xml',
           size: expect.any(Number),
           sferaVersion: '4.00',
-          status: 'inJourney',
-          diagnostics: { errors: 0, warnings: 1 },
+          effect: 'new',
         },
+      ]);
+
+      await store.confirmUpload();
+
+      expect(store.journeyFiles()).toEqual([
         {
-          fileName: 'invalid.xml',
-          root: 'JourneyProfile',
+          fileName: 'SegmentProfile_SP_SHORT_v1.0.xml',
+          root: 'SegmentProfile',
           sourceFile: 'invalid.xml',
-          sferaVersion: '4.00',
-          status: 'outOfJourney',
-          skippedStatus: 'Invalid',
-        },
-        {
-          sourceFile: 'error.xml',
-          root: 'SFERA_G2B_ReplyMessage',
-          size: error.size,
-          sferaVersion: '4.00',
-          status: 'skipped',
-          skipReason: { kind: 'errorReply', code: '13' },
+          diagnostics: { errors: 0, warnings: 1 },
         },
       ]);
     });
@@ -521,11 +573,13 @@ describe('WorkspaceStore', () => {
 
   describe('adding to the Journey', () => {
     it('keeps the JourneyProfile of one reply when a second reply brings the SegmentProfiles', async () => {
-      await store.upload([reply('jp-reply.xml', journeyProfile)]);
+      await upload([reply('jp-reply.xml', journeyProfile)]);
 
-      await store.upload([reply('sp-reply.xml', longSegment, shortSegment)]);
+      await upload([reply('sp-reply.xml', longSegment, shortSegment)]);
 
-      expect(store.importRows().map(({ fileName, sourceFile }) => [fileName, sourceFile])).toEqual([
+      expect(
+        store.journeyFiles().map(({ fileName, sourceFile }) => [fileName, sourceFile]),
+      ).toEqual([
         ['JourneyProfile_9901_v1.xml', 'jp-reply.xml'],
         ['SegmentProfile_SP_LONG_v1.0.xml', 'sp-reply.xml'],
         ['SegmentProfile_SP_SHORT_v1.0.xml', 'sp-reply.xml'],
@@ -534,31 +588,31 @@ describe('WorkspaceStore', () => {
     });
 
     it('keeps both replies when they come in one upload', async () => {
-      await store.upload([
+      await upload([
         reply('jp-reply.xml', journeyProfile),
         reply('sp-reply.xml', longSegment, shortSegment),
       ]);
 
-      expect(store.importRows()).toHaveLength(3);
+      expect(store.journeyFiles()).toHaveLength(3);
     });
 
-    it('keeps the rows of every upload, also the Skipped source files', async () => {
-      await store.upload([JP, BROKEN]);
+    it('keeps the rows of every upload, and no record of a Skipped source file', async () => {
+      await upload([JP, BROKEN]);
 
-      await store.upload([SP_LONG]);
+      await upload([SP_LONG]);
 
-      expect(store.importRows().map(({ sourceFile, status }) => [sourceFile, status])).toEqual([
-        ['SFERA_JP_TEST.xml', 'inJourney'],
-        ['SFERA_SP_LONG.xml', 'inJourney'],
-        ['not-well-formed.xml', 'skipped'],
+      expect(store.journeyFiles().map((row) => row.sourceFile)).toEqual([
+        'SFERA_JP_TEST.xml',
+        'SFERA_SP_LONG.xml',
       ]);
+      expect(store.uploadPreview()).toBeUndefined();
     });
 
     it('adds the files of a second upload and keeps the edits of the files it does not replace', async () => {
-      await store.upload([JP, SP_LONG]);
+      await upload([JP, SP_LONG]);
       store.setServicePointName('tp:Alpwil', 'Alpwil Dorf');
 
-      await store.upload([SP_SHORT, TC]);
+      await upload([SP_SHORT, TC]);
 
       expect(store.reviewFiles().map(({ fileName, changed }) => [fileName, changed])).toEqual([
         ['SFERA_JP_TEST.xml', false],
@@ -567,7 +621,7 @@ describe('WorkspaceStore', () => {
         ['SFERA_TC_TEST.xml', false],
       ]);
       expect(servicePoint('tp:Alpwil').name).toBe('Alpwil Dorf');
-      expect(store.trainNumber()).toBe('9901');
+      expect(trainNumber()).toBe('9901');
     });
 
     it.each([
@@ -581,9 +635,9 @@ describe('WorkspaceStore', () => {
         [shortSegment.replace('SP_VersionMajor="1" SP_VersionMinor="0"', versions)],
         'other.xml',
       );
-      await store.upload([SP_SHORT]);
+      await upload([SP_SHORT]);
 
-      await store.upload([other]);
+      await upload([other]);
 
       expect(store.reviewFiles().map((file) => file.fileName)).toEqual(
         replaces ? ['other.xml'] : ['SFERA_SP_SHORT.xml', 'other.xml'],
@@ -597,8 +651,8 @@ describe('WorkspaceStore', () => {
           `sp-876-v${major}.xml`,
         );
 
-      await store.upload([version('1')]);
-      await store.upload([version('2')]);
+      await upload([version('1')]);
+      await upload([version('2')]);
 
       expect(store.reviewFiles().map((file) => file.fileName)).toEqual([
         'sp-876-v1.xml',
@@ -612,9 +666,9 @@ describe('WorkspaceStore', () => {
         [trainCharacteristics.replace('TC_ID="TC_TEST"', 'TC_ID="TC_OTHER"')],
         'tc-other.xml',
       );
-      await store.upload([TC]);
+      await upload([TC]);
 
-      await store.upload([sameTc, otherTc]);
+      await upload([sameTc, otherTc]);
 
       expect(store.reviewFiles().map((file) => file.fileName)).toEqual([
         'tc-again.xml',
@@ -627,29 +681,29 @@ describe('WorkspaceStore', () => {
         [journeyProfile.replace('9901', '1234').replace('JP_Version="1"', 'JP_Version="7"')],
         'jp-other.xml',
       );
-      await store.upload([SP_LONG, JP, TC]);
+      await upload([SP_LONG, JP, TC]);
 
-      await store.upload([other]);
+      await upload([other]);
 
       expect(store.reviewFiles().map((file) => file.fileName)).toEqual([
         'SFERA_SP_LONG.xml',
         'jp-other.xml',
         'SFERA_TC_TEST.xml',
       ]);
-      expect(store.trainNumber()).toBe('1234');
-      expect(store.importRows()[1]).toMatchObject({
+      expect(trainNumber()).toBe('1234');
+      expect(store.journeyFiles()[1]).toMatchObject({
         fileName: 'jp-other.xml',
         replaced: { fileName: 'SFERA_JP_TEST.xml', edited: false },
       });
     });
 
     it('names a replaced file that had edits, and gives the new file its own Baseline', async () => {
-      await store.upload([JP, SP_LONG]);
+      await upload([JP, SP_LONG]);
       store.setServicePointName('tp:Alpwil', 'Alpwil Dorf');
 
-      await store.upload([new File([longSegment], 'long-again.xml')]);
+      await upload([new File([longSegment], 'long-again.xml')]);
 
-      expect(store.importRows()[1]).toMatchObject({
+      expect(store.journeyFiles()[1]).toMatchObject({
         fileName: 'long-again.xml',
         replaced: { fileName: 'SFERA_SP_LONG.xml', edited: true },
       });
@@ -666,9 +720,9 @@ describe('WorkspaceStore', () => {
           [`<RelatedTrainInformation><OwnTrain>${train}</OwnTrain></RelatedTrainInformation>`],
           fileName,
         );
-      await store.upload([related('a.xml', '1'), related('b.xml', '2')]);
+      await upload([related('a.xml', '1'), related('b.xml', '2')]);
 
-      await store.upload([related('a.xml', '3'), related('c.xml', '2')]);
+      await upload([related('a.xml', '3'), related('c.xml', '2')]);
 
       expect(store.reviewFiles().map((file) => file.fileName)).toEqual(['a.xml', 'b.xml', 'c.xml']);
       expect(await exported('a.xml')).toContain('<OwnTrain>3</OwnTrain>');
@@ -679,15 +733,15 @@ describe('WorkspaceStore', () => {
         [shortSegment.replace('SP_ID="SP_SHORT"', 'SP_ID="SP_OTHER"')],
         'SFERA_SP_SHORT.xml',
       );
-      await store.upload([SP_SHORT]);
+      await upload([SP_SHORT]);
 
-      await store.upload([other]);
+      await upload([other]);
 
       expect(store.reviewFiles().map((file) => file.fileName)).toEqual([
         'SFERA_SP_SHORT.xml',
         'SFERA_SP_SHORT_2.xml',
       ]);
-      expect(store.importRows()[1]).toMatchObject({
+      expect(store.journeyFiles()[1]).toMatchObject({
         fileName: 'SFERA_SP_SHORT_2.xml',
         sourceFile: 'SFERA_SP_SHORT.xml',
         renamedFrom: 'SFERA_SP_SHORT.xml',
@@ -704,37 +758,398 @@ describe('WorkspaceStore', () => {
           [`<RelatedTrainInformation><OwnTrain>${train}</OwnTrain></RelatedTrainInformation>`],
           'a.xml',
         );
-      await store.upload([new File(['<SegmentProfile SP_ID="X" SP_VersionMajor="1"/>'], 'a.xml')]);
-      await store.upload([related('1')]);
+      await upload([new File(['<SegmentProfile SP_ID="X" SP_VersionMajor="1"/>'], 'a.xml')]);
+      await upload([related('1')]);
 
-      await store.upload([related('2')]);
+      await upload([related('2')]);
 
       expect(store.reviewFiles().map((file) => file.fileName)).toEqual(['a.xml', 'a_2.xml']);
       expect(await exported('a_2.xml')).toContain('<OwnTrain>2</OwnTrain>');
     });
 
-    it('empties the Journey, its edits and the Import summary on clear', async () => {
-      await store.upload([JP, SP_LONG, BROKEN]);
+    it('empties the Journey and its edits on clear', async () => {
+      await upload([JP, SP_LONG, BROKEN]);
       store.setServicePointName('tp:Alpwil', 'Alpwil Dorf');
 
       store.clear();
 
       expect(store.journeyLoaded()).toBe(false);
-      expect(store.importRows()).toEqual([]);
+      expect(store.journeyFiles()).toEqual([]);
       expect(store.reviewFiles()).toEqual([]);
       expect(store.journeyPoints()).toEqual([]);
-      expect(store.trainNumber()).toBeUndefined();
-      expect(store.lint()).toEqual({ status: 'done', problems: new Map() });
+      expect(trainNumber()).toBeUndefined();
+      expect(store.lint()).toEqual({ status: 'done', problems: new Map(), journeyProblems: [] });
 
-      await store.upload([SP_LONG]);
+      await upload([SP_LONG]);
       expect(store.reviewFiles().map(({ fileName, changed }) => [fileName, changed])).toEqual([
         ['SFERA_SP_LONG.xml', false],
       ]);
     });
   });
 
+  describe('staged upload', () => {
+    const longAgain = new File([longSegment], 'long-again.xml');
+
+    function previewed(): (string | undefined)[][] {
+      return (store.uploadPreview() ?? []).map(({ fileName, sourceFile, effect }) => [
+        fileName ?? sourceFile,
+        effect,
+      ]);
+    }
+
+    it('changes no Journey file while the upload is staged', async () => {
+      await upload([JP, SP_LONG]);
+      store.setServicePointName('tp:Alpwil', 'Alpwil Dorf');
+
+      await store.stageUpload([SP_SHORT, longAgain]);
+
+      expect(previewed()).toEqual([
+        ['long-again.xml', 'lost'],
+        ['SFERA_SP_SHORT.xml', 'new'],
+      ]);
+      expect(store.reviewFiles().map(({ fileName, changed }) => [fileName, changed])).toEqual([
+        ['SFERA_JP_TEST.xml', false],
+        ['SFERA_SP_LONG.xml', true],
+      ]);
+      expect(servicePoint('tp:Alpwil').name).toBe('Alpwil Dorf');
+    });
+
+    it('names the Journey file a file would replace, and flags lost edits once that file has an edit', async () => {
+      await upload([JP, SP_LONG]);
+      await store.stageUpload([longAgain]);
+
+      expect(store.uploadPreview()).toEqual([
+        {
+          sourceIndex: 0,
+          sourceFile: 'long-again.xml',
+          fileName: 'long-again.xml',
+          root: 'SegmentProfile',
+          size: longAgain.size,
+          effect: 'replace',
+          replaced: { fileName: 'SFERA_SP_LONG.xml', edited: false },
+        },
+      ]);
+
+      store.setServicePointName('tp:Alpwil', 'Alpwil Dorf');
+
+      expect(store.uploadPreview()?.[0]).toMatchObject({
+        effect: 'lost',
+        replaced: { fileName: 'SFERA_SP_LONG.xml', edited: true },
+      });
+    });
+
+    it('puts lost edits first, then skipped files, replacements and new files', async () => {
+      await upload([JP, SP_LONG, TC]);
+      store.setServicePointName('tp:Alpwil', 'Alpwil Dorf');
+
+      await store.stageUpload([
+        SP_SHORT,
+        new File([trainCharacteristics], 'tc-again.xml'),
+        BROKEN,
+        longAgain,
+      ]);
+
+      expect(previewed()).toEqual([
+        ['long-again.xml', 'lost'],
+        ['not-well-formed.xml', 'skipped'],
+        ['tc-again.xml', 'replace'],
+        ['SFERA_SP_SHORT.xml', 'new'],
+      ]);
+    });
+
+    it('says in the preview when a file enters under another name', async () => {
+      const other = new File(
+        [shortSegment.replace('SP_ID="SP_SHORT"', 'SP_ID="SP_OTHER"')],
+        'SFERA_SP_SHORT.xml',
+      );
+      await upload([SP_SHORT]);
+
+      await store.stageUpload([other]);
+
+      expect(store.uploadPreview()?.[0]).toMatchObject({
+        fileName: 'SFERA_SP_SHORT_2.xml',
+        renamedFrom: 'SFERA_SP_SHORT.xml',
+        effect: 'new',
+      });
+    });
+
+    it('removes a Source file from the upload with every Journey file it yields', async () => {
+      await store.stageUpload([reply('reply.xml', longSegment, shortSegment), TC, BROKEN]);
+      expect(previewed()).toHaveLength(4);
+
+      store.removeFromUpload(0);
+
+      expect(
+        store.uploadPreview()?.map(({ sourceIndex, sourceFile }) => [sourceIndex, sourceFile]),
+      ).toEqual([
+        [1, 'not-well-formed.xml'],
+        [0, 'SFERA_TC_TEST.xml'],
+      ]);
+    });
+
+    it('gives on confirm the Journey that the preview announced, and lints it at once', async () => {
+      await upload([JP, SP_LONG]);
+      store.setServicePointName('tp:Alpwil', 'Alpwil Dorf');
+      await store.stageUpload([longAgain, SP_SHORT, BROKEN]);
+      const entering = store
+        .uploadPreview()
+        ?.filter((row) => row.effect !== 'skipped')
+        .map((row) => row.fileName);
+
+      await store.confirmUpload();
+
+      expect(entering).toEqual(['long-again.xml', 'SFERA_SP_SHORT.xml']);
+      expect(store.uploadPreview()).toBeUndefined();
+      expect(store.journeyFiles()).toEqual([
+        bareRow(JP, 'JourneyProfile', { diagnostics: { errors: 2, warnings: 0 } }),
+        bareRow(longAgain, 'SegmentProfile', {
+          replaced: { fileName: 'SFERA_SP_LONG.xml', edited: true },
+        }),
+        bareRow(SP_SHORT, 'SegmentProfile'),
+      ]);
+      expect(servicePoint('tp:Alpwil').name).toBe('Alpwil');
+      expect(store.lint().status).toBe('done');
+    });
+
+    it('keeps the Journey as it was when the upload is discarded', async () => {
+      await upload([JP, SP_LONG]);
+      await store.stageUpload([longAgain, SP_SHORT]);
+
+      store.discardUpload();
+      await store.confirmUpload();
+
+      expect(store.uploadPreview()).toBeUndefined();
+      expect(store.journeyFiles().map((row) => row.fileName)).toEqual([
+        'SFERA_JP_TEST.xml',
+        'SFERA_SP_LONG.xml',
+      ]);
+    });
+
+    it('discards the staged upload on clear', async () => {
+      await upload([JP]);
+      await store.stageUpload([SP_LONG]);
+
+      store.clear();
+
+      expect(store.uploadPreview()).toBeUndefined();
+      expect(store.journeyLoaded()).toBe(false);
+    });
+
+    it('changes nothing on confirm when no file would enter the Journey', async () => {
+      await upload([JP]);
+      await store.stageUpload([BROKEN]);
+      const lintJourney = vi.spyOn(store, 'lintJourney');
+
+      await store.confirmUpload();
+
+      expect(lintJourney).not.toHaveBeenCalled();
+      expect(store.uploadPreview()).toBeUndefined();
+      expect(store.journeyFiles().map((row) => row.fileName)).toEqual(['SFERA_JP_TEST.xml']);
+    });
+  });
+
+  describe('creating Journey files', () => {
+    const newSegment = { spId: 'SP_NEW', versionMajor: '0', versionMinor: '0', length: '1200' };
+    const onlySegment: NewJourneyFiles = { segmentProfiles: [newSegment], imId: '0085', ruId: '' };
+    const newJourney: NewJourneyFiles = {
+      journeyProfileFileName: 'JP_NEW_v0.0.xml',
+      trainCharacteristicsId: 'TC_NEW',
+      segmentProfiles: [newSegment],
+      imId: '0085',
+      ruId: '1285',
+    };
+
+    /** The SP_ID and versions of each SegmentProfileReference of the Journey file. */
+    function references(fileName: string): (string | null)[][] {
+      const xml = new DOMParser().parseFromString(
+        store.journeyFileText(fileName) ?? '',
+        'application/xml',
+      );
+      return Array.from(xml.querySelectorAll('SegmentProfileReference'), (reference) => [
+        reference.getAttribute('SP_ID'),
+        reference.getAttribute('SP_VersionMajor'),
+        reference.getAttribute('SP_VersionMinor'),
+      ]);
+    }
+
+    it('creates a Journey from nothing, each file with an empty Baseline and without a Source file', async () => {
+      expect(store.createJourneyFiles(newJourney)).toEqual({ ok: true });
+
+      expect(
+        store.reviewFiles().map(({ fileName, root, changed }) => [fileName, root, changed]),
+      ).toEqual([
+        ['JP_NEW_v0.0.xml', 'JourneyProfile', true],
+        ['SP_NEW_v0.0.xml', 'SegmentProfile', true],
+        ['TC_NEW_v0.0.xml', 'TrainCharacteristics', true],
+      ]);
+      const texts = store.reviewTexts('SP_NEW_v0.0.xml');
+      expect(texts?.before).toBe('');
+      expect(texts?.after).toContain('SP_Length="1200"');
+      expect(store.journeyFiles().map((row) => row.sourceFile)).toEqual([
+        undefined,
+        undefined,
+        undefined,
+      ]);
+      expect(references('JP_NEW_v0.0.xml')).toEqual([['SP_NEW', '0', '0']]);
+      expect(Object.keys(await unzip(store.exportArchive().blob))).toEqual([
+        'JP_NEW_v0.0.xml',
+        'SP_NEW_v0.0.xml',
+        'TC_NEW_v0.0.xml',
+      ]);
+    });
+
+    it('lints the created files, and lint reports no error on them', async () => {
+      store.createJourneyFiles(newJourney);
+
+      await vi.waitFor(() => expect(store.lint().status).toBe('done'));
+
+      expect(store.journeyFiles().map((row) => row.diagnostics?.errors)).toEqual([0, 0, 0]);
+      expect(store.lint().journeyProblems).toEqual([]);
+    });
+
+    it('gives a created JourneyProfile a reference to every SegmentProfile of the Journey in upload order, then to the new ones', async () => {
+      await upload([SP_SHORT, SP_LONG]);
+
+      store.createJourneyFiles({ ...onlySegment, journeyProfileFileName: 'JP_NEW_v0.0.xml' });
+
+      expect(references('JP_NEW_v0.0.xml')).toEqual([
+        ['SP_SHORT', '1', '0'],
+        ['SP_LONG', '1', '0'],
+        ['SP_NEW', '0', '0'],
+      ]);
+      expect(store.missingSegmentProfiles()).toEqual([]);
+    });
+
+    it('appends a reference to the JourneyProfile of the Journey and keeps the rest of it byte for byte', async () => {
+      await upload([JP, SP_LONG, SP_SHORT]);
+      const before = store.journeyFileText('SFERA_JP_TEST.xml') ?? '';
+      const cut = before.indexOf('<General_JP_Information>');
+
+      expect(store.createJourneyFiles(onlySegment)).toEqual({ ok: true });
+
+      const after = store.journeyFileText('SFERA_JP_TEST.xml') ?? '';
+      expect(after.startsWith(before.slice(0, cut))).toBe(true);
+      expect(after.endsWith(before.slice(cut))).toBe(true);
+      expect(after.slice(cut, after.length - (before.length - cut))).toBe(
+        '<SegmentProfileReference SP_ID="SP_NEW" SP_VersionMajor="0" SP_VersionMinor="0">\n' +
+          '        <SP_Zone>\n' +
+          '            <IM_ID>0085</IM_ID>\n' +
+          '        </SP_Zone>\n' +
+          '    </SegmentProfileReference>\n\n    ',
+      );
+      expect(references('SFERA_JP_TEST.xml').at(-1)).toEqual(['SP_NEW', '0', '0']);
+      expect(store.reviewFiles().map(({ fileName, changed }) => [fileName, changed])).toEqual([
+        ['SFERA_JP_TEST.xml', true],
+        ['SFERA_SP_LONG.xml', false],
+        ['SFERA_SP_SHORT.xml', false],
+        ['SP_NEW_v0.0.xml', true],
+      ]);
+    });
+
+    it('lists a reference without a Journey file as missing, and resolves it with a SegmentProfile of its versions', async () => {
+      await upload([JP, SP_LONG, SP_SHORT]);
+      const [missing] = store.missingSegmentProfiles();
+      expect(store.missingSegmentProfiles()).toEqual([
+        { spId: 'SP_MISSING', versionMajor: '1', versionMinor: '0' },
+      ]);
+
+      store.createJourneyFiles({
+        segmentProfiles: [{ ...missing, length: '500' }],
+        imId: '1285',
+        ruId: '',
+      });
+
+      expect(store.missingSegmentProfiles()).toEqual([]);
+      expect(store.reviewFiles().at(-1)?.fileName).toBe('SP_MISSING_v1.0.xml');
+      expect(references('SFERA_JP_TEST.xml')).toEqual([
+        ['SP_LONG', '1', '0'],
+        ['SP_MISSING', '1', '0'],
+        ['SP_SHORT', '1', '0'],
+      ]);
+      expect(store.reviewFiles()[0].changed).toBe(false);
+    });
+
+    it('refuses an SP_ID and version that a SegmentProfile of the Journey has, and changes nothing', async () => {
+      await upload([JP, SP_SHORT]);
+      const before = store.journeyFileText('SFERA_JP_TEST.xml');
+
+      const result = store.createJourneyFiles({
+        segmentProfiles: [newSegment, { ...newSegment, spId: 'SP_SHORT', versionMajor: '1' }],
+        imId: '1285',
+        ruId: '',
+      });
+
+      expect(result).toEqual({
+        ok: false,
+        refusal: { reason: 'segmentProfileExists', spIds: ['SP_SHORT'] },
+      });
+      expect(store.reviewFiles().map((file) => file.fileName)).toEqual([
+        'SFERA_JP_TEST.xml',
+        'SFERA_SP_SHORT.xml',
+      ]);
+      expect(store.journeyFileText('SFERA_JP_TEST.xml')).toBe(before);
+    });
+
+    it('refuses a second JourneyProfile and a second TrainCharacteristics', async () => {
+      await upload([JP, TC]);
+
+      expect(
+        store.createJourneyFiles({ ...onlySegment, journeyProfileFileName: 'JP_NEW_v0.0.xml' }),
+      ).toEqual({ ok: false, refusal: { reason: 'journeyProfileExists' } });
+      expect(
+        store.createJourneyFiles({ ...onlySegment, trainCharacteristicsId: 'TC_NEW', ruId: '1' }),
+      ).toEqual({ ok: false, refusal: { reason: 'trainCharacteristicsExists' } });
+      expect(store.reviewFiles()).toHaveLength(2);
+    });
+
+    it('says what the Journey has, for what the flow may offer', async () => {
+      expect(store.journeyInventory()).toEqual({
+        hasJourneyProfile: false,
+        hasTrainCharacteristics: false,
+        segmentProfiles: [],
+      });
+
+      await upload([JP, SP_SHORT, TC]);
+
+      expect(store.journeyInventory()).toEqual({
+        hasJourneyProfile: true,
+        hasTrainCharacteristics: true,
+        segmentProfiles: [{ spId: 'SP_SHORT', versionMajor: '1', versionMinor: '0', imId: '1285' }],
+      });
+    });
+
+    it('suggests the IM_ID and the TC_RU_ID of the Journey files, and nothing without them', async () => {
+      expect(store.suggestedCompanyIds()).toEqual({ imId: '', ruId: '' });
+
+      await upload([new File(['<SegmentProfile SP_ID="X" SP_VersionMajor="1"/>'], 'x.xml')]);
+      expect(store.suggestedCompanyIds()).toEqual({ imId: '', ruId: '' });
+
+      await upload([SP_SHORT]);
+      expect(store.suggestedCompanyIds()).toEqual({ imId: '1285', ruId: '' });
+
+      await upload([TC]);
+      expect(store.suggestedCompanyIds()).toEqual({ imId: '1285', ruId: '1285' });
+    });
+
+    it('counts the content of a created file as edits that an upload would lose', async () => {
+      store.createJourneyFiles(onlySegment);
+
+      await store.stageUpload([
+        new File(
+          ['<SegmentProfile SP_ID="SP_NEW" SP_VersionMajor="0" SP_VersionMinor="0"/>'],
+          'sp-new.xml',
+        ),
+      ]);
+
+      expect(store.uploadPreview()?.[0]).toMatchObject({
+        effect: 'lost',
+        replaced: { fileName: 'SP_NEW_v0.0.xml', edited: true },
+      });
+    });
+  });
+
   describe('editing a Service Point', () => {
-    beforeEach(() => store.upload([JP, SP_LONG, SP_SHORT, TC]));
+    beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
 
     it('renames the TAF_TAP_Location, so every Service Point that refers to it changes', async () => {
       store.setServicePointName('tp:Bachtal', 'Bachtal Süd');
@@ -784,7 +1199,7 @@ describe('WorkspaceStore', () => {
   });
 
   describe('changing a location code', () => {
-    beforeEach(() => store.upload([JP, SP_LONG, SP_SHORT, TC]));
+    beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
 
     it('changes the TAF_TAP_Location and every TimingPoint that refers to it', async () => {
       expect(
@@ -850,7 +1265,7 @@ describe('WorkspaceStore', () => {
   });
 
   describe('typing a location', () => {
-    beforeEach(() => store.upload([JP, SP_LONG, SP_SHORT, TC]));
+    beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
 
     it('moves a Service Point within its SegmentProfile and shifts its TAF_TAP_Location there', async () => {
       store.setLocation('tp:Alpwil', 100);
@@ -894,7 +1309,7 @@ describe('WorkspaceStore', () => {
   });
 
   describe('dragging a JourneyPoint', () => {
-    beforeEach(() => store.upload([JP, SP_LONG, SP_SHORT, TC]));
+    beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
 
     function keys(): string[] {
       return store.journeyPoints().map((candidate) => candidate.key);
@@ -939,7 +1354,7 @@ describe('WorkspaceStore', () => {
   });
 
   describe('editing a Signal', () => {
-    beforeEach(() => store.upload([JP, SP_LONG, SP_SHORT, TC]));
+    beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
 
     it('sets the Signal name, and adds the physical characteristics when they are missing', async () => {
       store.setSignalName('sig:S3', 'E240');
@@ -983,7 +1398,7 @@ describe('WorkspaceStore', () => {
   });
 
   describe('adding a JourneyPoint', () => {
-    beforeEach(() => store.upload([JP, SP_LONG, SP_SHORT, TC]));
+    beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
 
     const neudorf = {
       kind: 'servicePoint',
@@ -1154,7 +1569,7 @@ describe('WorkspaceStore', () => {
     });
 
     it('adds the first JourneyPoint in the middle of the first SegmentProfile', async () => {
-      await store.upload([
+      await upload([
         new File(
           [
             '<JourneyProfile>\n    <SegmentProfileReference SP_ID="SP_EMPTY" SP_VersionMajor="1" SP_VersionMinor="0"/>\n</JourneyProfile>\n',
@@ -1196,7 +1611,7 @@ describe('WorkspaceStore', () => {
           [`<SegmentProfile SP_ID="${id}" SP_VersionMajor="1" SP_VersionMinor="0"${length}/>`],
           `${id}.xml`,
         );
-      await store.upload([
+      await upload([
         new File(
           [
             '<JourneyProfile><SegmentProfileReference SP_ID="SP_A" SP_VersionMajor="1" SP_VersionMinor="0"/><SegmentProfileReference SP_ID="SP_B" SP_VersionMajor="1" SP_VersionMinor="0"/></JourneyProfile>',
@@ -1218,7 +1633,7 @@ describe('WorkspaceStore', () => {
 
   describe('review', () => {
     it('lists every file in upload order as unchanged right after the upload', async () => {
-      await store.upload([SP_SHORT, TC, JP, SP_LONG]);
+      await upload([SP_SHORT, TC, JP, SP_LONG]);
 
       expect(store.reviewFiles()).toEqual([
         {
@@ -1249,7 +1664,7 @@ describe('WorkspaceStore', () => {
     });
 
     it('marks only the files that an edit changed', async () => {
-      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+      await upload([JP, SP_LONG, SP_SHORT, TC]);
 
       store.setServicePointName('tp:Alpwil', 'Alpwil Dorf');
 
@@ -1262,7 +1677,7 @@ describe('WorkspaceStore', () => {
     });
 
     it('marks a file that an edit changed back as unchanged', async () => {
-      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+      await upload([JP, SP_LONG, SP_SHORT, TC]);
 
       store.setServicePointName('tp:Alpwil', 'Alpwil Dorf');
       store.setServicePointName('tp:Alpwil', 'Alpwil');
@@ -1276,7 +1691,7 @@ describe('WorkspaceStore', () => {
         'split.xml',
       );
 
-      await store.upload([split]);
+      await upload([split]);
 
       expect(store.reviewFiles()[0].changed).toBe(false);
       expect(store.reviewTexts('split.xml')?.before).toBe(
@@ -1285,7 +1700,7 @@ describe('WorkspaceStore', () => {
     });
 
     it('gives the text before the edits and the text as exported', async () => {
-      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+      await upload([JP, SP_LONG, SP_SHORT, TC]);
 
       store.setServicePointName('tp:Alpwil', 'Alpwil Dorf');
 
@@ -1297,8 +1712,8 @@ describe('WorkspaceStore', () => {
     });
 
     it('reports a problem that an edit introduced, with its line in the exported file', async () => {
-      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
-      const baseline = await store.lintJourney();
+      await upload([JP, SP_LONG, SP_SHORT, TC]);
+      const { byFile: baseline } = await store.lintJourney();
       // The fixture journey references SP_MISSING and constrains Ghost on purpose; nothing else
       // is wrong yet.
       expect([...baseline.values()].flat().map((problem) => problem.ruleId)).toEqual(
@@ -1307,7 +1722,7 @@ describe('WorkspaceStore', () => {
 
       store.setLocationCode('tp:Alpwil', { countryCode: 'CH', primaryLocationCode: 'TOOLONGCODE' });
 
-      const problems = await store.lintJourney();
+      const { byFile: problems } = await store.lintJourney();
       expect([...problems.keys()]).toEqual([
         'SFERA_JP_TEST.xml',
         'SFERA_SP_LONG.xml',
@@ -1329,12 +1744,12 @@ describe('WorkspaceStore', () => {
     });
 
     it('lints a file that is not valid SFERA and names the line', async () => {
-      await store.upload([
+      await upload([
         new File(['<TrainCharacteristics>\n  <Unknown/>\n</TrainCharacteristics>\n'], 'tc.xml'),
         JP,
       ]);
 
-      const problems = (await store.lintJourney()).get('tc.xml') ?? [];
+      const problems = (await store.lintJourney()).byFile.get('tc.xml') ?? [];
 
       expect(problems.length).toBeGreaterThan(0);
       expect(problems[0]).toMatchObject({ ruleId: 'schema-validation', severity: 'error' });
@@ -1343,10 +1758,10 @@ describe('WorkspaceStore', () => {
     });
 
     it('lints the file with a special character as UTF-8', async () => {
-      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+      await upload([JP, SP_LONG, SP_SHORT, TC]);
       store.setServicePointName('tp:Alpwil', 'Zürich Höngg');
 
-      const problems = await store.lintJourney();
+      const { byFile: problems } = await store.lintJourney();
 
       expect(
         problems.get('SFERA_SP_LONG.xml')?.some((problem) => problem.ruleId === 'well-formedness'),
@@ -1360,7 +1775,7 @@ describe('WorkspaceStore', () => {
     const ruleIds = () => [...(store.lint().problems?.values() ?? [])].flat().map((p) => p.ruleId);
 
     it('lints the Journey as soon as the upload is in', async () => {
-      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+      await upload([JP, SP_LONG, SP_SHORT, TC]);
 
       expect(store.lint().status).toBe('done');
       // The fixture journey references SP_MISSING and constrains Ghost on purpose; nothing else
@@ -1369,7 +1784,7 @@ describe('WorkspaceStore', () => {
     });
 
     it('lints once, 150 ms after the last of several edits', async () => {
-      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+      await upload([JP, SP_LONG, SP_SHORT, TC]);
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       const lintJourney = vi.spyOn(store, 'lintJourney');
 
@@ -1394,10 +1809,10 @@ describe('WorkspaceStore', () => {
     });
 
     it('drops a lint result for an older revision of the Journey', async () => {
-      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+      await upload([JP, SP_LONG, SP_SHORT, TC]);
       const before = store.lint().problems;
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-      let finish!: (problems: ReadonlyMap<string, readonly ReviewProblem[]>) => void;
+      let finish!: (result: LintResult) => void;
       vi.spyOn(store, 'lintJourney').mockReturnValueOnce(
         new Promise((resolve) => (finish = resolve)),
       );
@@ -1405,23 +1820,23 @@ describe('WorkspaceStore', () => {
       store.setServicePointName('tp:Alpwil', 'Alpwil Dorf');
       await vi.advanceTimersByTimeAsync(150);
       store.setServicePointName('tp:Alpwil', 'Alpwil Nord');
-      finish(new Map([['SFERA_SP_LONG.xml', []]]));
+      finish({ byFile: new Map([['SFERA_SP_LONG.xml', []]]), journeyWide: [] });
       await vi.advanceTimersByTimeAsync(0);
 
-      expect(store.lint()).toEqual({ status: 'checking', problems: before });
+      expect(store.lint()).toEqual({ status: 'checking', problems: before, journeyProblems: [] });
     });
 
     it('says when lint itself fails', async () => {
       vi.spyOn(store, 'lintJourney').mockRejectedValue(new Error('lint failed'));
 
-      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+      await upload([JP, SP_LONG, SP_SHORT, TC]);
 
-      expect(store.lint()).toEqual({ status: 'failed' });
+      expect(store.lint()).toEqual({ status: 'failed', journeyProblems: [] });
     });
   });
 
   describe('deleting a JourneyPoint', () => {
-    beforeEach(() => store.upload([JP, SP_LONG, SP_SHORT, TC]));
+    beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
 
     function keys(): string[] {
       return store.journeyPoints().map((candidate) => candidate.key);
@@ -1517,7 +1932,7 @@ describe('WorkspaceStore', () => {
     });
 
     it('removes only the constraint of the card when another card constrains the same TimingPoint', async () => {
-      await store.upload([
+      await upload([
         new File(
           [
             journeyProfile.replace(
@@ -1620,19 +2035,19 @@ describe('WorkspaceStore', () => {
 
   describe('export archive', () => {
     it('is named journey.zip without a JourneyProfile', async () => {
-      await store.upload([SP_LONG, TC]);
+      await upload([SP_LONG, TC]);
 
       expect(store.exportArchive().fileName).toBe('journey.zip');
     });
 
     it('leaves skipped files out', async () => {
-      await store.upload([BROKEN, TC, MESSAGE]);
+      await upload([BROKEN, TC, MESSAGE]);
 
       expect(Object.keys(await unzip(store.exportArchive().blob))).toEqual(['SFERA_TC_TEST.xml']);
     });
 
     it('zips every uploaded file under its uploaded name, named after the JourneyProfile', async () => {
-      await store.upload([SP_SHORT, TC, JP, SP_LONG]);
+      await upload([SP_SHORT, TC, JP, SP_LONG]);
 
       const archive = store.exportArchive();
 
@@ -1646,7 +2061,7 @@ describe('WorkspaceStore', () => {
     });
 
     it('gives back every untouched file with its uploaded content', async () => {
-      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+      await upload([JP, SP_LONG, SP_SHORT, TC]);
 
       expect(await unzip(store.exportArchive().blob)).toEqual({
         'SFERA_JP_TEST.xml': joinStartTags(journeyProfile),

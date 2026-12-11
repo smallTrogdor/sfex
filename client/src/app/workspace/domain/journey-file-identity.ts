@@ -1,5 +1,5 @@
 import { versionKey } from './profile-version';
-import type { JourneyFileRoot } from './import-row';
+import type { JourneyFileRoot } from './journey-file-root';
 
 /** The attributes that identify a SegmentProfile or a TrainCharacteristics, by root. */
 const IDENTIFICATION_PREFIXES: Partial<Record<JourneyFileRoot, string>> = {
