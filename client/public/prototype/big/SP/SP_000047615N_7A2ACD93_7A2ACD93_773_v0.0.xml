@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="566.0" SP_Name="47615N8834944_7A2ACD9360304305A0621F5D5AC36CD5_._." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000047615N_7A2ACD93_7A2ACD93_773">
+  <SP_Zone>
+    <IM_ID>0085</IM_ID>
+  </SP_Zone>
+  <SP_Points>
+    <Signal>
+      <Signal_ID signal_ID_Physical="86614" location="509.3"/>
+      <SignalFunction>entry</SignalFunction>
+      <SignalFunction>exit</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="A437"/>
+    </Signal>
+    <NetworkSpecificPoint identifier="4A9F6E31CE9748E29786199E53C9C1E6" location="3.8">
+      <teltsi_Company>0085</teltsi_Company>
+      <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">curvePoint</NSP_GroupName>
+      <NetworkSpecificParameter name="curvePointType" value="begin"/>
+      <NetworkSpecificParameter name="xmlCurveSpeed" value="&lt;curveSpeed xmlns=&quot;ch.sbb.tms.vad.imts.sferaapi.model.v0201.nsp.curvespeed&quot;&gt;&lt;speeds&gt;&lt;v trainSeries=&quot;R&quot; speed=&quot;70&quot;/&gt;&lt;v trainSeries=&quot;A&quot; speed=&quot;65&quot;/&gt;&lt;v trainSeries=&quot;D&quot; speed=&quot;65&quot;/&gt;&lt;v trainSeries=&quot;N&quot; speed=&quot;80&quot;/&gt;&lt;/speeds&gt;&lt;/curveSpeed&gt;"/>
+      <NetworkSpecificParameter name="curveType" value="stationExitCurve"/>
+    </NetworkSpecificPoint>
+    <NetworkSpecificPoint identifier="4A9F6E31CE9748E29786199E53C9C1E6" location="446.6">
+      <teltsi_Company>0085</teltsi_Company>
+      <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">curvePoint</NSP_GroupName>
+      <NetworkSpecificParameter name="curvePointType" value="end"/>
+    </NetworkSpecificPoint>
+  </SP_Points>
+  <SP_Areas/>
+  <SP_ContextInformation>
+    <KilometreReferencePoint location="509.3">
+      <KM_Reference kmRef="136.8544" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="446.6">
+      <KM_Reference kmRef="137.36" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="3.8">
+      <KM_Reference kmRef="137.36" virtualMarker="true"/>
+    </KilometreReferencePoint>
+  </SP_ContextInformation>
+</SegmentProfile>

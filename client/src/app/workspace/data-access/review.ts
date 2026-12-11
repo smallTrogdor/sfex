@@ -41,6 +41,9 @@ export interface ReviewText {
  * A diagnostic about the Journey as a whole has no file key, and the Review step does not show it
  * yet.
  */
+/** PROTOTYPE: the key under which the problems about the Journey as a whole are kept. */
+export const JOURNEY_WIDE_KEY = '';
+
 export async function lintTexts(texts: readonly ReviewText[]): Promise<ProblemsByKey> {
   const encoder = new TextEncoder();
   const diagnostics = await lint(
@@ -50,6 +53,17 @@ export async function lintTexts(texts: readonly ReviewText[]): Promise<ProblemsB
   for (const diagnostic of diagnostics) {
     if (diagnostic.key !== null) {
       problems.get(diagnostic.key)?.push(toProblem(diagnostic));
+    } else {
+      // PROTOTYPE: keep the Journey-wide diagnostics, so the file explorer can show them.
+      const journeyWide = problems.get(JOURNEY_WIDE_KEY) ?? [];
+      problems.set(JOURNEY_WIDE_KEY, journeyWide);
+      journeyWide.push({
+        ruleId: diagnostic.ruleId,
+        severity: diagnostic.severity,
+        message: diagnostic.message,
+        hint: diagnostic.hint,
+        line: 0,
+      });
     }
   }
   for (const list of problems.values()) {

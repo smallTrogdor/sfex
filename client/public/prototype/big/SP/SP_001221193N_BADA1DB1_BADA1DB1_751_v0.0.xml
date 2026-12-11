@@ -1,0 +1,76 @@
+<?xml version="1.0"?>
+<SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="4786.0" SP_Name="1221193N9678961_BADA1DB19229494CBC61348C030C0193_._." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="001221193N_BADA1DB1_BADA1DB1_751">
+  <SP_Zone>
+    <IM_ID>0085</IM_ID>
+  </SP_Zone>
+  <SP_Points>
+    <Signal>
+      <Signal_ID signal_ID_Physical="1452462" location="4586.1"/>
+      <SignalFunction>entry</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="A853"/>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="669461" location="3246.9"/>
+      <SignalFunction>block</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="P852"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="km" value="75.788"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="685464" location="2229.0"/>
+      <SignalFunction>block</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="P851"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="km" value="74.77"/>
+      </Signal_NSPs>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="685458" location="976.8"/>
+      <SignalFunction>block</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="P850"/>
+      <Signal_NSPs>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="km" value="73.521"/>
+      </Signal_NSPs>
+    </Signal>
+    <NetworkSpecificPoint identifier="CE9F6DABB5AD49F2933E094197545B09" location="1265.9">
+      <teltsi_Company>0085</teltsi_Company>
+      <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">curvePoint</NSP_GroupName>
+      <NetworkSpecificParameter name="curvePointType" value="begin"/>
+      <NetworkSpecificParameter name="xmlCurveSpeed" value="&lt;curveSpeed xmlns=&quot;ch.sbb.tms.vad.imts.sferaapi.model.v0201.nsp.curvespeed&quot;&gt;&lt;speeds&gt;&lt;v trainSeries=&quot;R&quot; speed=&quot;105&quot;/&gt;&lt;/speeds&gt;&lt;/curveSpeed&gt;"/>
+      <NetworkSpecificParameter name="curveType" value="curve"/>
+    </NetworkSpecificPoint>
+    <NetworkSpecificPoint identifier="CE9F6DABB5AD49F2933E094197545B09" location="1682.1">
+      <teltsi_Company>0085</teltsi_Company>
+      <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">curvePoint</NSP_GroupName>
+      <NetworkSpecificParameter name="curvePointType" value="end"/>
+    </NetworkSpecificPoint>
+  </SP_Points>
+  <SP_Areas/>
+  <SP_ContextInformation>
+    <KilometreReferencePoint location="3246.9">
+      <KM_Reference kmRef="75.7919" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="2229.0">
+      <KM_Reference kmRef="74.7717" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="1682.1">
+      <KM_Reference kmRef="73.81" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="4586.1">
+      <KM_Reference kmRef="77.1307" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="976.8">
+      <KM_Reference kmRef="73.525" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="1265.9">
+      <KM_Reference kmRef="73.81" virtualMarker="true"/>
+    </KilometreReferencePoint>
+  </SP_ContextInformation>
+</SegmentProfile>

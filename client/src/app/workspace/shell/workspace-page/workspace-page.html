@@ -1,43 +1,39 @@
+<!-- PROTOTYPE: the Lyne icon sidebar replaces the stepper. The variant of the file explorer comes from ?variant=. -->
 <sbb-header expanded>
   <img class="logo" src="logo.svg" alt="" width="32" height="32" />
   <h1 class="sbb-header-info"><strong>Sfera Explorer</strong></h1>
 </sbb-header>
 
-<main>
-  <sbb-stepper
-    class="steps"
-    aria-label="Journey editor steps"
-    (stepchange)="reviewing.set($event.selectedIndex === REVIEW_STEP)"
-  >
-    <sbb-step-label>Importieren</sbb-step-label>
-    <sbb-step>
-      <section class="step" aria-label="Journey files">
-        <app-journey-upload />
-        <div class="actions">
-          <sbb-button sbb-stepper-next [disabled]="!journeyLoaded()">Weiter</sbb-button>
-        </div>
+<sbb-icon-sidebar-container class="frame">
+  <sbb-icon-sidebar>
+    @for (entry of views; track entry.view) {
+      <sbb-icon-sidebar-button
+        [iconName]="entry.icon"
+        [attr.aria-label]="entry.label"
+        [attr.title]="entry.label"
+        [attr.aria-current]="view() === entry.view ? 'page' : null"
+        [class.sbb-active]="view() === entry.view"
+        (click)="view.set(entry.view)"
+      />
+    }
+  </sbb-icon-sidebar>
+  <sbb-icon-sidebar-content>
+    <main>
+      <section class="view" aria-label="Journey files" [hidden]="view() !== 'files'">
+        <app-prototype-file-explorer [variant]="variant()" />
       </section>
-    </sbb-step>
-
-    <sbb-step-label>Bearbeiten</sbb-step-label>
-    <sbb-step>
-      <section class="step" aria-label="Journey view">
+      <section class="view" aria-label="Journey view" [hidden]="view() !== 'edit'">
         <app-journey-view />
-        <div class="actions">
-          <sbb-secondary-button sbb-stepper-previous>Zurück</sbb-secondary-button>
-          <sbb-button sbb-stepper-next>Weiter</sbb-button>
-        </div>
       </section>
-    </sbb-step>
+      <section class="view" aria-label="Review and export" [hidden]="view() !== 'review'">
+        <app-journey-review [active]="view() === 'review'" />
+      </section>
+    </main>
+  </sbb-icon-sidebar-content>
+</sbb-icon-sidebar-container>
 
-    <sbb-step-label>Überprüfen</sbb-step-label>
-    <sbb-step>
-      <section class="step" aria-label="Review and export">
-        <app-journey-review [active]="reviewing()" />
-        <div class="actions">
-          <sbb-secondary-button sbb-stepper-previous>Zurück</sbb-secondary-button>
-        </div>
-      </section>
-    </sbb-step>
-  </sbb-stepper>
-</main>
+<app-prototype-bar
+  [variant]="variant()"
+  (variantChange)="setVariant($event)"
+  (sample)="loadSample($event)"
+/>

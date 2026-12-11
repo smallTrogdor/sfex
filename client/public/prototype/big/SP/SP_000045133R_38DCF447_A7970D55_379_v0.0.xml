@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="687.3" SP_Name="45133R1432958_38DCF4477D42457A8AB4C823A33437B7;A7970D550E5F4CDEA5F66F66BF07AFA8,ZUE_ZUE_BDB55360FBEA40A381437CE64F5BEBB8_BDB55360FBEA40A381437CE64F5BEBB8" SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000045133R_38DCF447_A7970D55_379">
+  <SP_Zone>
+    <IM_ID>0085</IM_ID>
+  </SP_Zone>
+  <SP_Points>
+    <TimingPoint TP_ID="325" location="337.3" TP_abbreviation="ZUE">
+      <TAF_TAP_LocationReference>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>3000</teltsi_LocationPrimaryCode>
+      </TAF_TAP_LocationReference>
+    </TimingPoint>
+    <Signal>
+      <Signal_ID signal_ID_Physical="78081" location="564.1"/>
+      <SignalFunction>intermediate</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="J33"/>
+    </Signal>
+  </SP_Points>
+  <SP_Areas>
+    <TAF_TAP_Location TAF_TAP_location_abbreviation="ZUE" TAF_TAP_location_type="station" startLocation="337.3" endLocation="337.3" startEndQualifier="StartsEnds">
+      <TAF_TAP_LocationIdent>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>3000</teltsi_LocationPrimaryCode>
+        <teltsi_PrimaryLocationName>Z&#xFC;rich HB</teltsi_PrimaryLocationName>
+      </TAF_TAP_LocationIdent>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="routeTableDataRelevant" value="true"/>
+        <NetworkSpecificParameter name="betweenBrackets" value="false"/>
+        <NetworkSpecificParameter name="km1" value="200.7"/>
+      </TAF_TAP_Location_NSP>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">stationProperty</NSP_GroupName>
+        <NetworkSpecificParameter name="xmlStationProperty" value="&lt;stationProperties xmlns=&quot;ch.sbb.tms.vad.imts.sferaapi.model.v0300.nsp.stationproperty&quot;&gt;&lt;stationProperty text=&quot;&amp;lt;b&amp;gt;A&quot; sign=&quot;Q&quot;&gt;&lt;speeds&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;105&quot; speed=&quot;40-30&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;115&quot; speed=&quot;40-30&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;125&quot; speed=&quot;40-30&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;135&quot; speed=&quot;40-30&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;150&quot; speed=&quot;40-30&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;50&quot; speed=&quot;40-30&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;60&quot; speed=&quot;40-30&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;65&quot; speed=&quot;40-30&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;70&quot; speed=&quot;40-30&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;75&quot; speed=&quot;40-30&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;80&quot; speed=&quot;40-30&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;85&quot; speed=&quot;40-30&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;95&quot; speed=&quot;40-30&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;105&quot; speed=&quot;40-30&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;115&quot; speed=&quot;40-30&quot;/&gt;&lt;v trainSeries=&quot;N&quot; brakeSeries=&quot;150&quot; speed=&quot;40-30&quot;/&gt;&lt;v trainSeries=&quot;N&quot; brakeSeries=&quot;180&quot; speed=&quot;40-30&quot;/&gt;&lt;/speeds&gt;&lt;/stationProperty&gt;&lt;stationProperty text=&quot;&amp;lt;i&amp;gt;(L&#xF6;wenstrasse)&quot;&gt;&lt;speeds/&gt;&lt;/stationProperty&gt;&lt;/stationProperties&gt;"/>
+      </TAF_TAP_Location_NSP>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">newLineSpeed</NSP_GroupName>
+        <NetworkSpecificParameter name="xmlNewLineSpeedOP" value="&lt;newLineSpeed xmlns=&quot;ch.sbb.tms.vad.imts.sferaapi.model.v0300.nsp.newlinespeed&quot;&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;105&quot; speed=&quot;105&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;115&quot; speed=&quot;115&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;125&quot; speed=&quot;120&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;135&quot; speed=&quot;120&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;150&quot; speed=&quot;120&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;50&quot; speed=&quot;-1000&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;60&quot; speed=&quot;-1000&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;65&quot; speed=&quot;30&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;70&quot; speed=&quot;35&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;75&quot; speed=&quot;70&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;80&quot; speed=&quot;70&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;85&quot; speed=&quot;80&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;95&quot; speed=&quot;100&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;105&quot; speed=&quot;100&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;115&quot; speed=&quot;100&quot;/&gt;&lt;v trainSeries=&quot;D&quot; brakeSeries=&quot;30&quot; speed=&quot;80&quot;/&gt;&lt;v trainSeries=&quot;N&quot; brakeSeries=&quot;150&quot; speed=&quot;-1000&quot;/&gt;&lt;v trainSeries=&quot;N&quot; brakeSeries=&quot;180&quot; speed=&quot;-1000&quot;/&gt;&lt;/newLineSpeed&gt;"/>
+      </TAF_TAP_Location_NSP>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">stationSpeed</NSP_GroupName>
+        <NetworkSpecificParameter name="xmlStationSpeed" value="&lt;stationSpeed xmlns=&quot;ch.sbb.tms.vad.imts.sferaapi.model.v0300.nsp.stationspeed&quot;&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;105&quot; speed=&quot;-1000/105&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;115&quot; speed=&quot;-1000/115&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;125&quot; speed=&quot;-1000/120&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;135&quot; speed=&quot;-1000/120&quot;/&gt;&lt;v trainSeries=&quot;R&quot; brakeSeries=&quot;150&quot; speed=&quot;-1000/120&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;50&quot; speed=&quot;-1000&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;60&quot; speed=&quot;-1000&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;65&quot; speed=&quot;-1000/30&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;70&quot; speed=&quot;-1000/35&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;75&quot; speed=&quot;-1000/70&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;80&quot; speed=&quot;-1000/70&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;85&quot; speed=&quot;-1000/80&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;95&quot; speed=&quot;-1000/100&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;105&quot; speed=&quot;-1000/100&quot;/&gt;&lt;v trainSeries=&quot;A&quot; brakeSeries=&quot;115&quot; speed=&quot;-1000/100&quot;/&gt;&lt;v trainSeries=&quot;D&quot; brakeSeries=&quot;30&quot; speed=&quot;-1000/80&quot;/&gt;&lt;v trainSeries=&quot;N&quot; brakeSeries=&quot;150&quot; speed=&quot;80/-1000&quot;/&gt;&lt;v trainSeries=&quot;N&quot; brakeSeries=&quot;180&quot; speed=&quot;80/-1000&quot;/&gt;&lt;/stationSpeed&gt;"/>
+        <NetworkSpecificParameter name="xmlGraduatedSpeedInfo" value="&lt;graduatedSpeedInfo xmlns=&quot;ch.sbb.tms.vad.imts.sferaapi.model.v0300.nsp.graduatedspeedinfo&quot;&gt;&lt;entries sourceGuid=&quot;935A608D514D4C46B5392F4D6501F219&quot;&gt;&lt;entry nSpeed=&quot;30&quot; roSpeed=&quot;30&quot; adSpeed=&quot;30&quot; text=&quot;Einfahrt ab H&#xF6;he Negrellisteg&quot;/&gt;&lt;entry nSpeed=&quot;---&quot; roSpeed=&quot;---&quot; adSpeed=&quot;---&quot; text=&quot;Fahrt auf Sicht&amp;lt;br&amp;gt;&amp;#10;Einfahrt bei beleuchtetem Besetztsignal ab Anfang Bahnsteig&quot;/&gt;&lt;/entries&gt;&lt;/graduatedSpeedInfo&gt;"/>
+      </TAF_TAP_Location_NSP>
+    </TAF_TAP_Location>
+  </SP_Areas>
+  <SP_ContextInformation>
+    <KilometreReferencePoint location="564.1">
+      <KM_Reference kmRef="200.8801" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="337.3">
+      <KM_Reference kmRef="200.6603" virtualMarker="true"/>
+    </KilometreReferencePoint>
+  </SP_ContextInformation>
+</SegmentProfile>

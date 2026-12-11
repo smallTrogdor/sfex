@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="399.5" SP_Name="150188N8829141_7A2ACD9360304305A0621F5D5AC36CD5_._." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000150188N_7A2ACD93_7A2ACD93_794">
+  <SP_Zone>
+    <IM_ID>0085</IM_ID>
+  </SP_Zone>
+  <SP_Points>
+    <Signal>
+      <Signal_ID signal_ID_Physical="86618" location="181.3"/>
+      <SignalFunction>entry</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="A436"/>
+    </Signal>
+  </SP_Points>
+  <SP_Areas/>
+  <SP_ContextInformation>
+    <KilometreReferencePoint location="181.3">
+      <KM_Reference kmRef="136.1475" virtualMarker="true"/>
+    </KilometreReferencePoint>
+  </SP_ContextInformation>
+</SegmentProfile>

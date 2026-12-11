@@ -1,6 +1,13 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { importSourceFile } from 'sfex-lint';
-import type { JourneyPointDraft, LocationCode, LocationCodeRefusal, StopSkipPass } from '../domain';
+import type {
+  ImportRow,
+  JourneyPointDraft,
+  LocationCode,
+  LocationCodeRefusal,
+  ReviewProblem,
+  StopSkipPass,
+} from '../domain';
 import {
   addJourneyPoint,
   placeAtGap,
@@ -31,8 +38,33 @@ import {
   type ReadSourceFile,
 } from './journey-import';
 import { indexJourney, projectJourney, type IndexedJourneyPoint } from './journey-projection';
-import { lintTexts, type JourneyLint, type ProblemsByKey, type ReviewFile } from './review';
+import {
+  JOURNEY_WIDE_KEY,
+  lintTexts,
+  type JourneyLint,
+  type ProblemsByKey,
+  type ReviewFile,
+} from './review';
 import { writeSferaFile, type JourneyFile } from './sfera-file';
+import { children, sameSegmentProfile } from './sfera-xml-lookup';
+
+/** PROTOTYPE: a SegmentProfileReference of the JourneyProfile and the Journey file it matches. */
+export interface SegmentReference {
+  readonly id: string;
+  readonly versionMajor: string;
+  readonly versionMinor: string;
+  /** The SegmentProfile file the reference matches. A missing SegmentProfile has none. */
+  readonly fileName?: string;
+}
+
+/** PROTOTYPE: a SegmentProfile of the Journey, for the references of a created JourneyProfile. */
+export interface SegmentProfileSummary {
+  readonly id: string;
+  readonly versionMajor: string;
+  readonly versionMinor: string;
+  readonly imId: string;
+  readonly fileName: string;
+}
 
 /**
  * How long lint waits after an edit. Each edit within this time starts the wait again, so a user
@@ -112,6 +144,73 @@ export class WorkspaceStore {
     suggestPrimaryLocationCode(sortJourneyFiles(this.documents())),
   );
 
+  /** PROTOTYPE: the Source files of an upload that waits for the user's confirmation. */
+  private readonly staged = signal<readonly ReadSourceFile[] | undefined>(undefined);
+  /**
+   * PROTOTYPE: what the waiting upload would do to the Journey, one row per Journey file and per
+   * file that import would keep out. Undefined while no upload waits.
+   */
+  readonly stagedRows = computed<readonly ImportRow[] | undefined>(() => {
+    const staged = this.staged();
+    if (!staged) {
+      return undefined;
+    }
+    const { journey, log } = addToJourney(
+      { documents: this.documents(), baselines: this.baselines() },
+      EMPTY_IMPORT_LOG,
+      this.currentTexts(),
+      staged,
+    );
+    const entering = [...log.entered].map(([fileName, record]): ImportRow => ({
+      fileName,
+      root: journey.documents.find((document) => document.fileName === fileName)?.root,
+      status: 'inJourney',
+      ...record,
+    }));
+    return [...entering, ...log.keptOut];
+  });
+  /** PROTOTYPE: the SegmentProfileReferences of the JourneyProfile, in its order. */
+  readonly segmentReferences = computed<readonly SegmentReference[]>(() => {
+    const files = sortJourneyFiles(this.documents());
+    return children(files.journeyProfile?.xml.documentElement, 'SegmentProfileReference').map(
+      (reference) => {
+        const match = files.segmentProfiles.find((document) =>
+          sameSegmentProfile(reference, document.xml.documentElement),
+        );
+        return {
+          id: reference.getAttribute('SP_ID') ?? '',
+          versionMajor: reference.getAttribute('SP_VersionMajor') ?? '',
+          versionMinor: reference.getAttribute('SP_VersionMinor') ?? '',
+          ...(match && { fileName: match.fileName }),
+        };
+      },
+    );
+  });
+  /** PROTOTYPE: the SegmentProfiles of the Journey in upload order. */
+  readonly segmentProfiles = computed<readonly SegmentProfileSummary[]>(() =>
+    this.documents()
+      .filter((document) => document.root === 'SegmentProfile')
+      .map(({ fileName, xml }) => ({
+        id: xml.documentElement.getAttribute('SP_ID') ?? '',
+        versionMajor: xml.documentElement.getAttribute('SP_VersionMajor') ?? '0',
+        versionMinor: xml.documentElement.getAttribute('SP_VersionMinor') ?? '0',
+        imId: xml.getElementsByTagName('IM_ID')[0]?.textContent?.trim() ?? '',
+        fileName,
+      })),
+  );
+  /** PROTOTYPE: the `IM_ID` and `TC_RU_ID` that the Add Journey files form suggests. */
+  readonly suggestedIds = computed(() => {
+    const first = (name: string): string =>
+      this.documents()
+        .map((document) => document.xml.getElementsByTagName(name)[0]?.textContent?.trim())
+        .find((text) => !!text) ?? '';
+    return { imId: first('IM_ID'), ruId: first('TC_RU_ID') };
+  });
+  /** PROTOTYPE: what lint reports about the Journey as a whole. */
+  readonly journeyProblems = computed<readonly ReviewProblem[]>(
+    () => this.lint().problems?.get(JOURNEY_WIDE_KEY) ?? [],
+  );
+
   /** Where a JourneyPoint added at the gap above JourneyPoint `gap` lands. */
   previewAdd(
     gap: number,
@@ -147,6 +246,71 @@ export class WorkspaceStore {
     if (upload !== this.uploadCount) {
       return;
     }
+    await this.enter(read);
+  }
+
+  /** PROTOTYPE: reads the Source files and holds them until the user confirms or discards them. */
+  async stageUpload(files: readonly File[]): Promise<void> {
+    const upload = ++this.uploadCount;
+    const read = await Promise.all(files.map(readSourceFile));
+    if (upload === this.uploadCount) {
+      this.staged.set(read);
+    }
+  }
+
+  /** PROTOTYPE: takes one Source file out of the waiting upload. */
+  removeStaged(sourceFile: string): void {
+    this.staged.update((staged) => staged?.filter((source) => source.fileName !== sourceFile));
+  }
+
+  discardStaged(): void {
+    this.staged.set(undefined);
+  }
+
+  /** PROTOTYPE: adds the waiting upload to the Journey. The files it keeps out leave no record. */
+  async confirmStaged(): Promise<void> {
+    const staged = this.staged();
+    this.staged.set(undefined);
+    if (staged && staged.length > 0) {
+      await this.enter(staged);
+    }
+  }
+
+  /**
+   * PROTOTYPE: appends a SegmentProfileReference to the JourneyProfile for each SegmentProfile.
+   * Does nothing without a JourneyProfile.
+   */
+  appendSegmentProfileReferences(
+    references: readonly { readonly id: string; readonly imId: string }[],
+  ): void {
+    const copies = this.copyDocuments();
+    const root = sortJourneyFiles(copies).journeyProfile?.xml.documentElement;
+    if (!root || references.length === 0) {
+      return;
+    }
+    const create = (name: string): Element =>
+      root.ownerDocument.createElementNS(root.namespaceURI, name);
+    for (const { id, imId } of references) {
+      const reference = create('SegmentProfileReference');
+      reference.setAttribute('SP_ID', id);
+      reference.setAttribute('SP_VersionMajor', '0');
+      reference.setAttribute('SP_VersionMinor', '0');
+      reference.setAttribute('SP_Direction', 'Nominal');
+      const zone = create('SP_Zone');
+      const im = create('IM_ID');
+      im.textContent = imId;
+      zone.append(im);
+      reference.append(zone);
+      const after =
+        children(root, 'SegmentProfileReference').at(-1) ??
+        children(root, 'TrainIdentification')[0];
+      root.insertBefore(reference, after ? after.nextSibling : root.firstChild);
+    }
+    this.commitEdit(copies);
+  }
+
+  /** Adds the read Source files to the Journey and lints. PROTOTYPE: kept-out files leave no row. */
+  private async enter(read: readonly ReadSourceFile[]): Promise<void> {
     const { journey, log } = addToJourney(
       { documents: this.documents(), baselines: this.baselines() },
       this.importLog(),
@@ -154,7 +318,7 @@ export class WorkspaceStore {
       read,
     );
     this.baselines.set(journey.baselines);
-    this.importLog.set(log);
+    this.importLog.set({ entered: log.entered, keptOut: [] });
     this.setDocuments(journey.documents);
     clearTimeout(this.lintTimer);
     await this.lintNow();
@@ -163,6 +327,7 @@ export class WorkspaceStore {
   /** Removes every Journey file, Baseline and edit, and the Import summary. */
   clear(): void {
     this.uploadCount += 1;
+    this.staged.set(undefined);
     clearTimeout(this.lintTimer);
     this.baselines.set(new Map());
     this.importLog.set(EMPTY_IMPORT_LOG);

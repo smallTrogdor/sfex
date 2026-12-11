@@ -1,35 +1,42 @@
-import { Component, inject, signal } from '@angular/core';
-import { SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SbbHeader } from '@sbb-esta/lyne-angular/header';
 import {
-  SbbStep,
-  SbbStepLabel,
-  SbbStepper,
-  SbbStepperNext,
-  SbbStepperPrevious,
-} from '@sbb-esta/lyne-angular/stepper';
+  SbbIconSidebar,
+  SbbIconSidebarButton,
+  SbbIconSidebarContainer,
+  SbbIconSidebarContent,
+} from '@sbb-esta/lyne-angular/icon-sidebar';
 import { WorkspaceStore } from '../../data-access';
 import { JourneyReview } from '../../feat/journey-review';
-import { JourneyUpload } from '../../feat/journey-upload';
 import { JourneyView } from '../../feat/journey-view';
+import {
+  loadSample,
+  PrototypeBar,
+  PrototypeFileExplorer,
+  VARIANTS,
+  type SampleKind,
+  type VariantKey,
+} from '../../feat/prototype-file-explorer';
 
-/** The position of the Review step in the stepper. */
-const REVIEW_STEP = 2;
+type View = 'files' | 'edit' | 'review';
 
-/** The editor flow: import the files, edit the Journey, review and export the files. */
+/**
+ * PROTOTYPE: the workspace with an icon sidebar in place of the stepper. Its three entries are
+ * the file explorer, the Journey view, and Review and export.
+ */
 @Component({
   imports: [
     JourneyReview,
-    JourneyUpload,
     JourneyView,
-    SbbButton,
+    PrototypeBar,
+    PrototypeFileExplorer,
     SbbHeader,
-    SbbSecondaryButton,
-    SbbStep,
-    SbbStepLabel,
-    SbbStepper,
-    SbbStepperNext,
-    SbbStepperPrevious,
+    SbbIconSidebar,
+    SbbIconSidebarButton,
+    SbbIconSidebarContainer,
+    SbbIconSidebarContent,
   ],
   providers: [WorkspaceStore],
   selector: 'app-workspace-page',
@@ -37,8 +44,36 @@ const REVIEW_STEP = 2;
   templateUrl: './workspace-page.html',
 })
 export class WorkspacePage {
-  protected readonly journeyLoaded = inject(WorkspaceStore).journeyLoaded;
-  /** Whether the user is on the Review step. Review compares the files only then. */
-  protected readonly reviewing = signal(false);
-  protected readonly REVIEW_STEP = REVIEW_STEP;
+  private readonly store = inject(WorkspaceStore);
+  private readonly router = inject(Router);
+  private readonly queryParams = toSignal(inject(ActivatedRoute).queryParamMap);
+
+  protected readonly views: readonly {
+    readonly view: View;
+    readonly icon: string;
+    readonly label: string;
+  }[] = [
+    { view: 'files', icon: 'document-text-small', label: 'Journey files' },
+    { view: 'edit', icon: 'pen-small', label: 'Edit the Journey' },
+    { view: 'review', icon: 'download-small', label: 'Review and export' },
+  ];
+  protected readonly view = signal<View>('files');
+
+  protected readonly variant = computed<VariantKey>(() => {
+    const key = this.queryParams()?.get('variant');
+    return VARIANTS.find((variant) => variant.key === key)?.key ?? 'A';
+  });
+
+  protected setVariant(variant: VariantKey): void {
+    void this.router.navigate([], {
+      queryParams: { variant },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  protected loadSample(kind: SampleKind): void {
+    this.view.set('files');
+    void loadSample(this.store, kind);
+  }
 }

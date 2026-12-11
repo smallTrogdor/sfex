@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<SegmentProfile SP_VersionMajor="0" SP_VersionMinor="0" SP_Length="1851.7" SP_Name="38351R8837063_FC3CE670AF604E71AA18167112EFD840_EINF_." SP_Status="Valid" UTC_Offset="60" SP_Gauge="1435" SP_ID="000038351R_FC3CE670_FC3CE670_265">
+  <SP_Zone>
+    <IM_ID>0085</IM_ID>
+  </SP_Zone>
+  <SP_Points>
+    <TimingPoint TP_ID="1892" location="701.0" TP_abbreviation="EINF">
+      <TAF_TAP_LocationReference>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>3510</teltsi_LocationPrimaryCode>
+      </TAF_TAP_LocationReference>
+    </TimingPoint>
+    <Signal>
+      <Signal_ID signal_ID_Physical="40963" location="549.7"/>
+      <SignalFunction>exit</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="G25"/>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="41534" location="1655.2"/>
+      <SignalFunction>entry</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="R604"/>
+    </Signal>
+  </SP_Points>
+  <SP_Areas>
+    <TAF_TAP_Location TAF_TAP_location_abbreviation="EINF" TAF_TAP_location_type="station" startLocation="701.0" endLocation="701.0" startEndQualifier="StartsEnds">
+      <TAF_TAP_LocationIdent>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>3510</teltsi_LocationPrimaryCode>
+        <teltsi_PrimaryLocationName>Einfang (Abzw)</teltsi_PrimaryLocationName>
+      </TAF_TAP_LocationIdent>
+      <TAF_TAP_Location_NSP>
+        <teltsi_Company>0085</teltsi_Company>
+        <NSP_GroupName xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:string">routeTableData</NSP_GroupName>
+        <NetworkSpecificParameter name="routeTableDataRelevant" value="false"/>
+        <NetworkSpecificParameter name="betweenBrackets" value="false"/>
+      </TAF_TAP_Location_NSP>
+    </TAF_TAP_Location>
+  </SP_Areas>
+  <SP_ContextInformation>
+    <KilometreReferencePoint location="549.7">
+      <KM_Reference kmRef="6.4712" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="1655.2">
+      <KM_Reference kmRef="5.3612" virtualMarker="true"/>
+    </KilometreReferencePoint>
+    <KilometreReferencePoint location="701.0">
+      <KM_Reference kmRef="6.3211" virtualMarker="true"/>
+    </KilometreReferencePoint>
+  </SP_ContextInformation>
+</SegmentProfile>
