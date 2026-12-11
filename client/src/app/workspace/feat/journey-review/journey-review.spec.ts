@@ -62,15 +62,19 @@ describe('JourneyReview', () => {
     page = fixture.nativeElement;
   });
 
+  /** What the lint stub reports for the Segment Profile. */
+  let lintProblems: readonly ReviewProblem[];
+
   /**
    * Uploads a Journey and opens the step. Lint is the subject of its own tests, so it reports
    * `problems` for the Segment Profile and nothing for the other files.
    */
   async function open(problems: readonly ReviewProblem[] = []): Promise<void> {
+    lintProblems = problems;
     vi.spyOn(store, 'lintJourney').mockImplementation(async () => {
       const byKey = new Map<string, readonly ReviewProblem[]>();
       for (const file of store.reviewFiles()) {
-        byKey.set(file.key, file.fileName === 'SFERA_SP.xml' ? problems : []);
+        byKey.set(file.key, file.fileName === 'SFERA_SP.xml' ? lintProblems : []);
       }
       return byKey;
     });
@@ -141,7 +145,20 @@ describe('JourneyReview', () => {
     expect(fileNames()).toEqual(['SFERA_JP.xml']);
   });
 
-  it('shows a lint error and its hint right below the line, and asks before exporting', async () => {
+  it('shows what lint reports after an edit, without leaving the step', async () => {
+    await open();
+    lintProblems = [PROBLEM];
+
+    await rename();
+    expect(page.querySelector('sbb-status')?.getAttribute('type')).toBe('pending');
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(page.querySelector('sbb-status')?.getAttribute('type')).toBe('error');
+    });
+  });
+
+  it('shows a lint error and its hint right below the line, and exports without asking', async () => {
     await open([PROBLEM]);
 
     expect(page.querySelector('sbb-status')?.getAttribute('type')).toBe('error');
@@ -159,9 +176,13 @@ describe('JourneyReview', () => {
     expect(annotation?.querySelector('.hint')?.textContent).toContain("Remove 'SP_Bogus'.");
     expect(annotation?.querySelector('.path')?.textContent).toContain('/SegmentProfile');
 
-    const dialog = page.querySelector<HTMLElement & { isOpen: boolean }>('sbb-dialog')!;
+    const download = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
     page.querySelector<HTMLElement>('.summary sbb-button')?.click();
-    await vi.waitFor(() => expect(dialog.isOpen).toBe(true));
+    expect(download).toHaveBeenCalledTimes(1);
+    expect((download.mock.contexts[0] as HTMLAnchorElement).download).toBe('SFERA_JP.zip');
+    expect(page.querySelector('sbb-dialog')).toBeNull();
   });
 
   it('shows a warning as a warning', async () => {

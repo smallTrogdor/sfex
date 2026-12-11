@@ -23,7 +23,7 @@
         }
       </span>
     </div>
-    <sbb-button type="button" (click)="requestExport(confirm)"> Export zip file </sbb-button>
+    <sbb-button type="button" (click)="exportArchive()"> Export zip file </sbb-button>
   </div>
 
   @if (lintFailed()) {
@@ -135,18 +135,4 @@
       }
     </section>
   </div>
-
-  <sbb-dialog #confirm="sbbDialog" accessibilityLabel="Export with errors">
-    <sbb-dialog-title>Export with errors?</sbb-dialog-title>
-    <sbb-dialog-close-button />
-    <sbb-dialog-content>
-      {{ filesWithErrors() === 1 ? '1 file has' : filesWithErrors() + ' files have' }}
-      {{ errorCount() === 1 ? '1 error' : errorCount() + ' errors' }}. The export is not blocked,
-      but the files may not work in tests.
-    </sbb-dialog-content>
-    <sbb-dialog-actions>
-      <sbb-secondary-button (click)="confirm.close()">Back to review</sbb-secondary-button>
-      <sbb-button (click)="exportAnyway(confirm)">Export anyway</sbb-button>
-    </sbb-dialog-actions>
-  </sbb-dialog>
 }

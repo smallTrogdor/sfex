@@ -1,11 +1,5 @@
-import { computed, Injectable, signal } from '@angular/core';
-import type {
-  JourneyPointDraft,
-  LocationCode,
-  LocationCodeRefusal,
-  ReviewProblem,
-  StopSkipPass,
-} from '../domain';
+import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import type { JourneyPointDraft, LocationCode, LocationCodeRefusal, StopSkipPass } from '../domain';
 import {
   addJourneyPoint,
   placeAtGap,
@@ -29,8 +23,14 @@ import {
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
 import { countDiagnostics, summarizeImport, type JourneyImport } from './journey-import';
 import { indexJourney, projectJourney, type IndexedJourneyPoint } from './journey-projection';
-import { lintTexts, type ReviewFile } from './review';
+import { lintTexts, type JourneyLint, type ProblemsByKey, type ReviewFile } from './review';
 import { readSferaFile, writeSferaFile, type JourneyFile } from './sfera-file';
+
+/**
+ * How long lint waits after an edit. Each edit within this time starts the wait again, so a user
+ * who types causes one lint run. #112 measured it.
+ */
+const LINT_DELAY_MS = 150;
 
 /** The one owner of the uploaded documents of the Journey. */
 @Injectable()
@@ -48,9 +48,21 @@ export class WorkspaceStore {
    * line do not show up as the user's edits.
    */
   private readonly baselines = signal<readonly string[]>([]);
-  /** The text of each document as exported. Nothing reads it, and nothing serializes, outside Review. */
+  /** The text of each document as exported. Lint and Review read it. */
   private readonly currentTexts = computed(() => this.documents().map(writeSferaFile));
   private uploadCount = 0;
+  /** Counts the changes of the documents. Lint keeps a result only for the latest revision. */
+  private readonly revision = signal(0);
+  /** The revision that the latest finished lint run checked, and its problems unless it failed. */
+  private readonly lintRun = signal<{
+    readonly revision: number;
+    readonly problems?: ProblemsByKey;
+  }>({ revision: 0, problems: new Map() });
+  private lintTimer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.lintTimer));
+  }
 
   /** The JourneyPoints of the Journey, in journey order. */
   readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
@@ -72,6 +84,14 @@ export class WorkspaceStore {
       root,
       changed: texts[index] !== baselines[index],
     }));
+  });
+  /** What lint reports on the Journey as it is now. */
+  readonly lint = computed<JourneyLint>(() => {
+    const { revision, problems } = this.lintRun();
+    if (revision !== this.revision()) {
+      return { status: 'checking', problems };
+    }
+    return problems ? { status: 'done', problems } : { status: 'failed' };
   });
   /** The primary location code that the form of a new Service Point starts with. */
   readonly suggestedPrimaryLocationCode = computed(() =>
@@ -98,14 +118,14 @@ export class WorkspaceStore {
     const files = sortJourneyFiles(copies);
     const result = addJourneyPoint(draft, files, indexJourney(files), gap, secureRandom);
     if (result.ok) {
-      this.documents.set(copies);
+      this.commitEdit(copies);
     }
     return result;
   }
 
   /**
-   * Replaces the whole Journey with the given files, then lints the Baselines and adds the counts
-   * to the Source files. When lint itself fails, the Source files go without counts.
+   * Replaces the whole Journey with the given files, then lints the Baselines at once and adds the
+   * counts to the Source files. When lint itself fails, the Source files go without counts.
    */
   async upload(files: readonly File[]): Promise<void> {
     const upload = ++this.uploadCount;
@@ -119,17 +139,12 @@ export class WorkspaceStore {
         result: readSferaFile(file.name, texts[index]),
       })),
     );
-    const baselines = journeyImport.documents.map(writeSferaFile);
-    this.documents.set(journeyImport.documents);
-    this.baselines.set(baselines);
+    this.baselines.set(journeyImport.documents.map(writeSferaFile));
     this.lastImport.set(journeyImport);
-    let problems: ReadonlyMap<string, readonly ReviewProblem[]>;
-    try {
-      problems = await lintTexts(baselines.map((text, index) => ({ key: String(index), text })));
-    } catch {
-      return;
-    }
-    if (upload === this.uploadCount) {
+    this.setDocuments(journeyImport.documents);
+    clearTimeout(this.lintTimer);
+    const problems = await this.lintNow();
+    if (problems && upload === this.uploadCount) {
       this.lastImport.set({ ...journeyImport, files: countDiagnostics(journeyImport, problems) });
     }
   }
@@ -145,7 +160,7 @@ export class WorkspaceStore {
    * Lints every file as it would be exported, and returns the problems by file key. Every file
    * has an entry. It rejects when lint itself fails, which is not a problem of a file.
    */
-  lintJourney(): Promise<ReadonlyMap<string, readonly ReviewProblem[]>> {
+  lintJourney(): Promise<ProblemsByKey> {
     return lintTexts(this.currentTexts().map((text, index) => ({ key: String(index), text })));
   }
 
@@ -233,9 +248,34 @@ export class WorkspaceStore {
     }
     const refusal = change(entry, files, entries);
     if (refusal === undefined) {
-      this.documents.set(copies);
+      this.commitEdit(copies);
     }
     return refusal;
+  }
+
+  /** Stores the edited documents, and lints them once no other edit follows within the delay. */
+  private commitEdit(documents: readonly JourneyFile[]): void {
+    this.setDocuments(documents);
+    clearTimeout(this.lintTimer);
+    this.lintTimer = setTimeout(() => void this.lintNow(), LINT_DELAY_MS);
+  }
+
+  private setDocuments(documents: readonly JourneyFile[]): void {
+    this.documents.set(documents);
+    this.revision.update((revision) => revision + 1);
+  }
+
+  /**
+   * Lints the Journey as it is now and keeps the result, unless the Journey changed meanwhile.
+   * Returns the problems, or nothing when lint itself failed.
+   */
+  private async lintNow(): Promise<ProblemsByKey | undefined> {
+    const revision = this.revision();
+    const problems = await this.lintJourney().catch(() => undefined);
+    if (revision === this.revision()) {
+      this.lintRun.set({ revision, problems });
+    }
+    return problems;
   }
 
   private copyDocuments(): JourneyFile[] {

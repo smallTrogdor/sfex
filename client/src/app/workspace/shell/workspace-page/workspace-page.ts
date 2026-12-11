@@ -38,7 +38,7 @@ const REVIEW_STEP = 2;
 })
 export class WorkspacePage {
   protected readonly journeyLoaded = inject(WorkspaceStore).journeyLoaded;
-  /** Whether the user is on the Review step. Review lints the files only then. */
+  /** Whether the user is on the Review step. Review compares the files only then. */
   protected readonly reviewing = signal(false);
   protected readonly REVIEW_STEP = REVIEW_STEP;
 }
