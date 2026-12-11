@@ -23,10 +23,23 @@ const TC = new File(['<TrainCharacteristics/>'], 'tc.xml');
 const BROKEN = new File(['<SegmentProfile>'], 'broken.xml');
 const DS_STORE = new File([new Uint8Array([0, 0, 0, 1, 66, 117, 100, 49])], '.DS_Store');
 const MESSAGE = new File(['<SFERA_G2B_ReplyMessage/>'], 'message.xml');
+const REQUEST = new File(['<SFERA_G2B_RequestMessage/>'], 'request.xml');
 
-function segmentProfile(id: string, fileName: string): File {
+function segmentProfile(id: string, fileName: string, extra = ''): File {
   return new File(
-    [`<SegmentProfile SP_ID="${id}" SP_VersionMajor="1" SP_VersionMinor="0"/>`],
+    [`<SegmentProfile SP_ID="${id}" SP_VersionMajor="1" SP_VersionMinor="0"${extra}/>`],
+    fileName,
+  );
+}
+
+/** A `SFERA_G2B_ReplyMessage` that carries the given elements. */
+function reply(fileName: string, ...payload: string[]): File {
+  return new File(
+    [
+      '<SFERA_G2B_ReplyMessage><MessageHeader SFERA_version="4.00"/><G2B_ReplyPayload>' +
+        payload.join('') +
+        '</G2B_ReplyPayload></SFERA_G2B_ReplyMessage>',
+    ],
     fileName,
   );
 }
@@ -55,13 +68,15 @@ describe('JourneyUpload', () => {
     await fixture.whenStable();
   }
 
+  function bar(): HTMLElement | null {
+    return page.querySelector('[aria-label="Add files to the Journey"]');
+  }
+
   async function dropOnBar(files: readonly File[]): Promise<void> {
     const transfer = new DataTransfer();
     files.forEach((file) => transfer.items.add(file));
     const upload = vi.spyOn(store, 'upload');
-    page
-      .querySelector('[aria-label="Replace the Journey"]')
-      ?.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true }));
+    bar()?.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true }));
     await upload.mock.results[0]?.value;
     upload.mockRestore();
     await fixture.whenStable();
@@ -77,6 +92,10 @@ describe('JourneyUpload', () => {
     ).map(([status, type, file, , diagnostics, note]) => [status, type, file, diagnostics, note]);
   }
 
+  function notes(): string[][] {
+    return rows().map(([, , file, , note]) => [file, note]);
+  }
+
   it('takes every dropped file and empties the Lyne list of picked files', async () => {
     const files = [JP, DS_STORE];
 
@@ -86,17 +105,18 @@ describe('JourneyUpload', () => {
     expect(dropzone()?.files ?? []).toEqual([]);
   });
 
+  it('names the accepted Source files in the label of the drop zone', () => {
+    const label = (dropzone() as { accessibilityLabel?: string } | null)?.accessibilityLabel;
+
+    expect(label).toContain('SFERA_G2B_ReplyMessage');
+    expect(label).toContain('RelatedTrainInformation');
+  });
+
   it('lists skipped files first, then the files with lint counts by type and journey order', async () => {
     await drop([TC, SP_A, BROKEN, JP, SP_OTHER, DS_STORE, SP_B, MESSAGE], dropzone());
 
     expect(rows()).toEqual([
-      [
-        'Skipped',
-        'SFERA_G2B_ReplyMessage',
-        'message.xml',
-        '',
-        'Unsupported root SFERA_G2B_ReplyMessage',
-      ],
+      ['Skipped', 'SFERA_G2B_ReplyMessage', 'message.xml', '', 'Carries no Journey files'],
       ['Skipped', '', 'broken.xml', '', 'Not well-formed XML'],
       ['Skipped', '', '.DS_Store', '', 'Not well-formed XML'],
       ['In Journey', 'JourneyProfile', 'jp.xml', '5 errors', ''],
@@ -107,28 +127,88 @@ describe('JourneyUpload', () => {
     ]);
   });
 
-  it('warns about a message whose SFERA version has another major number', async () => {
+  it('skips a message that Sfera Explorer does not take as an unsupported root', async () => {
+    await drop([REQUEST], dropzone());
+
+    expect(rows()).toEqual([
+      [
+        'Skipped',
+        'SFERA_G2B_RequestMessage',
+        'request.xml',
+        '',
+        'Unsupported root SFERA_G2B_RequestMessage',
+      ],
+    ]);
+  });
+
+  it('warns about a message whose SFERA version has another major number, and still imports it', async () => {
     const message = (fileName: string, version: string): File =>
       new File(
         [
-          `<SFERA_G2B_ReplyMessage><MessageHeader SFERA_version="${version}"/></SFERA_G2B_ReplyMessage>`,
+          `<SFERA_G2B_EventMessage><MessageHeader SFERA_version="${version}"/>` +
+            '<G2B_EventPayload/></SFERA_G2B_EventMessage>',
         ],
         fileName,
       );
 
     await drop([message('old.xml', '3.00'), message('new.xml', '4.01')], dropzone());
 
-    expect(rows().map(([, , file, , note]) => [file, note])).toEqual([
+    expect(rows().map(([status, , file, , note]) => [status, file, note])).toEqual([
       [
+        'In Journey',
         'old.xml',
-        'Unsupported root SFERA_G2B_ReplyMessage. The message states SFERA version 3.00. ' +
-          'Sfera Explorer follows SFERA 4.00. A version with another major number is not compatible.',
+        'Yields old.xml. The message states SFERA version 3.00. Sfera Explorer follows SFERA 4.00. ' +
+          'A version with another major number is not compatible.',
       ],
-      ['new.xml', 'Unsupported root SFERA_G2B_ReplyMessage'],
+      ['In Journey', 'new.xml', 'Yields new.xml'],
     ]);
   });
 
-  it('lists a JourneyProfile that a later one replaced last, and keeps both TrainCharacteristics', async () => {
+  it('lists the Journey files a message yields, the Skipped Journey files and the dropped content', async () => {
+    await drop(
+      [
+        reply(
+          'reply.xml',
+          '<JourneyProfile JP_Status="Invalid"/>',
+          '<SegmentProfile SP_ID="SP_A" SP_VersionMajor="1" SP_VersionMinor="0"/>',
+          '<SegmentProfile SP_ID="SP_B" SP_VersionMajor="1" SP_VersionMinor="0" SP_Status="Invalid"/>',
+          '<G2B_MessageResponse result="OK"/>',
+          '<PositionSpeed/>',
+        ),
+      ],
+      dropzone(),
+    );
+
+    expect(notes()).toEqual([
+      [
+        'reply.xml',
+        'Yields SegmentProfile_SP_A_v1.0.xml. ' +
+          'Skipped reply.xml with status Invalid. ' +
+          'Skipped SegmentProfile_SP_B_v1.0.xml with status Invalid. ' +
+          'Dropped G2B_MessageResponse, PositionSpeed',
+      ],
+    ]);
+  });
+
+  it('gives the error code of a reply that reports an error', async () => {
+    await drop(
+      [
+        reply(
+          'error.xml',
+          '<G2B_MessageResponse result="ERROR"><G2B_Error errorCode="13"/></G2B_MessageResponse>',
+        ),
+        reply('no-code.xml', '<G2B_MessageResponse result="ERROR"/>'),
+      ],
+      dropzone(),
+    );
+
+    expect(notes()).toEqual([
+      ['error.xml', 'The reply reports error 13'],
+      ['no-code.xml', 'The reply reports an error'],
+    ]);
+  });
+
+  it('lists a JourneyProfile that a later one of the same upload replaced last, and keeps both TrainCharacteristics', async () => {
     const secondJourneyProfile = new File([await JP.text()], 'jp-2.xml');
     const secondTrainCharacteristics = new File(['<TrainCharacteristics/>'], 'tc-2.xml');
 
@@ -138,25 +218,58 @@ describe('JourneyUpload', () => {
       ['In Journey', 'jp-2.xml'],
       ['In Journey', 'tc.xml'],
       ['In Journey', 'tc-2.xml'],
-      ['Replaced', 'jp.xml'],
+      ['Not in Journey', 'jp.xml'],
     ]);
     expect(rows().at(-1)).toEqual([
-      'Replaced',
+      'Not in Journey',
       'JourneyProfile',
       'jp.xml',
       '',
-      'Replaced by jp-2.xml',
+      'jp.xml replaced by jp-2.xml',
     ]);
   });
 
-  it('replaces the drop zone with a bar that names the train once a Journey is loaded', async () => {
-    expect(page.textContent).not.toContain('loaded from');
+  it('names the Journey file that a new one replaced, says when its edits are lost, and notes a rename', async () => {
+    const journeyProfile = new File(
+      [
+        '<JourneyProfile><SegmentProfileReference SP_ID="SP_T" SP_VersionMajor="1">' +
+          '<TimingPointConstraints><TimingPointReference><TP_ID_Reference TP_ID="T1"/>' +
+          '</TimingPointReference></TimingPointConstraints></SegmentProfileReference></JourneyProfile>',
+      ],
+      'jp.xml',
+    );
+    const timed = (fileName: string) =>
+      new File(
+        [
+          '<SegmentProfile SP_ID="SP_T" SP_VersionMajor="1">' +
+            '<SP_Points><TimingPoint TP_ID="T1" location="0"/></SP_Points></SegmentProfile>',
+        ],
+        fileName,
+      );
+    await drop([journeyProfile, timed('sp-t.xml'), SP_B], dropzone());
+    store.setLocation('tp:T1', 5);
+
+    await dropOnBar([
+      timed('sp-t-again.xml'),
+      new File([await JP.text()], 'jp-new.xml'),
+      segmentProfile('SP_C', 'sp-b.xml'),
+    ]);
+
+    expect(notes()).toEqual([
+      ['jp-new.xml', 'Replaces jp.xml'],
+      ['sp-t-again.xml', 'Replaces sp-t.xml, whose edits are lost'],
+      ['sp-b.xml', 'Renamed to sp-b_2.xml, because another Journey file has the name sp-b.xml'],
+    ]);
+  });
+
+  it('replaces the drop zone with a bar that names the train and says that a drop adds files', async () => {
+    expect(page.textContent).not.toContain('Journey files.');
 
     await drop([JP, SP_A, SP_B], dropzone());
 
     expect(dropzone()).toBeNull();
-    expect(page.querySelector('[aria-label="Replace the Journey"]')?.textContent).toContain(
-      'Train 719 loaded from 3 files. Drop files here to replace the Journey.',
+    expect(bar()?.textContent).toContain(
+      'Train 719 with 3 Journey files. Drop files here to add them to the Journey.',
     );
   });
 
@@ -196,6 +309,8 @@ describe('JourneyUpload', () => {
       'JourneyProfile 1',
       'SegmentProfile 3',
       'TrainCharacteristics 1',
+      'RelatedTrainInformation 0',
+      'G2B_EventPayload 0',
     ]);
 
     chip('Needs attention').click();
@@ -218,6 +333,27 @@ describe('JourneyUpload', () => {
     expect(fileNames()).toHaveLength(6);
   });
 
+  it('filters by auxiliary type, also the messages that yield one', async () => {
+    const related = new File(['<RelatedTrainInformation/>'], 'rti.xml');
+    const message = reply('reply.xml', '<RelatedTrainInformation/>');
+
+    await drop([related, message, TC], dropzone());
+    chip('RelatedTrainInformation').click();
+    await fixture.whenStable();
+
+    expect(fileNames()).toEqual(['rti.xml', 'reply.xml']);
+    expect(chips()).toContain('RelatedTrainInformation 2');
+  });
+
+  it('counts a row with a Skipped Journey file as needing attention', async () => {
+    await drop([new File(['<JourneyProfile JP_Status="Invalid"/>'], 'jp.xml')], dropzone());
+
+    expect(chips()[1]).toBe('Needs attention 1');
+    expect(rows()).toEqual([
+      ['Not in Journey', 'JourneyProfile', 'jp.xml', '', 'Skipped jp.xml with status Invalid'],
+    ]);
+  });
+
   it('narrows the rows to the file names that contain the search', async () => {
     await drop([JP, SP_A, SP_B, TC], dropzone());
     const search = page.querySelector<HTMLInputElement>('input[type="search"]');
@@ -238,12 +374,47 @@ describe('JourneyUpload', () => {
     expect(page.textContent).toContain('1 of 1 file, 2.0 kB in total.');
   });
 
-  it('replaces the Journey with the files dropped on the bar', async () => {
+  it('adds the files dropped on the bar to the Journey and lists only them', async () => {
     await drop([JP, SP_A], dropzone());
 
     await dropOnBar([TC]);
 
     expect(rows()).toEqual([['In Journey', 'TrainCharacteristics', 'tc.xml', '3 errors', '']]);
-    expect(page.textContent).toContain('Journey loaded from 1 file.');
+    expect(bar()?.textContent).toContain('Train 719 with 3 Journey files.');
+  });
+
+  describe('clearing the Journey', () => {
+    function dialog(): HTMLElement & { isOpen: boolean } {
+      return page.querySelector('sbb-dialog')!;
+    }
+
+    async function askToClear(): Promise<void> {
+      await drop([JP, SP_A], dropzone());
+      page.querySelector<HTMLElement>('.bar sbb-secondary-button.clear')!.click();
+      await vi.waitFor(() => expect(dialog().isOpen).toBe(true));
+    }
+
+    it('asks first and keeps the Journey on cancel', async () => {
+      await askToClear();
+
+      expect(page.querySelector('sbb-dialog-title')?.textContent?.trim()).toBe(
+        'Clear the Journey?',
+      );
+      page.querySelector<HTMLElement>('sbb-dialog-actions sbb-secondary-button')!.click();
+      await vi.waitFor(() => expect(dialog().isOpen).toBe(false));
+
+      expect(store.journeyLoaded()).toBe(true);
+    });
+
+    it('empties the Journey and shows the drop zone once confirmed', async () => {
+      await askToClear();
+
+      page.querySelector<HTMLElement>('sbb-dialog-actions sbb-button')!.click();
+      await vi.waitFor(() => expect(store.journeyLoaded()).toBe(false));
+      await fixture.whenStable();
+
+      expect(dropzone()).not.toBeNull();
+      expect(rows()).toEqual([]);
+    });
   });
 });

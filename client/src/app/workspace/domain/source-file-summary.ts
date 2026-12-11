@@ -1,6 +1,6 @@
 import { isCompatibleSferaVersion } from './sfera-version';
 
-/** The roots of the files that make up a Journey, in the order the import summary lists them. */
+/** The roots of the Profiles, in the order the Import summary lists them. */
 export const PROFILE_ROOTS = ['JourneyProfile', 'SegmentProfile', 'TrainCharacteristics'] as const;
 
 export type ProfileRoot = (typeof PROFILE_ROOTS)[number];
@@ -9,28 +9,66 @@ export function isProfileRoot(root: string): root is ProfileRoot {
   return (PROFILE_ROOTS as readonly string[]).includes(root);
 }
 
+/** The roots of the Journey files: the Profiles, then the auxiliary files. */
+export const JOURNEY_FILE_ROOTS = [
+  ...PROFILE_ROOTS,
+  'RelatedTrainInformation',
+  'G2B_EventPayload',
+] as const;
+
+export type JourneyFileRoot = (typeof JOURNEY_FILE_ROOTS)[number];
+
 /**
- * Whether the Journey file of a Source file is in the Journey. A skipped one is a Skipped source
- * file, and a replaced one gave way to a later file of the same upload.
+ * Whether a Journey file of the Source file is in the Journey. A skipped one is a Skipped source
+ * file. One out of the Journey yielded Journey files, but none of them entered: a later file of
+ * the same upload replaced them, or their status kept them out.
  */
-export type SourceFileStatus = 'inJourney' | 'replaced' | 'skipped';
+export type SourceFileStatus = 'inJourney' | 'outOfJourney' | 'skipped';
 
 /** Why a Skipped source file yields no Journey file. */
 export type SkipReason =
-  { readonly kind: 'notWellFormed' } | { readonly kind: 'unsupportedRoot'; readonly root: string };
+  | { readonly kind: 'notWellFormed' }
+  | { readonly kind: 'unsupportedRoot'; readonly root: string }
+  | { readonly kind: 'noJourneyFiles' }
+  | { readonly kind: 'errorReply'; readonly code?: string };
 
-export type SourceFileReason = SkipReason | { readonly kind: 'replaced'; readonly by: string };
+/** A Journey file that entered the Journey. */
+export interface EnteredJourneyFile {
+  readonly fileName: string;
+  readonly root: JourneyFileRoot;
+  /** The Journey file with the same identity that it replaced in the Journey. */
+  readonly replaced?: {
+    readonly fileName: string;
+    /** Whether the replaced file differed from its Baseline, so its edits are lost. */
+    readonly edited: boolean;
+  };
+  /** The name lint gave it, when another Journey file already had that name. */
+  readonly renamedFrom?: string;
+}
 
-/** How many errors and warnings lint reports on a Journey file. */
+/** A Journey file that a later Journey file of the same upload replaced before it entered. */
+export interface SupersededJourneyFile {
+  readonly fileName: string;
+  readonly root: JourneyFileRoot;
+  /** The name of the later Journey file. */
+  readonly by: string;
+}
+
+/** A Journey file that import keeps out of the Journey because of its status. */
+export interface SkippedJourneyFile {
+  readonly fileName: string;
+  readonly root: JourneyFileRoot;
+  /** The value of `JP_Status` or `SP_Status`. */
+  readonly status: string;
+}
+
+/** How many errors and warnings lint reports on Journey files. */
 export interface DiagnosticCounts {
   readonly errors: number;
   readonly warnings: number;
 }
 
-/**
- * One Source file and what import made of it, as one row of the Import summary. A later
- * JourneyProfile replaces an earlier one, and every other Journey file enters the Journey.
- */
+/** One Source file and what import made of it, as one row of the Import summary. */
 export interface SourceFileSummary {
   readonly fileName: string;
   readonly size: number;
@@ -39,10 +77,20 @@ export interface SourceFileSummary {
   /** The SFERA version that the file states. Only a message states one. */
   readonly sferaVersion?: string;
   readonly status: SourceFileStatus;
-  readonly reason?: SourceFileReason;
+  /** Why a Skipped source file yields nothing. */
+  readonly skipReason?: SkipReason;
+  /** The Journey files that entered the Journey, in document order. */
+  readonly entered: readonly EnteredJourneyFile[];
+  readonly superseded: readonly SupersededJourneyFile[];
+  readonly skippedJourneyFiles: readonly SkippedJourneyFile[];
+  /** The names of the elements of a reply that import dropped. */
+  readonly dropped: readonly string[];
   /** Position of the SegmentProfileReference of a SegmentProfile in the JourneyProfile. */
   readonly segmentIndex?: number;
-  /** What lint reports on the Journey file, once lint has run. Only a file in the Journey has it. */
+  /**
+   * What lint reports on the Journey files that entered, summed, once lint has run. Only a row
+   * with a Journey file in the Journey has it.
+   */
   readonly diagnostics?: DiagnosticCounts;
 }
 
@@ -52,14 +100,16 @@ export function hasIncompatibleSferaVersion({ sferaVersion }: SourceFileSummary)
 }
 
 /**
- * A Skipped source file, a file with an incompatible SFERA version and a file with an error or
- * warning from lint need the user's attention.
+ * A Skipped source file, a file with an incompatible SFERA version, a file with a Skipped Journey
+ * file and a file with an error or warning from lint need the user's attention. A replacement
+ * alone does not.
  */
 export function needsAttention(file: SourceFileSummary): boolean {
   const diagnostics = file.diagnostics ?? { errors: 0, warnings: 0 };
   return (
     file.status === 'skipped' ||
     hasIncompatibleSferaVersion(file) ||
+    file.skippedJourneyFiles.length > 0 ||
     diagnostics.errors + diagnostics.warnings > 0
   );
 }

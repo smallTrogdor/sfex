@@ -14,15 +14,20 @@ export type { JourneyPosition, JourneyPoint, ServicePoint, Signal } from './jour
 export {
   hasIncompatibleSferaVersion,
   isProfileRoot,
+  JOURNEY_FILE_ROOTS,
   needsAttention,
   PROFILE_ROOTS,
-  type SourceFileSummary,
   type DiagnosticCounts,
-  type SourceFileReason,
-  type SourceFileStatus,
+  type EnteredJourneyFile,
+  type JourneyFileRoot,
   type ProfileRoot,
   type SkipReason,
+  type SkippedJourneyFile,
+  type SourceFileStatus,
+  type SourceFileSummary,
+  type SupersededJourneyFile,
 } from './source-file-summary';
+export { sameVersion, versionKey } from './profile-version';
 export type { ReviewProblem } from './review-problem';
 export { SFERA_VERSION } from './sfera-version';
 export { matchesSearch } from './journey-search';

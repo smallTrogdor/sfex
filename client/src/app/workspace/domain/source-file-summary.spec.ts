@@ -4,7 +4,12 @@ describe('needsAttention', () => {
   const inJourney: SourceFileSummary = {
     fileName: 'sp.xml',
     size: 1,
+    root: 'SegmentProfile',
     status: 'inJourney',
+    entered: [{ fileName: 'sp.xml', root: 'SegmentProfile' }],
+    superseded: [],
+    skippedJourneyFiles: [],
+    dropped: [],
     diagnostics: { errors: 0, warnings: 0 },
   };
 
@@ -24,21 +29,36 @@ describe('needsAttention', () => {
   it('flags a Skipped source file', () => {
     expect(
       needsAttention({
-        fileName: 'x',
-        size: 1,
+        ...inJourney,
         status: 'skipped',
-        reason: { kind: 'notWellFormed' },
+        entered: [],
+        skipReason: { kind: 'notWellFormed' },
       }),
     ).toBe(true);
   });
 
-  it('ignores a replaced file', () => {
+  it('flags a row with a Skipped Journey file', () => {
     expect(
       needsAttention({
-        fileName: 'jp.xml',
-        size: 1,
-        status: 'replaced',
-        reason: { kind: 'replaced', by: 'jp-2.xml' },
+        ...inJourney,
+        skippedJourneyFiles: [{ fileName: 'jp.xml', root: 'JourneyProfile', status: 'Invalid' }],
+      }),
+    ).toBe(true);
+  });
+
+  it('ignores a replacement, also of a file with edits, and dropped content', () => {
+    expect(
+      needsAttention({
+        ...inJourney,
+        entered: [
+          {
+            fileName: 'sp.xml',
+            root: 'SegmentProfile',
+            replaced: { fileName: 'old.xml', edited: true },
+          },
+        ],
+        superseded: [{ fileName: 'a.xml', root: 'SegmentProfile', by: 'sp.xml' }],
+        dropped: ['PositionSpeed'],
       }),
     ).toBe(false);
   });

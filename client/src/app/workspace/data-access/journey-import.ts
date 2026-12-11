@@ -1,78 +1,223 @@
-import type { DiagnosticCounts, ReviewProblem, SourceFileSummary } from '../domain';
+import type { SourceFileImport } from 'sfex-lint';
+import {
+  versionKey,
+  type DiagnosticCounts,
+  type EnteredJourneyFile,
+  type ReviewProblem,
+  type SourceFileSummary,
+} from '../domain';
 import { sortJourneyFiles } from './journey-files';
-import type { ReadResult, JourneyFile } from './sfera-file';
+import { parseJourneyFile, writeSferaFile, type JourneyFile } from './sfera-file';
 import { children, childText, firstChild, sameSegmentProfile } from './sfera-xml-lookup';
 
-/** What an upload made of the files, read once at upload. */
-export interface JourneyImport {
-  readonly files: readonly SourceFileSummary[];
-  /** The Journey files that entered the Journey, in upload order. */
-  readonly documents: readonly JourneyFile[];
-  /** For each row of `files`, the index of its Journey file in `documents`, if it entered. */
-  readonly documentIndexes: readonly (number | undefined)[];
-  /** The operational train number of the JourneyProfile. */
-  readonly trainNumber?: string;
+/** One uploaded Source file, as lint read it. */
+export interface ReadSourceFile {
+  readonly fileName: string;
+  readonly size: number;
+  readonly result: SourceFileImport;
 }
 
-/** One uploaded file as read. */
-export interface UploadedFile {
-  readonly size: number;
-  readonly result: ReadResult;
+/** The Journey files of the Journey in the Journey's order, and the Baseline of each by file name. */
+export interface JourneyContent {
+  readonly documents: readonly JourneyFile[];
+  readonly baselines: ReadonlyMap<string, string>;
 }
+
+/** A Journey file of the upload on its way into the Journey. */
+interface Entering {
+  readonly row: number;
+  readonly file: JourneyFile;
+  readonly identity: string;
+}
+
+/** A row of the Import summary while import fills it in. */
+type RowDraft = { -readonly [K in keyof SourceFileSummary]: SourceFileSummary[K] } & {
+  entered: EnteredJourneyFile[];
+  superseded: SourceFileSummary['superseded'][number][];
+};
 
 /**
- * Turns the uploaded files into the Journey. The last JourneyProfile replaces every earlier one,
- * and every other Journey file enters the Journey.
+ * Adds the Journey files of an upload to the Journey. Within the upload, a later Journey file
+ * replaces an earlier one with the same identity. Each remaining Journey file replaces the one
+ * with its identity in the Journey and takes its place, or goes at the end. A Journey file whose
+ * name another Journey file has gets `_<n>` before its extension. Every entering Journey file
+ * gets its serialized content as its Baseline.
+ *
+ * `currentTexts` is the text of each Journey file as exported now, by file name. A replaced file
+ * whose text differs from its Baseline had edits, and its row says so.
  */
-export function summarizeImport(uploads: readonly UploadedFile[]): JourneyImport {
-  const read = uploads.flatMap(({ result }) => (result.ok ? [result.document] : []));
-  const journeyProfile = [...read].reverse().find((document) => document.root === 'JourneyProfile');
-  const documents = read.filter(
-    (document) => document.root !== 'JourneyProfile' || document === journeyProfile,
-  );
-  const references = journeyProfile
-    ? children(journeyProfile.xml.documentElement, 'SegmentProfileReference')
-    : [];
-  const documentIndexes: (number | undefined)[] = [];
-  const files = uploads.map(({ size, result }): SourceFileSummary => {
-    if (!result.ok) {
-      documentIndexes.push(undefined);
-      return { ...result.skipped, size, status: 'skipped' };
-    }
-    const { document } = result;
-    const index = documents.indexOf(document);
-    documentIndexes.push(index === -1 ? undefined : index);
-    const file = { fileName: document.fileName, size, root: document.root };
-    if (index === -1) {
-      return {
-        ...file,
-        status: 'replaced',
-        reason: { kind: 'replaced', by: journeyProfile?.fileName ?? '' },
-      };
-    }
-    const segmentIndex =
-      document.root === 'SegmentProfile' ? referenceIndex(references, document) : undefined;
-    return segmentIndex === undefined
-      ? { ...file, status: 'inJourney' }
-      : { ...file, status: 'inJourney', segmentIndex };
+export function addToJourney(
+  journey: JourneyContent,
+  currentTexts: ReadonlyMap<string, string>,
+  uploads: readonly ReadSourceFile[],
+): { readonly journey: JourneyContent; readonly files: readonly SourceFileSummary[] } {
+  const rows: RowDraft[] = [];
+  const entering: Entering[] = [];
+  uploads.forEach((upload, row) => {
+    const { draft, files } = readRow(upload);
+    rows.push(draft);
+    files.forEach((file) => entering.push({ row, file, identity: identity(file) }));
   });
+
+  const last = new Map(entering.map((candidate, index) => [candidate.identity, index]));
+  const remaining = entering.filter((candidate, index) => {
+    const winner = entering[last.get(candidate.identity) ?? index];
+    if (winner !== candidate) {
+      rows[candidate.row].superseded.push({
+        fileName: candidate.file.fileName,
+        root: candidate.file.root,
+        by: winner.file.fileName,
+      });
+    }
+    return winner === candidate;
+  });
+
+  const documents = [...journey.documents];
+  const baselines = new Map(journey.baselines);
+  for (const { row, file, identity: id } of remaining) {
+    const index = documents.findIndex((document) => identity(document) === id);
+    const replaced = index === -1 ? undefined : documents[index];
+    const taken = new Set(
+      documents.filter((_, other) => other !== index).map((document) => document.fileName),
+    );
+    const fileName = uniqueName(file.fileName, taken);
+    const entered = fileName === file.fileName ? file : { ...file, fileName };
+    if (replaced) {
+      documents[index] = entered;
+      baselines.delete(replaced.fileName);
+    } else {
+      documents.push(entered);
+    }
+    baselines.set(fileName, writeSferaFile(entered));
+    rows[row].entered.push({
+      fileName,
+      root: file.root,
+      ...(replaced && {
+        replaced: {
+          fileName: replaced.fileName,
+          edited: currentTexts.get(replaced.fileName) !== journey.baselines.get(replaced.fileName),
+        },
+      }),
+      ...(fileName !== file.fileName && { renamedFrom: file.fileName }),
+    });
+  }
+
   return {
-    files,
-    documents,
-    documentIndexes,
-    trainNumber: trainNumber(sortJourneyFiles(documents).journeyProfile),
+    journey: { documents, baselines },
+    files: rows.map((row) => withStatus(row, documents)),
   };
 }
 
-/** The rows with what lint reports on their Journey files. Rows without a Journey file stay. */
+/** The row of an uploaded file and the Journey files it yields, parsed. */
+function readRow({ fileName, size, result }: ReadSourceFile): {
+  draft: RowDraft;
+  files: JourneyFile[];
+} {
+  const draft: RowDraft = {
+    fileName,
+    size,
+    ...(result.root === undefined ? {} : { root: result.root }),
+    // A message can state an empty version, which says nothing.
+    ...(result.sferaVersion ? { sferaVersion: result.sferaVersion } : {}),
+    status: 'skipped',
+    entered: [],
+    superseded: [],
+    skippedJourneyFiles: [],
+    dropped: [],
+  };
+  if (result.kind === 'skipped') {
+    return { draft: { ...draft, skipReason: result.reason }, files: [] };
+  }
+  const files = result.journeyFiles.map(({ fileName, root, content }) =>
+    parseJourneyFile(fileName, root, content),
+  );
+  if (files.some((file) => file === undefined)) {
+    return { draft: { ...draft, skipReason: { kind: 'notWellFormed' } }, files: [] };
+  }
+  return {
+    draft: {
+      ...draft,
+      skippedJourneyFiles: [...result.skippedJourneyFiles],
+      dropped: [...result.dropped],
+    },
+    files: files as JourneyFile[],
+  };
+}
+
+/** The row with its status and, for a SegmentProfile, its place in the JourneyProfile. */
+function withStatus(row: RowDraft, documents: readonly JourneyFile[]): SourceFileSummary {
+  const status =
+    row.skipReason !== undefined
+      ? 'skipped'
+      : row.entered.length > 0
+        ? 'inJourney'
+        : 'outOfJourney';
+  const segmentIndex = firstReferenceIndex(row, documents);
+  return { ...row, status, ...(segmentIndex === undefined ? {} : { segmentIndex }) };
+}
+
+/**
+ * What identifies a Journey file in the Journey. A SegmentProfile or a TrainCharacteristics is
+ * identified by its root, id and both versions, which compare as integers. The Journey has one
+ * JourneyProfile. Any other Journey file, and a Profile without its id or major version, is
+ * identified by its file name.
+ */
+function identity({ fileName, root, xml }: JourneyFile): string {
+  if (root === 'JourneyProfile') {
+    return root;
+  }
+  const prefix = root === 'SegmentProfile' ? 'SP' : root === 'TrainCharacteristics' ? 'TC' : '';
+  const element = xml.documentElement;
+  const id = element.getAttribute(`${prefix}_ID`);
+  const major = element.getAttribute(`${prefix}_VersionMajor`);
+  if (prefix === '' || id === null || major === null) {
+    return JSON.stringify(['file', fileName]);
+  }
+  const minor = element.getAttribute(`${prefix}_VersionMinor`);
+  return JSON.stringify([root, id, versionKey(major), versionKey(minor)]);
+}
+
+/** The name, or the name with `_<n>` before its extension, that no other Journey file has. */
+function uniqueName(fileName: string, taken: ReadonlySet<string>): string {
+  if (!taken.has(fileName)) {
+    return fileName;
+  }
+  const dot = fileName.lastIndexOf('.');
+  const [base, extension] =
+    dot > 0 ? [fileName.slice(0, dot), fileName.slice(dot)] : [fileName, ''];
+  let n = 2;
+  while (taken.has(`${base}_${n}${extension}`)) {
+    n += 1;
+  }
+  return `${base}_${n}${extension}`;
+}
+
+/** The first SegmentProfileReference of the JourneyProfile that a SegmentProfile of the row matches. */
+function firstReferenceIndex(row: RowDraft, documents: readonly JourneyFile[]): number | undefined {
+  const references = children(
+    sortJourneyFiles(documents).journeyProfile?.xml.documentElement,
+    'SegmentProfileReference',
+  );
+  const segmentProfiles = row.entered
+    .filter((file) => file.root === 'SegmentProfile')
+    .flatMap(({ fileName }) => documents.filter((document) => document.fileName === fileName));
+  const index = references.findIndex((reference) =>
+    segmentProfiles.some((profile) => sameSegmentProfile(reference, profile.xml.documentElement)),
+  );
+  return index === -1 ? undefined : index;
+}
+
+/** The rows with the lint counts summed over the Journey files they let into the Journey. */
 export function countDiagnostics(
-  journeyImport: JourneyImport,
+  files: readonly SourceFileSummary[],
   problems: ReadonlyMap<string, readonly ReviewProblem[]>,
 ): readonly SourceFileSummary[] {
-  return journeyImport.files.map((file, row) => {
-    const index = journeyImport.documentIndexes[row];
-    const found = index === undefined ? undefined : problems.get(String(index));
-    return found ? { ...file, diagnostics: counts(found) } : file;
+  return files.map((file) => {
+    if (file.entered.length === 0) {
+      return file;
+    }
+    const found = file.entered.flatMap(({ fileName }) => problems.get(fileName) ?? []);
+    return { ...file, diagnostics: counts(found) };
   });
 }
 
@@ -81,19 +226,10 @@ function counts(problems: readonly ReviewProblem[]): DiagnosticCounts {
   return { errors, warnings: problems.length - errors };
 }
 
-function referenceIndex(
-  references: readonly Element[],
-  segmentProfile: JourneyFile,
-): number | undefined {
-  const index = references.findIndex((reference) =>
-    sameSegmentProfile(reference, segmentProfile.xml.documentElement),
-  );
-  return index === -1 ? undefined : index;
-}
-
-function trainNumber(journeyProfile: JourneyFile | undefined): string | undefined {
+/** The operational train number of the JourneyProfile of the Journey. */
+export function trainNumber(documents: readonly JourneyFile[]): string | undefined {
   const trainIdentification = firstChild(
-    journeyProfile?.xml.documentElement,
+    sortJourneyFiles(documents).journeyProfile?.xml.documentElement,
     'TrainIdentification',
   );
   return childText(firstChild(trainIdentification, 'OTN_ID'), 'teltsi_OperationalTrainNumber');

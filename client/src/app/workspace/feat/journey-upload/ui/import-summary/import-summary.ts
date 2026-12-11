@@ -5,27 +5,32 @@ import { SbbTag, SbbTagGroup } from '@sbb-esta/lyne-angular/tag';
 import type { SbbTagElement } from '@sbb-esta/lyne-elements/tag.pure.js';
 import {
   hasIncompatibleSferaVersion,
+  JOURNEY_FILE_ROOTS,
   needsAttention,
-  PROFILE_ROOTS,
   SFERA_VERSION,
-  type SourceFileSummary,
-  type SourceFileReason,
+  type JourneyFileRoot,
+  type SkipReason,
   type SourceFileStatus,
-  type ProfileRoot,
+  type SourceFileSummary,
 } from '../../../../domain';
 
-type Filter = 'all' | 'attention' | ProfileRoot;
+type Filter = 'all' | 'attention' | JourneyFileRoot;
 
-const STATUS_RANK: Record<SourceFileStatus, number> = { skipped: 0, inJourney: 1, replaced: 2 };
+const STATUS_RANK: Record<SourceFileStatus, number> = {
+  skipped: 0,
+  inJourney: 1,
+  outOfJourney: 2,
+};
 const STATUS_LABEL: Record<SourceFileStatus, string> = {
   skipped: 'Skipped',
   inJourney: 'In Journey',
-  replaced: 'Replaced',
+  outOfJourney: 'Not in Journey',
 };
 
 /**
- * One row per Source file. The rows that need attention come first, and within them the Skipped
- * source files. Then the rows go by status, by type and the SegmentProfiles in journey order.
+ * One row per Source file of the last upload. The rows that need attention come first, and within
+ * them the Skipped source files. Then the rows go by status, by type and the SegmentProfiles in
+ * journey order. The note says what the row holds beyond its Journey files.
  */
 @Component({
   imports: [SbbFormField, SbbTableWrapper, SbbTag, SbbTagGroup],
@@ -75,7 +80,7 @@ const STATUS_LABEL: Record<SourceFileStatus, string> = {
     .dot.inJourney {
       background: var(--sbb-color-success);
     }
-    .dot.replaced {
+    .dot.outOfJourney {
       background: var(--sbb-color-4);
     }
     .dot.skipped {
@@ -157,10 +162,10 @@ export class ImportSummary {
         label: 'Needs attention',
         count: files.filter(needsAttention).length,
       },
-      ...PROFILE_ROOTS.map((type) => ({
+      ...JOURNEY_FILE_ROOTS.map((type) => ({
         filter: type,
         label: type,
-        count: files.filter((file) => file.root === type).length,
+        count: files.filter((file) => hasType(file, type)).length,
       })),
     ] as const;
   });
@@ -203,37 +208,79 @@ function matchesFilter(file: SourceFileSummary, filter: Filter): boolean {
     case 'attention':
       return needsAttention(file);
     default:
-      return file.root === filter;
+      return hasType(file, filter);
   }
 }
 
-/** The profile types in their order, then other roots, then files without a root. */
+/** Whether the Source file is of the type or yields a Journey file of the type. */
+function hasType(file: SourceFileSummary, type: JourneyFileRoot): boolean {
+  return (
+    file.root === type ||
+    [...file.entered, ...file.superseded, ...file.skippedJourneyFiles].some(
+      (journeyFile) => journeyFile.root === type,
+    )
+  );
+}
+
+/** The Journey file types in their order, then messages and other roots, then files without a root. */
 function typeRank({ root }: SourceFileSummary): number {
   if (root === undefined) {
-    return PROFILE_ROOTS.length + 1;
+    return JOURNEY_FILE_ROOTS.length + 1;
   }
-  const index = (PROFILE_ROOTS as readonly string[]).indexOf(root);
-  return index === -1 ? PROFILE_ROOTS.length : index;
+  const index = (JOURNEY_FILE_ROOTS as readonly string[]).indexOf(root);
+  return index === -1 ? JOURNEY_FILE_ROOTS.length : index;
 }
 
-/** Why the file is not in the Journey, then any warning about its SFERA version. */
+/**
+ * What the row holds beyond its Journey files: why a Skipped source file yields nothing, the
+ * Journey files a message yields, replacements and lost edits, renames, Skipped Journey files,
+ * dropped content and the SFERA version warning.
+ */
 function describeNote(file: SourceFileSummary): string {
-  const reason = file.reason ? describeReason(file.reason) : undefined;
-  const warning = hasIncompatibleSferaVersion(file)
-    ? `The message states SFERA version ${file.sferaVersion}. Sfera Explorer follows SFERA ${SFERA_VERSION}. ` +
-      'A version with another major number is not compatible.'
-    : undefined;
-  return [reason, warning].filter((part) => part !== undefined).join('. ');
+  const isMessage = !(JOURNEY_FILE_ROOTS as readonly (string | undefined)[]).includes(file.root);
+  const parts = [
+    ...(file.skipReason ? [describeSkipReason(file.skipReason)] : []),
+    ...(isMessage && file.entered.length > 0
+      ? [`Yields ${file.entered.map(({ fileName }) => fileName).join(', ')}`]
+      : []),
+    ...file.entered.flatMap(({ fileName, replaced, renamedFrom }) => [
+      ...(renamedFrom === undefined
+        ? []
+        : [`Renamed to ${fileName}, because another Journey file has the name ${renamedFrom}`]),
+      ...(replaced === undefined
+        ? []
+        : [
+            `${isMessage ? `${fileName} replaces` : 'Replaces'} ${replaced.fileName}` +
+              (replaced.edited ? ', whose edits are lost' : ''),
+          ]),
+    ]),
+    ...file.superseded.map(({ fileName, by }) => `${fileName} replaced by ${by}`),
+    ...file.skippedJourneyFiles.map(
+      ({ fileName, status }) => `Skipped ${fileName} with status ${status}`,
+    ),
+    ...(file.dropped.length > 0 ? [`Dropped ${file.dropped.join(', ')}`] : []),
+    ...(hasIncompatibleSferaVersion(file)
+      ? [
+          `The message states SFERA version ${file.sferaVersion}. Sfera Explorer follows SFERA ${SFERA_VERSION}. ` +
+            'A version with another major number is not compatible.',
+        ]
+      : []),
+  ];
+  return parts.join('. ');
 }
 
-function describeReason(reason: SourceFileReason): string {
+function describeSkipReason(reason: SkipReason): string {
   switch (reason.kind) {
     case 'notWellFormed':
       return 'Not well-formed XML';
     case 'unsupportedRoot':
       return `Unsupported root ${reason.root}`;
-    case 'replaced':
-      return `Replaced by ${reason.by}`;
+    case 'noJourneyFiles':
+      return 'Carries no Journey files';
+    case 'errorReply':
+      return reason.code === undefined
+        ? 'The reply reports an error'
+        : `The reply reports error ${reason.code}`;
   }
 }
 

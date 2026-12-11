@@ -28,6 +28,8 @@ const ROOT_NAMES = {
   JourneyProfile: 'JourneyProfile',
   SegmentProfile: 'SegmentProfile',
   TrainCharacteristics: 'TrainCharacteristics',
+  RelatedTrainInformation: 'RelatedTrainInformation',
+  G2B_EventPayload: 'G2B_EventPayload',
 } as const;
 
 /**
