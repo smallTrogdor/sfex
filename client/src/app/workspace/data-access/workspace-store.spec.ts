@@ -6,7 +6,7 @@ import shortSegment from './fixtures/SFERA_SP_SHORT.xml' with { loader: 'text' }
 import trainCharacteristics from './fixtures/SFERA_TC_TEST.xml' with { loader: 'text' };
 import notWellFormed from './fixtures/not-well-formed.xml' with { loader: 'text' };
 import unsupportedRoot from './fixtures/unsupported-root.xml' with { loader: 'text' };
-import type { JourneyPoint, ServicePoint, Signal } from '../domain';
+import type { JourneyPoint, ReviewProblem, ServicePoint, Signal } from '../domain';
 import type { AddResult } from './journey-add';
 import { WorkspaceStore } from './workspace-store';
 
@@ -966,6 +966,71 @@ describe('WorkspaceStore', () => {
       expect(problems.get('1')?.some((problem) => problem.ruleId === 'well-formedness')).toBe(
         false,
       );
+    });
+  });
+
+  describe('lint', () => {
+    afterEach(() => vi.useRealTimers());
+
+    const ruleIds = () => [...(store.lint().problems?.values() ?? [])].flat().map((p) => p.ruleId);
+
+    it('lints the Journey as soon as the upload is in', async () => {
+      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+
+      expect(store.lint().status).toBe('done');
+      // The fixture journey references SP_MISSING on purpose; nothing else is wrong yet.
+      expect(ruleIds()).toEqual(['segment-profile-reference-match']);
+    });
+
+    it('lints once, 150 ms after the last of several edits', async () => {
+      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const lintJourney = vi.spyOn(store, 'lintJourney');
+
+      store.setServicePointName('tp:Alpwil', 'Alpwil D');
+      await vi.advanceTimersByTimeAsync(100);
+      store.setServicePointName('tp:Alpwil', 'Alpwil Do');
+      await vi.advanceTimersByTimeAsync(100);
+      store.setLocationCode('tp:Alpwil', { countryCode: 'CH', primaryLocationCode: 'TOOLONGCODE' });
+      await vi.advanceTimersByTimeAsync(149);
+
+      expect(lintJourney).not.toHaveBeenCalled();
+      expect(store.lint().status).toBe('checking');
+      expect(ruleIds()).toEqual(['segment-profile-reference-match']);
+
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect(lintJourney).toHaveBeenCalledTimes(1);
+      await vi.waitFor(() => expect(store.lint().status).toBe('done'));
+      expect(store.lint().problems?.get('1')).toContainEqual(
+        expect.objectContaining({ ruleId: 'schema-validation', severity: 'error' }),
+      );
+    });
+
+    it('drops a lint result for an older revision of the Journey', async () => {
+      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+      const before = store.lint().problems;
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      let finish!: (problems: ReadonlyMap<string, readonly ReviewProblem[]>) => void;
+      vi.spyOn(store, 'lintJourney').mockReturnValueOnce(
+        new Promise((resolve) => (finish = resolve)),
+      );
+
+      store.setServicePointName('tp:Alpwil', 'Alpwil Dorf');
+      await vi.advanceTimersByTimeAsync(150);
+      store.setServicePointName('tp:Alpwil', 'Alpwil Nord');
+      finish(new Map([['1', []]]));
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(store.lint()).toEqual({ status: 'checking', problems: before });
+    });
+
+    it('says when lint itself fails', async () => {
+      vi.spyOn(store, 'lintJourney').mockRejectedValue(new Error('lint failed'));
+
+      await store.upload([JP, SP_LONG, SP_SHORT, TC]);
+
+      expect(store.lint()).toEqual({ status: 'failed' });
     });
   });
 

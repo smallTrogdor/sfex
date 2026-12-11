@@ -12,6 +12,20 @@ export interface ReviewFile {
   readonly changed: boolean;
 }
 
+/** What lint reports on the Journey as it is now. */
+export interface JourneyLint {
+  /**
+   * `checking` while the Journey has a change that lint has not checked yet, and `failed` when
+   * lint itself failed on the latest change.
+   */
+  readonly status: 'checking' | 'done' | 'failed';
+  /**
+   * The problems by file key from the latest lint run that finished, with an entry for every file.
+   * Undefined before the first run and after a failed one.
+   */
+  readonly problems?: ReadonlyMap<string, readonly ReviewProblem[]>;
+}
+
 /** The text of a file as exported, and what lint should check. */
 export interface ReviewText {
   readonly key: string;

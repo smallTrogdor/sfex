@@ -5,17 +5,9 @@ import {
   inject,
   input,
   linkedSignal,
-  resource,
   signal,
 } from '@angular/core';
 import { SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
-import {
-  SbbDialog,
-  SbbDialogActions,
-  SbbDialogCloseButton,
-  SbbDialogContent,
-  SbbDialogTitle,
-} from '@sbb-esta/lyne-angular/dialog';
 import { SbbDivider } from '@sbb-esta/lyne-angular/divider';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
 import { SbbNotification } from '@sbb-esta/lyne-angular/notification';
@@ -40,19 +32,14 @@ const ROOT_NAMES = {
 
 /**
  * The Review step: every file of the Journey with how it differs from the upload and what lint
- * finds in it, then the export. Lint checks the files as they would be exported. Errors do not
- * block the export, but the user confirms it.
+ * finds in it, then the export. The store lints the files as they would be exported after each
+ * change, so the step shows the latest result. Errors do not block the export.
  */
 @Component({
   imports: [
     ReviewDiff,
     ReviewFileList,
     SbbButton,
-    SbbDialog,
-    SbbDialogActions,
-    SbbDialogCloseButton,
-    SbbDialogContent,
-    SbbDialogTitle,
     SbbDivider,
     SbbFormField,
     SbbNotification,
@@ -70,7 +57,7 @@ export class JourneyReview {
   private readonly store = inject(WorkspaceStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  /** Whether the user sees this step. Lint runs, and the files are compared, only then. */
+  /** Whether the user sees this step. The files are compared with their Baselines only then. */
   readonly active = input(false);
 
   protected readonly journeyLoaded = this.store.journeyLoaded;
@@ -79,19 +66,12 @@ export class JourneyReview {
   protected readonly filter = signal<Filter>('all');
   private readonly pickedKey = signal<string | undefined>(undefined);
 
-  /** Lint runs when the step opens, and again each time the user comes back with edits. */
-  private readonly lint = resource({
-    params: () => (this.active() ? this.store.reviewFiles() : undefined),
-    loader: () => this.store.lintJourney(),
-  });
-  protected readonly lintFailed = computed(() => this.lint.status() === 'error');
-  protected readonly lintRunning = computed(() => this.lint.isLoading());
-  private readonly problemsByKey = computed(() =>
-    this.lint.hasValue() ? this.lint.value() : undefined,
-  );
+  protected readonly lintFailed = computed(() => this.store.lint().status === 'failed');
+  protected readonly lintRunning = computed(() => this.store.lint().status === 'checking');
+  private readonly problemsByKey = computed(() => this.store.lint().problems);
 
   protected readonly entries = computed(() =>
-    this.store.reviewFiles().map((file) => ({
+    (this.active() ? this.store.reviewFiles() : []).map((file) => ({
       ...file,
       rootName: ROOT_NAMES[file.root],
       errors: this.problemsByKey()?.get(file.key)?.filter(isError).length,
@@ -233,21 +213,7 @@ export class JourneyReview {
     }
   }
 
-  /** Exports at once, or first asks the user to confirm when a file has errors. */
-  protected requestExport(dialog: SbbDialog): void {
-    if (this.errorCount() > 0) {
-      dialog.open();
-    } else {
-      this.exportArchive();
-    }
-  }
-
-  protected exportAnyway(dialog: SbbDialog): void {
-    dialog.close();
-    this.exportArchive();
-  }
-
-  private exportArchive(): void {
+  protected exportArchive(): void {
     saveArchive(this.store.exportArchive());
   }
 
