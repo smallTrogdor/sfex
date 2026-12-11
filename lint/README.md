@@ -7,7 +7,7 @@ The lint package checks SFERA XML against SFERA v4.00 and reports what is wrong 
 Lint runs three checks on each document, in this order. A check reports diagnostics only when the checks before it give none.
 
 1. The well-formedness check decides whether the document is XML.
-2. The accepted-root check reports a root element that is not an accepted root. The glossary lists the accepted roots.
+2. The accepted-root check reports a root element that is not an accepted root. The accepted roots are `JourneyProfile`, `SegmentProfile`, `TrainCharacteristics`, `RelatedTrainInformation`, `G2B_EventPayload`, `SFERA_G2B_ReplyMessage` and `SFERA_G2B_EventMessage`, in no namespace. The root glossary defines them.
 3. Schema validation checks the document against the unmodified SFERA v4.00 XSD, which the package bundles.
 
 Then the domain rules run on the Journey. The Journey holds every document that is well-formed and has an accepted root. Schema diagnostics do not keep a document out of the Journey, so a document can get schema diagnostics and domain-rule diagnostics in the same run. The domain rules have no order among them. [ADR 0005](./docs/adr/0005-domain-rules-run-as-an-unordered-chain.md) records this.
@@ -42,6 +42,32 @@ const diagnostics = await lint([{ key: 'segment-profile.xml', content: bytes }])
 
 `lint` returns a promise of an array of diagnostics. An empty array means that lint found no problem. The promise also rejects when the engine fails in a way other than a parse error or a validation error.
 
+## How to import a Source file
+
+```ts
+import { importSourceFile } from 'sfex-lint';
+
+const result = await importSourceFile({ fileName: 'reply.xml', content: bytes });
+```
+
+`importSourceFile` turns one Source file into the Journey files it yields, by the rules that the accepted-root check also follows. [ADR 0007](./docs/adr/0007-lint-owns-unwrapping-source-files.md) records why lint owns these rules. The client calls it at import and passes lint the Journey files, never the message.
+
+- A bare Journey file yields itself, with its bytes and its file name unchanged.
+- A `SFERA_G2B_ReplyMessage` yields each `JourneyProfile`, `SegmentProfile`, `TrainCharacteristics` and `RelatedTrainInformation` of its `G2B_ReplyPayload`, in document order. Every other child of `G2B_ReplyPayload` is dropped, and `dropped` names it once.
+- A `SFERA_G2B_EventMessage` yields its whole `G2B_EventPayload` as one auxiliary file. A JourneyProfile inside it stays there.
+- A lifted Journey file is a standalone UTF-8 document without the message header. It carries the namespace declarations in scope on it in the message.
+- A lifted SegmentProfile or TrainCharacteristics is named `<root>_<id>_v<major>.<minor>.xml`, without `.<minor>` when it has no minor version, and `<root>_<Source file name>` when it has no id or major version. A lifted JourneyProfile is named `JourneyProfile_<operational train number>_v<JP_Version>.xml`. Any other lifted file, and a JourneyProfile without a train number, takes the Source file name, with `_<n>` before the extension when the message yields more than one such file. A character that a file name cannot hold, such as `/`, becomes `_`.
+- A JourneyProfile with `JP_Status` `Invalid` or `Unavailable` and a SegmentProfile with `SP_Status` `Invalid` become Skipped Journey files, bare or lifted.
+
+The result is `{ kind: 'yielded', root, journeyFiles, skippedJourneyFiles, dropped, sferaVersion? }`, or `{ kind: 'skipped', root?, reason, sferaVersion? }` when the Source file yields nothing. The reason is one of these:
+
+- `notWellFormed`: the file is not XML.
+- `unsupportedRoot`: the root is not an accepted root.
+- `errorReply`: the reply's `G2B_MessageResponse` has `result="ERROR"`. The reason carries the `errorCode` of its first `G2B_Error`, if there is one. The reply yields nothing, also when it carries profiles.
+- `noJourneyFiles`: the message yields neither a Journey file nor a Skipped Journey file.
+
+`sferaVersion` is the `SFERA_version` of the message header. Only a message states one.
+
 ## What a diagnostic contains
 
 Every diagnostic has these fields:
@@ -68,7 +94,7 @@ A diagnostic from a domain rule always has a hint:
 - `segment-profile-referenced`: when the Journey references no SegmentProfile with the `SP_ID`, the hint says to add a SegmentProfileReference in the version of the SegmentProfile to a JourneyProfile, or to remove the SegmentProfile from the Journey. When the Journey references the `SP_ID` in other versions, the message lists them, and the hint says to change the versions of the SegmentProfile or of the reference so that they match, or to remove the SegmentProfile.
 - `journey-profile-present`: the hint says to add a JourneyProfile that references the SegmentProfiles of the Journey.
 
-An `accepted-root` diagnostic always has a hint. The hint lists the eleven accepted roots and says that an accepted root has no namespace. It is the same for every root that is not accepted, because lint does not guess which root the user meant.
+An `accepted-root` diagnostic always has a hint. The hint lists the seven accepted roots and says that an accepted root has no namespace. It is the same for every root that is not accepted, because lint does not guess which root the user meant.
 
 In this version, a `well-formedness` diagnostic gets a hint for these problems:
 

@@ -7,17 +7,13 @@ function root(name: string, namespace = ''): RootElement {
 }
 
 test.each([
-  'SFERA_B2G_EventMessage',
-  'SFERA_B2G_ReplyMessage',
-  'SFERA_B2G_RequestMessage',
-  'SFERA_G2B_EventMessage',
-  'SFERA_G2B_ReplyMessage',
-  'SFERA_G2B_RequestMessage',
   'JourneyProfile',
   'SegmentProfile',
   'TrainCharacteristics',
-  'G2B_EventPayload',
   'RelatedTrainInformation',
+  'G2B_EventPayload',
+  'SFERA_G2B_ReplyMessage',
+  'SFERA_G2B_EventMessage',
 ])('%s is an accepted root', (name) => {
   expect(checkAcceptedRoot('a.xml', root(name))).toEqual([]);
 });
@@ -27,6 +23,12 @@ test.each([
   ['a name that only starts with an accepted name', 'SegmentProfileReference'],
   ['a name with whitespace around it', ' SegmentProfile'],
   ['the empty name', ''],
+  ['a board-to-ground event message', 'SFERA_B2G_EventMessage'],
+  ['a board-to-ground reply message', 'SFERA_B2G_ReplyMessage'],
+  ['a board-to-ground request message', 'SFERA_B2G_RequestMessage'],
+  ['a ground-to-board request message', 'SFERA_G2B_RequestMessage'],
+  ['a Digital Instructions message', 'SFERA_B2G_DI_EventMessage'],
+  ['a Free-Text Communication message', 'SFERA_G2B_FTC_EventMessage'],
 ])('%s is not an accepted root', (_, name) => {
   expect(checkAcceptedRoot('a.xml', root(name)).map(({ ruleId }) => ruleId)).toEqual([
     'accepted-root',
@@ -54,11 +56,11 @@ test('an accepted name in a namespace is not an accepted root and the message na
   );
 });
 
-test('every root that is not accepted gets the same hint, which names all eleven accepted roots', () => {
+test('every root that is not accepted gets the same hint, which names all seven accepted roots', () => {
   const [first] = checkAcceptedRoot('a.xml', root('TimingPoint'));
   const [second] = checkAcceptedRoot('b.xml', root('Timetable', 'urn:example:other'));
 
   expect(first?.hint).toBe(second?.hint);
-  expect(first?.hint?.match(/'[A-Za-z0-9_]+'/g)).toHaveLength(11);
+  expect(first?.hint?.match(/'[A-Za-z0-9_]+'/g)).toHaveLength(7);
   expect(first?.hint).toContain('An accepted root has no namespace.');
 });
