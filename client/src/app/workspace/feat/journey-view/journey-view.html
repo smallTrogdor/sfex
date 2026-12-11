@@ -89,7 +89,7 @@
 
   <div class="frame">
     <!-- PROTOTYPE #66, variant C: a tab on the left edge of the list switches the layer. -->
-    @if (marginColumn()) {
+    @if (variant().key === 'C') {
       <button
         type="button"
         class="sv-handle"
@@ -183,12 +183,11 @@
                 </li>
               }
             }
-            @if (segmentView() && marginColumn()) {
+            @if (segmentView() && variant().key === 'C') {
               @for (rail of overlay().rails; track rail.boundary.segmentIndex) {
                 <li
                   class="sv-rail"
                   [style.grid-row]="rail.start + ' / span ' + rail.count"
-                  [style.--sv-empty-above]="rail.emptyAbove"
                   [title]="
                     rail.boundary.segmentProfileId +
                     ' · ' +
@@ -203,14 +202,8 @@
                     tabindex="0"
                     [attr.aria-label]="'Segment boundary ' + rail.boundary.segmentProfileId"
                   >
-                    @if (variant().key === 'D') {
-                      <span class="sv-length">{{ rail.boundary.length }} m</span>
-                      {{ rail.boundary.name }}
-                      <span class="sv-id">{{ rail.boundary.segmentProfileId }}</span>
-                    } @else {
-                      <strong>{{ rail.boundary.segmentProfileId }}</strong>
-                      {{ rail.boundary.name }} · {{ rail.boundary.length }} m
-                    }
+                    <strong>{{ rail.boundary.segmentProfileId }}</strong>
+                    {{ rail.boundary.name }} · {{ rail.boundary.length }} m
                   </span>
                 </li>
               }

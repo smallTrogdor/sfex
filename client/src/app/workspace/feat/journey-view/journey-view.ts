@@ -61,15 +61,12 @@ const PROTOTYPE_VARIANTS: readonly PrototypeVariant[] = [
   { key: 'A', name: 'Rail beside the cards, checkbox in a view options popover' },
   { key: 'B', name: 'Rules across the list, checkbox in the count line' },
   { key: 'C', name: 'Sticky margin column, toggle on the list edge' },
-  { key: 'D', name: 'Rules of B, sticky side line of C' },
 ];
 
 /** PROTOTYPE for #66: the rail of one SegmentProfile in variant C, as rows of the card grid. */
 interface PrototypeRail {
   readonly boundary: PrototypeSegmentBoundary;
   readonly start: number;
-  /** How many SegmentProfiles without cards have their label above the first card. */
-  readonly emptyAbove: number;
   count: number;
 }
 /**
@@ -158,8 +155,6 @@ export class JourneyView {
       PROTOTYPE_VARIANTS.find(({ key }) => key === this.queryParams()?.get('variant')) ??
       PROTOTYPE_VARIANTS[0],
   );
-  /** Variants C and D put a line per SegmentProfile in a margin column. */
-  protected readonly marginColumn = computed(() => ['C', 'D'].includes(this.variant().key));
   /** Whether the Segment view is on. Off by default, and lost on reload. */
   protected readonly segmentView = signal(false);
   protected readonly boundaries = this.store.prototypeSegmentBoundaries;
@@ -179,12 +174,7 @@ export class JourneyView {
       if (point.segmentIndex >= next) {
         above.set(key, boundaries.slice(next, point.segmentIndex + 1));
         next = point.segmentIndex + 1;
-        rails.push({
-          boundary: boundaries[point.segmentIndex],
-          start: row + 1,
-          emptyAbove: (above.get(key)?.length ?? 1) - 1,
-          count: 0,
-        });
+        rails.push({ boundary: boundaries[point.segmentIndex], start: row + 1, count: 0 });
       }
       const rail = rails[rails.length - 1];
       rail.count = row + 2 - rail.start;
