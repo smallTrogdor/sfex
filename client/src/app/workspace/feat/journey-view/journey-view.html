@@ -44,7 +44,7 @@
     </button>
     <sbb-sidebar-container>
       <sbb-sidebar-content>
-        @if (listRows().length === 0) {
+        @if (listEntries().length === 0) {
           <p class="empty">The Journey has no Service Points or Signals to show.</p>
         }
         <ol
@@ -83,6 +83,7 @@
               >
                 <span
                   class="side-line-label"
+                  role="group"
                   tabindex="0"
                   [attr.aria-label]="'Segment boundary ' + row.boundary.segmentProfileId"
                 >
@@ -98,12 +99,12 @@
             } @else if (row.kind === 'withoutCards') {
               <li
                 class="without-cards"
-                [class.not-uploaded]="!row.boundary.uploaded"
+                [class.unresolved]="!row.boundary.resolved"
                 tabindex="0"
                 [attr.aria-label]="'Segment boundary ' + row.boundary.segmentProfileId"
               >
                 <strong>{{ row.boundary.segmentProfileId }}</strong>
-                @if (row.boundary.uploaded) {
+                @if (row.boundary.resolved) {
                   @if (row.boundary.name; as name) {
                     <span>{{ name }}</span>
                   }

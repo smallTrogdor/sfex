@@ -380,6 +380,8 @@ describe('WorkspacePage', () => {
       await switchSegmentView();
 
       expect(cards()).toEqual(before);
+      await switchSegmentView();
+      expect(cards()).toEqual(before);
       expect(before.map(([, label]) => label)).toEqual(['Alpwil', 'B400', 'Bachtal']);
       expect(store.reviewFiles().map(({ changed }) => changed)).toEqual([
         false,
@@ -387,6 +389,27 @@ describe('WorkspacePage', () => {
         false,
         false,
       ]);
+    });
+
+    it('still says that a Journey has no JourneyPoints', async () => {
+      store.clear();
+      await store.stageUpload([
+        new File(
+          [
+            '<JourneyProfile><SegmentProfileReference SP_ID="SP_GONE" SP_VersionMajor="1"/></JourneyProfile>',
+          ],
+          'SFERA_JP.xml',
+        ),
+      ]);
+      await store.confirmUpload();
+      await fixture.whenStable();
+
+      await switchSegmentView();
+
+      expect(boundaries()).toHaveLength(1);
+      expect(page.querySelector('app-journey-view')?.textContent).toContain(
+        'The Journey has no Service Points or Signals to show.',
+      );
     });
 
     it('moves a dragged card as it does with the Segment view off', async () => {

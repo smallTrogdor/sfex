@@ -1149,7 +1149,7 @@ describe('WorkspaceStore', () => {
   });
 
   describe('Segment boundaries', () => {
-    it('gives a Segment boundary per SegmentProfileReference in JourneyProfile order, uploaded or not', async () => {
+    it('gives a Segment boundary per SegmentProfileReference in JourneyProfile order, resolved or not', async () => {
       await upload([SP_SHORT, TC, JP, SP_LONG]);
 
       expect(store.segmentBoundaries()).toEqual([
@@ -1158,20 +1158,20 @@ describe('WorkspaceStore', () => {
           segmentProfileId: 'SP_LONG',
           name: 'Alpwil - Dorfmatt',
           length: '250000',
-          uploaded: true,
+          resolved: true,
         },
-        { segmentIndex: 1, segmentProfileId: 'SP_MISSING', uploaded: false },
+        { segmentIndex: 1, segmentProfileId: 'SP_MISSING', resolved: false },
         {
           segmentIndex: 2,
           segmentProfileId: 'SP_SHORT',
           name: 'Bachtal - Chilchberg',
           length: '1000',
-          uploaded: true,
+          resolved: true,
         },
       ]);
     });
 
-    it('counts a SegmentProfile without JourneyPoints as uploaded', async () => {
+    it('counts a reference to a SegmentProfile without JourneyPoints as resolved', async () => {
       const empty = new File(
         [
           '<SegmentProfile SP_ID="SP_MISSING" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="300"/>',
@@ -1185,7 +1185,7 @@ describe('WorkspaceStore', () => {
         segmentIndex: 1,
         segmentProfileId: 'SP_MISSING',
         length: '300',
-        uploaded: true,
+        resolved: true,
       });
     });
 

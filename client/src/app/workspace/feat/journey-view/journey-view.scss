@@ -133,7 +133,7 @@ sbb-sidebar {
 }
 
 .segment-profile-id {
-  opacity: 0.7;
+  color: color-mix(in srgb, var(--sbb-color-4) 70%, var(--sbb-background-color-1));
 }
 
 // A SegmentProfile without cards has no side line. Its row has a dashed mark towards the margin
@@ -157,7 +157,7 @@ sbb-sidebar {
     border-top: 2px dashed var(--sbb-color-brown);
   }
 
-  &.not-uploaded span {
+  &.unresolved span {
     font-style: italic;
   }
 }

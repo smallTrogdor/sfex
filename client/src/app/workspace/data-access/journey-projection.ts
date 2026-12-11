@@ -65,7 +65,7 @@ export function readSegmentBoundaries(files: JourneyFiles): readonly SegmentBoun
         segmentProfileId: reference.getAttribute('SP_ID') ?? '',
         name: segmentProfile?.getAttribute('SP_Name') ?? undefined,
         length: segmentProfile?.getAttribute('SP_Length') ?? undefined,
-        uploaded: segmentProfile !== undefined,
+        resolved: segmentProfile !== undefined,
       };
     },
   );

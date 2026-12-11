@@ -10,6 +10,6 @@ export interface SegmentBoundary {
   readonly name?: string;
   /** The `SP_Length` of the SegmentProfile as the file states it, in metres. */
   readonly length?: string;
-  /** False when no SegmentProfile of the Journey matches the reference. */
-  readonly uploaded: boolean;
+  /** False for an Unresolved SegmentProfileReference, which no SegmentProfile of the Journey matches. */
+  readonly resolved: boolean;
 }

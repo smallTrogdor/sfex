@@ -166,14 +166,17 @@ export class JourneyView {
     () => this.journeyPoints().length - this.servicePointCount(),
   );
 
-  /** The cards and the ghost card, and with the Segment view on the Segment boundaries too. */
-  protected readonly listRows = computed(() => {
+  protected readonly listEntries = computed(() => {
     const entries: ListEntry[] = this.journeyPoints().map((point) => ({ key: point.key, point }));
     if (this.adding()?.step === 'place') {
       entries.splice(this.gap(), 0, { key: 'ghost' });
     }
-    return layOutSegmentView(entries, this.segmentView() ? this.store.segmentBoundaries() : []);
+    return entries;
   });
+  /** The cards and the ghost card, and with the Segment view on the Segment boundaries too. */
+  protected readonly listRows = computed(() =>
+    layOutSegmentView(this.listEntries(), this.segmentView() ? this.store.segmentBoundaries() : []),
+  );
   protected readonly preview = computed(() => this.store.previewAdd(this.hoverGap() ?? this.gap()));
   protected readonly draftLabel = computed(() => {
     const draft = this.draft();
