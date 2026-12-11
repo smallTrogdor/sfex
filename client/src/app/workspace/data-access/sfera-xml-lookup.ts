@@ -27,28 +27,39 @@ export function lookUpJourney(files: JourneyFiles): SegmentNodes[] {
     return [];
   }
   const segmentProfiles = files.segmentProfiles.map((document) => document.xml.documentElement);
+  // SPIKE option 3: look each node up in a map built once, instead of searching every time.
+  // Each map keeps the first match in upload order, as the searches did.
+  const profilesById = firstBy(segmentProfiles, segmentProfileKey);
+  const locationsByCode = firstBy(
+    segmentProfiles.flatMap((profile) =>
+      children(firstChild(profile, 'SP_Areas'), 'TAF_TAP_Location'),
+    ),
+    (location) => locationCode(firstChild(location, 'TAF_TAP_LocationIdent')),
+  );
   const segments: SegmentNodes[] = [];
   children(files.journeyProfile.xml.documentElement, 'SegmentProfileReference').forEach(
     (reference, segmentIndex) => {
-      const segmentProfile = segmentProfiles.find((profile) =>
-        sameSegmentProfile(reference, profile),
-      );
+      const segmentProfile = profilesById.get(segmentProfileKey(reference));
       if (!segmentProfile) {
         return;
       }
       const points = children(firstChild(segmentProfile, 'SP_Points'));
-      const timingPoints = points.filter((point) => point.localName === 'TimingPoint');
+      // A TimingPoint without TP_ID matches a constraint without one, as the search did.
+      const timingPointsById = firstBy(
+        points.filter((point) => point.localName === 'TimingPoint'),
+        (point) => point.getAttribute('TP_ID'),
+      );
       const servicePoints = children(reference, 'TimingPointConstraints').flatMap((constraint) => {
-        const id = constrainedTimingPointId(constraint);
-        const timingPoint = timingPoints.find((point) => point.getAttribute('TP_ID') === id);
+        const timingPoint = timingPointsById.get(constrainedTimingPointId(constraint));
         if (!timingPoint) {
           return [];
         }
+        const code = locationCode(firstChild(timingPoint, 'TAF_TAP_LocationReference'));
         return [
           {
             constraint,
             timingPoint,
-            tafTapLocation: findTafTapLocation(timingPoint, segmentProfiles),
+            tafTapLocation: code === undefined ? undefined : locationsByCode.get(code),
           },
         ];
       });
@@ -112,18 +123,23 @@ export function constrainedTimingPointId(constraint: Element): string | null {
   return reference?.getAttribute('TP_ID') ?? null;
 }
 
-/** Looks in every SegmentProfile of the Journey, not only the TimingPoint's own. */
-function findTafTapLocation(
-  timingPoint: Element,
-  segmentProfiles: readonly Element[],
-): Element | undefined {
-  const code = locationCode(firstChild(timingPoint, 'TAF_TAP_LocationReference'));
-  if (!code) {
-    return undefined;
+/** The SegmentProfile identity that `sameSegmentProfile` compares, as one map key. */
+function segmentProfileKey(element: Element): string {
+  return JSON.stringify(
+    ['SP_ID', 'SP_VersionMajor', 'SP_VersionMinor'].map((name) => element.getAttribute(name)),
+  );
+}
+
+/** The first element for each key, in the given order. An undefined key is left out. */
+function firstBy<K>(elements: readonly Element[], key: (element: Element) => K | undefined) {
+  const map = new Map<K, Element>();
+  for (const element of elements) {
+    const value = key(element);
+    if (value !== undefined && !map.has(value)) {
+      map.set(value, element);
+    }
   }
-  return segmentProfiles
-    .flatMap((profile) => children(firstChild(profile, 'SP_Areas'), 'TAF_TAP_Location'))
-    .find((location) => locationCode(firstChild(location, 'TAF_TAP_LocationIdent')) === code);
+  return map;
 }
 
 /** The country code and primary location code of an ident or reference as one string. */
