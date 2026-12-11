@@ -3,10 +3,13 @@ export type {
   AcceptedRootDiagnostic,
   Diagnostic,
   JourneyProfilePresentDiagnostic,
+  PhysicalSignalIdUniqueDiagnostic,
   ProfileVersionIntegerDiagnostic,
   SchemaValidationDiagnostic,
   SegmentProfileReferenceMatchDiagnostic,
   SegmentProfileReferencedDiagnostic,
+  TimingPointConstraintsMatchDiagnostic,
+  TimingPointIdUniqueDiagnostic,
   WellFormednessDiagnostic,
 } from './diagnostic';
 export type { RootElement, SchemaFinding, WellFormednessFinding } from './finding';
@@ -19,6 +22,9 @@ export {
   type ResolvedSegmentProfileReferences,
   type SegmentProfile,
   type SegmentProfileReference,
+  type Signal,
+  type TimingPoint,
+  type TimingPointConstraints,
 } from './journey';
 export { describeVersion, listVersions, matchesSegmentProfile } from './segment-profile-match';
 export {

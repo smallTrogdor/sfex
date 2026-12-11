@@ -8,6 +8,7 @@ export type {
   JourneyFileRoot,
   JourneyProfilePresentDiagnostic,
   LintDocument,
+  PhysicalSignalIdUniqueDiagnostic,
   ProfileVersionIntegerDiagnostic,
   SchemaValidationDiagnostic,
   SegmentProfileReferenceMatchDiagnostic,
@@ -16,5 +17,7 @@ export type {
   SourceFile,
   SourceFileImport,
   SourceFileSkipReason,
+  TimingPointConstraintsMatchDiagnostic,
+  TimingPointIdUniqueDiagnostic,
   WellFormednessDiagnostic,
 } from '../model';

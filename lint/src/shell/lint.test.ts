@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { runEngine, type EngineResult } from '../engine';
-import type { Diagnostic } from '../model';
+import type { Diagnostic, SegmentProfileReference } from '../model';
 import { lint } from './lint';
 
 vi.mock('../engine', () => ({ runEngine: vi.fn() }));
@@ -128,14 +128,22 @@ test('an engine fault rejects the call', async () => {
   await expect(lint([{ key: 'a.xml', content }])).rejects.toThrow('engine fault');
 });
 
-const missingReference = {
+const missingReference: SegmentProfileReference = {
   id: 'SP_A',
   versionMajor: '1',
   line: 4,
   path: '/JourneyProfile/SegmentProfileReference',
+  timingPointConstraints: [],
 };
 
-const segmentProfile = { id: 'SP_A', versionMajor: '1', line: 2, path: '/SegmentProfile' };
+const segmentProfile = {
+  id: 'SP_A',
+  versionMajor: '1',
+  line: 2,
+  path: '/SegmentProfile',
+  timingPoints: [],
+  signals: [],
+};
 
 test('the domain rules run on the facts of every document with an accepted root, also with schema findings', async () => {
   engine
@@ -162,6 +170,48 @@ test('the domain rules run on the facts of every document with an accepted root,
     ['segment-profile-reference-match', 'jp.xml'],
     ['profile-version-integer', 'sp.xml'],
     ['segment-profile-referenced', 'sp.xml'],
+  ]);
+});
+
+test('timing-point-constraints-match skips the constraints of a reference that segment-profile-reference-match did not resolve', async () => {
+  const constraints = {
+    timingPointId: 'TP_9',
+    line: 5,
+    path: '/JourneyProfile/SegmentProfileReference/TimingPointConstraints',
+  };
+  const journeyProfileWith = (reference: SegmentProfileReference): EngineResult => ({
+    wellFormed: true,
+    root: { ...acceptedRoot, name: 'JourneyProfile', path: '/JourneyProfile' },
+    findings: [],
+    facts: { ...noFacts, journeyProfiles: 1, segmentProfileReferences: [reference] },
+  });
+  engine
+    .mockReturnValueOnce(
+      journeyProfileWith({ ...missingReference, timingPointConstraints: [constraints] }),
+    )
+    .mockReturnValueOnce(
+      journeyProfileWith({
+        ...missingReference,
+        id: 'SP_MISSING',
+        timingPointConstraints: [constraints],
+      }),
+    )
+    .mockReturnValueOnce({
+      wellFormed: true,
+      root: acceptedRoot,
+      findings: [],
+      facts: { ...noFacts, segmentProfiles: [segmentProfile] },
+    });
+
+  const diagnostics = await lint([
+    { key: 'resolved.xml', content },
+    { key: 'unresolved.xml', content },
+    { key: 'sp.xml', content },
+  ]);
+
+  expect(diagnostics.map(({ ruleId, key }) => [ruleId, key])).toEqual([
+    ['segment-profile-reference-match', 'unresolved.xml'],
+    ['timing-point-constraints-match', 'resolved.xml'],
   ]);
 });
 

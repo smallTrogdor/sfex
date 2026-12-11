@@ -11,13 +11,7 @@ import {
   XmlValidateError,
   XsdValidator,
 } from 'libxml2-wasm';
-import type {
-  DocumentFacts,
-  ProfileIdentification,
-  RootElement,
-  SchemaFinding,
-  WellFormednessFinding,
-} from '../model';
+import type { DocumentFacts, RootElement, SchemaFinding, WellFormednessFinding } from '../model';
 import { elementLines } from './element-lines';
 import { elementPath } from './element-path';
 import { extractFacts } from './facts';
@@ -149,26 +143,38 @@ export function runEngine(content: Uint8Array): EngineResult {
     const correctLine = lineCorrection(content, [
       root,
       ...findings,
-      ...facts.segmentProfiles,
-      ...facts.segmentProfileReferences,
+      ...facts.segmentProfiles.flatMap((profile) => [
+        profile,
+        ...profile.timingPoints,
+        ...profile.signals,
+      ]),
+      ...facts.segmentProfileReferences.flatMap((reference) => [
+        reference,
+        ...reference.timingPointConstraints,
+      ]),
       ...facts.trainCharacteristics,
       ...facts.trainCharacteristicsRefs,
     ]);
-    const withCorrectLines = (
-      identifications: readonly ProfileIdentification[],
-    ): ProfileIdentification[] =>
-      identifications.map((identification) => ({
-        ...identification,
-        line: correctLine(identification),
-      }));
+    const withCorrectLines = <Element extends ElementWithLine>(
+      elements: readonly Element[],
+    ): Element[] => elements.map((element) => ({ ...element, line: correctLine(element) }));
     return {
       wellFormed: true,
       root: { ...root, line: correctLine(root) },
       findings: findings.map((finding) => ({ ...finding, line: correctLine(finding) })),
       facts: {
         journeyProfiles: facts.journeyProfiles,
-        segmentProfiles: withCorrectLines(facts.segmentProfiles),
-        segmentProfileReferences: withCorrectLines(facts.segmentProfileReferences),
+        segmentProfiles: withCorrectLines(facts.segmentProfiles).map((profile) => ({
+          ...profile,
+          timingPoints: withCorrectLines(profile.timingPoints),
+          signals: withCorrectLines(profile.signals),
+        })),
+        segmentProfileReferences: withCorrectLines(facts.segmentProfileReferences).map(
+          (reference) => ({
+            ...reference,
+            timingPointConstraints: withCorrectLines(reference.timingPointConstraints),
+          }),
+        ),
         trainCharacteristics: withCorrectLines(facts.trainCharacteristics),
         trainCharacteristicsRefs: withCorrectLines(facts.trainCharacteristicsRefs),
       },
