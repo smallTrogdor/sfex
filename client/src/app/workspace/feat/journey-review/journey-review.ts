@@ -83,8 +83,9 @@ export class JourneyReview {
   protected readonly lintRunning = this.store.linting;
   private readonly problemsByKey = computed(() => this.store.latestLint()?.problems);
 
+  // SPIKE: a hidden Review reads no files, so editing writes them only when lint runs.
   protected readonly entries = computed(() =>
-    this.store.reviewFiles().map((file) => ({
+    (this.active() ? this.store.reviewFiles() : []).map((file) => ({
       ...file,
       rootName: ROOT_NAMES[file.root],
       errors: this.problemsByKey()?.get(file.key)?.filter(isError).length,
@@ -147,7 +148,7 @@ export class JourneyReview {
   protected readonly fileErrors = computed(() => this.problems().filter(isError).length);
   protected readonly fileWarnings = computed(() => this.problems().length - this.fileErrors());
   protected readonly lines = computed(() => {
-    const texts = this.store.reviewTexts(this.currentKey() ?? '');
+    const texts = this.active() ? this.store.reviewTexts(this.currentKey() ?? '') : undefined;
     return texts ? diffLines(texts.before, texts.after) : [];
   });
   /** The gaps the user opened. Another file starts with every gap closed. */

@@ -65,7 +65,9 @@ export class WorkspaceStore {
    */
   private readonly baselines = signal<readonly string[]>([]);
   /** The text of each document as exported. Nothing reads it, and nothing serializes, outside Review. */
-  private readonly currentTexts = computed(() => this.documents().map(writeSferaFile));
+  private readonly currentTexts = computed(() =>
+    timed('write files (currentTexts)', () => this.documents().map(writeSferaFile)),
+  );
   private uploadCount = 0;
   /** Counts the changes of the Journey, so a lint result for an older one is dropped. */
   private revision = 0;
@@ -82,7 +84,9 @@ export class WorkspaceStore {
   readonly lintDebounceMs = signal(LINT_DEBOUNCE_MS);
 
   /** The JourneyPoints of the Journey, in journey order. */
-  readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
+  readonly journeyPoints = computed(() =>
+    timed('project (journeyPoints)', () => projectJourney(sortJourneyFiles(this.documents()))),
+  );
   /**
    * Every Source file of the last upload in upload order, with what import made of it and, once
    * lint has run on the Baselines, the counts of what lint reports.
@@ -293,18 +297,25 @@ export class WorkspaceStore {
       entries: readonly IndexedJourneyPoint[],
     ) => R | undefined,
   ): R | undefined {
+    const t0 = performance.now();
     const copies = this.copyDocuments();
+    const t1 = performance.now();
     const files = sortJourneyFiles(copies);
     const entries = indexJourney(files);
+    const t2 = performance.now();
     const entry = entries.find((candidate) => candidate.point.key === key);
     if (!entry) {
       return undefined;
     }
     const refusal = change(entry, files, entries);
+    const t3 = performance.now();
     if (refusal === undefined) {
       this.documents.set(copies);
       this.scheduleLint();
     }
+    spikeTiming('clone', t1 - t0);
+    spikeTiming('sort + index', t2 - t1);
+    spikeTiming('change', t3 - t2);
     return refusal;
   }
 
@@ -341,6 +352,19 @@ export class WorkspaceStore {
       })),
     );
   }
+}
+
+/** SPIKE: timings per step, read from the console as `spikeTimings`. */
+function spikeTiming(step: string, ms: number): void {
+  const store = globalThis as { spikeTimings?: { step: string; ms: number; at: number }[] };
+  (store.spikeTimings ??= []).push({ step, ms, at: performance.now() });
+}
+
+function timed<T>(step: string, run: () => T): T {
+  const start = performance.now();
+  const result = run();
+  spikeTiming(step, performance.now() - start);
+  return result;
 }
 
 function toJourneyLint(
