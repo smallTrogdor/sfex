@@ -28,7 +28,9 @@ import {
   type JourneyPointKind,
   type LocationCode,
   type LocationCodeRefusal,
+  type SegmentBoundary,
 } from '../../domain';
+import { layOutSegmentView, type ListEntry } from './segment-view-layout';
 import { JourneyCard, journeyPointLabel } from './ui/journey-card';
 import { JourneyPointTypePicker } from './ui/journey-point-type-picker';
 import { NewJourneyPointForm } from './ui/new-journey-point-form';
@@ -56,16 +58,10 @@ interface PendingDelete {
 /** The result of the dialog button that confirms a delete. */
 const CONFIRM_DELETE = 'delete';
 
-/** A card of the list, or the ghost card of a JourneyPoint being placed when `point` is missing. */
-interface ListEntry {
-  readonly key: string;
-  readonly point?: JourneyPoint;
-}
-
 /**
  * The Journey view: a card per JourneyPoint in journey order, a search that jumps to a card, and a
  * sidebar that edits the selected card or adds a JourneyPoint. Every change applies to the XML at
- * once.
+ * once. The Segment view is a layer on it that shows where each SegmentProfile begins and ends.
  */
 @Component({
   imports: [
@@ -121,6 +117,9 @@ export class JourneyView {
   /** The gap under the pointer while the user drags the ghost card. */
   protected readonly hoverGap = signal<number | undefined>(undefined);
 
+  /** Whether the Segment view is on. It is off again after a reload. */
+  protected readonly segmentView = signal(false);
+
   protected readonly pendingDelete = signal<PendingDelete | undefined>(undefined);
   /** What the polite live region last announced. */
   protected readonly announcement = signal('');
@@ -167,12 +166,13 @@ export class JourneyView {
     () => this.journeyPoints().length - this.servicePointCount(),
   );
 
-  protected readonly listEntries = computed(() => {
+  /** The cards and the ghost card, and with the Segment view on the Segment boundaries too. */
+  protected readonly listRows = computed(() => {
     const entries: ListEntry[] = this.journeyPoints().map((point) => ({ key: point.key, point }));
     if (this.adding()?.step === 'place') {
       entries.splice(this.gap(), 0, { key: 'ghost' });
     }
-    return entries;
+    return layOutSegmentView(entries, this.segmentView() ? this.store.segmentBoundaries() : []);
   });
   protected readonly preview = computed(() => this.store.previewAdd(this.hoverGap() ?? this.gap()));
   protected readonly draftLabel = computed(() => {
@@ -200,6 +200,11 @@ export class JourneyView {
   protected readonly dragStartDelay = DRAG_START_DELAY;
   protected readonly confirmDelete = CONFIRM_DELETE;
   protected readonly kindLabels = JOURNEY_POINT_KIND_LABELS;
+
+  /** The whole label of a side line, for the tooltip of a label that does not fit. */
+  protected boundaryTitle({ length, name, segmentProfileId }: SegmentBoundary): string {
+    return [length && `${length} m`, name, segmentProfileId].filter(Boolean).join(' · ');
+  }
 
   protected cardId(key: string): string {
     return `journey-card-${key}`;

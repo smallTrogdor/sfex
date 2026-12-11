@@ -34,21 +34,31 @@
   </div>
 
   <div class="frame">
+    <button
+      type="button"
+      class="segments-tab"
+      [attr.aria-pressed]="segmentView()"
+      (click)="segmentView.set(!segmentView())"
+    >
+      Segments
+    </button>
     <sbb-sidebar-container>
       <sbb-sidebar-content>
-        @if (listEntries().length === 0) {
+        @if (listRows().length === 0) {
           <p class="empty">The Journey has no Service Points or Signals to show.</p>
         }
         <ol
           class="card-list"
+          [class.segment-view]="segmentView()"
           aria-label="Journey view"
           cdkDropList
           cdkDropListLockAxis="y"
           (cdkDropListDropped)="drop($event)"
           (cdkDropListSorted)="hoverGap.set($event.currentIndex)"
         >
-          @for (entry of listEntries(); track entry.key) {
-            @if (entry.point; as point) {
+          @for (row of listRows(); track row.key) {
+            @if (row.kind === 'card') {
+              @let point = row.point;
               <li
                 [id]="cardId(point.key)"
                 cdkDrag
@@ -64,6 +74,46 @@
                   (selectCard)="select(point.key)"
                   (deleteCard)="requestDelete(point.key)"
                 />
+              </li>
+            } @else if (row.kind === 'sideLine') {
+              <li
+                class="side-line"
+                [style.grid-row]="row.start + ' / ' + row.end"
+                [title]="boundaryTitle(row.boundary)"
+              >
+                <span
+                  class="side-line-label"
+                  tabindex="0"
+                  [attr.aria-label]="'Segment boundary ' + row.boundary.segmentProfileId"
+                >
+                  @if (row.boundary.length; as length) {
+                    <strong>{{ length }} m</strong>
+                  }
+                  @if (row.boundary.name; as name) {
+                    <span>{{ name }}</span>
+                  }
+                  <span class="segment-profile-id">{{ row.boundary.segmentProfileId }}</span>
+                </span>
+              </li>
+            } @else if (row.kind === 'withoutCards') {
+              <li
+                class="without-cards"
+                [class.not-uploaded]="!row.boundary.uploaded"
+                tabindex="0"
+                [attr.aria-label]="'Segment boundary ' + row.boundary.segmentProfileId"
+              >
+                <strong>{{ row.boundary.segmentProfileId }}</strong>
+                @if (row.boundary.uploaded) {
+                  @if (row.boundary.name; as name) {
+                    <span>{{ name }}</span>
+                  }
+                  @if (row.boundary.length; as length) {
+                    <span>{{ length }} m</span>
+                  }
+                  <span>no JourneyPoints</span>
+                } @else {
+                  <span>not uploaded</span>
+                }
               </li>
             } @else {
               <li

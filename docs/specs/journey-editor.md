@@ -177,9 +177,12 @@ Every edit changes the XML documents directly. Content the editor does not model
 
 ### Segment view
 
-- A toggle in the Journey view toolbar switches the Segment view on. It is off by default and stays as set for the session. Switching it off only hides the layer and does not change the XML.
-- The Segment view shows one Segment boundary above the cards of every SegmentProfileReference, in JourneyProfile order. The Segment boundary shows `SP_ID`, `SP_Name` and `SP_Length`.
-- An empty SegmentProfile gets a Segment boundary with no cards below it. A SegmentProfileReference whose SegmentProfile was not uploaded gets a Segment boundary marked "not uploaded". It cannot be dragged or removed, and no neighbouring Segment boundary can be dragged across it.
+- A "Segments" toggle button on the left edge of the card list switches the Segment view on. It is not part of the toolbar. It is off by default and stays as set until the page reloads. Switching it off only hides the layer and does not change the XML.
+- With the Segment view on, the card list has a margin column on the left. Every SegmentProfile with cards has one brown side line there, from its first card to its last, in JourneyProfile order. The break between two side lines is the Segment boundary. A SegmentProfile with cards adds no row to the list.
+- A label runs top to bottom along the side line. It shows `SP_Length` in bold, then `SP_Name`, then `SP_ID` in the lightest text. It stays at the top of the list while its cards scroll. A label that does not fit ends with an ellipsis, and the tooltip holds the full text.
+- An empty SegmentProfile has no side line. It takes one small row at its position with the note "no JourneyPoints". A SegmentProfileReference whose SegmentProfile was not uploaded takes one with the note "not uploaded". It cannot be dragged or removed, and no neighbouring Segment boundary can be dragged across it.
+- The side lines and the small rows are not part of a card drag. The ghost card counts for the side line of the SegmentProfile it would land in.
+- Every label and every small row is focusable and has the accessible name "Segment boundary" followed by the `SP_ID`.
 
 #### Moving to another SegmentProfile
 
