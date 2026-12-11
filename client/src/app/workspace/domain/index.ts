@@ -14,15 +14,17 @@ export type { JourneyPosition, JourneyPoint, ServicePoint, Signal } from './jour
 export {
   hasIncompatibleSferaVersion,
   isProfileRoot,
+  JOURNEY_FILE_ROOTS,
   needsAttention,
   PROFILE_ROOTS,
-  type SourceFileSummary,
   type DiagnosticCounts,
-  type SourceFileReason,
-  type SourceFileStatus,
+  type ImportRow,
+  type ImportRowStatus,
+  type JourneyFileRoot,
   type ProfileRoot,
   type SkipReason,
-} from './source-file-summary';
+} from './import-row';
+export { sameVersion, versionKey } from './profile-version';
 export type { ReviewProblem } from './review-problem';
 export { SFERA_VERSION } from './sfera-version';
 export { matchesSearch } from './journey-search';
@@ -39,3 +41,4 @@ export {
   type LocationCode,
   type LocationCodeRefusal,
 } from './location-code';
+export { journeyFileIdentity } from './journey-file-identity';

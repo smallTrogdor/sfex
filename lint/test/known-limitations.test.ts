@@ -6,11 +6,11 @@ import { errors } from './errors';
 function messageWithDateTime(dateTime: string): Uint8Array {
   return new TextEncoder().encode(
     [
-      '<SFERA_B2G_EventMessage>',
+      '<SFERA_G2B_ReplyMessage>',
       '  <MessageHeader SFERA_version="4.00" message_ID="0f8fad5b-d9cb-469f-a165-70867728950e"',
       '      timestamp="2026-01-01T00:00:00Z" sourceDevice="TMS">',
       '    <MessageReference>',
-      '      <MessageType>SF00</MessageType>',
+      '      <MessageType>SF12</MessageType>',
       '      <MessageTypeVersion>4.00</MessageTypeVersion>',
       '      <MessageIdentifier>M-1</MessageIdentifier>',
       `      <MessageDateTime>${dateTime}</MessageDateTime>`,
@@ -18,10 +18,8 @@ function messageWithDateTime(dateTime: string): Uint8Array {
       '    <Sender>0085</Sender>',
       '    <Recipient>0085</Recipient>',
       '  </MessageHeader>',
-      '  <B2G_EventPayload>',
-      '    <SessionTermination/>',
-      '  </B2G_EventPayload>',
-      '</SFERA_B2G_EventMessage>',
+      '  <G2B_ReplyPayload/>',
+      '</SFERA_G2B_ReplyMessage>',
     ].join('\n'),
   );
 }
@@ -47,7 +45,7 @@ test('known limitation: a date-time value with whitespace around it gives a sche
       message:
         "Element 'MessageDateTime': ' 2026-01-01T00:00:00Z ' is not a valid value of the atomic type 'xs:dateTime'.",
       line: 8,
-      path: '/SFERA_B2G_EventMessage/MessageHeader/MessageReference/MessageDateTime',
+      path: '/SFERA_G2B_ReplyMessage/MessageHeader/MessageReference/MessageDateTime',
       hint: "Change the value of 'MessageDateTime' to a valid 'xs:dateTime' without whitespace around it.",
     },
   ]);

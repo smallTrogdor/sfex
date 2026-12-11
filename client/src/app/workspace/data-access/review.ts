@@ -1,13 +1,13 @@
 import { lint, type Diagnostic } from 'sfex-lint';
 import type { ReviewProblem } from '../domain';
-import type { ProfileRoot } from '../domain';
+import type { JourneyFileRoot } from '../domain';
 
-/** One uploaded file as the Review step lists it. */
+/** One Journey file as the Review step lists it. */
 export interface ReviewFile {
-  /** Identifies the file in the Review step. File names can repeat, so it is not the name. */
+  /** Identifies the file in the Review step. It is the file name, which is unique in the Journey. */
   readonly key: string;
   readonly fileName: string;
-  readonly root: ProfileRoot;
+  readonly root: JourneyFileRoot;
   /** Whether the file differs from what the user uploaded, after the same serialization. */
   readonly changed: boolean;
 }

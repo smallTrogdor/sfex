@@ -31,3 +31,8 @@ sbb-file-selector-dropzone {
   border-color: var(--sbb-color-2);
   background: var(--sbb-background-color-3);
 }
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}

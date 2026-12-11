@@ -1,4 +1,4 @@
-import type { LocationCode } from '../domain';
+import { sameVersion, type LocationCode } from '../domain';
 import type { JourneyFiles } from './journey-files';
 
 /** The nodes that make up one Service Point. Edits change these nodes together. */
@@ -101,8 +101,11 @@ export function childText(parent: Element | undefined, name: string): string | u
 }
 
 export function sameSegmentProfile(reference: Element, profile: Element): boolean {
-  return ['SP_ID', 'SP_VersionMajor', 'SP_VersionMinor'].every(
-    (name) => reference.getAttribute(name) === profile.getAttribute(name),
+  return (
+    reference.getAttribute('SP_ID') === profile.getAttribute('SP_ID') &&
+    ['SP_VersionMajor', 'SP_VersionMinor'].every((name) =>
+      sameVersion(reference.getAttribute(name), profile.getAttribute(name)),
+    )
   );
 }
 

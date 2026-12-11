@@ -1,4 +1,5 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { importSourceFile } from 'sfex-lint';
 import type { JourneyPointDraft, LocationCode, LocationCodeRefusal, StopSkipPass } from '../domain';
 import {
   addJourneyPoint,
@@ -21,10 +22,17 @@ import {
   type SignalEntry,
 } from './journey-edits';
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
-import { countDiagnostics, summarizeImport, type JourneyImport } from './journey-import';
+import {
+  addToJourney,
+  EMPTY_IMPORT_LOG,
+  importRows,
+  trainNumber,
+  type ImportLog,
+  type ReadSourceFile,
+} from './journey-import';
 import { indexJourney, projectJourney, type IndexedJourneyPoint } from './journey-projection';
 import { lintTexts, type JourneyLint, type ProblemsByKey, type ReviewFile } from './review';
-import { readSferaFile, writeSferaFile, type JourneyFile } from './sfera-file';
+import { writeSferaFile, type JourneyFile } from './sfera-file';
 
 /**
  * How long lint waits after an edit. Each edit within this time starts the wait again, so a user
@@ -32,24 +40,24 @@ import { readSferaFile, writeSferaFile, type JourneyFile } from './sfera-file';
  */
 const LINT_DELAY_MS = 150;
 
-/** The one owner of the uploaded documents of the Journey. */
+/** The one owner of the Journey files of the Journey. */
 @Injectable()
 export class WorkspaceStore {
+  /** The Journey files in the Journey's order. Each file name is unique. */
   private readonly documents = signal<readonly JourneyFile[]>([]);
-  /** What the last upload made of each file. Edits do not change it. */
-  private readonly lastImport = signal<JourneyImport>({
-    files: [],
-    documents: [],
-    documentIndexes: [],
-  });
+  /** What every upload since the last clear made of its Source files. Edits do not change it. */
+  private readonly importLog = signal<ImportLog>(EMPTY_IMPORT_LOG);
   /**
-   * The text of each document right after the upload, in the order of `documents`. Review compares
-   * against this and not against the uploaded text, so the start tags that the DOM joins into one
-   * line do not show up as the user's edits.
+   * The Baseline of each Journey file by file name: its text right after it entered the Journey.
+   * Review compares against this and not against the uploaded text, so the start tags that the
+   * DOM joins into one line do not show up as the user's edits.
    */
-  private readonly baselines = signal<readonly string[]>([]);
-  /** The text of each document as exported. Lint and Review read it. */
-  private readonly currentTexts = computed(() => this.documents().map(writeSferaFile));
+  private readonly baselines = signal<ReadonlyMap<string, string>>(new Map());
+  /** The text of each Journey file as exported, by file name. Lint and Review read it. */
+  private readonly currentTexts = computed(
+    () =>
+      new Map(this.documents().map((document) => [document.fileName, writeSferaFile(document)])),
+  );
   private uploadCount = 0;
   /** Counts the changes of the documents. Lint keeps a result only for the latest revision. */
   private readonly revision = signal(0);
@@ -67,22 +75,28 @@ export class WorkspaceStore {
   /** The JourneyPoints of the Journey, in journey order. */
   readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
   /**
-   * Every Source file of the last upload in upload order, with what import made of it and, once
-   * lint has run on the Baselines, the counts of what lint reports.
+   * The rows of the Import summary: every Journey file of the Journey with its Source file and
+   * what lint reports on it now, then every file that an upload since the last clear kept out.
    */
-  readonly sourceFiles = computed(() => this.lastImport().files);
+  readonly importRows = computed(() =>
+    importRows(this.documents(), this.importLog(), this.lint().problems),
+  );
   /** The operational train number of the JourneyProfile. */
-  readonly trainNumber = computed(() => this.lastImport().trainNumber);
+  readonly trainNumber = computed(() => trainNumber(this.documents()));
   readonly journeyLoaded = computed(() => this.documents().length > 0);
-  /** Every uploaded file in upload order, with whether it differs from the upload. */
+  readonly journeyFileCount = computed(() => this.documents().length);
+  /**
+   * Every Journey file in the Journey's order, auxiliary files included, with whether it differs
+   * from its Baseline.
+   */
   readonly reviewFiles = computed<readonly ReviewFile[]>(() => {
     const texts = this.currentTexts();
     const baselines = this.baselines();
-    return this.documents().map(({ fileName, root }, index) => ({
-      key: String(index),
+    return this.documents().map(({ fileName, root }) => ({
+      key: fileName,
       fileName,
       root,
-      changed: texts[index] !== baselines[index],
+      changed: texts.get(fileName) !== baselines.get(fileName),
     }));
   });
   /** What lint reports on the Journey as it is now. */
@@ -124,44 +138,51 @@ export class WorkspaceStore {
   }
 
   /**
-   * Replaces the whole Journey with the given files, then lints the Baselines at once and adds the
-   * counts to the Source files. When lint itself fails, the Source files go without counts.
+   * Adds the Journey files of the given Source files to the Journey, then lints the Journey at
+   * once. Lint decides what each Source file yields.
    */
   async upload(files: readonly File[]): Promise<void> {
     const upload = ++this.uploadCount;
-    const texts = await Promise.all(files.map((file) => file.text()));
+    const read = await Promise.all(files.map(readSourceFile));
     if (upload !== this.uploadCount) {
       return;
     }
-    const journeyImport = summarizeImport(
-      files.map((file, index) => ({
-        size: file.size,
-        result: readSferaFile(file.name, texts[index]),
-      })),
+    const { journey, log } = addToJourney(
+      { documents: this.documents(), baselines: this.baselines() },
+      this.importLog(),
+      this.currentTexts(),
+      read,
     );
-    this.baselines.set(journeyImport.documents.map(writeSferaFile));
-    this.lastImport.set(journeyImport);
-    this.setDocuments(journeyImport.documents);
+    this.baselines.set(journey.baselines);
+    this.importLog.set(log);
+    this.setDocuments(journey.documents);
     clearTimeout(this.lintTimer);
-    const problems = await this.lintNow();
-    if (problems && upload === this.uploadCount) {
-      this.lastImport.set({ ...journeyImport, files: countDiagnostics(journeyImport, problems) });
-    }
+    await this.lintNow();
+  }
+
+  /** Removes every Journey file, Baseline and edit, and the Import summary. */
+  clear(): void {
+    this.uploadCount += 1;
+    clearTimeout(this.lintTimer);
+    this.baselines.set(new Map());
+    this.importLog.set(EMPTY_IMPORT_LOG);
+    this.setDocuments([]);
+    this.lintRun.set({ revision: this.revision(), problems: new Map() });
   }
 
   /** The text of the file before the edits and as exported now. Nothing if no file has the key. */
   reviewTexts(key: string): { readonly before: string; readonly after: string } | undefined {
-    const index = Number(key);
-    const before = this.baselines()[index];
-    return before === undefined ? undefined : { before, after: this.currentTexts()[index] };
+    const before = this.baselines().get(key);
+    const after = this.currentTexts().get(key);
+    return before === undefined || after === undefined ? undefined : { before, after };
   }
 
   /**
-   * Lints every file as it would be exported, and returns the problems by file key. Every file
-   * has an entry. It rejects when lint itself fails, which is not a problem of a file.
+   * Lints every Journey file as it would be exported, and returns the problems by file name.
+   * Every file has an entry. It rejects when lint itself fails, which is not a problem of a file.
    */
   lintJourney(): Promise<ProblemsByKey> {
-    return lintTexts(this.currentTexts().map((text, index) => ({ key: String(index), text })));
+    return lintTexts([...this.currentTexts()].map(([key, text]) => ({ key, text })));
   }
 
   /** Sets the name of the Service Point's TAF_TAP_Location. A blank name removes it. */
@@ -296,7 +317,7 @@ export class WorkspaceStore {
     this.edit(key, (entry) => ('signal' in entry ? change(entry) : undefined));
   }
 
-  /** Zips every uploaded file under its uploaded name. Has no side effect. */
+  /** Zips every Journey file under its name, auxiliary files unchanged. Has no side effect. */
   exportArchive(): JourneyArchive {
     const documents = this.documents();
     const journeyProfile = sortJourneyFiles(documents).journeyProfile;
@@ -311,6 +332,16 @@ export class WorkspaceStore {
       })),
     );
   }
+}
+
+/** Asks lint what the Source file yields. */
+async function readSourceFile(file: File): Promise<ReadSourceFile> {
+  const content = new Uint8Array(await file.arrayBuffer());
+  return {
+    fileName: file.name,
+    size: file.size,
+    result: await importSourceFile({ fileName: file.name, content }),
+  };
 }
 
 function secureRandom(): number {

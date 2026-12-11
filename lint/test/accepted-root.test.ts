@@ -5,7 +5,7 @@ import { fixture } from './fixtures';
 
 /** The hint of every accepted-root diagnostic. */
 const ACCEPTED_ROOT_HINT =
-  "Change the root element to one of 'SFERA_B2G_EventMessage', 'SFERA_B2G_ReplyMessage', 'SFERA_B2G_RequestMessage', 'SFERA_G2B_EventMessage', 'SFERA_G2B_ReplyMessage', 'SFERA_G2B_RequestMessage', 'JourneyProfile', 'SegmentProfile', 'TrainCharacteristics', 'G2B_EventPayload', 'RelatedTrainInformation'. An accepted root has no namespace.";
+  "Change the root element to one of 'JourneyProfile', 'SegmentProfile', 'TrainCharacteristics', 'RelatedTrainInformation', 'G2B_EventPayload', 'SFERA_G2B_ReplyMessage', 'SFERA_G2B_EventMessage'. An accepted root has no namespace.";
 
 function bytes(...lines: string[]): Uint8Array {
   return new TextEncoder().encode(lines.join('\n'));
@@ -105,21 +105,37 @@ test.each([
 );
 
 test.each([
-  'SFERA_B2G_EventMessage',
-  'SFERA_B2G_ReplyMessage',
-  'SFERA_B2G_RequestMessage',
-  'SFERA_G2B_EventMessage',
-  'SFERA_G2B_ReplyMessage',
-  'SFERA_G2B_RequestMessage',
   'JourneyProfile',
   'SegmentProfile',
   'TrainCharacteristics',
-  'G2B_EventPayload',
   'RelatedTrainInformation',
+  'G2B_EventPayload',
+  'SFERA_G2B_ReplyMessage',
+  'SFERA_G2B_EventMessage',
 ])('the accepted root %s gives no accepted-root diagnostic', async (root) => {
   const diagnostics = await lintOne(bytes(`<${root}/>`));
 
   expect(diagnostics.map(({ ruleId }) => ruleId)).not.toContain('accepted-root');
+});
+
+test.each([
+  'SFERA_B2G_EventMessage',
+  'SFERA_B2G_ReplyMessage',
+  'SFERA_B2G_RequestMessage',
+  'SFERA_G2B_RequestMessage',
+  'SFERA_G2B_DI_EventMessage',
+  'SFERA_G2B_FTC_EventMessage',
+])('the message %s is not an accepted root', async (root) => {
+  expect(await lintOne(bytes(`<${root}/>`))).toEqual([
+    {
+      key: 'document.xml',
+      ruleId: 'accepted-root',
+      severity: 'error',
+      message: `The root element '${root}' is not an accepted root.`,
+      line: 1,
+      hint: ACCEPTED_ROOT_HINT,
+    },
+  ]);
 });
 
 test('a document that is not well-formed gives no accepted-root diagnostic', async () => {

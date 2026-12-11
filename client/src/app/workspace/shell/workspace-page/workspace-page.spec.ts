@@ -193,7 +193,7 @@ describe('WorkspacePage', () => {
     });
 
     function dialog(): HTMLElement & { isOpen: boolean } {
-      return page.querySelector('sbb-dialog')!;
+      return page.querySelector('app-journey-view sbb-dialog')!;
     }
 
     async function openFromSidebar(): Promise<void> {
@@ -210,11 +210,11 @@ describe('WorkspacePage', () => {
         true,
       );
 
-      expect(page.querySelector('sbb-dialog-title')?.textContent?.trim()).toBe(
+      expect(page.querySelector('app-journey-view sbb-dialog-title')?.textContent?.trim()).toBe(
         'Delete Service Point Alpwil at 0 m?',
       );
 
-      page.querySelector<HTMLElement>('sbb-dialog-actions sbb-button')!.click();
+      page.querySelector<HTMLElement>('app-journey-view sbb-dialog-actions sbb-button')!.click();
       await vi.waitFor(() => expect(store.journeyPoints()).toHaveLength(1));
       await fixture.whenStable();
 
@@ -233,7 +233,9 @@ describe('WorkspacePage', () => {
     it('changes nothing when the user cancels', async () => {
       await openFromSidebar();
 
-      page.querySelector<HTMLElement>('sbb-dialog-actions sbb-secondary-button')!.click();
+      page
+        .querySelector<HTMLElement>('app-journey-view sbb-dialog-actions sbb-secondary-button')!
+        .click();
       await vi.waitFor(() => expect(dialog().isOpen).toBe(false));
       await fixture.whenStable();
 
@@ -247,7 +249,7 @@ describe('WorkspacePage', () => {
       await fixture.whenStable();
 
       await vi.waitFor(() => expect(dialog().isOpen).toBe(true));
-      expect(page.querySelector('sbb-dialog-title')?.textContent?.trim()).toBe(
+      expect(page.querySelector('app-journey-view sbb-dialog-title')?.textContent?.trim()).toBe(
         'Delete Signal B400 at 400 m?',
       );
     });
@@ -319,7 +321,10 @@ describe('WorkspacePage', () => {
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
       await fixture.whenStable();
 
-      expect(page.querySelector('sbb-dialog')?.isOpen).toBe(false);
+      expect(
+        page.querySelector<HTMLElement & { isOpen: boolean }>('app-journey-view sbb-dialog')
+          ?.isOpen,
+      ).toBe(false);
       expect(store.journeyPoints()).toHaveLength(2);
     });
 

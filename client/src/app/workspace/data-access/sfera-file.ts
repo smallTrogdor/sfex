@@ -1,55 +1,37 @@
-import { isProfileRoot, type ProfileRoot, type SkipReason } from '../domain';
+import type { JourneyFileRoot } from '../domain';
 
-/** One uploaded file. The DOM document is the state. */
+/** One Journey file of the Journey. The DOM document is the state. */
 export interface JourneyFile {
+  /** Unique in the Journey, so it is the key of the file. */
   readonly fileName: string;
-  readonly root: ProfileRoot;
+  /** The name lint gave the file. It differs from `fileName` after a rename on a name clash. */
+  readonly uploadedName: string;
+  readonly root: JourneyFileRoot;
   readonly xml: Document;
   /** The XML declaration as uploaded. The DOM does not keep it. */
   readonly declaration?: string;
 }
 
-/** A file the editor cannot hold as a document. */
-export interface SkippedSourceFile {
-  readonly fileName: string;
-  /** The root element, when the file is well-formed. */
-  readonly root?: string;
-  /** The SFERA version in the file's MessageHeader. Only a message has one. */
-  readonly sferaVersion?: string;
-  readonly reason: SkipReason;
-}
-
-export type ReadResult =
-  | { readonly ok: true; readonly document: JourneyFile }
-  | { readonly ok: false; readonly skipped: SkippedSourceFile };
-
 const XHTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
 
-export function readSferaFile(fileName: string, text: string): ReadResult {
+/**
+ * Parses a Journey file that lint yielded into a DOM document. Lint has already checked that it
+ * is well-formed, so this gives undefined only when the browser disagrees.
+ */
+export function parseJourneyFile(
+  fileName: string,
+  root: JourneyFileRoot,
+  content: Uint8Array,
+): JourneyFile | undefined {
+  // Like File.text(), the decoder reads UTF-8 and drops any byte order mark.
+  const text = new TextDecoder().decode(content);
   const xml = new DOMParser().parseFromString(text, 'application/xml');
   // Browsers report a parse error as an XHTML parsererror element inside the result.
   if (xml.getElementsByTagNameNS(XHTML_NAMESPACE, 'parsererror').length > 0) {
-    return { ok: false, skipped: { fileName, reason: { kind: 'notWellFormed' } } };
+    return undefined;
   }
-  const root = xml.documentElement.localName;
-  if (!isProfileRoot(root)) {
-    // Not firstChild from sfera-xml-lookup, which would close an import cycle through journey-files.
-    const sferaVersion = Array.from(xml.documentElement.children)
-      .find((child) => child.localName === 'MessageHeader')
-      ?.getAttribute('SFERA_version');
-    return {
-      ok: false,
-      skipped: {
-        fileName,
-        root,
-        ...(sferaVersion ? { sferaVersion } : {}),
-        reason: { kind: 'unsupportedRoot', root },
-      },
-    };
-  }
-  // File.text() has already dropped any byte order mark.
   const declaration = /^(<\?xml[^?]*\?>)/.exec(text)?.[1];
-  return { ok: true, document: { fileName, root, xml, declaration } };
+  return { fileName, uploadedName: fileName, root, xml, declaration };
 }
 
 export function writeSferaFile({ xml, declaration }: JourneyFile): string {

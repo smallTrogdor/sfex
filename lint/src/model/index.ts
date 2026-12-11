@@ -21,3 +21,20 @@ export {
   type SegmentProfileReference,
 } from './journey';
 export { describeVersion, listVersions, matchesSegmentProfile } from './segment-profile-match';
+export {
+  ACCEPTED_ROOT_NAMES,
+  isAcceptedRoot,
+  isJourneyFileRoot,
+  type JourneyFileRoot,
+} from './accepted-root';
+export {
+  importParts,
+  type JourneyFile,
+  type PayloadElement,
+  type SkippedJourneyFile,
+  type SourceElement,
+  type SourceFile,
+  type SourceFileImport,
+  type SourceFileParts,
+  type SourceFileSkipReason,
+} from './source-file';

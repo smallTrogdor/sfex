@@ -2,27 +2,42 @@
   <div
     class="bar"
     role="group"
-    aria-label="Replace the Journey"
+    aria-label="Add files to the Journey"
     [class.dragging]="dragging()"
     (dragover)="allowDrop($event)"
     (dragleave)="leaveBar($event)"
     (drop)="takeFromBar($event)"
   >
     <p>
-      <strong>{{ loadedLine() }}</strong> Drop files here to replace the Journey.
+      <strong>{{ loadedLine() }}</strong> Drop files here to add them to the Journey.
     </p>
     <input #picker type="file" multiple hidden (change)="takeFromPicker(picker)" />
-    <sbb-secondary-button size="s" (click)="picker.click()">Choose files</sbb-secondary-button>
+    <span class="actions">
+      <sbb-secondary-button size="s" (click)="picker.click()">Choose files</sbb-secondary-button>
+      <sbb-secondary-button class="clear" size="s" (click)="requestClear()">
+        Clear Journey
+      </sbb-secondary-button>
+    </span>
   </div>
+  <sbb-dialog (close)="clearDialogClosed($event.result)">
+    <sbb-dialog-title>Clear the Journey?</sbb-dialog-title>
+    <sbb-dialog-content>
+      <p>This removes every Journey file and every edit. It cannot be undone.</p>
+    </sbb-dialog-content>
+    <sbb-dialog-actions>
+      <sbb-secondary-button size="m" sbb-dialog-close>Cancel</sbb-secondary-button>
+      <sbb-button size="m" [sbb-dialog-close]="confirmClear">Clear</sbb-button>
+    </sbb-dialog-actions>
+  </sbb-dialog>
 } @else {
   <sbb-file-selector-dropzone
     multiple
     titleContent="Drop the files of one Journey"
-    accessibilityLabel="Upload the JourneyProfile, SegmentProfile and TrainCharacteristics files of one Journey"
+    accessibilityLabel="Upload bare JourneyProfile, SegmentProfile, TrainCharacteristics, RelatedTrainInformation and G2B_EventPayload files, or SFERA_G2B_ReplyMessage and SFERA_G2B_EventMessage files"
     (fileChanged)="takeFromDropzone($event)"
   />
 }
 
-@if (files().length > 0) {
-  <app-import-summary [files]="files()" />
+@if (rows().length > 0) {
+  <app-import-summary [importRows]="rows()" />
 }
