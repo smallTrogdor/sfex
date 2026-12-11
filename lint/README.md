@@ -53,10 +53,15 @@ const result = await importSourceFile({ fileName: 'reply.xml', content: bytes })
 `importSourceFile` turns one Source file into the Journey files it yields, by the rules that the accepted-root check also follows. [ADR 0007](./docs/adr/0007-lint-owns-unwrapping-source-files.md) records why lint owns these rules. The client calls it at import and passes lint the Journey files, never the message.
 
 - A bare Journey file yields itself, with its bytes and its file name unchanged.
-- A `SFERA_G2B_ReplyMessage` yields each `JourneyProfile`, `SegmentProfile`, `TrainCharacteristics` and `RelatedTrainInformation` of its `G2B_ReplyPayload`, in document order. Every other child of `G2B_ReplyPayload` is dropped, and `dropped` names it once.
+- A `SFERA_G2B_ReplyMessage` yields each `JourneyProfile`, `SegmentProfile`, `TrainCharacteristics` and `RelatedTrainInformation` of its `G2B_ReplyPayload`, in document order. Import drops every other child of `G2B_ReplyPayload`, and `dropped` names each dropped element once.
 - A `SFERA_G2B_EventMessage` yields its whole `G2B_EventPayload` as one auxiliary file. A JourneyProfile inside it stays there.
 - A lifted Journey file is a standalone UTF-8 document without the message header. It carries the namespace declarations in scope on it in the message.
-- A lifted SegmentProfile or TrainCharacteristics is named `<root>_<id>_v<major>.<minor>.xml`, without `.<minor>` when it has no minor version, and `<root>_<Source file name>` when it has no id or major version. A lifted JourneyProfile is named `JourneyProfile_<operational train number>_v<JP_Version>.xml`. Any other lifted file, and a JourneyProfile without a train number, takes the Source file name, with `_<n>` before the extension when the message yields more than one such file. A character that a file name cannot hold, such as `/`, becomes `_`.
+- Import names each lifted file:
+  - A SegmentProfile or a TrainCharacteristics gets `<root>_<id>_v<major>.<minor>.xml`. Without a minor version, the name has no `.<minor>`.
+  - A SegmentProfile or a TrainCharacteristics without its id or major version gets `<root>_<Source file name>`.
+  - A JourneyProfile gets `JourneyProfile_<operational train number>_v<JP_Version>.xml`.
+  - Any other lifted file, and a JourneyProfile without a train number, gets the Source file name. When the message yields more than one such file, each gets `_<n>` before the extension.
+  - A character that a file name cannot hold, such as `/`, becomes `_`.
 - A JourneyProfile with `JP_Status` `Invalid` or `Unavailable` and a SegmentProfile with `SP_Status` `Invalid` become Skipped Journey files, bare or lifted.
 
 The result is `{ kind: 'yielded', root, journeyFiles, skippedJourneyFiles, dropped, sferaVersion? }`, or `{ kind: 'skipped', root?, reason, sferaVersion? }` when the Source file yields nothing. The reason is one of these:

@@ -659,6 +659,21 @@ describe('WorkspaceStore', () => {
       ]);
     });
 
+    it('lets an auxiliary file replace a renamed one by the name it was uploaded under', async () => {
+      const related = (train: string) =>
+        new File(
+          [`<RelatedTrainInformation><OwnTrain>${train}</OwnTrain></RelatedTrainInformation>`],
+          'a.xml',
+        );
+      await store.upload([new File(['<SegmentProfile SP_ID="X" SP_VersionMajor="1"/>'], 'a.xml')]);
+      await store.upload([related('1')]);
+
+      await store.upload([related('2')]);
+
+      expect(store.reviewFiles().map((file) => file.fileName)).toEqual(['a.xml', 'a_2.xml']);
+      expect(await exported('a_2.xml')).toContain('<OwnTrain>2</OwnTrain>');
+    });
+
     it('empties the Journey, its edits and the Import summary on clear', async () => {
       await store.upload([JP, SP_LONG, BROKEN]);
       store.setServicePointName('tp:Alpwil', 'Alpwil Dorf');

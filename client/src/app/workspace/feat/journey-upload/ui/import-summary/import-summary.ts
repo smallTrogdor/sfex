@@ -5,6 +5,8 @@ import { SbbTag, SbbTagGroup } from '@sbb-esta/lyne-angular/tag';
 import type { SbbTagElement } from '@sbb-esta/lyne-elements/tag.pure.js';
 import {
   hasIncompatibleSferaVersion,
+  hasJourneyFileType,
+  isMessage,
   JOURNEY_FILE_ROOTS,
   needsAttention,
   SFERA_VERSION,
@@ -165,7 +167,7 @@ export class ImportSummary {
       ...JOURNEY_FILE_ROOTS.map((type) => ({
         filter: type,
         label: type,
-        count: files.filter((file) => hasType(file, type)).length,
+        count: files.filter((file) => hasJourneyFileType(file, type)).length,
       })),
     ] as const;
   });
@@ -208,18 +210,8 @@ function matchesFilter(file: SourceFileSummary, filter: Filter): boolean {
     case 'attention':
       return needsAttention(file);
     default:
-      return hasType(file, filter);
+      return hasJourneyFileType(file, filter);
   }
-}
-
-/** Whether the Source file is of the type or yields a Journey file of the type. */
-function hasType(file: SourceFileSummary, type: JourneyFileRoot): boolean {
-  return (
-    file.root === type ||
-    [...file.entered, ...file.superseded, ...file.skippedJourneyFiles].some(
-      (journeyFile) => journeyFile.root === type,
-    )
-  );
 }
 
 /** The Journey file types in their order, then messages and other roots, then files without a root. */
@@ -237,10 +229,10 @@ function typeRank({ root }: SourceFileSummary): number {
  * dropped content and the SFERA version warning.
  */
 function describeNote(file: SourceFileSummary): string {
-  const isMessage = !(JOURNEY_FILE_ROOTS as readonly (string | undefined)[]).includes(file.root);
+  const message = isMessage(file);
   const parts = [
     ...(file.skipReason ? [describeSkipReason(file.skipReason)] : []),
-    ...(isMessage && file.entered.length > 0
+    ...(message && file.entered.length > 0
       ? [`Yields ${file.entered.map(({ fileName }) => fileName).join(', ')}`]
       : []),
     ...file.entered.flatMap(({ fileName, replaced, renamedFrom }) => [
@@ -250,7 +242,7 @@ function describeNote(file: SourceFileSummary): string {
       ...(replaced === undefined
         ? []
         : [
-            `${isMessage ? `${fileName} replaces` : 'Replaces'} ${replaced.fileName}` +
+            `${message ? `${fileName} replaces` : 'Replaces'} ${replaced.fileName}` +
               (replaced.edited ? ', whose edits are lost' : ''),
           ]),
     ]),

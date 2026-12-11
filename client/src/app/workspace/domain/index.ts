@@ -13,6 +13,8 @@ export { compareJourneyOrder } from './journey-order';
 export type { JourneyPosition, JourneyPoint, ServicePoint, Signal } from './journey-points';
 export {
   hasIncompatibleSferaVersion,
+  hasJourneyFileType,
+  isMessage,
   isProfileRoot,
   JOURNEY_FILE_ROOTS,
   needsAttention,
@@ -44,3 +46,4 @@ export {
   type LocationCode,
   type LocationCodeRefusal,
 } from './location-code';
+export { journeyFileIdentity } from './journey-file-identity';

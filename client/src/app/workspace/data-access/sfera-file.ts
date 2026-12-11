@@ -4,6 +4,8 @@ import type { JourneyFileRoot } from '../domain';
 export interface JourneyFile {
   /** Unique in the Journey, so it is the key of the file. */
   readonly fileName: string;
+  /** The name lint gave the file. It differs from `fileName` after a rename on a name clash. */
+  readonly uploadedName: string;
   readonly root: JourneyFileRoot;
   readonly xml: Document;
   /** The XML declaration as uploaded. The DOM does not keep it. */
@@ -29,7 +31,7 @@ export function parseJourneyFile(
     return undefined;
   }
   const declaration = /^(<\?xml[^?]*\?>)/.exec(text)?.[1];
-  return { fileName, root, xml, declaration };
+  return { fileName, uploadedName: fileName, root, xml, declaration };
 }
 
 export function writeSferaFile({ xml, declaration }: JourneyFile): string {

@@ -122,6 +122,9 @@ function skippedStatus(root: JourneyFileRoot, element: SourceElement): string | 
   return status !== undefined && rule?.values.includes(status) ? status : undefined;
 }
 
+/** An element of a message whose root is a Journey file root, so import can lift it. */
+type LiftedElement = PayloadElement & { readonly name: JourneyFileRoot };
+
 /** A Journey file before the status filter. */
 interface Candidate {
   readonly root: JourneyFileRoot;
@@ -167,13 +170,14 @@ export function importParts(
     };
   }
   const lifted = parts.payload.filter(
-    (element) =>
+    (element): element is LiftedElement =>
       isJourneyFileRoot(element.name, element.namespace) &&
       (root.name === 'SFERA_G2B_EventMessage' || LIFTED_FROM_REPLY.includes(element.name)),
   );
-  const dropped = parts.payload.filter((element) => !lifted.includes(element));
+  const liftedSet: ReadonlySet<PayloadElement> = new Set(lifted);
+  const dropped = parts.payload.filter((element) => !liftedSet.has(element));
   const candidates = liftedNames(fileName, lifted).map(({ element, name }): Candidate => {
-    const elementRoot = element.name as JourneyFileRoot;
+    const elementRoot = element.name;
     return {
       root: elementRoot,
       fileName: name,
@@ -229,8 +233,8 @@ const IDENTIFICATION_PREFIXES: Partial<Record<string, string>> = {
  */
 function liftedNames(
   sourceFileName: string,
-  elements: readonly PayloadElement[],
-): { readonly element: PayloadElement; readonly name: string }[] {
+  elements: readonly LiftedElement[],
+): { readonly element: LiftedElement; readonly name: string }[] {
   const { base, extension } = splitExtension(sourceFileName);
   const names = elements.map((element) => profileName(element, sourceFileName));
   const fromSource = names.filter((name) => name === undefined).length;

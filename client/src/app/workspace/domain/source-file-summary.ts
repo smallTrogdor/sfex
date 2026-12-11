@@ -113,3 +113,18 @@ export function needsAttention(file: SourceFileSummary): boolean {
     diagnostics.errors + diagnostics.warnings > 0
   );
 }
+
+/** Whether the Source file is a message, which is a well-formed file whose root is no Journey file root. */
+export function isMessage({ root }: SourceFileSummary): boolean {
+  return root !== undefined && !(JOURNEY_FILE_ROOTS as readonly string[]).includes(root);
+}
+
+/** Whether the Source file has the type, or yields a Journey file of the type. */
+export function hasJourneyFileType(file: SourceFileSummary, type: JourneyFileRoot): boolean {
+  return (
+    file.root === type ||
+    [...file.entered, ...file.superseded, ...file.skippedJourneyFiles].some(
+      (journeyFile) => journeyFile.root === type,
+    )
+  );
+}

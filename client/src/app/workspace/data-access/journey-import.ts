@@ -1,6 +1,6 @@
 import type { SourceFileImport } from 'sfex-lint';
 import {
-  versionKey,
+  journeyFileIdentity,
   type DiagnosticCounts,
   type EnteredJourneyFile,
   type ReviewProblem,
@@ -131,7 +131,8 @@ function readRow({ fileName, size, result }: ReadSourceFile): {
   const files = result.journeyFiles.map(({ fileName, root, content }) =>
     parseJourneyFile(fileName, root, content),
   );
-  if (files.some((file) => file === undefined)) {
+  const parsed = files.filter((file) => file !== undefined);
+  if (parsed.length < files.length) {
     return { draft: { ...draft, skipReason: { kind: 'notWellFormed' } }, files: [] };
   }
   return {
@@ -140,7 +141,7 @@ function readRow({ fileName, size, result }: ReadSourceFile): {
       skippedJourneyFiles: [...result.skippedJourneyFiles],
       dropped: [...result.dropped],
     },
-    files: files as JourneyFile[],
+    files: parsed,
   };
 }
 
@@ -156,25 +157,9 @@ function withStatus(row: RowDraft, documents: readonly JourneyFile[]): SourceFil
   return { ...row, status, ...(segmentIndex === undefined ? {} : { segmentIndex }) };
 }
 
-/**
- * What identifies a Journey file in the Journey. A SegmentProfile or a TrainCharacteristics is
- * identified by its root, id and both versions, which compare as integers. The Journey has one
- * JourneyProfile. Any other Journey file, and a Profile without its id or major version, is
- * identified by its file name.
- */
-function identity({ fileName, root, xml }: JourneyFile): string {
-  if (root === 'JourneyProfile') {
-    return root;
-  }
-  const prefix = root === 'SegmentProfile' ? 'SP' : root === 'TrainCharacteristics' ? 'TC' : '';
-  const element = xml.documentElement;
-  const id = element.getAttribute(`${prefix}_ID`);
-  const major = element.getAttribute(`${prefix}_VersionMajor`);
-  if (prefix === '' || id === null || major === null) {
-    return JSON.stringify(['file', fileName]);
-  }
-  const minor = element.getAttribute(`${prefix}_VersionMinor`);
-  return JSON.stringify([root, id, versionKey(major), versionKey(minor)]);
+/** What identifies a Journey file in the Journey. A rename keeps the name it was uploaded under. */
+function identity({ root, uploadedName, xml }: JourneyFile): string {
+  return journeyFileIdentity(root, uploadedName, (name) => xml.documentElement.getAttribute(name));
 }
 
 /** The name, or the name with `_<n>` before its extension, that no other Journey file has. */
