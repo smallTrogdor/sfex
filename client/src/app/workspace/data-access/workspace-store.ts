@@ -42,7 +42,12 @@ import {
   type ImportLog,
   type ReadSourceFile,
 } from './journey-import';
-import { indexJourney, projectJourney, type IndexedJourneyPoint } from './journey-projection';
+import {
+  indexJourney,
+  projectJourney,
+  readSegmentBoundaries,
+  type IndexedJourneyPoint,
+} from './journey-projection';
 import { lintTexts, type JourneyLint, type LintResult, type ReviewFile } from './review';
 import { writeSferaFile, type JourneyFile } from './sfera-file';
 
@@ -107,6 +112,10 @@ export class WorkspaceStore {
 
   /** The JourneyPoints of the Journey, in journey order. */
   readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
+  /** The Segment boundary of every SegmentProfileReference, in JourneyProfile order. */
+  readonly segmentBoundaries = computed(() =>
+    readSegmentBoundaries(sortJourneyFiles(this.documents())),
+  );
   /**
    * The rows of the File explorer: every Journey file of the Journey in the Journey's order, with
    * its Source file and what lint reports on it now.

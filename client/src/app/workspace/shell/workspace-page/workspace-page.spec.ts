@@ -40,6 +40,62 @@ const SEGMENT_PROFILE = `<?xml version="1.0" encoding="UTF-8"?>
 </SegmentProfile>
 `;
 
+/** A Journey of four SegmentProfileReferences: two with JourneyPoints, one not uploaded, one empty. */
+const SEGMENTED_JOURNEY_PROFILE = `<?xml version="1.0" encoding="UTF-8"?>
+<JourneyProfile>
+  <SegmentProfileReference SP_ID="SP_A" SP_VersionMajor="1" SP_VersionMinor="0">
+    <TimingPointConstraints TP_StopSkipPass="Stopping_Point">
+      <TimingPointReference><TP_ID_Reference TP_ID="Alpwil"/></TimingPointReference>
+    </TimingPointConstraints>
+  </SegmentProfileReference>
+  <SegmentProfileReference SP_ID="SP_GONE" SP_VersionMajor="1" SP_VersionMinor="0"/>
+  <SegmentProfileReference SP_ID="SP_B" SP_VersionMajor="1" SP_VersionMinor="0">
+    <TimingPointConstraints TP_StopSkipPass="Stopping_Point">
+      <TimingPointReference><TP_ID_Reference TP_ID="Bachtal"/></TimingPointReference>
+    </TimingPointConstraints>
+  </SegmentProfileReference>
+  <SegmentProfileReference SP_ID="SP_EMPTY" SP_VersionMajor="1" SP_VersionMinor="0"/>
+</JourneyProfile>
+`;
+
+const SEGMENT_PROFILE_A = `<?xml version="1.0" encoding="UTF-8"?>
+<SegmentProfile SP_ID="SP_A" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="250000" SP_Name="Alpwil - Bachtal">
+  <SP_Points>
+    <TimingPoint TP_ID="Alpwil" location="0"/>
+    <Signal>
+      <Signal_ID signal_ID_Physical="S1" location="400"/>
+      <SignalPhysicalCharacteristics visualIdentifier="B400"/>
+    </Signal>
+  </SP_Points>
+</SegmentProfile>
+`;
+
+const SEGMENT_PROFILE_B = `<?xml version="1.0" encoding="UTF-8"?>
+<SegmentProfile SP_ID="SP_B" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="1000" SP_Name="Bachtal - Chilchberg">
+  <SP_Points>
+    <TimingPoint TP_ID="Bachtal" location="500"/>
+  </SP_Points>
+</SegmentProfile>
+`;
+
+const SEGMENT_PROFILE_EMPTY = `<?xml version="1.0" encoding="UTF-8"?>
+<SegmentProfile SP_ID="SP_EMPTY" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="300" SP_Name="Chilchberg - Dorfmatt"/>
+`;
+
+/** `buttons` and `detail` keep Angular CDK from taking the event for a screen reader's. */
+function dispatchMouse(target: EventTarget, type: string, x: number, y: number): void {
+  target.dispatchEvent(
+    new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      clientX: x,
+      clientY: y,
+      buttons: 1,
+      detail: 1,
+    }),
+  );
+}
+
 /** The non-blank text nodes of an element, in document order. */
 function texts(element: Element): string[] {
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -202,20 +258,6 @@ describe('WorkspacePage', () => {
       return Array.from(page.querySelectorAll<HTMLElement>('ol.card-list > li'));
     }
 
-    /** `buttons` and `detail` keep Angular CDK from taking the event for a screen reader's. */
-    function dispatchMouse(target: EventTarget, type: string, x: number, y: number): void {
-      target.dispatchEvent(
-        new MouseEvent(type, {
-          bubbles: true,
-          cancelable: true,
-          clientX: x,
-          clientY: y,
-          buttons: 1,
-          detail: 1,
-        }),
-      );
-    }
-
     it('moves a card as soon as the user drags it', async () => {
       const [first, second] = cards().map((card) => card.getBoundingClientRect());
       const x = first.left + first.width / 2;
@@ -245,6 +287,151 @@ describe('WorkspacePage', () => {
 
       expect(page.querySelector<HTMLInputElement>('#service-point-name')?.value).toBe('Alpwil');
       expect(store.journeyPoints().map((point) => point.location)).toEqual([0, 400]);
+    });
+  });
+
+  describe('Segment view', () => {
+    let store: WorkspaceStore;
+
+    beforeEach(async () => {
+      store = fixture.debugElement.injector.get(WorkspaceStore);
+      await store.stageUpload([
+        new File([SEGMENTED_JOURNEY_PROFILE], 'SFERA_JP.xml'),
+        new File([SEGMENT_PROFILE_A], 'SFERA_SP_A.xml'),
+        new File([SEGMENT_PROFILE_B], 'SFERA_SP_B.xml'),
+        new File([SEGMENT_PROFILE_EMPTY], 'SFERA_SP_EMPTY.xml'),
+      ]);
+      await store.confirmUpload();
+      await fixture.whenStable();
+      await open('Journey view');
+    });
+
+    function segmentsTab(): HTMLButtonElement {
+      const tab = Array.from(page.querySelectorAll('button')).find(
+        (button) => button.textContent?.trim() === 'Segments',
+      );
+      if (!tab) {
+        throw new Error('No Segments tab');
+      }
+      return tab;
+    }
+
+    function boundaries(): HTMLElement[] {
+      return Array.from(page.querySelectorAll<HTMLElement>('[aria-label^="Segment boundary"]'));
+    }
+
+    function boundary(segmentProfileId: string): HTMLElement {
+      return page.querySelector(`[aria-label="Segment boundary ${segmentProfileId}"]`)!;
+    }
+
+    async function switchSegmentView(): Promise<void> {
+      segmentsTab().click();
+      await fixture.whenStable();
+    }
+
+    it('is off after an upload', () => {
+      expect(segmentsTab().getAttribute('aria-pressed')).toBe('false');
+      expect(boundaries()).toEqual([]);
+    });
+
+    it('shows a Segment boundary per SegmentProfileReference in JourneyProfile order, and hides them again', async () => {
+      await switchSegmentView();
+
+      expect(segmentsTab().getAttribute('aria-pressed')).toBe('true');
+      expect(boundaries().map((element) => element.getAttribute('aria-label'))).toEqual([
+        'Segment boundary SP_A',
+        'Segment boundary SP_GONE',
+        'Segment boundary SP_B',
+        'Segment boundary SP_EMPTY',
+      ]);
+      expect(boundaries().map((element) => element.tabIndex)).toEqual([0, 0, 0, 0]);
+
+      await switchSegmentView();
+
+      expect(segmentsTab().getAttribute('aria-pressed')).toBe('false');
+      expect(boundaries()).toEqual([]);
+    });
+
+    it('labels a SegmentProfile with its length first, then its name, then its id', async () => {
+      await switchSegmentView();
+
+      expect(texts(boundary('SP_A'))).toEqual(['250000 m', 'Alpwil - Bachtal', 'SP_A']);
+      expect(boundary('SP_A').closest('[title]')?.getAttribute('title')).toBe(
+        '250000 m · Alpwil - Bachtal · SP_A',
+      );
+    });
+
+    it('says which SegmentProfile was not uploaded and which one has no JourneyPoints', async () => {
+      await switchSegmentView();
+
+      expect(texts(boundary('SP_GONE'))).toEqual(['SP_GONE', 'not uploaded']);
+      expect(texts(boundary('SP_EMPTY'))).toEqual([
+        'SP_EMPTY',
+        'Chilchberg - Dorfmatt',
+        '300 m',
+        'no JourneyPoints',
+      ]);
+    });
+
+    it('keeps every card and changes no file', async () => {
+      const cards = () => Array.from(page.querySelectorAll('app-journey-card sbb-card'), texts);
+      const before = cards();
+
+      await switchSegmentView();
+
+      expect(cards()).toEqual(before);
+      await switchSegmentView();
+      expect(cards()).toEqual(before);
+      expect(before.map(([, label]) => label)).toEqual(['Alpwil', 'B400', 'Bachtal']);
+      expect(store.reviewFiles().map(({ changed }) => changed)).toEqual([
+        false,
+        false,
+        false,
+        false,
+      ]);
+    });
+
+    it('still says that a Journey has no JourneyPoints', async () => {
+      store.clear();
+      await store.stageUpload([
+        new File(
+          [
+            '<JourneyProfile><SegmentProfileReference SP_ID="SP_GONE" SP_VersionMajor="1"/></JourneyProfile>',
+          ],
+          'SFERA_JP.xml',
+        ),
+      ]);
+      await store.confirmUpload();
+      await fixture.whenStable();
+
+      await switchSegmentView();
+
+      expect(boundaries()).toHaveLength(1);
+      expect(page.querySelector('app-journey-view')?.textContent).toContain(
+        'The Journey has no Service Points or Signals to show.',
+      );
+    });
+
+    it('moves a dragged card as it does with the Segment view off', async () => {
+      await switchSegmentView();
+      const cards = Array.from(page.querySelectorAll<HTMLElement>('li[id^="journey-card-"]'));
+      const [first, second] = cards.map((card) => card.getBoundingClientRect());
+      const x = first.left + first.width / 2;
+      const y = first.top + first.height / 2;
+
+      dispatchMouse(cards[0], 'mousedown', x, y);
+      dispatchMouse(document, 'mousemove', x, y + 10);
+      dispatchMouse(document, 'mousemove', x, second.bottom - 2);
+      dispatchMouse(document, 'mouseup', x, second.bottom - 2);
+
+      await vi.waitFor(() =>
+        expect(store.journeyPoints().map(({ key, location }) => [key, location])).toEqual([
+          ['sig:S1', 400],
+          ['tp:Alpwil', 125200],
+          ['tp:Bachtal', 500],
+        ]),
+      );
+      expect(boundaries()).toHaveLength(4);
     });
   });
 

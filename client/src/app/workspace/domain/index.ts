@@ -47,6 +47,7 @@ export { sameVersion, versionKey } from './profile-version';
 export type { ReviewProblem } from './review-problem';
 export { SFERA_VERSION } from './sfera-version';
 export { matchesSearch } from './journey-search';
+export type { SegmentBoundary } from './segment-boundary';
 export {
   SIGNAL_FUNCTIONS,
   STOP_SKIP_PASS,

@@ -1,10 +1,17 @@
-import { compareJourneyOrder, type JourneyPoint, type ServicePoint, type Signal } from '../domain';
+import {
+  compareJourneyOrder,
+  type JourneyPoint,
+  type SegmentBoundary,
+  type ServicePoint,
+  type Signal,
+} from '../domain';
 import type { JourneyFiles } from './journey-files';
 import {
   children,
   childText,
   firstChild,
   lookUpJourney,
+  sameSegmentProfile,
   type SegmentNodes,
   type ServicePointNodes,
 } from './sfera-xml-lookup';
@@ -42,6 +49,25 @@ export function indexJourney(files: JourneyFiles): IndexedJourneyPoint[] {
         ...entry,
         point: { ...entry.point, key: uniqueKey(entry.point.key, usedKeys) },
       }) as IndexedJourneyPoint,
+  );
+}
+
+/** The Segment boundary of every SegmentProfileReference, in JourneyProfile order. */
+export function readSegmentBoundaries(files: JourneyFiles): readonly SegmentBoundary[] {
+  const segmentProfiles = files.segmentProfiles.map((document) => document.xml.documentElement);
+  return children(files.journeyProfile?.xml.documentElement, 'SegmentProfileReference').map(
+    (reference, segmentIndex) => {
+      const segmentProfile = segmentProfiles.find((profile) =>
+        sameSegmentProfile(reference, profile),
+      );
+      return {
+        segmentIndex,
+        segmentProfileId: reference.getAttribute('SP_ID') ?? '',
+        name: segmentProfile?.getAttribute('SP_Name') ?? undefined,
+        length: segmentProfile?.getAttribute('SP_Length') ?? undefined,
+        resolved: segmentProfile !== undefined,
+      };
+    },
   );
 }
 

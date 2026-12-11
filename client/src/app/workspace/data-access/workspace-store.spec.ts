@@ -1148,6 +1148,54 @@ describe('WorkspaceStore', () => {
     });
   });
 
+  describe('Segment boundaries', () => {
+    it('gives a Segment boundary per SegmentProfileReference in JourneyProfile order, resolved or not', async () => {
+      await upload([SP_SHORT, TC, JP, SP_LONG]);
+
+      expect(store.segmentBoundaries()).toEqual([
+        {
+          segmentIndex: 0,
+          segmentProfileId: 'SP_LONG',
+          name: 'Alpwil - Dorfmatt',
+          length: '250000',
+          resolved: true,
+        },
+        { segmentIndex: 1, segmentProfileId: 'SP_MISSING', resolved: false },
+        {
+          segmentIndex: 2,
+          segmentProfileId: 'SP_SHORT',
+          name: 'Bachtal - Chilchberg',
+          length: '1000',
+          resolved: true,
+        },
+      ]);
+    });
+
+    it('counts a reference to a SegmentProfile without JourneyPoints as resolved', async () => {
+      const empty = new File(
+        [
+          '<SegmentProfile SP_ID="SP_MISSING" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="300"/>',
+        ],
+        'SFERA_SP_EMPTY.xml',
+      );
+
+      await upload([JP, SP_LONG, SP_SHORT, empty]);
+
+      expect(store.segmentBoundaries()[1]).toEqual({
+        segmentIndex: 1,
+        segmentProfileId: 'SP_MISSING',
+        length: '300',
+        resolved: true,
+      });
+    });
+
+    it('has no Segment boundary without a JourneyProfile', async () => {
+      await upload([SP_LONG]);
+
+      expect(store.segmentBoundaries()).toEqual([]);
+    });
+  });
+
   describe('editing a Service Point', () => {
     beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
 
