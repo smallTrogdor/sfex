@@ -5,7 +5,7 @@ import type { JourneyFiles } from './journey-files';
 export interface ServicePointNodes {
   readonly constraint: Element;
   readonly timingPoint: Element;
-  /** Missing when no SegmentProfile of the Journey defines the referenced location. */
+  /** Missing when the TimingPoint's own SegmentProfile has no TAF_TAP_Location with its code. */
   readonly tafTapLocation?: Element;
 }
 
@@ -38,7 +38,11 @@ export function lookUpJourney(files: JourneyFiles): SegmentNodes[] {
       }
       const points = children(firstChild(segmentProfile, 'SP_Points'));
       const timingPoints = points.filter((point) => point.localName === 'TimingPoint');
-      const servicePoints = children(reference, 'TimingPointConstraints').flatMap((constraint) => {
+      // A second TimingPoint, constraint or Signal with the same id gets no card. Lint reports it.
+      const servicePoints = firstPerId(
+        children(reference, 'TimingPointConstraints'),
+        constrainedTimingPointId,
+      ).flatMap((constraint) => {
         const id = constrainedTimingPointId(constraint);
         const timingPoint = timingPoints.find((point) => point.getAttribute('TP_ID') === id);
         if (!timingPoint) {
@@ -48,11 +52,14 @@ export function lookUpJourney(files: JourneyFiles): SegmentNodes[] {
           {
             constraint,
             timingPoint,
-            tafTapLocation: findTafTapLocation(timingPoint, segmentProfiles),
+            tafTapLocation: findTafTapLocation(timingPoint, segmentProfile),
           },
         ];
       });
-      const signals = points.filter((point) => point.localName === 'Signal');
+      const signals = firstPerId(
+        points.filter((point) => point.localName === 'Signal'),
+        (signal) => firstChild(signal, 'Signal_ID')?.getAttribute('signal_ID_Physical') ?? null,
+      );
       segments.push({ segmentIndex, reference, segmentProfile, points, servicePoints, signals });
     },
   );
@@ -109,24 +116,47 @@ export function sameSegmentProfile(reference: Element, profile: Element): boolea
   );
 }
 
+/** The first element per id, in document order. Elements without an id all stay. */
+function firstPerId(elements: readonly Element[], idOf: (element: Element) => string | null) {
+  const seen = new Set<string>();
+  return elements.filter((element) => {
+    const id = idOf(element);
+    if (id === null) {
+      return true;
+    }
+    if (seen.has(id)) {
+      return false;
+    }
+    seen.add(id);
+    return true;
+  });
+}
+
 /** The TP_ID that a TimingPointConstraints element references. */
 export function constrainedTimingPointId(constraint: Element): string | null {
   const reference = firstChild(firstChild(constraint, 'TimingPointReference'), 'TP_ID_Reference');
   return reference?.getAttribute('TP_ID') ?? null;
 }
 
-/** Looks in every SegmentProfile of the Journey, not only the TimingPoint's own. */
-function findTafTapLocation(
-  timingPoint: Element,
-  segmentProfiles: readonly Element[],
-): Element | undefined {
+/** The TAF_TAP_Location with the TimingPoint's code in the given SegmentProfile, its own. */
+function findTafTapLocation(timingPoint: Element, segmentProfile: Element): Element | undefined {
   const code = locationCode(firstChild(timingPoint, 'TAF_TAP_LocationReference'));
   if (!code) {
     return undefined;
   }
-  return segmentProfiles
-    .flatMap((profile) => children(firstChild(profile, 'SP_Areas'), 'TAF_TAP_Location'))
-    .find((location) => locationCode(firstChild(location, 'TAF_TAP_LocationIdent')) === code);
+  return tafTapLocations(segmentProfile).find(
+    (location) => locationCode(firstChild(location, 'TAF_TAP_LocationIdent')) === code,
+  );
+}
+
+/** The TAF_TAP_Location elements of one SegmentProfile, in document order. */
+export function tafTapLocations(segmentProfile: Element): Element[] {
+  return children(firstChild(segmentProfile, 'SP_Areas'), 'TAF_TAP_Location');
+}
+
+/** The TimingPoint elements of one SegmentProfile, in document order. */
+export function timingPoints(segmentProfile: Element): Element[] {
+  return children(firstChild(segmentProfile, 'SP_Points'), 'TimingPoint');
 }
 
 /** The country code and primary location code of an ident or reference as one string. */

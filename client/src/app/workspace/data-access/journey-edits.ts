@@ -5,15 +5,18 @@ import {
   type LocationCode,
   type LocationCodeRefusal,
   type StopSkipPass,
+  type TimingPointIdRefusal,
 } from '../domain';
-import type { JourneyFiles } from './journey-files';
 import type { IndexedJourneyPoint } from './journey-projection';
 import {
   children,
   childText,
+  constrainedTimingPointId,
   firstChild,
   readLocationCode,
   segmentLengths,
+  tafTapLocations,
+  timingPoints,
 } from './sfera-xml-lookup';
 import { insertChild, removeElement, setOrRemoveAttribute } from './xml-edit';
 
@@ -22,8 +25,7 @@ export type SignalEntry = Extract<IndexedJourneyPoint, { signal: unknown }>;
 
 /**
  * Sets the location of a TimingPoint or Signal within its SegmentProfile. Ignores a value that is
- * not a location. A TAF_TAP_Location in the same SegmentProfile as the TimingPoint shifts by the
- * same distance.
+ * not a location. The TAF_TAP_Location of a Service Point shifts by the same distance.
  */
 export function setLocation(entry: IndexedJourneyPoint, location: number): void {
   if (!isLocation(location)) {
@@ -36,12 +38,10 @@ export function setLocation(entry: IndexedJourneyPoint, location: number): void 
   const { timingPoint, tafTapLocation } = entry.nodes;
   const distance = location - entry.point.location;
   timingPoint.setAttribute('location', String(location));
-  if (tafTapLocation?.ownerDocument === timingPoint.ownerDocument) {
-    for (const name of ['startLocation', 'endLocation']) {
-      const value = Number(tafTapLocation.getAttribute(name) ?? NaN);
-      if (Number.isFinite(value)) {
-        tafTapLocation.setAttribute(name, String(value + distance));
-      }
+  for (const name of ['startLocation', 'endLocation']) {
+    const value = Number(tafTapLocation?.getAttribute(name) ?? NaN);
+    if (Number.isFinite(value)) {
+      tafTapLocation?.setAttribute(name, String(value + distance));
     }
   }
 }
@@ -112,23 +112,21 @@ export function setName({ nodes }: ServicePointEntry, name: string): void {
 }
 
 /**
- * Changes the code of the Service Point's TAF_TAP_Location and of every TimingPoint in the Journey
- * that refers to it. Without a TAF_TAP_Location, changes only this TimingPoint's reference.
- * Refuses a code that another TAF_TAP_Location or another TimingPoint already uses.
+ * Changes the code of the Service Point's TimingPoint and TAF_TAP_Location, and nothing else.
+ * Refuses a code that another TAF_TAP_Location or another TimingPoint of the same SegmentProfile
+ * already uses. The same code in another SegmentProfile is another place and does not count.
  */
 export function setLocationCode(
-  { nodes }: ServicePointEntry,
-  files: JourneyFiles,
+  { nodes, segment }: ServicePointEntry,
   code: LocationCode,
 ): LocationCodeRefusal | undefined {
   const next = completeLocationCode(code);
   if (!next) {
     return { reason: 'locationCodeIncomplete' };
   }
-  const segmentProfiles = files.segmentProfiles.map((document) => document.xml.documentElement);
-  const otherLocation = segmentProfiles
-    .flatMap((profile) => children(firstChild(profile, 'SP_Areas'), 'TAF_TAP_Location'))
-    .find((location) => location !== nodes.tafTapLocation && sameCode(identOf(location), next));
+  const otherLocation = tafTapLocations(segment.segmentProfile).find(
+    (location) => location !== nodes.tafTapLocation && sameCode(identOf(location), next),
+  );
   if (otherLocation) {
     return {
       reason: 'locationCodeInUse',
@@ -137,27 +135,50 @@ export function setLocationCode(
         `${next.countryCode} ${next.primaryLocationCode}`,
     };
   }
-  const ownReference = firstChild(nodes.timingPoint, 'TAF_TAP_LocationReference');
-  const ident = identOf(nodes.tafTapLocation);
-  const previous = readLocationCode(ident ?? ownReference);
-  // With a TAF_TAP_Location, every reference to it changes. Without one, only this TimingPoint's.
-  const changing = (reference: Element | undefined) =>
-    ident ? sameCode(reference, previous) : reference === ownReference;
-  const timingPoints = segmentProfiles.flatMap((profile) =>
-    children(firstChild(profile, 'SP_Points'), 'TimingPoint'),
+  const otherTimingPoint = timingPoints(segment.segmentProfile).find(
+    (timingPoint) =>
+      timingPoint !== nodes.timingPoint &&
+      sameCode(firstChild(timingPoint, 'TAF_TAP_LocationReference'), next),
   );
-  const otherTimingPoint = timingPoints.find((timingPoint) => {
-    const reference = firstChild(timingPoint, 'TAF_TAP_LocationReference');
-    return sameCode(reference, next) && !changing(reference);
-  });
   if (otherTimingPoint) {
     return { reason: 'locationCodeInUse', usedBy: otherTimingPoint.getAttribute('TP_ID') ?? '' };
   }
-  timingPoints
-    .map((timingPoint) => firstChild(timingPoint, 'TAF_TAP_LocationReference'))
-    .filter(changing)
-    .forEach((reference) => writeCode(reference, next));
-  writeCode(ident, next);
+  writeCode(firstChild(nodes.timingPoint, 'TAF_TAP_LocationReference'), next);
+  writeCode(identOf(nodes.tafTapLocation), next);
+  return undefined;
+}
+
+/**
+ * Changes the TP_ID of the Service Point's TimingPoint and of the constraint of its card to the
+ * given complete TP_ID, and nothing else. Refuses a TP_ID that another TimingPoint of the same
+ * SegmentProfile or another constraint of the same SegmentProfileReference has. The same TP_ID in
+ * another SegmentProfile is another Service Point and does not count. Unmodeled content keeps the
+ * old TP_ID.
+ */
+export function setTimingPointId(
+  { nodes, segment }: ServicePointEntry,
+  next: string,
+): TimingPointIdRefusal | undefined {
+  const inUse =
+    timingPoints(segment.segmentProfile).some(
+      (timingPoint) =>
+        timingPoint !== nodes.timingPoint && timingPoint.getAttribute('TP_ID') === next,
+    ) ||
+    children(segment.reference, 'TimingPointConstraints').some(
+      (constraint) =>
+        constraint !== nodes.constraint && constrainedTimingPointId(constraint) === next,
+    );
+  if (inUse) {
+    return {
+      reason: 'timingPointIdInUse',
+      segmentProfileId: segment.segmentProfile.getAttribute('SP_ID') ?? '',
+    };
+  }
+  nodes.timingPoint.setAttribute('TP_ID', next);
+  firstChild(firstChild(nodes.constraint, 'TimingPointReference'), 'TP_ID_Reference')?.setAttribute(
+    'TP_ID',
+    next,
+  );
   return undefined;
 }
 

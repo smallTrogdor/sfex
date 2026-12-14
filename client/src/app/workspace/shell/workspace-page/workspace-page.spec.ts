@@ -244,6 +244,105 @@ describe('WorkspacePage', () => {
     expect(page.querySelector('app-journey-card sbb-title')?.textContent).toBe('Alpwil Dorf');
   });
 
+  it('edits the TP_ID of the selected Service Point and keeps it selected under its new key', async () => {
+    const store = fixture.debugElement.injector.get(WorkspaceStore);
+    await uploadJourney(store);
+    page.querySelector<HTMLElement>('app-journey-card sbb-card-button')?.click();
+    await fixture.whenStable();
+    const timingPointId = page.querySelector<HTMLInputElement>('#service-point-tp-id');
+    expect(timingPointId?.value).toBe('Alpwil');
+
+    timingPointId!.value = 'Alpwil Dorf';
+    timingPointId!.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expect(store.journeyPoints()[0]).toMatchObject({
+      key: 'tp:SP_1/Alpwil Dorf',
+      timingPointId: 'Alpwil Dorf',
+    });
+    expect(page.querySelector('app-journey-card sbb-card.selected')).not.toBeNull();
+    expect(page.querySelector<HTMLInputElement>('#service-point-name')?.value).toBe('Alpwil');
+    expect(page.querySelector('sbb-hint')?.textContent).not.toContain('Occurs');
+
+    timingPointId!.value = '  ';
+    timingPointId!.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expect(page.querySelector('sbb-error')?.textContent?.trim()).toBe('A TP_ID cannot be blank.');
+    expect(store.journeyPoints()[0]).toMatchObject({ timingPointId: 'Alpwil Dorf' });
+  });
+
+  it('says how often a TP_ID occurs in the Journey, and refuses one its SegmentProfile uses', async () => {
+    const store = fixture.debugElement.injector.get(WorkspaceStore);
+    await store.stageUpload([
+      new File(
+        [
+          JOURNEY_PROFILE.replace(
+            '</JourneyProfile>',
+            [
+              '  <SegmentProfileReference SP_ID="SP_2" SP_VersionMajor="1" SP_VersionMinor="0">',
+              '    <TimingPointConstraints TP_StopSkipPass="Stopping_Point">',
+              '      <TimingPointReference><TP_ID_Reference TP_ID="Alpwil"/></TimingPointReference>',
+              '    </TimingPointConstraints>',
+              '    <TimingPointConstraints TP_StopSkipPass="Stopping_Point">',
+              '      <TimingPointReference><TP_ID_Reference TP_ID="Zug"/></TimingPointReference>',
+              '    </TimingPointConstraints>',
+              '  </SegmentProfileReference>',
+              '</JourneyProfile>',
+            ].join('\n'),
+          ),
+        ],
+        'SFERA_JP.xml',
+      ),
+      new File([SEGMENT_PROFILE], 'SFERA_SP_1.xml'),
+      new File(
+        [
+          [
+            '<SegmentProfile SP_ID="SP_2" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="1000">',
+            '  <SP_Points>',
+            '    <TimingPoint TP_ID="Alpwil" location="0"/>',
+            '    <TimingPoint TP_ID="Zug" location="500"/>',
+            '  </SP_Points>',
+            '</SegmentProfile>',
+          ].join('\n'),
+        ],
+        'SFERA_SP_2.xml',
+      ),
+    ]);
+    await store.confirmUpload();
+    await fixture.whenStable();
+    const cards = page.querySelectorAll<HTMLElement>('app-journey-card sbb-card-button');
+    expect(cards).toHaveLength(4);
+
+    cards[2].click();
+    await fixture.whenStable();
+
+    const hint = () =>
+      Array.from(page.querySelectorAll('sbb-hint'), (element) => element.textContent?.trim()).find(
+        (text) => text?.startsWith('Occurs'),
+      );
+    expect(hint()).toBe('Occurs 2 times in this Journey.');
+
+    const timingPointId = page.querySelector<HTMLInputElement>('#service-point-tp-id');
+    timingPointId!.value = 'Zug';
+    timingPointId!.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expect(page.querySelector('sbb-error')?.textContent?.trim()).toBe(
+      'The SegmentProfile SP_2 already uses this TP_ID.',
+    );
+    expect(hint()).toBe('Occurs 2 times in this Journey.');
+    expect(store.journeyPoints()[2]).toMatchObject({ key: 'tp:SP_2/Alpwil' });
+
+    timingPointId!.value = 'Alpwil Dorf';
+    timingPointId!.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expect(page.querySelector('sbb-error')).toBeNull();
+    expect(hint()).toBeUndefined();
+    expect(store.journeyPoints()[2]).toMatchObject({ key: 'tp:SP_2/Alpwil Dorf' });
+  });
+
   describe('moving a JourneyPoint', () => {
     let store: WorkspaceStore;
 
@@ -426,9 +525,9 @@ describe('WorkspacePage', () => {
 
       await vi.waitFor(() =>
         expect(store.journeyPoints().map(({ key, location }) => [key, location])).toEqual([
-          ['sig:S1', 400],
-          ['tp:Alpwil', 125200],
-          ['tp:Bachtal', 500],
+          ['sig:SP_A/S1', 400],
+          ['tp:SP_A/Alpwil', 125200],
+          ['tp:SP_B/Bachtal', 500],
         ]),
       );
       expect(boundaries()).toHaveLength(4);
@@ -479,7 +578,7 @@ describe('WorkspacePage', () => {
         'Deleted Service Point Alpwil',
       );
       await vi.waitFor(() =>
-        expect(document.activeElement?.closest('li')?.id).toBe('journey-card-sig:S1'),
+        expect(document.activeElement?.closest('li')?.id).toBe('journey-card-sig:SP_1/S1'),
       );
     });
 

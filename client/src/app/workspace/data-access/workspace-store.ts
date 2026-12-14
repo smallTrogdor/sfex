@@ -1,12 +1,14 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { importSourceFile } from 'sfex-lint';
 import {
+  completeTimingPointId,
   sortUploadPreview,
   type JourneyPointDraft,
   type LocationCode,
   type LocationCodeRefusal,
   type NewJourneyFiles,
   type StopSkipPass,
+  type TimingPointIdRefusal,
 } from '../domain';
 import {
   addJourneyPoint,
@@ -31,6 +33,7 @@ import {
   setSignalFunctions,
   setSignalName,
   setStopSkipPass,
+  setTimingPointId,
   type ServicePointEntry,
   type SignalEntry,
 } from './journey-edits';
@@ -46,6 +49,7 @@ import {
   indexJourney,
   projectJourney,
   readSegmentBoundaries,
+  servicePointKey,
   type IndexedJourneyPoint,
 } from './journey-projection';
 import { lintTexts, type JourneyLint, type LintResult, type ReviewFile } from './review';
@@ -56,6 +60,11 @@ import { writeSferaFile, type JourneyFile } from './sfera-file';
  * who types causes one lint run. #112 measured it.
  */
 const LINT_DELAY_MS = 150;
+
+/** The outcome of a TP_ID edit. The key of the card changes with the TP_ID. */
+export type TimingPointIdResult =
+  | { readonly ok: true; readonly key: string }
+  | { readonly ok: false; readonly refusal: TimingPointIdRefusal };
 
 /** The lint result of an empty Journey. Lint does not run on it. */
 const NO_PROBLEMS: LintResult = { byFile: new Map(), journeyWide: [] };
@@ -301,11 +310,34 @@ export class WorkspaceStore {
   }
 
   /**
-   * Changes the location code of the Service Point's TAF_TAP_Location and of every TimingPoint
-   * that refers to it. Returns why it refused, and then changes nothing.
+   * Changes the location code of the Service Point's TimingPoint and TAF_TAP_Location, and nothing
+   * in another SegmentProfile. Returns why it refused, and then changes nothing.
    */
   setLocationCode(key: string, code: LocationCode): LocationCodeRefusal | undefined {
-    return this.editServicePoint(key, (entry, files) => setLocationCode(entry, files, code));
+    return this.editServicePoint(key, (entry) => setLocationCode(entry, code));
+  }
+
+  /**
+   * Changes the TP_ID of the Service Point's TimingPoint and of the constraint of its card. The
+   * card gets a new key, which the result carries. A refused edit changes nothing. Undefined when
+   * no Service Point has the key.
+   */
+  setTimingPointId(key: string, timingPointId: string): TimingPointIdResult | undefined {
+    const next = completeTimingPointId(timingPointId);
+    if (!next) {
+      return { ok: false, refusal: { reason: 'timingPointIdBlank' } };
+    }
+    let segmentProfileId: string | undefined;
+    const refusal = this.editServicePoint(key, (entry) => {
+      segmentProfileId = entry.point.segmentProfileId;
+      return setTimingPointId(entry, next);
+    });
+    if (refusal) {
+      return { ok: false, refusal };
+    }
+    return segmentProfileId === undefined
+      ? undefined
+      : { ok: true, key: servicePointKey(segmentProfileId, next) };
   }
 
   /** Sets the location of a JourneyPoint, in metres within its SegmentProfile. */
@@ -337,15 +369,15 @@ export class WorkspaceStore {
   previewDelete(key: string): DeletePreview | undefined {
     const files = sortJourneyFiles(this.documents());
     const entry = indexJourney(files).find((candidate) => candidate.point.key === key);
-    return entry && previewDelete(entry, files);
+    return entry && previewDelete(entry);
   }
 
   /**
    * Deletes a Service Point or Signal from every file it is in. A TAF_TAP_Location that another
-   * TimingPoint still refers to stays. An unknown key changes nothing.
+   * TimingPoint of the same SegmentProfile still refers to stays. An unknown key changes nothing.
    */
   deleteJourneyPoint(key: string): void {
-    this.edit(key, (entry, files) => deleteJourneyPoint(entry, files));
+    this.edit(key, (entry) => deleteJourneyPoint(entry));
   }
 
   /**
@@ -407,9 +439,9 @@ export class WorkspaceStore {
 
   private editServicePoint<R>(
     key: string,
-    change: (entry: ServicePointEntry, files: JourneyFiles) => R | undefined,
+    change: (entry: ServicePointEntry) => R | undefined,
   ): R | undefined {
-    return this.edit(key, (entry, files) => ('nodes' in entry ? change(entry, files) : undefined));
+    return this.edit(key, (entry) => ('nodes' in entry ? change(entry) : undefined));
   }
 
   private editSignal(key: string, change: (entry: SignalEntry) => void): void {

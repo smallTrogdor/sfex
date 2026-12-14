@@ -54,7 +54,11 @@ export {
   stopSkipPassLabel,
   type StopSkipPass,
 } from './journey-values';
-export { sharingLocationCode } from './shared-location';
+export {
+  completeTimingPointId,
+  timingPointIdOccurrences,
+  type TimingPointIdRefusal,
+} from './timing-point-id';
 export {
   completeLocationCode,
   isLocation,

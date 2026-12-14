@@ -10,7 +10,7 @@ import {
   type LocationCodeRefusal,
 } from '../domain';
 import type { JourneyFiles } from './journey-files';
-import type { IndexedJourneyPoint } from './journey-projection';
+import { servicePointKey, signalKey, type IndexedJourneyPoint } from './journey-projection';
 import {
   allPoints,
   children,
@@ -19,6 +19,8 @@ import {
   lookUpJourney,
   readLocationCode,
   segmentLengths,
+  tafTapLocations,
+  timingPoints,
   type SegmentNodes,
 } from './sfera-xml-lookup';
 import { insertChild, insertTree, type XmlTree } from './xml-edit';
@@ -81,11 +83,15 @@ export function placeAtGap(
   return target && segment ? { segment, location: target.location } : undefined;
 }
 
-/** The lowest CH primary location code that no TAF_TAP_Location or TimingPoint uses. */
+/**
+ * The lowest CH primary location code that no TAF_TAP_Location or TimingPoint of the Journey uses.
+ * A code only has to be unique per SegmentProfile, but a new place should collide nowhere.
+ */
 export function suggestPrimaryLocationCode(files: JourneyFiles): string {
   return nextPrimaryLocationCode(
     new Set(
-      locationCodes(files)
+      files.segmentProfiles
+        .flatMap(({ xml }) => locationCodes(xml.documentElement))
         .filter((code) => code.countryCode === NEW_SERVICE_POINT_COUNTRY)
         .map((code) => code.primaryLocationCode),
     ),
@@ -95,7 +101,7 @@ export function suggestPrimaryLocationCode(files: JourneyFiles): string {
 /**
  * Adds the drafted JourneyPoint at the gap. A Service Point gets a TimingPoint and a
  * TAF_TAP_Location in the SegmentProfile, and a TimingPointConstraints in the JourneyProfile.
- * Refuses a location code that a TAF_TAP_Location or a TimingPoint already uses.
+ * Refuses a location code that a TAF_TAP_Location or a TimingPoint of that SegmentProfile uses.
  */
 export function addJourneyPoint(
   draft: JourneyPointDraft,
@@ -108,14 +114,15 @@ export function addJourneyPoint(
   if (!place) {
     return { ok: false, refusal: { reason: 'noPlace' } };
   }
+  const segmentProfileId = place.segment.segmentProfile.getAttribute('SP_ID') ?? '';
   if (draft.kind === 'signal') {
-    return { ok: true, key: `sig:${addSignal(draft, files, place, random)}` };
+    return { ok: true, key: signalKey(segmentProfileId, addSignal(draft, files, place, random)) };
   }
   const code = completeLocationCode(draft);
   if (!code) {
     return { ok: false, refusal: { reason: 'locationCodeIncomplete' } };
   }
-  const conflict = locationCodes(files).find(
+  const conflict = locationCodes(place.segment.segmentProfile).find(
     (used) =>
       used.countryCode === code.countryCode &&
       used.primaryLocationCode === code.primaryLocationCode,
@@ -123,7 +130,10 @@ export function addJourneyPoint(
   if (conflict) {
     return { ok: false, refusal: { reason: 'locationCodeInUse', usedBy: conflict.usedBy } };
   }
-  return { ok: true, key: `tp:${addServicePoint(draft, code, files, place, random)}` };
+  return {
+    ok: true,
+    key: servicePointKey(segmentProfileId, addServicePoint(draft, code, files, place, random)),
+  };
 }
 
 function addServicePoint(
@@ -133,6 +143,7 @@ function addServicePoint(
   { segment, location }: AddPlace,
   random: () => number,
 ): string {
+  // A generated id is unique in the whole Journey, although it only has to be per SegmentProfile.
   const id = uniqueId(
     generateTimingPointId,
     random,
@@ -294,13 +305,10 @@ function uniqueId(
   return id;
 }
 
-/** Every location code in the Journey's SegmentProfiles, with the name of what uses it. */
-function locationCodes(files: JourneyFiles): (LocationCode & { readonly usedBy: string })[] {
-  const areas = files.segmentProfiles.flatMap(({ xml }) =>
-    children(firstChild(xml.documentElement, 'SP_Areas'), 'TAF_TAP_Location'),
-  );
+/** Every location code in one SegmentProfile, with the name of what uses it. */
+function locationCodes(segmentProfile: Element): (LocationCode & { readonly usedBy: string })[] {
   return [
-    ...areas.map((area) => {
+    ...tafTapLocations(segmentProfile).map((area) => {
       const ident = firstChild(area, 'TAF_TAP_LocationIdent');
       const code = readLocationCode(ident);
       return {
@@ -310,7 +318,7 @@ function locationCodes(files: JourneyFiles): (LocationCode & { readonly usedBy: 
           `${code.countryCode} ${code.primaryLocationCode}`,
       };
     }),
-    ...allPoints(files, 'TimingPoint').map((timingPoint) => ({
+    ...timingPoints(segmentProfile).map((timingPoint) => ({
       ...readLocationCode(firstChild(timingPoint, 'TAF_TAP_LocationReference')),
       usedBy: timingPoint.getAttribute('TP_ID') ?? '',
     })),

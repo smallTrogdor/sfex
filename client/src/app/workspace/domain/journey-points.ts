@@ -13,7 +13,7 @@ export interface ServicePoint extends JourneyPosition {
   readonly key: string;
   readonly segmentProfileId: string;
   readonly timingPointId: string;
-  /** False when no SegmentProfile of the Journey defines the referenced TAF_TAP_Location. */
+  /** False when the own SegmentProfile has no TAF_TAP_Location with the referenced code. */
   readonly tafTapLocationFound: boolean;
   /** Name and abbreviation come from the TAF_TAP_Location. */
   readonly name?: string;

@@ -34,19 +34,27 @@ import {
       font-size: 0.875rem;
       color: var(--sbb-color-4);
     }
-    code {
-      color: var(--sbb-color-3);
-    }
   `,
   template: `
     @let sp = servicePoint();
-    <p class="note">
-      TP_ID <code>{{ sp.timingPointId }}</code> (not editable)
-    </p>
+    <sbb-form-field size="s">
+      <label for="service-point-tp-id">TP_ID</label>
+      <input
+        id="service-point-tp-id"
+        [value]="initial().timingPointId"
+        (change)="timingPointIdChange.emit(value($event))"
+      />
+      @if (timingPointIdCount() > 1) {
+        <sbb-hint>Occurs {{ timingPointIdCount() }} times in this Journey.</sbb-hint>
+      }
+      @if (timingPointIdError()) {
+        <sbb-error>{{ timingPointIdError() }}</sbb-error>
+      }
+    </sbb-form-field>
     @if (!sp.tafTapLocationFound) {
       <p class="note">
-        No uploaded SegmentProfile defines the TAF_TAP_Location with this location code, so the name
-        and abbreviation cannot be edited.
+        The SegmentProfile {{ sp.segmentProfileId }} has no TAF_TAP_Location with this location
+        code, so the name and abbreviation cannot be edited.
       </p>
     }
     <sbb-form-field size="s">
@@ -90,11 +98,6 @@ import {
         }
       </sbb-form-field>
     </div>
-    @if (sharedWith().length > 0) {
-      <p class="note">
-        Name, abbreviation and location code also change for {{ sharedWith().join(', ') }}.
-      </p>
-    }
     <sbb-radio-button-group
       orientation="horizontal"
       size="s"
@@ -123,9 +126,12 @@ export class ServicePointForm {
   readonly servicePoint = input.required<ServicePoint>();
   /** Why the last location code was refused. */
   readonly locationCodeError = input<string>();
-  /** Names of the other Service Points that share the TAF_TAP_Location. */
-  readonly sharedWith = input<readonly string[]>([]);
+  /** Why the last TP_ID was refused. */
+  readonly timingPointIdError = input<string>();
+  /** How many Service Points of the Journey have this TP_ID, this one included. */
+  readonly timingPointIdCount = input(1);
 
+  readonly timingPointIdChange = output<string>();
   readonly nameChange = output<string>();
   readonly abbreviationChange = output<string>();
   readonly locationCodeChange = output<LocationCode>();

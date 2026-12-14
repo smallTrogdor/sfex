@@ -396,7 +396,7 @@ describe('FileExplorer', () => {
       expect(details()?.querySelector('pre')?.textContent).toBe(store.journeyFileText('sp-a.xml'));
       expect(row('sp-a.xml').getAttribute('aria-pressed')).toBe('true');
 
-      store.setSignalName('sig:S1', 'B12');
+      store.setSignalName('sig:SP_A/S1', 'B12');
       await fixture.whenStable();
 
       expect(details()?.querySelector('pre')?.textContent).toContain('visualIdentifier="B12"');
@@ -491,7 +491,7 @@ describe('FileExplorer', () => {
     });
 
     it('closes when the selected file leaves the Journey, and names the replaced file with its edits on the new one', async () => {
-      store.setSignalName('sig:S1', 'B12');
+      store.setSignalName('sig:SP_A/S1', 'B12');
       await click(row('sp-a.xml'));
 
       await upload([new File([SP_A_TEXT], 'sp-a-again.xml')]);
@@ -521,7 +521,7 @@ describe('FileExplorer', () => {
     describe('with one file of each effect', () => {
       beforeEach(async () => {
         await upload([JP, SP_A, TC]);
-        store.setSignalName('sig:S1', 'B12');
+        store.setSignalName('sig:SP_A/S1', 'B12');
         await pick([
           SP_OTHER,
           new File([await TC.text()], 'tc-again.xml'),

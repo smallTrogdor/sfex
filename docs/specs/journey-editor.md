@@ -56,12 +56,12 @@ Every edit changes the XML documents directly. Content the editor does not model
 22. As a test-team member, I want to select a JourneyPoint and edit it in a sidebar, so that the list stays visible while I edit.
 23. As a test-team member, I want to edit the name, abbreviation, country code and primary location code of a Service Point, so that it matches the location I test.
 24. As a test-team member, I want to set stop, skip or pass for a Service Point, so that the JourneyProfile constraint matches my test case.
-25. As a test-team member, I want a changed location code to change in the TAF_TAP_Location and in every TimingPoint that refers to it, so that the files stay consistent.
-26. As a test-team member, I want a location code that another TAF_TAP_Location already uses to be refused with a message, so that two locations never share a code.
+25. As a test-team member, I want a changed location code to change in the TimingPoint and in the TAF_TAP_Location of its Service Point, and nowhere else, so that a switchback station in another SegmentProfile stays as it is.
+26. As a test-team member, I want a location code that another TAF_TAP_Location or TimingPoint of the same SegmentProfile already uses to be refused with a message, so that a code is unique within a SegmentProfile. The same code in another SegmentProfile is accepted.
 27. As a test-team member, I want to edit the Signal name, so that signals carry the names of my test track.
 28. As a test-team member, I want to choose signal functions with a multi-select that autocompletes from the values the SFERA XSD allows, so that I pick only valid functions.
 29. As a test-team member, I want to type a location for a Service Point or Signal, so that I can place it at an exact metre.
-30. As a test-team member, I want to edit the TP_ID of a Service Point, so that I can correct a duplicate TP_ID. The edit changes only that TimingPoint and the constraint of its card.
+30. As a test-team member, I want to edit the TP_ID of a Service Point, so that I can correct a duplicate TP_ID. The edit changes only that TimingPoint and the constraint of its card. A TP_ID that the same SegmentProfile already uses is refused with a message. The form says how often the TP_ID occurs in the Journey when it occurs more than once.
 
 ### Adding
 
@@ -90,7 +90,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 ### Deleting
 
 49. As a test-team member, I want to delete a Service Point, so that I can remove a stop from the test journey.
-50. As a test-team member, I want deleting a Service Point to remove its TimingPoint and its JourneyProfile constraint, and its TAF_TAP_Location when no other TimingPoint refers to it, so that no orphan remains.
+50. As a test-team member, I want deleting a Service Point to remove its TimingPoint and its JourneyProfile constraint, and its TAF_TAP_Location when no other TimingPoint of the same SegmentProfile refers to it, so that no orphan remains.
 51. As a test-team member, I want to delete a Signal, so that I can remove it from the test track.
 
 ### Segment view
@@ -122,12 +122,13 @@ Every edit changes the XML documents directly. Content the editor does not model
 - Each upload replaces the whole set of files.
 - The editor skips a file only when it is not well-formed XML or its root is not the root of a Profile. It accepts every other file, also with invalid content, because fixing such files is one reason to use the editor. Lint reports invalid content. The projection shows what it can resolve and leaves out what it cannot.
 - The key of a Service Point combines the SP_ID and the TP_ID, and the key of a Signal combines the SP_ID and the physical signal id. The same TP_ID in two SegmentProfiles, as at a switchback, gives two keys.
-- A second TimingPoint or Signal with the same id in one SegmentProfile, or a second TimingPointConstraints on one TP_ID in one SegmentProfileReference, gets no card. The card of the first one, in document order, notes the duplicate, and lint reports it in #44, #45 and #46. Editing the duplicate is in #125.
+- A second TimingPoint or Signal with the same id in one SegmentProfile, or a second TimingPointConstraints on one TP_ID in one SegmentProfileReference, gets no card. The first one, in document order, gets the card, and the card does not mention the duplicate. Lint reports it in #44, #45 and #46. Editing the duplicate is in #125.
+- The TP_ID edit changes the TimingPoint and the TimingPointConstraints of the card. It is refused when another TimingPoint of the SegmentProfile or another TimingPointConstraints of the SegmentProfileReference has the TP_ID. The same TP_ID in another SegmentProfile is allowed, as at a switchback. The key of the card changes with the TP_ID, and the selection follows it. Unmodeled content keeps the old TP_ID; lint reports it in #113 and #114.
 
 ### Domain rules
 
 - A Service Point is one TimingPoint, the TAF_TAP_Location it refers to, and the TimingPointConstraints in its SegmentProfileReference that references its TP_ID. A TimingPoint without a constraint is not shown.
-- TAF_TAP_Location lookup runs across all SegmentProfiles by country code and primary location code.
+- A TimingPoint finds its TAF_TAP_Location by country code and primary location code in its own SegmentProfile only, as client ADR 0004 decides. A Service Point whose SegmentProfile has no TAF_TAP_Location with its code shows as not found, and its name and abbreviation cannot be edited.
 - A Signal is one Signal element in SP_Points. Its Signal name is the `visualIdentifier` of its `SignalPhysicalCharacteristics`. A Signal without one shows an empty Signal name, which the user can edit. The physical signal id is never shown. It is unique within its SegmentProfile, which lint checks in #46.
 - A JourneyProfile references each SegmentProfile at most once.
 - JourneyPoints sort by the pair segment index, then location, then XML document order. The values are compared in turn and never merged into one number. The das_client formula `segmentIndex * 100000 + location` breaks for SegmentProfiles over 100 km.
@@ -151,22 +152,22 @@ Every edit changes the XML documents directly. Content the editor does not model
 
 - New elements go into their parent at the position the XSD sequence requires. Among siblings of the same name they go in location order, and JourneyProfile constraints follow the order of their TimingPoints.
 - A new element gets the indentation of its siblings. A moved element keeps its own whitespace.
-- When a Service Point moves to another SegmentProfile, its TAF_TAP_Location moves with it. An area from the same SegmentProfile keeps its offset to the TimingPoint. An area from another SegmentProfile becomes a point at the new location.
+- When a Service Point moves to another SegmentProfile, its TAF_TAP_Location moves with it and keeps its offset to the TimingPoint.
 - When a Service Point moves within its SegmentProfile, its TAF_TAP_Location area shifts by the same distance.
 - Typing a location sets it without moving the JourneyPoint to another SegmentProfile. A later drag recomputes it.
 - Clearing a Service Point name removes the `teltsi_PrimaryLocationName` element.
 - New Service Points use country code CH.
-- Deleting a Service Point keeps its TAF_TAP_Location while another TimingPoint still refers to it.
+- Deleting a Service Point keeps its TAF_TAP_Location while another TimingPoint of the same SegmentProfile still refers to it.
 
 ### Deleting
 
 - The user deletes with a destructive button at the bottom of the edit sidebar, or with the Delete key on a focused card. Both open the same confirmation. The card has no delete button.
 - A Lyne dialog asks before every delete and names the JourneyPoint and its location, for example "Delete Service Point Bachtal at 500 m?". A delete cannot be undone.
-- When the TAF_TAP_Location stays because another TimingPoint refers to it, the dialog says so in one line, for example "The location CH 00002 stays, because Bachtal in SP_LONG still uses it." No message follows the delete.
+- When the TAF_TAP_Location stays because another TimingPoint of the SegmentProfile refers to it, the dialog says so in one line, for example "The location CH 00001 stays, because Gleisdreieck in SP_LONG still uses it." No message follows the delete.
 - Deleting a Service Point removes the `TimingPointConstraints` of its card.
 - The TimingPoint goes with the last constraint on it: it is removed when no `TimingPointConstraints` in the SegmentProfileReference of its SegmentProfile references its TP_ID any more.
 - Only that SegmentProfileReference counts. The same TP_ID in another SegmentProfile is another Service Point, and it stays.
-- When the TimingPoint is removed, its TAF_TAP_Location is removed too, unless another TimingPoint in any uploaded SegmentProfile refers to it by country code and primary location code. TimingPoints without a constraint count too, so a delete never leaves a TimingPoint that refers to nothing.
+- When the TimingPoint is removed, its TAF_TAP_Location is removed too, unless another TimingPoint of the same SegmentProfile refers to it by country code and primary location code. TimingPoints without a constraint count too, so a delete never leaves a TimingPoint that refers to nothing. A TimingPoint in another SegmentProfile with the same code refers to its own TAF_TAP_Location and does not count.
 - Only TimingPoints count as references. A `To_TAF_TAP_Location` or other content the editor does not model may be left dangling, and lint reports it.
 - A Service Point whose TAF_TAP_Location was not found can be deleted. The delete removes its constraint and, if it was the last one, its TimingPoint.
 - Deleting a Signal removes its `Signal` element.
@@ -245,7 +246,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 - **Seam 2, the domain module.** Tests cover ordering, drop placement and ID generation as pure functions. The prototype's domain tests are prior art.
 - Store tests run in the Vitest browser runner the client already uses, because they need DOMParser and XMLSerializer.
 - The test seams are confirmed: the workspace store and the domain module.
-- Synthetic sample files ship with the tests, and the app ships none. They cover a TAF_TAP_Location in a different SegmentProfile than its TimingPoint, a TimingPoint without a constraint, a Signal without a visual identifier, and content the editor does not model. They validate against the SFERA XSD. Two more files cover a file that is not well-formed and a file with an unsupported root.
+- Synthetic sample files ship with the tests, and the app ships none. They cover a TimingPoint whose own SegmentProfile has no TAF_TAP_Location with its code while another SegmentProfile has one, a TimingPoint without a constraint, a Signal without a visual identifier, and content the editor does not model. They validate against the SFERA XSD. Two more files cover a file that is not well-formed and a file with an unsupported root.
 - A round-trip test exports every untouched sample file and compares it with its upload.
 - Component tests stay thin: the shell composes the flow, and features render the projection.
 
@@ -261,7 +262,6 @@ Every edit changes the XML documents directly. Content the editor does not model
 - Persistence between sessions.
 - `SP_Direction`. Every SegmentProfileReference is treated as `Nominal`.
 - Review of SegmentProfiles inserted or removed in the editor.
-- A TAF_TAP_Location that several TimingPoints refer to, in the Segment view. It moves with the Service Point that moves.
 - Removing an uploaded SegmentProfile, in #64.
 - Editing a second TimingPoint, TimingPointConstraints or Signal with the same id in one SegmentProfile, in #125.
 

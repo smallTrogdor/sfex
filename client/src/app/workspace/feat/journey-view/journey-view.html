@@ -219,7 +219,9 @@
             <app-service-point-form
               [servicePoint]="servicePoint"
               [locationCodeError]="locationCodeError()"
-              [sharedWith]="sharedWith()"
+              [timingPointIdError]="timingPointIdError()"
+              [timingPointIdCount]="timingPointIdCount()"
+              (timingPointIdChange)="setTimingPointId(servicePoint.key, $event)"
               (nameChange)="store.setServicePointName(servicePoint.key, $event)"
               (abbreviationChange)="store.setServicePointAbbreviation(servicePoint.key, $event)"
               (locationCodeChange)="setLocationCode(servicePoint.key, $event)"
@@ -235,8 +237,8 @@
             />
           }
           <p class="hint">
-            Changes apply as you type. The location code and the location apply on Enter or when you
-            leave the field.
+            Changes apply as you type. The TP_ID, the location code and the location apply on Enter
+            or when you leave the field.
           </p>
           @if (selected(); as point) {
             <sbb-secondary-button
