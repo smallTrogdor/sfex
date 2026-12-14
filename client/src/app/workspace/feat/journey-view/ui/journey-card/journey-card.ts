@@ -132,7 +132,11 @@ const FOUND_BLINK: Keyframe[] = [
       font-weight: 300;
       color: color-mix(in srgb, var(--sbb-color-4) 75%, var(--sbb-background-color-1));
     }
-    .abbreviation::before {
+    /* Variant A has room in place of the dot. */
+    .row:not(.dotted) .abbreviation {
+      padding-inline-start: 1.25rem;
+    }
+    .row.dotted .abbreviation::before {
       content: ' · ';
     }
     .empty {
@@ -145,7 +149,7 @@ const FOUND_BLINK: Keyframe[] = [
       height: 2rem;
     }
     .signal-name {
-      padding-inline-end: 4rem;
+      padding-inline-end: 7rem;
     }
     /* Variant B: the Signal name follows the SignalFunctions, as the abbreviation follows a name. */
     .signal-name.inline {
@@ -156,7 +160,12 @@ const FOUND_BLINK: Keyframe[] = [
   `,
   template: `
     @let r = journeyPoint();
-    <div class="row" [class]="r.kind" [class.selected]="selected()">
+    <div
+      class="row"
+      [class]="r.kind"
+      [class.selected]="selected()"
+      [class.dotted]="variant() === 'B'"
+    >
       <button
         type="button"
         class="hit"
