@@ -22,13 +22,14 @@ import { WorkspaceStore, type DeletePreview } from '../../data-access';
 import {
   JOURNEY_POINT_KIND_LABELS,
   matchesSearch,
-  sharingLocationCode,
+  timingPointIdOccurrences,
   type JourneyPoint,
   type JourneyPointDraft,
   type JourneyPointKind,
   type LocationCode,
   type LocationCodeRefusal,
   type SegmentBoundary,
+  type TimingPointIdRefusal,
 } from '../../domain';
 import { layOutSegmentView, type ListEntry } from './segment-view-layout';
 import { JourneyCard, journeyPointLabel } from './ui/journey-card';
@@ -108,6 +109,7 @@ export class JourneyView {
   /** The card the last search jumped to. */
   protected readonly foundKey = signal<string | undefined>(undefined);
   protected readonly locationCodeError = signal<string | undefined>(undefined);
+  protected readonly timingPointIdError = signal<string | undefined>(undefined);
 
   protected readonly adding = signal<AddStep | undefined>(undefined);
   protected readonly draft = signal<JourneyPointDraft | undefined>(undefined);
@@ -145,13 +147,12 @@ export class JourneyView {
     const point = this.selected();
     return point ? `${JOURNEY_POINT_KIND_LABELS[point.kind]}: ${journeyPointLabel(point)}` : '';
   });
-  protected readonly sharedWith = computed(() => {
+  /** How often the TP_ID of the selected Service Point occurs in the Journey. */
+  protected readonly occurrences = computed(() => {
     const servicePoint = this.selectedServicePoint();
     return servicePoint
-      ? sharingLocationCode(this.journeyPoints(), servicePoint).map(
-          (other) => `${journeyPointLabel(other)} at ${other.location} m`,
-        )
-      : [];
+      ? timingPointIdOccurrences(this.journeyPoints(), servicePoint.timingPointId)
+      : 0;
   });
 
   protected readonly matches = computed(() =>
@@ -219,6 +220,7 @@ export class JourneyView {
     }
     if (key !== this.selectedKey()) {
       this.locationCodeError.set(undefined);
+      this.timingPointIdError.set(undefined);
       this.foundKey.set(undefined);
     }
     this.selectedKey.set(key);
@@ -247,10 +249,25 @@ export class JourneyView {
     this.locationCodeError.set(describeRefusal(code, this.store.setLocationCode(key, code)));
   }
 
+  /** A changed TP_ID changes the key of the card, so the selection follows it. */
+  protected setTimingPointId(key: string, timingPointId: string): void {
+    const result = this.store.setTimingPointId(key, timingPointId);
+    if (result?.ok) {
+      this.selectedKey.set(result.key);
+      if (this.foundKey() === key) {
+        this.foundKey.set(result.key);
+      }
+    }
+    this.timingPointIdError.set(
+      result?.ok === false ? describeTimingPointIdRefusal(result.refusal) : undefined,
+    );
+  }
+
   protected close(): void {
     this.selectedKey.set(undefined);
     this.foundKey.set(undefined);
     this.locationCodeError.set(undefined);
+    this.timingPointIdError.set(undefined);
     this.cancelAdd();
   }
 
@@ -383,6 +400,15 @@ export class JourneyView {
 /** The JourneyPoint type and label, such as "Service Point Bachtal". */
 function describe(point: JourneyPoint): string {
   return `${JOURNEY_POINT_KIND_LABELS[point.kind]} ${journeyPointLabel(point)}`;
+}
+
+function describeTimingPointIdRefusal(refusal: TimingPointIdRefusal): string {
+  switch (refusal.reason) {
+    case 'timingPointIdBlank':
+      return 'A TP_ID cannot be blank.';
+    case 'timingPointIdInUse':
+      return `The SegmentProfile ${refusal.segmentProfileId} already uses this TP_ID.`;
+  }
 }
 
 function describeRefusal(

@@ -1411,6 +1411,81 @@ describe('WorkspaceStore', () => {
     });
   });
 
+  describe('changing a TP_ID', () => {
+    beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
+
+    it('changes the TimingPoint and the constraint of its card, and leaves the same TP_ID in another SegmentProfile', async () => {
+      expect(store.setTimingPointId('tp:SP_SHORT/Bachtal', ' Bachtal Sued ')).toEqual({
+        ok: true,
+        key: 'tp:SP_SHORT/Bachtal Sued',
+      });
+
+      expect(servicePoint('tp:SP_SHORT/Bachtal Sued')).toMatchObject({
+        timingPointId: 'Bachtal Sued',
+        name: 'Bachtal',
+        stopSkipPass: 'Skipped_Stopping_Point',
+      });
+      expect(servicePoint('tp:SP_LONG/Bachtal').timingPointId).toBe('Bachtal');
+      expect(await exported('SFERA_SP_SHORT.xml')).toBe(
+        joinStartTags(shortSegment).replace('TP_ID="Bachtal"', 'TP_ID="Bachtal Sued"'),
+      );
+      expect(await exported('SFERA_SP_LONG.xml')).toBe(joinStartTags(longSegment));
+      const journeyProfile = await exported('SFERA_JP_TEST.xml');
+      expect(journeyProfile).toContain(
+        [
+          '        <TimingPointConstraints TP_StopSkipPass="Skipped_Stopping_Point">',
+          '            <TimingPointReference>',
+          '                <TP_ID_Reference TP_ID="Bachtal Sued"/>',
+        ].join('\n'),
+      );
+      expect(journeyProfile.match(/TP_ID="Bachtal"/g)).toHaveLength(1);
+    });
+
+    it('refuses a TP_ID that another TimingPoint of the same SegmentProfile has, and changes nothing', async () => {
+      expect(store.setTimingPointId('tp:SP_SHORT/Bachtal', 'Chilchberg')).toEqual({
+        ok: false,
+        refusal: { reason: 'timingPointIdInUse', segmentProfileId: 'SP_SHORT' },
+      });
+
+      expect(servicePoint('tp:SP_SHORT/Bachtal').timingPointId).toBe('Bachtal');
+      expect(await exported('SFERA_SP_SHORT.xml')).toBe(joinStartTags(shortSegment));
+      expect(await exported('SFERA_JP_TEST.xml')).toBe(joinStartTags(journeyProfile));
+    });
+
+    it('refuses a TP_ID that another constraint of the same SegmentProfileReference references', () => {
+      expect(store.setTimingPointId('tp:SP_LONG/Bachtal', 'Ghost')).toEqual({
+        ok: false,
+        refusal: { reason: 'timingPointIdInUse', segmentProfileId: 'SP_LONG' },
+      });
+      expect(servicePoint('tp:SP_LONG/Bachtal').timingPointId).toBe('Bachtal');
+    });
+
+    it('accepts a TP_ID that another SegmentProfile uses', async () => {
+      expect(store.setTimingPointId('tp:SP_SHORT/Chilchberg', 'Alpwil')).toEqual({
+        ok: true,
+        key: 'tp:SP_SHORT/Alpwil',
+      });
+
+      expect(
+        store.journeyPoints().filter((point) => point.key === 'tp:SP_SHORT/Alpwil'),
+      ).toHaveLength(1);
+      expect(servicePoint('tp:SP_LONG/Alpwil').stopSkipPass).toBe('Stopping_Point');
+      expect(await exported('SFERA_SP_LONG.xml')).toBe(joinStartTags(longSegment));
+    });
+
+    it('refuses a blank TP_ID', async () => {
+      expect(store.setTimingPointId('tp:SP_SHORT/Bachtal', '  ')).toEqual({
+        ok: false,
+        refusal: { reason: 'timingPointIdBlank' },
+      });
+      expect(await exported('SFERA_SP_SHORT.xml')).toBe(joinStartTags(shortSegment));
+    });
+
+    it('does nothing for an unknown key', () => {
+      expect(store.setTimingPointId('tp:SP_LONG/Nowhere', 'Somewhere')).toBeUndefined();
+    });
+  });
+
   describe('typing a location', () => {
     beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
 

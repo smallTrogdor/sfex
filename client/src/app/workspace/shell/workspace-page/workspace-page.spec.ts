@@ -244,6 +244,33 @@ describe('WorkspacePage', () => {
     expect(page.querySelector('app-journey-card sbb-title')?.textContent).toBe('Alpwil Dorf');
   });
 
+  it('edits the TP_ID of the selected Service Point and keeps it selected under its new key', async () => {
+    const store = fixture.debugElement.injector.get(WorkspaceStore);
+    await uploadJourney(store);
+    page.querySelector<HTMLElement>('app-journey-card sbb-card-button')?.click();
+    await fixture.whenStable();
+    const timingPointId = page.querySelector<HTMLInputElement>('#service-point-tp-id');
+    expect(timingPointId?.value).toBe('Alpwil');
+
+    timingPointId!.value = 'Alpwil Dorf';
+    timingPointId!.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expect(store.journeyPoints()[0]).toMatchObject({
+      key: 'tp:SP_1/Alpwil Dorf',
+      timingPointId: 'Alpwil Dorf',
+    });
+    expect(page.querySelector('app-journey-card sbb-card.selected')).not.toBeNull();
+    expect(page.querySelector<HTMLInputElement>('#service-point-name')?.value).toBe('Alpwil');
+
+    timingPointId!.value = '  ';
+    timingPointId!.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expect(page.querySelector('sbb-error')?.textContent?.trim()).toBe('A TP_ID cannot be blank.');
+    expect(store.journeyPoints()[0]).toMatchObject({ timingPointId: 'Alpwil Dorf' });
+  });
+
   describe('moving a JourneyPoint', () => {
     let store: WorkspaceStore;
 
@@ -479,7 +506,7 @@ describe('WorkspacePage', () => {
         'Deleted Service Point Alpwil',
       );
       await vi.waitFor(() =>
-        expect(document.activeElement?.closest('li')?.id).toBe('journey-card-sig:SP_A/S1'),
+        expect(document.activeElement?.closest('li')?.id).toBe('journey-card-sig:SP_1/S1'),
       );
     });
 

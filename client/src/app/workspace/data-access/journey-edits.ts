@@ -1,15 +1,18 @@
 import {
   completeLocationCode,
+  completeTimingPointId,
   isLocation,
   placeDrop,
   type LocationCode,
   type LocationCodeRefusal,
   type StopSkipPass,
+  type TimingPointIdRefusal,
 } from '../domain';
 import type { IndexedJourneyPoint } from './journey-projection';
 import {
   children,
   childText,
+  constrainedTimingPointId,
   firstChild,
   readLocationCode,
   segmentLengths,
@@ -143,6 +146,43 @@ export function setLocationCode(
   }
   writeCode(firstChild(nodes.timingPoint, 'TAF_TAP_LocationReference'), next);
   writeCode(identOf(nodes.tafTapLocation), next);
+  return undefined;
+}
+
+/**
+ * Changes the TP_ID of the Service Point's TimingPoint and of the constraint of its card, and
+ * nothing else. Refuses a TP_ID that another TimingPoint of the same SegmentProfile or another
+ * constraint of the same SegmentProfileReference has. The same TP_ID in another SegmentProfile is
+ * another Service Point and does not count. Unmodeled content keeps the old TP_ID.
+ */
+export function setTimingPointId(
+  { nodes, segment }: ServicePointEntry,
+  timingPointId: string,
+): TimingPointIdRefusal | undefined {
+  const next = completeTimingPointId(timingPointId);
+  if (!next) {
+    return { reason: 'timingPointIdBlank' };
+  }
+  const inUse =
+    timingPoints(segment.segmentProfile).some(
+      (timingPoint) =>
+        timingPoint !== nodes.timingPoint && timingPoint.getAttribute('TP_ID') === next,
+    ) ||
+    children(segment.reference, 'TimingPointConstraints').some(
+      (constraint) =>
+        constraint !== nodes.constraint && constrainedTimingPointId(constraint) === next,
+    );
+  if (inUse) {
+    return {
+      reason: 'timingPointIdInUse',
+      segmentProfileId: segment.segmentProfile.getAttribute('SP_ID') ?? '',
+    };
+  }
+  nodes.timingPoint.setAttribute('TP_ID', next);
+  firstChild(firstChild(nodes.constraint, 'TimingPointReference'), 'TP_ID_Reference')?.setAttribute(
+    'TP_ID',
+    next,
+  );
   return undefined;
 }
 

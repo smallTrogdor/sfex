@@ -1,5 +1,4 @@
 import type { LocationCode } from '../domain';
-import type { JourneyFiles } from './journey-files';
 import type { IndexedJourneyPoint } from './journey-projection';
 import {
   children,
@@ -20,8 +19,8 @@ export interface DeletePreview {
 }
 
 /** What deleting the JourneyPoint would remove and keep. Changes nothing. */
-export function previewDelete(entry: IndexedJourneyPoint, files: JourneyFiles): DeletePreview {
-  const plan = planDelete(entry, files);
+export function previewDelete(entry: IndexedJourneyPoint): DeletePreview {
+  const plan = planDelete(entry);
   if (!plan.keptBy || !('nodes' in entry)) {
     return {};
   }
@@ -42,8 +41,8 @@ export function previewDelete(entry: IndexedJourneyPoint, files: JourneyFiles): 
  * TAF_TAP_Location when no other TimingPoint of the same SegmentProfile refers to it. Containers
  * left empty stay.
  */
-export function deleteJourneyPoint(entry: IndexedJourneyPoint, files: JourneyFiles): void {
-  planDelete(entry, files).remove.forEach(removeElement);
+export function deleteJourneyPoint(entry: IndexedJourneyPoint): void {
+  planDelete(entry).remove.forEach(removeElement);
 }
 
 interface DeletePlan {
@@ -52,7 +51,7 @@ interface DeletePlan {
   readonly keptBy?: Element;
 }
 
-function planDelete(entry: IndexedJourneyPoint, files: JourneyFiles): DeletePlan {
+function planDelete(entry: IndexedJourneyPoint): DeletePlan {
   if ('signal' in entry) {
     return { remove: [entry.signal] };
   }
