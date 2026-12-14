@@ -439,9 +439,9 @@ export class WorkspaceStore {
 
   private editServicePoint<R>(
     key: string,
-    change: (entry: ServicePointEntry, files: JourneyFiles) => R | undefined,
+    change: (entry: ServicePointEntry) => R | undefined,
   ): R | undefined {
-    return this.edit(key, (entry, files) => ('nodes' in entry ? change(entry, files) : undefined));
+    return this.edit(key, (entry) => ('nodes' in entry ? change(entry) : undefined));
   }
 
   private editSignal(key: string, change: (entry: SignalEntry) => void): void {

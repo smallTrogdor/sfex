@@ -121,8 +121,11 @@ function firstPerId(elements: readonly Element[], idOf: (element: Element) => st
   const seen = new Set<string>();
   return elements.filter((element) => {
     const id = idOf(element);
-    if (id === null || seen.has(id)) {
-      return id === null;
+    if (id === null) {
+      return true;
+    }
+    if (seen.has(id)) {
+      return false;
     }
     seen.add(id);
     return true;

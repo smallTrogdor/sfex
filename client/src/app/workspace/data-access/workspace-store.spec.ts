@@ -240,6 +240,28 @@ describe('WorkspaceStore', () => {
       expect(signals[0]).toMatchObject({ signalName: 'B240', documentOrder: 4 });
       expect(store.journeyPoints().map((point) => point.key)).not.toContain('sig:SP_LONG/S3');
     });
+
+    it('gives two Signals without a physical signal id their own cards, keyed by position', async () => {
+      await upload([
+        JP,
+        new File(
+          [
+            longSegment
+              .replace(' signal_ID_Physical="S2"', '')
+              .replace(' signal_ID_Physical="S3"', ''),
+          ],
+          'SFERA_SP_LONG.xml',
+        ),
+        SP_SHORT,
+      ]);
+
+      expect(
+        store
+          .journeyPoints()
+          .filter((point) => point.kind === 'signal' && point.segmentProfileId === 'SP_LONG')
+          .map((point) => point.key),
+      ).toEqual(['sig:SP_LONG/S1', 'sig:SP_LONG/#4', 'sig:SP_LONG/#5']);
+    });
   });
 
   describe('upload', () => {

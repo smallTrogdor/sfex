@@ -1,6 +1,5 @@
 import {
   completeLocationCode,
-  completeTimingPointId,
   isLocation,
   placeDrop,
   type LocationCode,
@@ -150,19 +149,16 @@ export function setLocationCode(
 }
 
 /**
- * Changes the TP_ID of the Service Point's TimingPoint and of the constraint of its card, and
- * nothing else. Refuses a TP_ID that another TimingPoint of the same SegmentProfile or another
- * constraint of the same SegmentProfileReference has. The same TP_ID in another SegmentProfile is
- * another Service Point and does not count. Unmodeled content keeps the old TP_ID.
+ * Changes the TP_ID of the Service Point's TimingPoint and of the constraint of its card to the
+ * given complete TP_ID, and nothing else. Refuses a TP_ID that another TimingPoint of the same
+ * SegmentProfile or another constraint of the same SegmentProfileReference has. The same TP_ID in
+ * another SegmentProfile is another Service Point and does not count. Unmodeled content keeps the
+ * old TP_ID.
  */
 export function setTimingPointId(
   { nodes, segment }: ServicePointEntry,
-  timingPointId: string,
+  next: string,
 ): TimingPointIdRefusal | undefined {
-  const next = completeTimingPointId(timingPointId);
-  if (!next) {
-    return { reason: 'timingPointIdBlank' };
-  }
   const inUse =
     timingPoints(segment.segmentProfile).some(
       (timingPoint) =>

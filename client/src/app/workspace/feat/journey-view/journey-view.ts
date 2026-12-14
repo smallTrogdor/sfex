@@ -148,7 +148,7 @@ export class JourneyView {
     return point ? `${JOURNEY_POINT_KIND_LABELS[point.kind]}: ${journeyPointLabel(point)}` : '';
   });
   /** How often the TP_ID of the selected Service Point occurs in the Journey. */
-  protected readonly occurrences = computed(() => {
+  protected readonly timingPointIdCount = computed(() => {
     const servicePoint = this.selectedServicePoint();
     return servicePoint
       ? timingPointIdOccurrences(this.journeyPoints(), servicePoint.timingPointId)

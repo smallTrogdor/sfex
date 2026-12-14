@@ -104,13 +104,15 @@ function readSignal(
 ): Signal {
   const id = firstChild(signal, 'Signal_ID');
   const segmentProfileId = segmentProfile.getAttribute('SP_ID') ?? '';
+  const documentOrder = points.indexOf(signal);
   return {
     kind: 'signal',
-    key: signalKey(segmentProfileId, id?.getAttribute('signal_ID_Physical') ?? ''),
+    // A Signal without a physical signal id, which lint reports, is keyed by its position instead.
+    key: signalKey(segmentProfileId, id?.getAttribute('signal_ID_Physical') ?? `#${documentOrder}`),
     segmentIndex,
     segmentProfileId,
     location: numberAttribute(id, 'location'),
-    documentOrder: points.indexOf(signal),
+    documentOrder,
     signalName:
       firstChild(signal, 'SignalPhysicalCharacteristics')?.getAttribute('visualIdentifier') ??
       undefined,

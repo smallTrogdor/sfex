@@ -44,10 +44,11 @@ import {
         [value]="initial().timingPointId"
         (change)="timingPointIdChange.emit(value($event))"
       />
+      @if (timingPointIdCount() > 1) {
+        <sbb-hint>Occurs {{ timingPointIdCount() }} times in this Journey.</sbb-hint>
+      }
       @if (timingPointIdError()) {
         <sbb-error>{{ timingPointIdError() }}</sbb-error>
-      } @else if (occurrences() > 1) {
-        <sbb-hint>Occurs {{ occurrences() }} times in this Journey.</sbb-hint>
       }
     </sbb-form-field>
     @if (!sp.tafTapLocationFound) {
@@ -128,7 +129,7 @@ export class ServicePointForm {
   /** Why the last TP_ID was refused. */
   readonly timingPointIdError = input<string>();
   /** How many Service Points of the Journey have this TP_ID, this one included. */
-  readonly occurrences = input(1);
+  readonly timingPointIdCount = input(1);
 
   readonly timingPointIdChange = output<string>();
   readonly nameChange = output<string>();
