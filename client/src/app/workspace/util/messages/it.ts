@@ -48,7 +48,7 @@ export const it: Messages = {
 
   fileExplorer: {
     filesToUpload: 'File da caricare',
-    importTitle: 'Importa file',
+    editExistingJourney: 'Modifica un orario di marcia esistente',
     importInfoLabel: 'Quali file puoi importare',
     importInfo: {
       lead: 'Puoi importare due tipi di file XML SFERA:',
@@ -66,7 +66,8 @@ export const it: Messages = {
     newJourneyText:
       'Parti senza file. Crea un JourneyProfile, un TrainCharacteristics e i SegmentProfile ' +
       'che ti servono.',
-    startNewJourney: 'Inizia un nuovo orario di marcia',
+    or: 'oppure',
+    createNewJourney: 'Crea un nuovo orario di marcia',
     newJourneyInfoLabel: 'Informazioni sul nuovo orario di marcia',
     createJourney: 'Crea un orario di marcia',
     warnings: 'Avvisi sull’orario di marcia',

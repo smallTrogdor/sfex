@@ -49,7 +49,7 @@ export const fr: Messages = {
 
   fileExplorer: {
     filesToUpload: 'Fichiers à téléverser',
-    importTitle: 'Importer des fichiers',
+    editExistingJourney: 'Modifier une marche existante',
     importInfoLabel: 'Quels fichiers tu peux importer',
     importInfo: {
       lead: 'Tu peux importer deux sortes de fichiers XML SFERA :',
@@ -67,7 +67,8 @@ export const fr: Messages = {
     newJourneyText:
       'Pars sans fichiers. Crée un JourneyProfile, un TrainCharacteristics et les ' +
       'SegmentProfiles dont tu as besoin.',
-    startNewJourney: 'Commencer une nouvelle marche',
+    or: 'ou',
+    createNewJourney: 'Créer une nouvelle marche',
     newJourneyInfoLabel: 'À propos d’une nouvelle marche',
     createJourney: 'Créer une marche',
     warnings: 'Avertissements sur la marche',

@@ -39,7 +39,7 @@ export const en = {
 
   fileExplorer: {
     filesToUpload: 'Files to upload',
-    importTitle: 'Import files',
+    editExistingJourney: 'Edit an existing Journey',
     importInfoLabel: 'Which files you can import',
     importInfo: {
       lead: 'You can import two kinds of SFERA XML files:',
@@ -57,7 +57,8 @@ export const en = {
     newJourneyText:
       'Start without files. Create a JourneyProfile, a TrainCharacteristics and the ' +
       'SegmentProfiles you need.',
-    startNewJourney: 'Start a new Journey',
+    or: 'or',
+    createNewJourney: 'Create a new Journey',
     newJourneyInfoLabel: 'About a new Journey',
     createJourney: 'Create a Journey',
     warnings: 'Warnings about the Journey',

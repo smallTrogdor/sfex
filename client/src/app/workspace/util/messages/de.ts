@@ -47,7 +47,7 @@ export const de: Messages = {
 
   fileExplorer: {
     filesToUpload: 'Dateien zum Hochladen',
-    importTitle: 'Dateien importieren',
+    editExistingJourney: 'Bestehende Fahrordnung bearbeiten',
     importInfoLabel: 'Welche Dateien du importieren kannst',
     importInfo: {
       lead: 'Du kannst zwei Arten von SFERA-XML-Dateien importieren:',
@@ -65,7 +65,8 @@ export const de: Messages = {
     newJourneyText:
       'Beginne ohne Dateien. Erstelle ein JourneyProfile, ein TrainCharacteristics und die ' +
       'SegmentProfiles, die du brauchst.',
-    startNewJourney: 'Neue Fahrordnung beginnen',
+    or: 'oder',
+    createNewJourney: 'Neue Fahrordnung erstellen',
     newJourneyInfoLabel: 'Mehr zur neuen Fahrordnung',
     createJourney: 'Fahrordnung erstellen',
     warnings: 'Warnungen zur Fahrordnung',

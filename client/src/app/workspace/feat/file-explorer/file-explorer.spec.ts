@@ -198,12 +198,13 @@ describe('FileExplorer', () => {
   }
 
   describe('on an empty Journey', () => {
-    it('offers to import files above and to start a new Journey below, and no toolbar', () => {
+    it('offers to edit an existing Journey above or to create a new Journey below, and no toolbar', () => {
       expect(Array.from(page.querySelectorAll('.start h2'), text)).toEqual([
-        'Import files',
-        'Start a new Journey',
+        'Edit an existing Journey',
+        'Create a new Journey',
       ]);
-      expect(text(page.querySelector('.start .drop h2'))).toBe('Import files');
+      expect(text(page.querySelector('.start .drop h2'))).toBe('Edit an existing Journey');
+      expect(text(page.querySelector('.start .or + header h2'))).toBe('Create a new Journey');
       expect(button('Choose files')).toBeTruthy();
       expect(button('Create a Journey')).toBeTruthy();
       expect(page.querySelector('app-explorer-toolbar')).toBeNull();
@@ -844,8 +845,8 @@ describe('FileExplorer', () => {
 
       expect(fileNames()).toEqual([]);
       expect(Array.from(page.querySelectorAll('.start h2'), text)).toEqual([
-        'Import files',
-        'Start a new Journey',
+        'Edit an existing Journey',
+        'Create a new Journey',
       ]);
     });
   });

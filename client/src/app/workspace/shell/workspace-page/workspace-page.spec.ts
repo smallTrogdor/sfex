@@ -178,7 +178,7 @@ describe('WorkspacePage', () => {
     ]);
     expect(currentEntry()).toEqual(['File explorer']);
     expect(shownViews()).toEqual(['File explorer']);
-    expect(page.querySelector('app-file-explorer')?.textContent).toContain('Start a new Journey');
+    expect(page.querySelector('app-file-explorer')?.textContent).toContain('Create a new Journey');
     for (const tag of ['sbb-icon-sidebar', 'sbb-icon-sidebar-button', 'sbb-button']) {
       expect(page.querySelector(tag)).toBeInstanceOf(customElements.get(tag));
     }
