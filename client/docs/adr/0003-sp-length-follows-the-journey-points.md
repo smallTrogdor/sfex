@@ -1,0 +1,5 @@
+# SP_Length follows the JourneyPoints
+
+When an edit adds a JourneyPoint to a SegmentProfile or removes one, the client may change the SegmentProfile's `SP_Length` and the locations of the fewest JourneyPoints the change needs, as the Redistribution in the glossary defines. The start of the Location range stays at 0 and only its end moves, so content the client does not model keeps its distance from the start of the track. `SP_Length` never shrinks below the largest location of any element in the file.
+
+We chose this over refusing a drop that has no room, because the test team builds Journeys by adding and moving JourneyPoints and a refused drop would push them back into the XML. We chose a fixed zero over shifting every location in the file, because kilometre reference points and other unmodeled content would silently end up at the wrong place, and #50 will read kilometres from them. A drag inside one SegmentProfile changes no `SP_Length`: the dragged JourneyPoint takes the location slot it was dropped into and the JourneyPoints between its old and new slot shift one slot, so the locations TMS delivered stay in the file.

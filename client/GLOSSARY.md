@@ -9,8 +9,8 @@ Something physical at a location in the **Journey**, for now a **Service Point**
 _Avoid_: Element, row, item
 
 **Service Point**:
-A place where a train can stop or pass, defined in a **SegmentProfile** by one **TimingPoint** and the **TAF_TAP_Location** it refers to. It is a **Service Point** of the **Journey** only while the **JourneyProfile** constrains its **TimingPoint**. Every edit to a **Service Point** changes its **TimingPoint**, its **TAF_TAP_Location** and those constraints together. Several **Service Points** can share one **TAF_TAP_Location**, such as the two passes of a switchback station, and an edit to it changes all of them.
-_Avoid_: Station, TimingPoint or TAF_TAP_Location when meaning the whole
+A place where a train can stop or pass, defined in a **SegmentProfile** by one **TimingPoint** and the one **TAF_TAP_Location** of that **SegmentProfile** it refers to. It is a **Service Point** of the **Journey** only while the **JourneyProfile** constrains its **TimingPoint**. Every edit to a **Service Point** changes its **TimingPoint**, its **TAF_TAP_Location** and those constraints together, and nothing in another **SegmentProfile**. The two passes of a switchback station are two **Service Points** with the same TP_ID and the same location code, one per **SegmentProfile**.
+_Avoid_: Station, TimingPoint or TAF_TAP_Location when meaning the whole, shared TAF_TAP_Location
 
 **Unmodeled content**:
 Content of a **Journey file** that is not part of a **JourneyPoint**, and that the client neither shows nor edits. It stays where it is when the user edits the **Journey**.
@@ -20,8 +20,16 @@ _Avoid_: Unmodeled element, unmodeled JourneyPoint, foreign content
 The name domain experts know a **Signal** by, as shown on the sign at the signal. The files store it as the visual identifier of the **Signal**'s physical characteristics. It is not the physical signal id, which only identifies the **Signal** in the files.
 _Avoid_: Physical ID, signal ID, visual identifier
 
+**Journey order**:
+The order of the **JourneyPoints** of the **Journey**: by the position of their **SegmentProfileReference** in the **JourneyProfile**, then by location, then by document order in the **SegmentProfile**. The **Journey view** lists them in this order, and every edit keeps the order the user sees.
+_Avoid_: Sort order, list order, row order
+
+**Redistribution**:
+The change to the SP_Length of a **SegmentProfile** and to the locations of the fewest of its **JourneyPoints** that a change in its **JourneyPoints** needs, so that they keep their **Journey order** at distinct locations within the **Location range**.
+_Avoid_: Restructuring, respacing, re-layout
+
 **Journey view**:
-The one list of **JourneyPoints** in journey order, one card each, where the user adds, edits, drags and removes them from the **Journey**.
+The one list of **JourneyPoints** in **Journey order**, one card each, where the user adds, edits, drags and removes them from the **Journey**.
 
 **Segment view**:
 A layer on top of the **Journey view** that shows where each **SegmentProfile** starts and ends. The user drags these boundaries and adds or removes **SegmentProfiles** there.
