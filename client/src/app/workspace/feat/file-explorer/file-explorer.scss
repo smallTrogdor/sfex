@@ -9,25 +9,45 @@
   outline-offset: 0.75rem;
 }
 
-:host(.dragging) {
+// An empty Journey marks the drop field instead of the whole view.
+:host(.dragging:not(:has(.start))) {
   outline-color: var(--sbb-color-2);
 }
 
+// The two ways to start share the window below the header: the drop field has the upper half.
+// The File explorer measures --body-top, the top of the start in the page.
 .start {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
   gap: 1.5rem;
+  height: calc(100vh - var(--body-top, 0px) - var(--page-padding-block, 1.5rem));
+  min-height: 24rem;
 }
 
 .start article {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
   padding: 2rem;
-  border: 1px solid var(--sbb-color-4);
+}
+
+.start .drop {
+  border: 2px dashed var(--sbb-color-4);
   border-radius: var(--sbb-border-radius-4x);
   background: var(--sbb-background-color-1);
+}
+
+:host(.dragging) .drop {
+  border-color: var(--sbb-color-2);
+  background: var(--sbb-background-color-2);
+}
+
+.start header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .start h2 {
@@ -35,10 +55,21 @@
   font-size: 1.5rem;
 }
 
-.start p {
-  flex: 1;
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 26rem;
+  font-size: 0.875rem;
+}
+
+.info p,
+.info ul {
   margin: 0;
-  color: var(--sbb-color-4);
+}
+
+.info ul {
+  padding-left: 1.25rem;
 }
 
 .warnings {

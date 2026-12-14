@@ -8,20 +8,48 @@
 />
 
 @if (files().length === 0) {
-  <div class="start">
-    <article>
-      <h2>{{ m().fileExplorer.importTitle }}</h2>
-      <p>{{ m().fileExplorer.importText }}</p>
+  <div #body class="start">
+    <article class="drop">
+      <header>
+        <h2>{{ m().fileExplorer.importTitle }}</h2>
+        <sbb-mini-button
+          icon-name="circle-information-small"
+          [attr.aria-label]="m().fileExplorer.importInfoLabel"
+          [sbbPopover]="importInfo"
+        />
+      </header>
       <sbb-button icon-name="upload-small" (click)="picker.click()">
         {{ m().fileExplorer.chooseFiles }}
       </sbb-button>
+      <sbb-popover #importInfo="sbbPopover" hover-trigger>
+        <div class="info">
+          <p>{{ m().fileExplorer.importInfo.lead }}</p>
+          <ul>
+            @for (kind of m().fileExplorer.importInfo.kinds; track $index) {
+              <li>{{ kind }}</li>
+            }
+          </ul>
+          <p>{{ m().fileExplorer.importInfo.note }}</p>
+        </div>
+      </sbb-popover>
     </article>
     <article>
-      <h2>{{ m().fileExplorer.newJourney }}</h2>
-      <p>{{ m().fileExplorer.newJourneyText }}</p>
+      <header>
+        <h2>{{ m().fileExplorer.startNewJourney }}</h2>
+        <sbb-mini-button
+          icon-name="circle-information-small"
+          [attr.aria-label]="m().fileExplorer.newJourneyInfoLabel"
+          [sbbPopover]="newJourneyInfo"
+        />
+      </header>
       <sbb-button icon-name="plus-small" (click)="openAdd(newJourneyPreset)">
         {{ m().fileExplorer.createJourney }}
       </sbb-button>
+      <sbb-popover #newJourneyInfo="sbbPopover" hover-trigger>
+        <div class="info">
+          <p>{{ m().fileExplorer.newJourneyText }}</p>
+        </div>
+      </sbb-popover>
     </article>
   </div>
 } @else {

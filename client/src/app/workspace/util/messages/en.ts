@@ -40,16 +40,25 @@ export const en = {
   fileExplorer: {
     filesToUpload: 'Files to upload',
     importTitle: 'Import files',
-    importText:
-      'Start from the SFERA files you have: bare JourneyProfile, SegmentProfile, ' +
-      'TrainCharacteristics, RelatedTrainInformation and G2B_EventPayload files, or ' +
-      'SFERA_G2B_ReplyMessage and SFERA_G2B_EventMessage files. You can also drop them anywhere ' +
-      'on this view. You see what each file does before it enters the Journey.',
+    importInfoLabel: 'Which files you can import',
+    importInfo: {
+      lead: 'You can import two kinds of SFERA XML files:',
+      kinds: [
+        'A file with a single JourneyProfile, SegmentProfile, TrainCharacteristics, ' +
+          'RelatedTrainInformation or G2B_EventPayload.',
+        'A SFERA_G2B_ReplyMessage or a SFERA_G2B_EventMessage.',
+      ],
+      note:
+        'Drop them anywhere on this view, or choose them. You see what each file does before ' +
+        'it enters the Journey.',
+    },
     chooseFiles: 'Choose files',
     newJourney: 'New Journey',
     newJourneyText:
       'Start without files. Create a JourneyProfile, a TrainCharacteristics and the ' +
       'SegmentProfiles you need.',
+    startNewJourney: 'Start a new Journey',
+    newJourneyInfoLabel: 'About a new Journey',
     createJourney: 'Create a Journey',
     warnings: 'Warnings about the Journey',
     uploadFiles: 'Upload files',

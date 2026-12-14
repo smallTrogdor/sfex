@@ -9,7 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
+import { SbbButton, SbbMiniButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
 import {
   SbbDialog,
   SbbDialogActions,
@@ -17,6 +17,7 @@ import {
   SbbDialogContent,
   SbbDialogTitle,
 } from '@sbb-esta/lyne-angular/dialog';
+import { SbbPopover, SbbPopoverTrigger } from '@sbb-esta/lyne-angular/popover';
 import { WorkspaceStore } from '../../data-access';
 import type {
   CreateRefusal,
@@ -64,6 +65,9 @@ const CREATED_FOR_RULE: Readonly<Record<string, 'journeyProfile' | 'trainCharact
     SbbDialogClose,
     SbbDialogContent,
     SbbDialogTitle,
+    SbbMiniButton,
+    SbbPopover,
+    SbbPopoverTrigger,
     SbbSecondaryButton,
     UploadPreview,
   ],
@@ -138,7 +142,8 @@ export class FileExplorer {
   );
 
   constructor() {
-    // The warnings and the toolbar above the body decide where it starts.
+    // The warnings and the toolbar above the body decide where it starts. An empty Journey has
+    // the two ways to start as its body.
     afterRenderEffect(() => {
       this.selectedFile();
       this.warnings();
@@ -180,7 +185,7 @@ export class FileExplorer {
   /** Tells the styles where the body starts in the page, so that it ends at the lower edge of the window. */
   protected measureBody(): void {
     const body = this.body()?.nativeElement;
-    if (body) {
+    if (body && body.offsetParent !== null) {
       const top = body.getBoundingClientRect().top + window.scrollY;
       body.style.setProperty('--body-top', `${top}px`);
     }

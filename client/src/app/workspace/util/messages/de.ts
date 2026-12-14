@@ -48,17 +48,25 @@ export const de: Messages = {
   fileExplorer: {
     filesToUpload: 'Dateien zum Hochladen',
     importTitle: 'Dateien importieren',
-    importText:
-      'Beginne mit deinen SFERA-Dateien: einzelne JourneyProfile-, SegmentProfile-, ' +
-      'TrainCharacteristics-, RelatedTrainInformation- und G2B_EventPayload-Dateien oder ' +
-      'SFERA_G2B_ReplyMessage- und SFERA_G2B_EventMessage-Dateien. Du kannst sie auch irgendwo ' +
-      'auf dieser Ansicht ablegen. Du siehst, was jede Datei bewirkt, bevor sie in die ' +
-      'Fahrordnung kommt.',
+    importInfoLabel: 'Welche Dateien du importieren kannst',
+    importInfo: {
+      lead: 'Du kannst zwei Arten von SFERA-XML-Dateien importieren:',
+      kinds: [
+        'Eine Datei mit einem einzelnen JourneyProfile, SegmentProfile, TrainCharacteristics, ' +
+          'RelatedTrainInformation oder G2B_EventPayload.',
+        'Eine SFERA_G2B_ReplyMessage oder eine SFERA_G2B_EventMessage.',
+      ],
+      note:
+        'Lege sie irgendwo auf dieser Ansicht ab oder wähle sie aus. Du siehst, was jede Datei ' +
+        'bewirkt, bevor sie in die Fahrordnung kommt.',
+    },
     chooseFiles: 'Dateien auswählen',
     newJourney: 'Neue Fahrordnung',
     newJourneyText:
       'Beginne ohne Dateien. Erstelle ein JourneyProfile, ein TrainCharacteristics und die ' +
       'SegmentProfiles, die du brauchst.',
+    startNewJourney: 'Neue Fahrordnung beginnen',
+    newJourneyInfoLabel: 'Mehr zur neuen Fahrordnung',
     createJourney: 'Fahrordnung erstellen',
     warnings: 'Warnungen zur Fahrordnung',
     uploadFiles: 'Dateien hochladen',

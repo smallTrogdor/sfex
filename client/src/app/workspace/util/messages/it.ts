@@ -49,16 +49,25 @@ export const it: Messages = {
   fileExplorer: {
     filesToUpload: 'File da caricare',
     importTitle: 'Importa file',
-    importText:
-      'Parti dai tuoi file SFERA: file JourneyProfile, SegmentProfile, TrainCharacteristics, ' +
-      'RelatedTrainInformation e G2B_EventPayload singoli, oppure file SFERA_G2B_ReplyMessage e ' +
-      'SFERA_G2B_EventMessage. Puoi anche rilasciarli in un punto qualsiasi di questa vista. ' +
-      'Vedi che cosa fa ogni file prima che entri nell’orario di marcia.',
+    importInfoLabel: 'Quali file puoi importare',
+    importInfo: {
+      lead: 'Puoi importare due tipi di file XML SFERA:',
+      kinds: [
+        'Un file con un solo JourneyProfile, SegmentProfile, TrainCharacteristics, ' +
+          'RelatedTrainInformation o G2B_EventPayload.',
+        'Un SFERA_G2B_ReplyMessage o un SFERA_G2B_EventMessage.',
+      ],
+      note:
+        'Rilasciali in un punto qualsiasi di questa vista oppure sceglili. Vedi che cosa fa ' +
+        'ogni file prima che entri nell’orario di marcia.',
+    },
     chooseFiles: 'Scegli file',
     newJourney: 'Nuovo orario di marcia',
     newJourneyText:
       'Parti senza file. Crea un JourneyProfile, un TrainCharacteristics e i SegmentProfile ' +
       'che ti servono.',
+    startNewJourney: 'Inizia un nuovo orario di marcia',
+    newJourneyInfoLabel: 'Informazioni sul nuovo orario di marcia',
     createJourney: 'Crea un orario di marcia',
     warnings: 'Avvisi sull’orario di marcia',
     uploadFiles: 'Carica file',

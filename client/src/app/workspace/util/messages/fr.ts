@@ -50,16 +50,25 @@ export const fr: Messages = {
   fileExplorer: {
     filesToUpload: 'Fichiers à téléverser',
     importTitle: 'Importer des fichiers',
-    importText:
-      'Pars de tes fichiers SFERA : des fichiers JourneyProfile, SegmentProfile, ' +
-      'TrainCharacteristics, RelatedTrainInformation et G2B_EventPayload seuls, ou des fichiers ' +
-      'SFERA_G2B_ReplyMessage et SFERA_G2B_EventMessage. Tu peux aussi les déposer n’importe où ' +
-      'sur cette vue. Tu vois ce que fait chaque fichier avant qu’il entre dans la marche.',
+    importInfoLabel: 'Quels fichiers tu peux importer',
+    importInfo: {
+      lead: 'Tu peux importer deux sortes de fichiers XML SFERA :',
+      kinds: [
+        'Un fichier avec un seul JourneyProfile, SegmentProfile, TrainCharacteristics, ' +
+          'RelatedTrainInformation ou G2B_EventPayload.',
+        'Un SFERA_G2B_ReplyMessage ou un SFERA_G2B_EventMessage.',
+      ],
+      note:
+        'Dépose-les n’importe où sur cette vue ou choisis-les. Tu vois ce que fait chaque ' +
+        'fichier avant qu’il entre dans la marche.',
+    },
     chooseFiles: 'Choisir des fichiers',
     newJourney: 'Nouvelle marche',
     newJourneyText:
       'Pars sans fichiers. Crée un JourneyProfile, un TrainCharacteristics et les ' +
       'SegmentProfiles dont tu as besoin.',
+    startNewJourney: 'Commencer une nouvelle marche',
+    newJourneyInfoLabel: 'À propos d’une nouvelle marche',
     createJourney: 'Créer une marche',
     warnings: 'Avertissements sur la marche',
     uploadFiles: 'Téléverser des fichiers',
