@@ -76,7 +76,11 @@ A named railway location in a **SegmentProfile**, identified by a country code a
 _Avoid_: Station, operating point, shared location
 
 **Signal**:
-A lineside signal in a **SegmentProfile**, at a location within it, identified by its physical signal id. Two Signals of one **SegmentProfile** never share a physical signal id. Signals in different **SegmentProfiles** can share one.
+A lineside signal in a **SegmentProfile**, at a location within it, identified by its physical signal id. Two Signals of one **SegmentProfile** never share a physical signal id. Signals in different **SegmentProfiles** can share one. Its **Kilometre reference** is in the reference point at its location, which moves with it.
+
+**Kilometre reference**:
+The position of a **JourneyPoint** on its line as a kilometre, relative to the origin of that line. The file states it in a KilometreReferencePoint at the location of the **JourneyPoint** in its **SegmentProfile**, which moves with the **JourneyPoint**. It has no part in the **Journey order**.
+_Avoid_: Kilometre, km, chainage, and location, which is the distance from the start of the **SegmentProfile**
 
 **Location range**:
 The locations from 0 to the SP_Length of a **SegmentProfile**, both included. Every located element of the **SegmentProfile**, such as a **TimingPoint**, a **Signal** or a **TAF_TAP_Location**, lies within it.

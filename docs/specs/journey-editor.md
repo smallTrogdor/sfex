@@ -40,8 +40,8 @@ Every edit changes the XML documents directly. Content the editor does not model
 12. As a test-team member, I want to see all Service Points and Signals of the journey in one list, so that I can read the journey top to bottom.
 13. As a test-team member, I want JourneyPoints ordered by the SegmentProfileReference order of the JourneyProfile and then by location, so that the list follows the train.
 14. As a test-team member, I want JourneyPoints at the same location to keep their order from the files, so that the order is stable.
-15. As a test-team member, I want each Service Point to show its name, abbreviation, stop, skip or pass instruction and location, so that I can check it without opening it.
-16. As a test-team member, I want each Signal to show its Signal name, functions and location, so that I can check it without opening it.
+15. As a test-team member, I want each Service Point to show its Kilometre reference, name, abbreviation and stop, skip or pass instruction, so that I can check it without opening it.
+16. As a test-team member, I want each Signal to show its Kilometre reference, Signal name and functions, so that I can check it without opening it.
 17. As a test-team member, I want JourneyPoints without a SegmentProfile column, so that the list stays about the journey. The Segment view shows the SegmentProfiles.
 18. As a test-team member, I want a TimingPoint without a JourneyProfile constraint to stay hidden, because it is not a Service Point of this journey.
 
@@ -60,7 +60,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 26. As a test-team member, I want a location code that another TAF_TAP_Location or TimingPoint of the same SegmentProfile already uses to be refused with a message, so that a code is unique within a SegmentProfile. The same code in another SegmentProfile is accepted.
 27. As a test-team member, I want to edit the Signal name, so that signals carry the names of my test track.
 28. As a test-team member, I want to choose signal functions with a multi-select that autocompletes from the values the SFERA XSD allows, so that I pick only valid functions.
-29. As a test-team member, I want to type a location for a Service Point or Signal, so that I can place it at an exact metre.
+29. As a test-team member, I want to type a location for a Service Point or Signal in the edit sidebar, so that I can place it at an exact metre. The card shows no location; the sidebar is the only place that shows and edits it.
 30. As a test-team member, I want to edit the TP_ID of a Service Point, so that I can correct a duplicate TP_ID. The edit changes only that TimingPoint and the constraint of its card. A TP_ID that the same SegmentProfile already uses is refused with a message. The form says how often the TP_ID occurs in the Journey when it occurs more than once.
 
 ### Adding
@@ -122,8 +122,19 @@ Every edit changes the XML documents directly. Content the editor does not model
 67. As a test-team member, I want a delete, or a move away, from the middle of a SegmentProfile to move no other JourneyPoint, and SP_Length to shrink when the last JourneyPoint leaves, to the new last location plus the end gap the file had, but never below the largest location of any element in the file, so that the SegmentProfile stays as tight as it was. An emptied SegmentProfile keeps its SP_Length.
 68. As a test-team member, I want every location and SP_Length the editor writes to be a multiple of 0.1 m, written with one decimal, so that it looks like a TMS location.
 69. As a test-team member, I want a typed location above SP_Length to raise SP_Length to it, so that the client never writes a location outside the Location range. A typed location that ties with a neighbour is accepted and shown in document order until the next drop.
-70. As a test-team member, I want the ghost card's preview to show the SegmentProfile and the location the new JourneyPoint will get after the Redistribution, so that I know where it lands.
+70. As a test-team member, I want the ghost card's preview to show the SegmentProfile the new JourneyPoint will land in, so that I know where it lands. It names no location and no kilometre.
 71. As a test-team member, I want no confirmation dialog and no announcement for a drop that moved other JourneyPoints or changed SP_Length, so that dragging stays fast. The Review shows every location and SP_Length a drop changed, and the Segment view shows the new SP_Length at once.
+
+### Kilometre references
+
+72. As a test-team member, I want the Kilometre reference first on every card, after the marker and before the name, in a lighter font and with one decimal, so that the list reads like the journey table of das_client. A JourneyPoint with two Kilometre references shows both within the normal row height, and one without shows an empty column.
+73. As a test-team member, I want the edit sidebar to show the Kilometre references as chips, where Enter adds one, the x removes one and a click on a chip's text puts its value back into the input for editing, so that I can correct a kilometre without retyping it. The file changes only on Enter.
+74. As a test-team member, I want a typed Kilometre reference written exactly as typed and to change nothing else, neither the location nor the order, so that das_client shows my value and the Journey stays as it was.
+75. As a test-team member, I want the reference point of a JourneyPoint to move with it on every placement, and a JourneyPoint with one Kilometre reference to get a kilometre interpolated from the reference points that did not move, so that das_client shows a plausible kilometre after every drop. A typed kilometre holds until the next placement.
+76. As a test-team member, I want a JourneyPoint with two or more Kilometre references to keep their values when it moves, so that a line change I cannot derive is never overwritten.
+77. As a test-team member, I want an optional Kilometre reference field in the add sidebar, so that a new JourneyPoint gets the kilometre I know. Left empty, the new JourneyPoint gets an interpolated one, or none in a SegmentProfile without reference points.
+78. As a test-team member, I want a deleted JourneyPoint to take its reference points with it, unless another JourneyPoint at the same location shares them, so that no stale kilometre stays in the file.
+79. As a test-team member, I want the reference points that belong to no JourneyPoint, the kilometre boards, to stay exactly where they are, so that I can trust the editor with real files.
 
 ## Implementation Decisions
 
@@ -141,9 +152,9 @@ Every edit changes the XML documents directly. Content the editor does not model
 
 ### Domain rules
 
-- A Service Point is one TimingPoint, the TAF_TAP_Location it refers to, and the TimingPointConstraints in its SegmentProfileReference that references its TP_ID. A TimingPoint without a constraint is not shown.
+- A Service Point is one TimingPoint, the TAF_TAP_Location it refers to, the TimingPointConstraints in its SegmentProfileReference that references its TP_ID, and the KilometreReferencePoints at its location. A TimingPoint without a constraint is not shown.
 - A TimingPoint finds its TAF_TAP_Location by country code and primary location code in its own SegmentProfile only, as client ADR 0004 decides. A Service Point whose SegmentProfile has no TAF_TAP_Location with its code shows as not found, and its name and abbreviation cannot be edited.
-- A Signal is one Signal element in SP_Points. Its Signal name is the `visualIdentifier` of its `SignalPhysicalCharacteristics`. A Signal without one shows an empty Signal name, which the user can edit. The physical signal id is never shown. It is unique within its SegmentProfile, which lint checks in #46.
+- A Signal is one Signal element in SP_Points and the KilometreReferencePoints at its location. Its Signal name is the `visualIdentifier` of its `SignalPhysicalCharacteristics`. A Signal without one shows an empty Signal name, which the user can edit. The physical signal id is never shown. It is unique within its SegmentProfile, which lint checks in #46.
 - A JourneyProfile references each SegmentProfile at most once.
 - JourneyPoints sort by the pair segment index, then location, then XML document order. The values are compared in turn and never merged into one number. The das_client formula `segmentIndex * 100000 + location` breaks for SegmentProfiles over 100 km.
 - The prototype validated this ordering:
@@ -165,12 +176,26 @@ Every edit changes the XML documents directly. Content the editor does not model
   - Growing SP_Length is cheaper than moving one more JourneyPoint. Below the last JourneyPoint, while room of at least 0.2 m remains up to SP_Length, the new one gets the midpoint to SP_Length. Else the run's JourneyPoints get the mean distance g, 2 g, ... beyond the last unmoved one, and SP_Length becomes the last of those locations. g is the mean distance between consecutive JourneyPoints of that SegmentProfile, rounded to 0.1 m, or 500 m with fewer than two JourneyPoints or when the mean is below 0.1 m.
   - A removal in the middle changes no location. When the last JourneyPoint leaves, SP_Length becomes the new last location plus the previous end gap, floored by step 1. An emptied SegmentProfile keeps its SP_Length.
 
+### Kilometre references
+
+- The Kilometre reference of a JourneyPoint is the `kmRef` of each `KilometreReferencePoint` whose `location` equals, as a number, the location of its TimingPoint or Signal in the same SegmentProfile, in document order. This is how das_client reads it, and client ADR 0005 records it. There is no interpolation for display: a JourneyPoint without one shows an empty column. A `kmRef` that is not a number is left out, and lint reports it.
+- Those reference points are part of the JourneyPoint and go wherever it goes. A reference point at a location without a JourneyPoint, a kilometre board, is Unmodeled content.
+- The Journey order is unchanged. The Kilometre reference plays no part in it.
+- The card shows the Kilometre reference in a column before the marker: right-aligned, tabular numerals, a light weight, a smaller size than the name, one line per value with a line height that keeps two values within the row height, one decimal, no unit. The prototype on `prototype/50-kilometre` confirmed this layout. The delete dialog, the search hint, the ghost card and the live region name no position.
+- The edit sidebar shows a chip group "Kilometre references" and the Location field. Enter on the input writes a new reference point at the JourneyPoint's location with the typed `kmRef`. The x on a chip removes that reference point. A click on a chip's text removes the chip and puts its value in the input with focus; nothing changes until Enter. A value that is not a number is refused. There is no maximum. The store command is `setKilometreReferences(key, values)`: it replaces the list, keeping the reference points of values that stay, and changes no location.
+- The add sidebar has an optional "Kilometre reference" field. A filled field becomes the `kmRef` of the new JourneyPoint's reference point. An empty field means the placement rule applies.
+- The placement rule runs on every change of a JourneyPoint's location: a drop, a typed location, a move to another SegmentProfile, a Segment boundary drag, a shift by the Redistribution and an add. The JourneyPoint's reference points move to the new location. A JourneyPoint with exactly one Kilometre reference, or a new JourneyPoint, gets its `kmRef` from the anchors of the target SegmentProfile: the reference points of every JourneyPoint that did not move in this edit and every kilometre board. Between two anchors at distinct locations the value is linear in the location. Beyond the first or last anchor it is extrapolated from the nearest two. With one anchor it is that value plus the distance in kilometres. With no anchor an existing reference point keeps its value and a new JourneyPoint gets none. Where two anchors share a location, a line change, the last in document order counts for locations above it and the first for locations below. The result is rounded to 0.1 m, so at most four decimals. A JourneyPoint with two or more Kilometre references keeps their values on every move.
+- The placement rule is one pure domain operation that takes the anchors and the new locations of all moved JourneyPoints and returns their values, so the Redistribution computes every moved JourneyPoint from the unmoved ones in one call.
+- A typed Kilometre reference holds until the next placement replaces it, as a typed location does under story 45.
+- `ascending` is never read or written. Every reference point the editor creates gets `virtualMarker="true"`, as TMS writes. A moved one keeps its attributes and children.
+
 ### XML edits
 
 - New elements go into their parent at the position the XSD sequence requires. Among siblings of the same name they go in location order, and JourneyProfile constraints follow the order of their TimingPoints.
 - A new element gets the indentation of its siblings. A moved element keeps its own whitespace.
 - Every location and SP_Length the client writes, computed or typed, is rounded to 0.1 m and written with one decimal. Every TMS file writes one decimal; the mock files write none, and a mixed file is accepted. A location the client does not write stays as the file states it.
-- Every edit that changes a location re-inserts the TimingPoint, the Signal, the TAF_TAP_Location or the TimingPointConstraints among its same-name siblings in location order, with the insertion rule a new element uses. An element already in order does not move. A moved element keeps its own whitespace.
+- Every edit that changes a location re-inserts the TimingPoint, the Signal, the TAF_TAP_Location, the KilometreReferencePoint or the TimingPointConstraints among its same-name siblings in location order, with the insertion rule a new element uses. An element already in order does not move. A moved element keeps its own whitespace.
+- A new KilometreReferencePoint goes into `SP_ContextInformation`, which is created at its XSD position when missing, with a `KM_Reference` child that carries `kmRef` and `virtualMarker="true"`. A typed `kmRef` is written as typed, a computed one with at most four decimals.
 - When a Service Point moves to another SegmentProfile, its TAF_TAP_Location moves with it and keeps its offset to the TimingPoint.
 - When a Service Point moves within its SegmentProfile, its TAF_TAP_Location area shifts by the same distance.
 - Typing a location sets it, rounded to 0.1 m, without moving the JourneyPoint to another SegmentProfile, and raises SP_Length to it when it lies beyond. Typing never runs a Redistribution. A later drag replaces the typed location.
@@ -181,7 +206,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 ### Deleting
 
 - The user deletes with a destructive button at the bottom of the edit sidebar, or with the Delete key on a focused card. Both open the same confirmation. The card has no delete button.
-- A Lyne dialog asks before every delete and names the JourneyPoint and its location, for example "Delete Service Point Bachtal at 500 m?". A delete cannot be undone.
+- A Lyne dialog asks before every delete and names the JourneyPoint, for example "Delete Service Point Bachtal?". It names no location and no kilometre. A delete cannot be undone.
 - When the TAF_TAP_Location stays because another TimingPoint of the SegmentProfile refers to it, the dialog says so in one line, for example "The location CH 00001 stays, because Gleisdreieck in SP_LONG still uses it." No message follows the delete.
 - Deleting a Service Point removes the `TimingPointConstraints` of its card.
 - The TimingPoint goes with the last constraint on it: it is removed when no `TimingPointConstraints` in the SegmentProfileReference of its SegmentProfile references its TP_ID any more.
@@ -190,6 +215,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 - Only TimingPoints count as references. A `To_TAF_TAP_Location` or other content the editor does not model may be left dangling, and lint reports it.
 - A Service Point whose TAF_TAP_Location was not found can be deleted. The delete removes its constraint and, if it was the last one, its TimingPoint.
 - Deleting a Signal removes its `Signal` element.
+- Deleting a JourneyPoint removes the KilometreReferencePoints at its location, unless another JourneyPoint of the SegmentProfile sits at that location.
 - Containers left empty, such as `SP_Points`, `SP_Areas` or a SegmentProfileReference without constraints, stay. Removing a SegmentProfile belongs to the Segment view.
 - After a delete the sidebar closes, the selection and the search highlight clear, and focus moves to the next card, or to the previous card when the deleted card was last. A polite live region announces it, for example "Deleted Signal S2".
 - Delete is not available while a ghost card is being placed.
@@ -207,7 +233,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 #### Moving to another SegmentProfile
 
 - A card drag that lands in another SegmentProfile moves the JourneyPoint there, following stories 41, 42, 47 and 48. The card drag and the Segment boundary drag share one move. The store command keeps its name, `moveJourneyPoint`, and takes the key and the index after the move.
-- A Service Point that moves takes its TimingPoint, its `TimingPointConstraints` and its TAF_TAP_Location along. The constraints go to the SegmentProfileReference of the target SegmentProfile, in TimingPoint order. A Signal takes its `Signal` element along. The TAF_TAP_Location always moves; a second TimingPoint in the source that referred to the same code is a defect that lint reports.
+- A Service Point that moves takes its TimingPoint, its `TimingPointConstraints`, its TAF_TAP_Location and its KilometreReferencePoints along. The constraints go to the SegmentProfileReference of the target SegmentProfile, in TimingPoint order. A Signal takes its `Signal` element and its KilometreReferencePoints along. The TAF_TAP_Location always moves; a second TimingPoint in the source that referred to the same code is a defect that lint reports.
 - The move is refused, and nothing changes, when the target has the TP_ID, a TAF_TAP_Location or TimingPoint with the location code, or the physical signal id. The refusal names the reason, like the location-code refusals do, and the Journey view shows it as a message under the toolbar until the next drop.
 - The source runs the removal Redistribution, the target the add Redistribution.
 - A moved element keeps its own whitespace, and the source file keeps everything else. Only JourneyPoints move. Content the editor does not model stays in its original SegmentProfile.
@@ -252,7 +278,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 
 ### Modules
 
-- **Domain:** JourneyPoint types, ordering, the Redistribution, ID and code generation, signal function values, stop, skip or pass values.
+- **Domain:** JourneyPoint types, ordering, the Redistribution, the placement rule for Kilometre references, ID and code generation, signal function values, stop, skip or pass values.
 - **Data-access:** document import, zip export with `fflate`, journey index, projections, edits, line diff for Review, workspace store.
 - **Edit feature:** the Journey view, the Segment view layer, the edit sidebar, the add sidebar and search.
 - **Review feature:** the per-file XML diff against the uploaded documents.
@@ -264,7 +290,8 @@ Every edit changes the XML documents directly. Content the editor does not model
 
 - A good test drives a public seam and checks what a user would see: JourneyPoints of the projection, or the serialized XML of a file. It does not check private helpers or DOM node structure.
 - **Seam 1, the workspace store.** Tests load sample files, call store commands such as dropping, assigning, updating and deleting, and assert on the projection and on the serialized files. This seam covers import, projection, edits, serialization and the diff together.
-- **Seam 2, the domain module.** Tests cover ordering, the Redistribution and ID generation as pure functions. The Redistribution tests cover the midpoint, a tie run, a run from 0, the growth of SP_Length, the growth of the run when it does not fit, the default mean distance, the removal at the end and the floor.
+- **Seam 2, the domain module.** Tests cover ordering, the Redistribution and ID generation as pure functions. The Redistribution tests cover the midpoint, a tie run, a run from 0, the growth of SP_Length, the growth of the run when it does not fit, the default mean distance, the removal at the end and the floor. The placement rule for Kilometre references is tested between two anchors, on a descending line, beyond the ends, with one anchor, with none, at a line change where two anchors share a location, and for the rounding to 0.1 m.
+- Sample files for the Kilometre reference: a descending line with kilometre boards, a line change between two boards, a station with two reference points at one location, a SegmentProfile without reference points, and a TMS-style file whose reference points are unsorted in document order. The sample Journey of `prototype/50-kilometre` is prior art.
 - Store tests run in the Vitest browser runner the client already uses, because they need DOMParser and XMLSerializer.
 - The test seams are confirmed: the workspace store and the domain module.
 - Synthetic sample files ship with the tests, and the app ships none. They cover a TimingPoint whose own SegmentProfile has no TAF_TAP_Location with its code while another SegmentProfile has one, a TimingPoint without a constraint, a Signal without a visual identifier, and content the editor does not model. They validate against the SFERA XSD. Two more files cover a file that is not well-formed and a file with an unsupported root. Kaltbrunn from the das_client mock scenario 2029_GD_SG, with its speed tables shortened, joins them: it has a TimingPoint and a Signal tied at 0, and a Signal and Unmodeled content beyond SP_Length.
@@ -289,11 +316,12 @@ Every edit changes the XML documents directly. Content the editor does not model
 ## Further Notes
 
 - **Prototype.** The branch `prototype/xml-projection` holds a working prototype of the projections, edits, ordering and samples. It is reference only. Each step writes its code new, and the branch is not merged.
+- **Kilometre prototype.** The branch `prototype/50-kilometre` holds three UI variants of the Kilometre reference on the Journey view, switched by `?variant=`. Variant B, the kilometre first in a lighter font with chips in the edit sidebar, won on 2026-12-14; A, the kilometre in the old location column, and C, a kilometre axis in the margin, lost. Reference only, not merged. Decided in #50.
 - **Formatting fidelity.** A DOM round trip keeps all content but joins start tags that span several lines into one line. This normalization is accepted. A parser that keeps the source text of untouched elements is only worth building if these diffs bother the team, at roughly 5 to 8 days.
 - **Segment view.** Decided under Segment view.
 - **Review.** Review compares against the uploaded documents, so it shows the sum of all edits. If a diff against the previous Review turns out to be useful, it can be added later.
 - **Typed locations.** A typed location greater than `SP_Length` raises `SP_Length`, as story 69 says. Lint still reports a file that arrives with elements beyond `SP_Length`.
-- **Glossary.** The client glossary defines JourneyPoint, Service Point, Signal name, Journey view, Segment view and Review. The root glossary defines the SFERA terms both components use.
+- **Glossary.** The client glossary defines JourneyPoint, Service Point, Signal name, Journey view, Segment view and Review. The root glossary defines the SFERA terms both components use, Kilometre reference among them.
 - **Split.** This spec is too large for one implementation. Each part needs its own grilling session before it is split into tickets. A possible order:
   1. Upload, projection and export, in #47.
   2. Journey view with the edit sidebar.
