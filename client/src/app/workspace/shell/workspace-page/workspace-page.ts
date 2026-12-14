@@ -1,4 +1,6 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { PrototypeSwitcher } from '../../../shared/ui/prototype-switcher';
+import { prototypeSampleFiles } from './prototype-samples';
 import { SbbHeader } from '@sbb-esta/lyne-angular/header';
 import {
   SbbIconSidebar,
@@ -23,6 +25,7 @@ type View = 'files' | 'journey' | 'review';
     FileExplorer,
     JourneyReview,
     JourneyView,
+    PrototypeSwitcher,
     SbbHeader,
     SbbIconSidebar,
     SbbIconSidebarButton,
@@ -46,4 +49,24 @@ export class WorkspacePage {
   ];
   /** The current view. Review compares the files only while it is the current one. */
   protected readonly view = signal<View>('files');
+
+  /** PROTOTYPE: `?prototype=cards` loads a sample Journey and opens the Journey view. */
+  protected readonly cardVariants = [
+    { key: 'A', name: 'Cards, das_client typography' },
+    { key: 'B', name: 'das_client table rows' },
+    { key: 'C', name: 'Station cards, Signals on the line' },
+  ];
+  private readonly store = inject(WorkspaceStore);
+
+  constructor() {
+    if (new URLSearchParams(window.location.search).get('prototype') === 'cards') {
+      void this.loadPrototypeSamples();
+    }
+  }
+
+  private async loadPrototypeSamples(): Promise<void> {
+    await this.store.stageUpload(prototypeSampleFiles());
+    await this.store.confirmUpload();
+    this.view.set('journey');
+  }
 }

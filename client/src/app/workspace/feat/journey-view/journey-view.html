@@ -49,6 +49,8 @@
         }
         <ol
           class="card-list"
+          [class.table]="variant() === 'B'"
+          [class.loose]="variant() === 'C'"
           [class.segment-view]="segmentView()"
           aria-label="Journey view"
           cdkDropList

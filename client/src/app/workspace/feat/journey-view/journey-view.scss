@@ -55,6 +55,15 @@ sbb-sidebar {
   list-style: none;
 }
 
+// PROTOTYPE: variant B is a table, its rows touch. Variant C has tighter gaps around the Signals.
+.card-list.table {
+  row-gap: 0;
+}
+
+.card-list.loose {
+  row-gap: 4px;
+}
+
 // The Segment view adds a margin column for the side lines. The cards keep their rows.
 .card-list.segment-view {
   display: grid;

@@ -31,6 +31,7 @@ import {
   type SegmentBoundary,
   type TimingPointIdRefusal,
 } from '../../domain';
+import { prototypeVariant } from '../../../shared/util';
 import { layOutSegmentView, type ListEntry } from './segment-view-layout';
 import { JourneyCard, journeyPointLabel } from './ui/journey-card';
 import { JourneyPointTypePicker } from './ui/journey-point-type-picker';
@@ -103,6 +104,9 @@ export class JourneyView {
 
   protected readonly journeyLoaded = this.store.journeyLoaded;
   protected readonly journeyPoints = this.store.journeyPoints;
+
+  /** PROTOTYPE: the card variant from `?variant=`. */
+  protected readonly variant = prototypeVariant;
 
   protected readonly query = signal('');
   protected readonly selectedKey = signal<string | undefined>(undefined);
