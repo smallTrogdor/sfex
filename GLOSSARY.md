@@ -69,11 +69,15 @@ A definition of a train's properties, separate from the places in a journey wher
 A reference to **TrainCharacteristics** associated with a **SegmentProfileReference**, indicating a change in the train properties applicable to the journey.
 
 **TimingPoint**:
-A point in a **SegmentProfile**, at a location within it, that a **JourneyProfile** can attach times and stop or pass instructions to. Its TP_ID identifies it within its **SegmentProfile**, so two TimingPoints of one **SegmentProfile** never share a TP_ID. TimingPoints in different **SegmentProfiles** can share one, and TimingPoints that share a TP_ID refer to the same **TAF_TAP_Location**.
+A point in a **SegmentProfile**, at a location within it, that a **JourneyProfile** can attach times and stop or pass instructions to. Its TP_ID identifies it within its **SegmentProfile**, so two TimingPoints of one **SegmentProfile** never share a TP_ID. TimingPoints in different **SegmentProfiles** can share one, as at a switchback. Each TimingPoint refers to one **TAF_TAP_Location** of its own **SegmentProfile**, and no other TimingPoint of that **SegmentProfile** refers to the same one.
 
 **TAF_TAP_Location**:
-A named railway location in a **SegmentProfile**, identified by a country code and a primary location code.
-_Avoid_: Station, operating point
+A named railway location in a **SegmentProfile**, identified by a country code and a primary location code. The code is unique within its **SegmentProfile**. A place that the **Journey** passes more than once has one TAF_TAP_Location in each **SegmentProfile** that passes it, and these are separate elements with the same code.
+_Avoid_: Station, operating point, shared location
 
 **Signal**:
 A lineside signal in a **SegmentProfile**, at a location within it, identified by its physical signal id. Two Signals of one **SegmentProfile** never share a physical signal id. Signals in different **SegmentProfiles** can share one.
+
+**Location range**:
+The locations from 0 to the SP_Length of a **SegmentProfile**, both included. Every located element of the **SegmentProfile**, such as a **TimingPoint**, a **Signal** or a **TAF_TAP_Location**, lies within it.
+_Avoid_: Border, edge, limit, and **Segment boundary**, which is the place between two **SegmentProfileReferences**
