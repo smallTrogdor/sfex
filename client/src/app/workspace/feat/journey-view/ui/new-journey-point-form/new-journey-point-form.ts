@@ -1,13 +1,15 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, input, linkedSignal, output, signal } from '@angular/core';
 import { SbbAutocomplete } from '@sbb-esta/lyne-angular/autocomplete';
 import { SbbChipGroup } from '@sbb-esta/lyne-angular/chip';
-import { SbbError, SbbFormField } from '@sbb-esta/lyne-angular/form-field';
+import { SbbError, SbbFormField, SbbHint } from '@sbb-esta/lyne-angular/form-field';
 import { SbbOption } from '@sbb-esta/lyne-angular/option';
 import { SbbRadioButton } from '@sbb-esta/lyne-angular/radio-button';
 import { SbbRadioButtonGroup } from '@sbb-esta/lyne-angular/radio-button-group';
 import {
   completeLocationCode,
   NEW_SERVICE_POINT_COUNTRY,
+  parseKilometre,
   SIGNAL_FUNCTIONS,
   STOP_SKIP_PASS,
   type JourneyPointDraft,
@@ -20,8 +22,10 @@ import {
   imports: [
     SbbAutocomplete,
     SbbChipGroup,
+    NgTemplateOutlet,
     SbbError,
     SbbFormField,
+    SbbHint,
     SbbOption,
     SbbRadioButton,
     SbbRadioButtonGroup,
@@ -91,6 +95,7 @@ import {
           <sbb-radio-button [value]="option.value">{{ option.label }}</sbb-radio-button>
         }
       </sbb-radio-button-group>
+      <ng-container [ngTemplateOutlet]="kilometreField" />
     } @else {
       <p class="note">The physical signal id is generated when you insert the Signal.</p>
       <sbb-form-field size="s">
@@ -113,7 +118,20 @@ import {
           }
         </sbb-autocomplete>
       </sbb-form-field>
+      <ng-container [ngTemplateOutlet]="kilometreField" />
     }
+    <ng-template #kilometreField>
+      <sbb-form-field size="s">
+        <label for="new-kilometre-reference">Kilometre reference</label>
+        <input
+          id="new-kilometre-reference"
+          type="number"
+          step="any"
+          (input)="kilometre.set(value($event))"
+        />
+        <sbb-hint>Optional. Left empty, the kilometre is interpolated.</sbb-hint>
+      </sbb-form-field>
+    </ng-template>
   `,
 })
 export class NewJourneyPointForm {
@@ -129,6 +147,7 @@ export class NewJourneyPointForm {
   protected readonly countryCode = signal(NEW_SERVICE_POINT_COUNTRY);
   protected readonly primaryLocationCode = linkedSignal(() => this.suggestedPrimaryLocationCode());
   protected readonly stopSkipPass = signal<StopSkipPass>('Stopping_Point');
+  protected readonly kilometre = signal('');
   protected readonly signalName = signal('');
   protected readonly functions = signal<readonly string[]>([]);
   protected readonly functionQuery = signal('');
@@ -140,8 +159,14 @@ export class NewJourneyPointForm {
   });
 
   private readonly draft = computed<JourneyPointDraft | undefined>(() => {
+    const kilometreReference = parseKilometre(this.kilometre());
     if (this.kind() === 'signal') {
-      return { kind: 'signal', signalName: this.signalName(), functions: this.functions() };
+      return {
+        kind: 'signal',
+        signalName: this.signalName(),
+        functions: this.functions(),
+        kilometreReference,
+      };
     }
     const code = completeLocationCode({
       countryCode: this.countryCode(),
@@ -154,6 +179,7 @@ export class NewJourneyPointForm {
         abbreviation: this.abbreviation(),
         ...code,
         stopSkipPass: this.stopSkipPass(),
+        kilometreReference,
       }
     );
   });

@@ -12,6 +12,11 @@ export interface ServicePoint extends JourneyPosition {
   readonly kind: 'servicePoint';
   readonly key: string;
   readonly segmentProfileId: string;
+  /**
+   * The Kilometre reference: the `kmRef` of each reference point at exactly the location in the
+   * SegmentProfile, in document order. Empty when there is none. Plays no part in the order.
+   */
+  readonly kilometreReferences: readonly number[];
   readonly timingPointId: string;
   /** False when the own SegmentProfile has no TAF_TAP_Location with the referenced code. */
   readonly tafTapLocationFound: boolean;
@@ -29,6 +34,11 @@ export interface Signal extends JourneyPosition {
   readonly kind: 'signal';
   readonly key: string;
   readonly segmentProfileId: string;
+  /**
+   * The Kilometre reference: the `kmRef` of each reference point at exactly the location in the
+   * SegmentProfile, in document order. Empty when there is none. Plays no part in the order.
+   */
+  readonly kilometreReferences: readonly number[];
   /** The `visualIdentifier` of the Signal, not its physical signal id. */
   readonly signalName?: string;
   readonly functions: readonly string[];

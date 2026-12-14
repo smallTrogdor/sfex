@@ -1,5 +1,6 @@
 import type { LocationCode } from '../domain';
-import { redistributeAfterRemoval } from './journey-locations';
+import { referencePointsToDelete } from './journey-kilometres';
+import { redistributeAfterRemoval } from './journey-placement';
 import type { IndexedJourneyPoint } from './journey-projection';
 import {
   children,
@@ -59,7 +60,7 @@ interface DeletePlan {
 
 function planDelete(entry: IndexedJourneyPoint): DeletePlan {
   if ('signal' in entry) {
-    return { remove: [entry.signal] };
+    return { remove: [entry.signal, ...referencePointsToDelete(entry)] };
   }
   const { constraint, timingPoint, tafTapLocation } = entry.nodes;
   const timingPointId = timingPoint.getAttribute('TP_ID');
@@ -69,8 +70,9 @@ function planDelete(entry: IndexedJourneyPoint): DeletePlan {
   if (constrainedElsewhere) {
     return { remove: [constraint] };
   }
+  const references = referencePointsToDelete(entry);
   if (!tafTapLocation) {
-    return { remove: [constraint, timingPoint] };
+    return { remove: [constraint, timingPoint, ...references] };
   }
   const code = locationCode(firstChild(timingPoint, 'TAF_TAP_LocationReference'));
   const keptBy = timingPoints(entry.segment.segmentProfile).find(
@@ -79,6 +81,6 @@ function planDelete(entry: IndexedJourneyPoint): DeletePlan {
       locationCode(firstChild(other, 'TAF_TAP_LocationReference')) === code,
   );
   return keptBy
-    ? { remove: [constraint, timingPoint], keptBy }
-    : { remove: [constraint, timingPoint, tafTapLocation] };
+    ? { remove: [constraint, timingPoint, ...references], keptBy }
+    : { remove: [constraint, timingPoint, tafTapLocation, ...references] };
 }

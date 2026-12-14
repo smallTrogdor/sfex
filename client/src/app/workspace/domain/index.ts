@@ -3,6 +3,8 @@ export {
   type JourneyPointChange,
   type Redistribution,
 } from './journey-redistribution';
+export { placeKilometres, type KilometreAnchor } from './kilometre-placement';
+export { parseKilometre } from './kilometre-value';
 export type { MoveRefusal } from './move-refusal';
 export {
   generateSignalId,

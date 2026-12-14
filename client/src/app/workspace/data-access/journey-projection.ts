@@ -11,6 +11,9 @@ import {
   childText,
   firstChild,
   lookUpJourney,
+  readNumber,
+  referencePointKilometre,
+  referencePointsAt,
   sameSegmentProfile,
   type SegmentNodes,
   type ServicePointNodes,
@@ -87,6 +90,10 @@ function readServicePoint(
     segmentIndex,
     segmentProfileId,
     location: numberAttribute(timingPoint, 'location'),
+    kilometreReferences: kilometreReferences(
+      segmentProfile,
+      readNumber(timingPoint.getAttribute('location')),
+    ),
     documentOrder: points.indexOf(timingPoint),
     timingPointId,
     tafTapLocationFound: tafTapLocation !== undefined,
@@ -112,6 +119,10 @@ function readSignal(
     segmentIndex,
     segmentProfileId,
     location: numberAttribute(id, 'location'),
+    kilometreReferences: kilometreReferences(
+      segmentProfile,
+      readNumber(id?.getAttribute('location')),
+    ),
     documentOrder,
     signalName:
       firstChild(signal, 'SignalPhysicalCharacteristics')?.getAttribute('visualIdentifier') ??
@@ -126,4 +137,11 @@ function readSignal(
 function numberAttribute(element: Element | undefined, name: string): number {
   const value = Number(element?.getAttribute(name));
   return Number.isFinite(value) ? value : 0;
+}
+
+/** The `kmRef` of every reference point at exactly the location, in document order. */
+function kilometreReferences(segmentProfile: Element, location: number): number[] {
+  return referencePointsAt(segmentProfile, location)
+    .map(referencePointKilometre)
+    .filter(Number.isFinite);
 }

@@ -9,10 +9,18 @@ import {
   type ServicePoint,
   type StopSkipPass,
 } from '../../../../domain';
+import { KilometreReferences } from '../kilometre-references';
 
 /** The fields of a Service Point. Each field emits on every change. */
 @Component({
-  imports: [SbbError, SbbFormField, SbbHint, SbbRadioButton, SbbRadioButtonGroup],
+  imports: [
+    KilometreReferences,
+    SbbError,
+    SbbFormField,
+    SbbHint,
+    SbbRadioButton,
+    SbbRadioButtonGroup,
+  ],
   selector: 'app-service-point-form',
   styles: `
     :host {
@@ -109,6 +117,11 @@ import {
         <sbb-radio-button [value]="option.value">{{ option.label }}</sbb-radio-button>
       }
     </sbb-radio-button-group>
+    <app-kilometre-references
+      inputId="service-point-kilometres"
+      [values]="sp.kilometreReferences"
+      (valuesChange)="kilometreReferencesChange.emit($event)"
+    />
     <sbb-form-field size="s">
       <label for="service-point-location">Location (m)</label>
       <input
@@ -118,7 +131,12 @@ import {
         [value]="sp.location"
         (change)="emitLocation($event)"
       />
-      <sbb-hint>Metres from the start of the SegmentProfile.</sbb-hint>
+      <sbb-hint>
+        Metres from the start of the SegmentProfile. Orders the Journey.
+        @if (sp.kilometreReferences.length === 0) {
+          {{ sp.segmentProfileId }} has no reference point at this Service Point.
+        }
+      </sbb-hint>
     </sbb-form-field>
   `,
 })
@@ -137,6 +155,7 @@ export class ServicePointForm {
   readonly locationCodeChange = output<LocationCode>();
   readonly stopSkipPassChange = output<StopSkipPass>();
   readonly locationChange = output<number>();
+  readonly kilometreReferencesChange = output<readonly number[]>();
 
   protected readonly stopSkipPass = STOP_SKIP_PASS;
 

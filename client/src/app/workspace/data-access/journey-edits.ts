@@ -7,6 +7,11 @@ import {
   type TimingPointIdRefusal,
 } from '../domain';
 import {
+  attachReferences,
+  detachReferencesOf,
+  replaceKilometreReferences,
+} from './journey-kilometres';
+import {
   placeInLocationOrder,
   raiseLength,
   roundLocation,
@@ -31,16 +36,33 @@ export type SignalEntry = Extract<IndexedJourneyPoint, { signal: unknown }>;
  * Sets the location of a TimingPoint or Signal within its SegmentProfile, rounded to 0.1 m. Ignores
  * a value that is not a location. The TAF_TAP_Location of a Service Point shifts by the same
  * distance, the elements move among their siblings into location order, and an SP_Length below
- * the location rises to it. Typing never runs a Redistribution.
+ * the location rises to it. Typing never runs a Redistribution. The reference points of the
+ * JourneyPoint move along, and a JourneyPoint with one gets an interpolated Kilometre reference.
  */
 export function setLocation(entry: IndexedJourneyPoint, location: number): void {
   if (!isLocation(location)) {
     return;
   }
   const rounded = roundLocation(location);
+  const moving = rounded !== entry.point.location;
+  const detached = moving ? detachReferencesOf(entry) : undefined;
   writeLocation(entry, rounded);
   placeInLocationOrder(entry);
   raiseLength(entry.segment.segmentProfile, rounded);
+  if (moving) {
+    attachReferences(entry.segment.segmentProfile, [{ detached, location: rounded }]);
+  }
+}
+
+/**
+ * Replaces the Kilometre references of the JourneyPoint. A value that is new gets a reference
+ * point at its location, a value that is gone loses its reference point. Changes no location.
+ */
+export function setKilometreReferences(
+  entry: IndexedJourneyPoint,
+  values: readonly number[],
+): void {
+  replaceKilometreReferences(entry, values);
 }
 
 /** Sets the `visualIdentifier` of the Signal. A blank Signal name removes it. */

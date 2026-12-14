@@ -10,11 +10,14 @@ export type JourneyPointDraft =
       readonly countryCode: string;
       readonly primaryLocationCode: string;
       readonly stopSkipPass: StopSkipPass;
+      /** Left out, the placement rule gives the new JourneyPoint an interpolated kilometre. */
+      readonly kilometreReference?: number;
     }
   | {
       readonly kind: 'signal';
       readonly signalName: string;
       readonly functions: readonly string[];
+      readonly kilometreReference?: number;
     };
 
 export type JourneyPointKind = JourneyPointDraft['kind'];
