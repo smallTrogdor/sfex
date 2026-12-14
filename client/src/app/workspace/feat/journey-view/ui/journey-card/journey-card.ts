@@ -7,9 +7,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { SbbCard, SbbCardButton } from '@sbb-esta/lyne-angular/card';
 import { SbbChipLabel } from '@sbb-esta/lyne-angular/chip-label';
-import { SbbTitle } from '@sbb-esta/lyne-angular/title';
 import type { JourneyPoint } from '../../../../domain';
 import { injectMessages } from '../../../../util';
 
@@ -23,134 +21,186 @@ const FOUND_BLINK: Keyframe[] = [
   { opacity: 0, offset: 1 },
 ];
 
-/** The card of one JourneyPoint in the Journey view. */
+/**
+ * PROTOTYPE: the row of one JourneyPoint in the Journey view, laid out as a row of the das_client
+ * table. A Service Point row is 64 px high, a Signal row 44 px.
+ */
 @Component({
-  imports: [SbbCard, SbbCardButton, SbbChipLabel, SbbTitle],
+  imports: [SbbChipLabel],
   selector: 'app-journey-card',
   styles: `
     :host {
       display: block;
       position: relative;
     }
-    sbb-card {
-      --sbb-card-hover-shift: 0;
-      box-shadow: none;
-      transition: background-color 0.15s;
-    }
-    sbb-card:hover:not(.selected) {
-      --sbb-card-background-color: color-mix(
-        in srgb,
-        var(--sbb-background-color-4) 25%,
-        var(--sbb-background-color-3)
-      );
-    }
-    sbb-card.selected {
-      --sbb-card-background-color: var(--sbb-background-color-4);
-    }
     .found-ring {
       position: absolute;
       inset: 0;
       border: var(--sbb-border-width-2x) solid var(--sbb-color-primary);
-      border-radius: var(--sbb-border-radius-4x);
       pointer-events: none;
       opacity: 0;
     }
-    .line {
-      display: flex;
+    .row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 4.5rem 3rem minmax(0, 1fr) auto auto;
       align-items: center;
-      gap: 1rem;
+      column-gap: 0.75rem;
+      height: 44px;
+      padding-inline: 1rem;
+      border-bottom: 1px solid var(--sbb-background-color-4);
+      background: var(--sbb-background-color-1);
+      font-size: 1.125rem;
     }
-    .marker {
-      flex: none;
-      width: 0.875rem;
-      height: 0.875rem;
-      border: 3px solid var(--sbb-color-3);
-      border-radius: 50%;
+    .row.servicePoint {
+      height: 64px;
+      align-items: end;
+      padding-bottom: 0.5rem;
     }
-    .marker.Stopping_Point {
-      background: var(--sbb-color-3);
+    .row:hover {
+      background: var(--sbb-background-color-2);
     }
-    .marker.Skipped_Stopping_Point {
-      border-style: dashed;
+    .row.selected {
+      background: var(--sbb-background-color-4);
     }
-    .marker.signal {
-      width: 0.75rem;
-      height: 0.25rem;
+    /* A transparent button over the row. */
+    .hit {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
       border: 0;
-      border-radius: 0;
-      background: var(--sbb-color-4);
+      background: transparent;
+      color: transparent;
+      font-size: 0;
+      cursor: pointer;
     }
-    .title {
-      flex: 1 1 auto;
-      min-width: 0;
+    .hit:focus-visible {
+      outline: var(--sbb-focus-outline-color) solid var(--sbb-focus-outline-width);
+      outline-offset: -2px;
+    }
+    .kilometres {
       display: flex;
-      align-items: baseline;
-      gap: 0.75rem;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 2rem;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
     }
-    sbb-title {
-      margin: 0;
+    /* The route line runs through every row and breaks at a Segment boundary. */
+    .route {
+      align-self: stretch;
+      position: relative;
+      --gap: 9px;
     }
-    .detail {
-      color: var(--sbb-color-4);
+    .row.servicePoint .route {
+      margin-bottom: -0.5rem;
+    }
+    .route::before {
+      content: '';
+      position: absolute;
+      inset: 0 auto -1px calc(50% - 1px);
+      width: 2px;
+      background: var(--sbb-color-1);
+    }
+    .route.segment-start::before {
+      top: var(--gap);
+    }
+    .route.segment-end::before {
+      bottom: var(--gap);
+    }
+    .circle {
+      position: absolute;
+      left: calc(50% - 7px);
+      bottom: 1rem;
+      width: 14px;
+      height: 14px;
+      box-sizing: border-box;
+      border: 2px solid var(--sbb-color-1);
+      border-radius: 50%;
+      background: var(--sbb-color-1);
+    }
+    .circle.Skipped_Stopping_Point {
+      background: var(--sbb-background-color-1);
+    }
+    .main {
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .name {
+      font-size: 1.5rem;
+      font-weight: bold;
+      line-height: 2rem;
+    }
+    .abbreviation {
       font-size: 0.875rem;
+      font-weight: normal;
+      color: var(--sbb-color-4);
+    }
+    .abbreviation::before {
+      content: ' · ';
     }
     .empty {
       color: var(--sbb-color-4);
       font-style: italic;
     }
-    .chips {
+    .chip {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: end;
-      gap: 0.375rem;
+      align-items: center;
+      height: 2rem;
     }
-    .kilometres {
-      flex: none;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      width: 4rem;
-      font-size: 0.8125rem;
-      font-weight: 300;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-      text-align: end;
-      color: var(--sbb-color-4);
+    .signal-name {
+      padding-inline-end: 2rem;
     }
   `,
   template: `
     @let r = journeyPoint();
-    <sbb-card color="milk" [class.selected]="selected()">
-      <sbb-card-button (click)="selectCard.emit()" (keydown.delete)="requestDelete($event)">{{
-        m().journeyView.edit(label())
-      }}</sbb-card-button>
-      <div class="line">
-        <span class="kilometres" [attr.aria-label]="kilometresLabel()">
-          @for (value of kilometres(); track $index) {
-            <span>{{ value }}</span>
+    <div class="row" [class]="r.kind" [class.selected]="selected()">
+      <button
+        type="button"
+        class="hit"
+        (click)="selectCard.emit()"
+        (keydown.delete)="requestDelete($event)"
+      >
+        {{ m().journeyView.edit(label()) }}
+      </button>
+      <span class="kilometres" [attr.aria-label]="kilometresLabel()">
+        @for (value of kilometres(); track $index) {
+          <span>{{ value }}</span>
+        }
+      </span>
+      <span
+        class="route"
+        [class.segment-start]="segmentStart()"
+        [class.segment-end]="segmentEnd()"
+        aria-hidden="true"
+      >
+        @if (r.kind === 'servicePoint' && r.stopSkipPass && r.stopSkipPass !== 'Passing_Point') {
+          <span class="circle" [class]="r.stopSkipPass"></span>
+        }
+      </span>
+      @if (r.kind === 'servicePoint') {
+        <span class="main name">
+          {{ label() }}
+          @if (r.abbreviation && r.abbreviation !== label()) {
+            <span class="abbreviation">{{ r.abbreviation }}</span>
           }
         </span>
-        @if (r.kind === 'servicePoint') {
-          <span class="marker" [class]="r.stopSkipPass ?? ''" aria-hidden="true"></span>
-          <span class="title">
-            <sbb-title level="5" visualLevel="5">{{ label() }}</sbb-title>
-            <span class="detail">{{ detail() }}</span>
-          </span>
-        } @else {
-          <span class="marker signal" aria-hidden="true"></span>
-          <span class="title">
-            <span [class.empty]="!r.signalName">{{ label() }}</span>
-          </span>
-          <span class="chips">
-            @for (value of r.functions; track $index) {
-              <sbb-chip-label size="xxs" color="white">{{
-                m().terms.signalFunctions[value] ?? value
-              }}</sbb-chip-label>
-            }
-          </span>
-        }
-      </div>
-    </sbb-card>
+        <span class="chip">
+          @if (stop(); as stop) {
+            <sbb-chip-label size="xxs" color="white">{{ stop }}</sbb-chip-label>
+          }
+        </span>
+        <span></span>
+      } @else {
+        <span class="main" [class.empty]="!functions()">{{
+          functions() || '(no SignalFunction)'
+        }}</span>
+        <span></span>
+        <span class="signal-name">{{ r.signalName }}</span>
+      }
+    </div>
     <span #foundRing class="found-ring" aria-hidden="true"></span>
   `,
 })
@@ -159,6 +209,9 @@ export class JourneyCard {
   readonly selected = input(false);
   /** The search result the user jumped to. Its border blinks when it becomes found. */
   readonly found = input(false);
+  /** The first and the last row of a SegmentProfile. The route line stops short of that edge. */
+  readonly segmentStart = input(false);
+  readonly segmentEnd = input(false);
   readonly selectCard = output();
   /** The user pressed the Delete key on the focused card. */
   readonly deleteCard = output();
@@ -190,17 +243,20 @@ export class JourneyCard {
     const values = this.kilometres();
     return values.length > 0 ? this.m().journeyView.kilometres(values) : null;
   });
-  protected readonly detail = computed(() => {
+  /** An unknown value shows as it is in the file. */
+  protected readonly stop = computed(() => {
     const point = this.journeyPoint();
-    // An unknown value shows as it is in the file.
     const labels: Readonly<Partial<Record<string, string>>> = this.m().terms.stopSkipPass;
-    return point.kind === 'servicePoint'
-      ? [
-          point.abbreviation,
-          point.stopSkipPass && (labels[point.stopSkipPass] ?? point.stopSkipPass),
-        ]
-          .filter(Boolean)
-          .join(' · ')
+    return point.kind === 'servicePoint' && point.stopSkipPass
+      ? (labels[point.stopSkipPass] ?? point.stopSkipPass)
+      : '';
+  });
+  /** The SignalFunctions joined with a slash, as das_client shows them. */
+  protected readonly functions = computed(() => {
+    const point = this.journeyPoint();
+    const names: Readonly<Partial<Record<string, string>>> = this.m().terms.signalFunctions;
+    return point.kind === 'signal'
+      ? point.functions.map((value) => names[value] ?? value).join(' / ')
       : '';
   });
 }

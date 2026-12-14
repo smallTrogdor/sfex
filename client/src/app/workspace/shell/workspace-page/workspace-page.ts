@@ -13,6 +13,7 @@ import { FileExplorer } from '../../feat/file-explorer';
 import { JourneyReview } from '../../feat/journey-review';
 import { JourneyView } from '../../feat/journey-view';
 import { injectMessages } from '../../util';
+import { prototypeSampleFiles } from './prototype-samples';
 
 type View = 'files' | 'journey' | 'review';
 
@@ -54,4 +55,19 @@ export class WorkspacePage {
   });
   /** The current view. Review compares the files only while it is the current one. */
   protected readonly view = signal<View>('files');
+
+  /** PROTOTYPE: `?prototype=cards` loads a sample Journey and opens the Journey view. */
+  private readonly store = inject(WorkspaceStore);
+
+  constructor() {
+    if (new URLSearchParams(window.location.search).get('prototype') === 'cards') {
+      void this.loadPrototypeSamples();
+    }
+  }
+
+  private async loadPrototypeSamples(): Promise<void> {
+    await this.store.stageUpload(prototypeSampleFiles());
+    await this.store.confirmUpload();
+    this.view.set('journey');
+  }
 }
