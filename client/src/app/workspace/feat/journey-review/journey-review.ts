@@ -10,6 +10,7 @@ import {
 import { SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
 import { SbbDivider } from '@sbb-esta/lyne-angular/divider';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
+import { SbbIcon } from '@sbb-esta/lyne-angular/icon';
 import { SbbNotification } from '@sbb-esta/lyne-angular/notification';
 import { SbbStatus } from '@sbb-esta/lyne-angular/status';
 import { SbbTag, SbbTagGroup } from '@sbb-esta/lyne-angular/tag';
@@ -45,6 +46,7 @@ const ROOT_NAMES = {
     SbbButton,
     SbbDivider,
     SbbFormField,
+    SbbIcon,
     SbbNotification,
     SbbSecondaryButton,
     SbbStatus,

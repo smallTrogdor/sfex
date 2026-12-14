@@ -10,6 +10,7 @@ import {
   SbbDialogTitle,
 } from '@sbb-esta/lyne-angular/dialog';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
+import { SbbIcon } from '@sbb-esta/lyne-angular/icon';
 import { SbbOption, SbbOptionHint } from '@sbb-esta/lyne-angular/option';
 import {
   SbbSidebar,
@@ -87,6 +88,7 @@ const CONFIRM_DELETE = 'delete';
     SbbDialogContent,
     SbbDialogTitle,
     SbbFormField,
+    SbbIcon,
     SbbOption,
     SbbOptionHint,
     SbbSecondaryButton,

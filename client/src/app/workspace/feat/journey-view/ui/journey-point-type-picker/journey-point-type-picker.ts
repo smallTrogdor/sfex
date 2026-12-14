@@ -1,6 +1,7 @@
 import { Component, computed, output, signal } from '@angular/core';
 import { SbbCard, SbbCardButton } from '@sbb-esta/lyne-angular/card';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
+import { SbbIcon } from '@sbb-esta/lyne-angular/icon';
 import { SbbTitle } from '@sbb-esta/lyne-angular/title';
 import type { JourneyPointKind } from '../../../../domain';
 import { injectMessages } from '../../../../util';
@@ -9,7 +10,7 @@ const JOURNEY_POINT_KINDS: readonly JourneyPointKind[] = ['servicePoint', 'signa
 
 /** The searchable list of JourneyPoint types the user can add. */
 @Component({
-  imports: [SbbCard, SbbCardButton, SbbFormField, SbbTitle],
+  imports: [SbbCard, SbbCardButton, SbbFormField, SbbIcon, SbbTitle],
   selector: 'app-journey-point-type-picker',
   styles: `
     :host {
@@ -39,6 +40,7 @@ const JOURNEY_POINT_KINDS: readonly JourneyPointKind[] = ['servicePoint', 'signa
   `,
   template: `
     <sbb-form-field size="s">
+      <sbb-icon slot="prefix" name="magnifying-glass-small" />
       <label for="journey-point-type-search">{{ m().journeyView.searchTypes }}</label>
       <input
         #search

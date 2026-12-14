@@ -1,11 +1,12 @@
 import { Component, input, output } from '@angular/core';
 import { SbbTransparentButton, SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
+import { SbbIcon } from '@sbb-esta/lyne-angular/icon';
 import { injectMessages } from '../../../../util';
 
 /** The search and the three actions above the list of Journey files. */
 @Component({
-  imports: [SbbTransparentButton, SbbButton, SbbFormField, SbbSecondaryButton],
+  imports: [SbbTransparentButton, SbbButton, SbbFormField, SbbIcon, SbbSecondaryButton],
   selector: 'app-explorer-toolbar',
   styles: `
     :host {
@@ -19,6 +20,7 @@ import { injectMessages } from '../../../../util';
   `,
   template: `
     <sbb-form-field class="search" size="s">
+      <sbb-icon slot="prefix" name="magnifying-glass-small" />
       <label for="file-search">{{ m().fileExplorer.search }}</label>
       <input
         #search
