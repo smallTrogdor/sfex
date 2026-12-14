@@ -55,7 +55,7 @@ const FOUND_BLINK: Keyframe[] = [
       height: 64px;
       align-items: end;
 
-      > :not(.pearl-chain) {
+      > :not(.journey-pearl-chain) {
         margin-bottom: 0.5rem;
       }
     }
@@ -101,11 +101,11 @@ const FOUND_BLINK: Keyframe[] = [
       color: var(--sbb-color-4);
     }
     // The line covers the 1 px line under the Row too, so the Journey pearl chain has no break.
-    .pearl-chain {
+    .journey-pearl-chain {
       position: relative;
       align-self: stretch;
     }
-    .pearl-chain::before {
+    .journey-pearl-chain::before {
       content: '';
       position: absolute;
       inset: 0 auto -1px calc(50% - 1px);
@@ -154,7 +154,7 @@ const FOUND_BLINK: Keyframe[] = [
       align-items: center;
       height: 2rem;
     }
-    // The Signal name ends 7 rem before the right edge of the Row.
+    // The Signal name ends 7 rem before the right edge of the Row: 6 rem and the padding of the Row.
     .signal-name {
       margin-inline-end: 6rem;
     }
@@ -170,14 +170,14 @@ const FOUND_BLINK: Keyframe[] = [
           <span>{{ value }}</span>
         }
       </span>
-      <span class="pearl-chain" aria-hidden="true">
+      <span class="journey-pearl-chain" aria-hidden="true">
         @if (stopCircle(); as circle) {
           <span class="stop-circle" [class.skipped]="circle === 'skipped'"></span>
         }
       </span>
       @if (point.kind === 'servicePoint') {
         <span class="main name">
-          {{ label() }}
+          <span>{{ label() }}</span>
           @if (point.name && point.abbreviation) {
             <span class="abbreviation">{{ point.abbreviation }}</span>
           }

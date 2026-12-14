@@ -736,6 +736,21 @@ describe('WorkspacePage', () => {
       expect(lineB.bottom).toBe(bachtal.bottom - 6);
     });
 
+    it('runs the Journey pearl chain through a placeholder between two Rows, and not through the last one', async () => {
+      await switchSegmentView();
+
+      const chain = (element: Element) =>
+        element.querySelector<HTMLElement>('.journey-pearl-chain')!.getBoundingClientRect();
+      const centre = ({ left, width }: DOMRect) => left + width / 2;
+      const between = boundary('SP_GONE');
+      expect(centre(chain(between))).toBe(centre(chain(page.querySelector('app-journey-row')!)));
+      expect([chain(between).top, chain(between).bottom]).toEqual([
+        between.getBoundingClientRect().top,
+        between.getBoundingClientRect().bottom,
+      ]);
+      expect(chain(boundary('SP_EMPTY')).height).toBe(0);
+    });
+
     it('still says that a Journey has no JourneyPoints', async () => {
       store.clear();
       await store.stageUpload([

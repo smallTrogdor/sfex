@@ -108,6 +108,7 @@
                 tabindex="0"
                 [attr.aria-label]="m().journeyView.segmentBoundary(item.boundary.segmentProfileId)"
               >
+                <span class="journey-pearl-chain" aria-hidden="true"></span>
                 <strong>{{ item.boundary.segmentProfileId }}</strong>
                 @if (item.boundary.resolved) {
                   @if (item.boundary.name; as name) {
