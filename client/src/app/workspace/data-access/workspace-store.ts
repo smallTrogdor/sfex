@@ -6,11 +6,13 @@ import {
   type JourneyPointDraft,
   type LocationCode,
   type LocationCodeRefusal,
+  type MoveRefusal,
   type NewJourneyFiles,
   type StopSkipPass,
   type TimingPointIdRefusal,
 } from '../domain';
 import {
+  addedLocation,
   addJourneyPoint,
   placeAtGap,
   suggestPrimaryLocationCode,
@@ -25,7 +27,6 @@ import {
 import { deleteJourneyPoint, previewDelete, type DeletePreview } from './journey-delete';
 import { zipJourney, type JourneyArchive } from './journey-archive';
 import {
-  moveJourneyPoint,
   setAbbreviation,
   setLocation,
   setLocationCode,
@@ -38,6 +39,7 @@ import {
   type SignalEntry,
 } from './journey-edits';
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
+import { moveJourneyPoint } from './journey-move';
 import {
   addToJourney,
   journeyFileRows,
@@ -175,7 +177,10 @@ export class WorkspaceStore {
     suggestPrimaryLocationCode(sortJourneyFiles(this.documents())),
   );
 
-  /** Where a JourneyPoint added at the gap above JourneyPoint `gap` lands. */
+  /**
+   * The SegmentProfile and the location a JourneyPoint added at the gap above JourneyPoint `gap`
+   * gets after the Redistribution. Changes nothing.
+   */
   previewAdd(
     gap: number,
   ): { readonly segmentProfileId: string; readonly location: number } | undefined {
@@ -184,7 +189,7 @@ export class WorkspaceStore {
     return (
       place && {
         segmentProfileId: place.segment.segmentProfile.getAttribute('SP_ID') ?? '',
-        location: place.location,
+        location: addedLocation(place),
       }
     );
   }
@@ -347,10 +352,12 @@ export class WorkspaceStore {
 
   /**
    * Moves a JourneyPoint to a new position in the Journey view, counted as in the list after the
-   * move. It gets the midpoint location of its new neighbours.
+   * move. It lands where it was dropped: inside its SegmentProfile it takes that location slot,
+   * in another SegmentProfile the Redistribution makes room. Returns why a move to another
+   * SegmentProfile was refused, and then changes nothing.
    */
-  moveJourneyPoint(key: string, toIndex: number): void {
-    this.edit(key, (entry, _files, entries) => moveJourneyPoint(entry, entries, toIndex));
+  moveJourneyPoint(key: string, toIndex: number): MoveRefusal | undefined {
+    return this.edit(key, (entry, _files, entries) => moveJourneyPoint(entry, entries, toIndex));
   }
 
   /** Sets the Signal name. A blank one removes it. */
@@ -377,7 +384,7 @@ export class WorkspaceStore {
    * TimingPoint of the same SegmentProfile still refers to stays. An unknown key changes nothing.
    */
   deleteJourneyPoint(key: string): void {
-    this.edit(key, (entry) => deleteJourneyPoint(entry));
+    this.edit(key, (entry, _files, entries) => deleteJourneyPoint(entry, entries));
   }
 
   /**

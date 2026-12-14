@@ -357,7 +357,7 @@ describe('WorkspacePage', () => {
       return Array.from(page.querySelectorAll<HTMLElement>('ol.card-list > li'));
     }
 
-    it('moves a card as soon as the user drags it', async () => {
+    it('moves a card as soon as the user drags it, into the location slot it was dropped into', async () => {
       const [first, second] = cards().map((card) => card.getBoundingClientRect());
       const x = first.left + first.width / 2;
       const y = first.top + first.height / 2;
@@ -369,9 +369,70 @@ describe('WorkspacePage', () => {
 
       // The drop lands once the dragged card has animated back into the list.
       await vi.waitFor(() =>
-        expect(store.journeyPoints().map((point) => point.location)).toEqual([400, 700]),
+        expect(store.journeyPoints().map((point) => point.key)).toEqual([
+          'sig:SP_1/S1',
+          'tp:SP_1/Alpwil',
+        ]),
       );
-      expect(store.journeyPoints()[1]).toMatchObject({ kind: 'servicePoint', name: 'Alpwil' });
+      expect(store.journeyPoints().map((point) => point.location)).toEqual([0, 400]);
+      expect(page.querySelector('.move-error')).toBeNull();
+    });
+
+    it('says why a drop into another SegmentProfile was refused, and leaves the card where it was', async () => {
+      store.clear();
+      await store.stageUpload([
+        new File(
+          [
+            [
+              '<JourneyProfile>',
+              '  <SegmentProfileReference SP_ID="SP_1" SP_VersionMajor="1" SP_VersionMinor="0">',
+              '    <TimingPointConstraints TP_StopSkipPass="Stopping_Point">',
+              '      <TimingPointReference><TP_ID_Reference TP_ID="Alpwil"/></TimingPointReference>',
+              '    </TimingPointConstraints>',
+              '  </SegmentProfileReference>',
+              '  <SegmentProfileReference SP_ID="SP_2" SP_VersionMajor="1" SP_VersionMinor="0">',
+              '    <TimingPointConstraints TP_StopSkipPass="Stopping_Point">',
+              '      <TimingPointReference><TP_ID_Reference TP_ID="Alpwil"/></TimingPointReference>',
+              '    </TimingPointConstraints>',
+              '  </SegmentProfileReference>',
+              '</JourneyProfile>',
+            ].join('\n'),
+          ],
+          'SFERA_JP.xml',
+        ),
+        new File(
+          [
+            '<SegmentProfile SP_ID="SP_1" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="1000"><SP_Points><TimingPoint TP_ID="Alpwil" location="0"/></SP_Points></SegmentProfile>',
+          ],
+          'SFERA_SP_1.xml',
+        ),
+        new File(
+          [
+            '<SegmentProfile SP_ID="SP_2" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="1000"><SP_Points><TimingPoint TP_ID="Alpwil" location="500"/></SP_Points></SegmentProfile>',
+          ],
+          'SFERA_SP_2.xml',
+        ),
+      ]);
+      await store.confirmUpload();
+      await fixture.whenStable();
+      const [first, second] = cards().map((card) => card.getBoundingClientRect());
+      const x = second.left + second.width / 2;
+      const y = second.top + second.height / 2;
+
+      dispatchMouse(cards()[1], 'mousedown', x, y);
+      dispatchMouse(document, 'mousemove', x, y - 10);
+      dispatchMouse(document, 'mousemove', x, first.top + 2);
+      dispatchMouse(document, 'mouseup', x, first.top + 2);
+
+      await vi.waitFor(() =>
+        expect(page.querySelector('.move-error')?.textContent).toBe(
+          'Not moved: the SegmentProfile SP_1 already has a TimingPoint with the TP_ID Alpwil.',
+        ),
+      );
+      expect(store.journeyPoints().map((point) => point.key)).toEqual([
+        'tp:SP_1/Alpwil',
+        'tp:SP_2/Alpwil',
+      ]);
     });
 
     it('selects a card the user clicks without moving the pointer', async () => {
@@ -525,8 +586,8 @@ describe('WorkspacePage', () => {
 
       await vi.waitFor(() =>
         expect(store.journeyPoints().map(({ key, location }) => [key, location])).toEqual([
-          ['sig:SP_A/S1', 400],
-          ['tp:SP_A/Alpwil', 125200],
+          ['sig:SP_A/S1', 0],
+          ['tp:SP_A/Alpwil', 400],
           ['tp:SP_B/Bachtal', 500],
         ]),
       );

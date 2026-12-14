@@ -67,6 +67,60 @@ export function insertTree(parent: Element, tree: XmlTree, next: Element | undef
   return element;
 }
 
+/**
+ * Moves an element, with its own whitespace, into `parent` before `next` or after the last child.
+ * The parent may be in another document. Nothing changes when the element is already there.
+ */
+export function moveElement(element: Element, parent: Element, next: Element | undefined): void {
+  if (element === next) {
+    return;
+  }
+  if (element.parentNode === parent) {
+    const following = element.nextElementSibling ?? undefined;
+    if (following === next) {
+      return;
+    }
+  }
+  putIn(parent, takeOut(element), next);
+}
+
+/** Takes an element out of its document together with the whitespace before it. */
+export function takeOut(element: Element): Node[] {
+  const previous = element.previousSibling;
+  const nodes =
+    previous?.nodeType === Node.TEXT_NODE && !previous.textContent?.trim()
+      ? [previous, element]
+      : [element];
+  nodes.forEach((node) => node.parentNode?.removeChild(node));
+  return nodes;
+}
+
+/**
+ * Puts taken-out nodes into the parent before `next` or after its last child. Nodes from another
+ * document are adopted. Without their own whitespace they get that of their new siblings.
+ */
+export function putIn(parent: Element, nodes: readonly Node[], next: Element | undefined): void {
+  const document = parent.ownerDocument;
+  const adopted = nodes.map((node) =>
+    node.ownerDocument === document ? node : document.adoptNode(node),
+  );
+  const parentIndent = lineIndent(parent);
+  const separator = whitespaceBefore(next ?? parent.lastElementChild) || `\n${parentIndent}    `;
+  const withWhitespace =
+    adopted[0].nodeType === Node.TEXT_NODE
+      ? adopted
+      : [document.createTextNode(separator), ...adopted];
+  if (next) {
+    // Before the whitespace of `next`, so that `next` keeps its own.
+    const anchor = whitespaceBefore(next) ? next.previousSibling : next;
+    withWhitespace.forEach((node) => parent.insertBefore(node, anchor));
+  } else if (parent.lastElementChild) {
+    parent.lastElementChild.after(...withWhitespace);
+  } else {
+    parent.replaceChildren(...withWhitespace, `\n${parentIndent}`);
+  }
+}
+
 /** Removes an element together with the indentation before it. */
 export function removeElement(element: Element): void {
   const previous = element.previousSibling;

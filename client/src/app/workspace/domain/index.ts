@@ -1,4 +1,9 @@
-export { placeDrop, type DropTarget } from './journey-drop';
+export {
+  redistribute,
+  type JourneyPointChange,
+  type Redistribution,
+} from './journey-redistribution';
+export type { MoveRefusal } from './journey-move';
 export {
   generateSignalId,
   generateTimingPointId,

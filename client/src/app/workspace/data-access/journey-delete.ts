@@ -1,4 +1,5 @@
-import type { LocationCode } from '../domain';
+import { redistribute, type LocationCode } from '../domain';
+import { applyRedistribution, locationFloor, segmentLength } from './journey-locations';
 import type { IndexedJourneyPoint } from './journey-projection';
 import {
   children,
@@ -39,10 +40,26 @@ export function previewDelete(entry: IndexedJourneyPoint): DeletePreview {
  * Deletes a JourneyPoint. A Service Point loses the constraint of its card, its TimingPoint when
  * no other constraint in the same SegmentProfileReference references it, and then its
  * TAF_TAP_Location when no other TimingPoint of the same SegmentProfile refers to it. Containers
- * left empty stay.
+ * left empty stay. The SegmentProfile then runs the removal Redistribution, which moves no
+ * JourneyPoint and lets SP_Length follow the last one.
  */
-export function deleteJourneyPoint(entry: IndexedJourneyPoint): void {
+export function deleteJourneyPoint(
+  entry: IndexedJourneyPoint,
+  entries: readonly IndexedJourneyPoint[],
+): void {
   planDelete(entry).remove.forEach(removeElement);
+  const { segment } = entry;
+  const segmentEntries = entries.filter((candidate) => candidate.segment === segment);
+  applyRedistribution(
+    segment,
+    segmentEntries.filter((candidate) => candidate !== entry),
+    redistribute(
+      segmentEntries.map((candidate) => candidate.point.location),
+      segmentLength(segment.segmentProfile),
+      locationFloor(segment),
+      { kind: 'remove', index: segmentEntries.indexOf(entry) },
+    ),
+  );
 }
 
 interface DeletePlan {

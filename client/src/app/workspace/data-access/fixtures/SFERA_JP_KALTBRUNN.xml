@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!-- The JourneyProfile of the das_client mock scenario 2029_GD_SG, cut down to the Kaltbrunn SegmentProfile. -->
+<JourneyProfile xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" JP_Status="Valid" JP_Version="1">
+    <TrainIdentification>
+        <OTN_ID>
+            <teltsi_Company>1285</teltsi_Company>
+            <teltsi_OperationalTrainNumber>2029</teltsi_OperationalTrainNumber>
+            <teltsi_StartDate>2025-05-17</teltsi_StartDate>
+        </OTN_ID>
+    </TrainIdentification>
+
+	<SegmentProfileReference SP_ID="2029_24_Kaltbrunn" SP_VersionMajor="1" SP_VersionMinor="1" SP_Direction="Nominal">
+        <SP_Zone>
+            <IM_ID>1285</IM_ID>
+        </SP_Zone>
+
+        <TimingPointConstraints TP_StopSkipPass="Passing_Point" TP_Information="None" TP_latestArrivalTime="2025-05-17T16:20:30Z"
+                                TP_PlannedLatestArrivalTime="2025-05-17T16:20:00Z">
+            <TimingPointReference>
+                <TP_ID_Reference TP_ID="Kaltbrunn"/>
+            </TimingPointReference>
+        </TimingPointConstraints>
+    </SegmentProfileReference>
+</JourneyProfile>
