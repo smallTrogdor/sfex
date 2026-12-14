@@ -80,12 +80,12 @@ Every edit changes the XML documents directly. Content the editor does not model
 40. As a test-team member, I want to drag a JourneyPoint between two other JourneyPoints, so that I can change where it is in the journey.
 41. As a test-team member, I want a dropped JourneyPoint to join the SegmentProfile of the JourneyPoint above it, so that the result is predictable.
 42. As a test-team member, I want a JourneyPoint dropped above the first JourneyPoint to join the first JourneyPoint's SegmentProfile, so that dropping at the top works.
-43. As a test-team member, I want a dropped JourneyPoint to get the midpoint location of its new neighbours, so that it lands between them.
-44. As a test-team member, I want a dropped JourneyPoint below the last JourneyPoint of its SegmentProfile to get the midpoint between that JourneyPoint and the end of the SegmentProfile, so that it stays inside the SegmentProfile.
-45. As a test-team member, I want a location I typed to be replaced by the midpoint when I drag the JourneyPoint again, so that dragging always means "put it here".
-46. As a test-team member, I want the midpoint to be a whole metre when one is free, and the exact midpoint otherwise, so that a drop never creates a tie.
-47. As a test-team member, I want a Service Point that moves to another SegmentProfile to take its TimingPoint, TAF_TAP_Location and JourneyProfile constraint along, so that nothing stays behind.
-48. As a test-team member, I want a move that would create a duplicate TP_ID in the target SegmentProfile to be refused with a message, so that the files stay valid.
+43. As a test-team member, I want a dragged JourneyPoint to appear exactly where I dropped it, so that the Journey view shows the Journey I built.
+44. As a test-team member, I want a JourneyPoint dragged inside its SegmentProfile to take the location slot it was dropped into, and the JourneyPoints between its old and new slot to shift one slot each, so that the set of locations in the SegmentProfile stays as TMS delivered it. SP_Length does not change.
+45. As a test-team member, I want a drag to replace a location I typed earlier, so that dragging always means "put it here".
+46. As a test-team member, I want a drop into a gap between two JourneyPoints at the same location to separate them, so that the tie disappears and the three sit in the order I see.
+47. As a test-team member, I want a Service Point that moves to another SegmentProfile to take its TimingPoint, its TimingPointConstraints and its TAF_TAP_Location along, and a Signal its Signal element, so that nothing stays behind. The constraints go to the SegmentProfileReference of the target.
+48. As a test-team member, I want a move to another SegmentProfile to be refused with a message when the target already has the TP_ID, a TAF_TAP_Location with the location code or the physical signal id, so that the files stay valid. A refused move changes nothing, and the card returns to its place.
 
 ### Deleting
 
@@ -111,6 +111,20 @@ Every edit changes the XML documents directly. Content the editor does not model
 59. As a test-team member, I want the editor to use Lyne components and follow the guidelines on digital.sbb.ch, so that it looks and behaves like other SBB tools.
 60. As a test-team member, I want to add and move JourneyPoints without a mouse, so that the editor is accessible.
 
+### Redistribution
+
+61. As a test-team member, I want an added JourneyPoint, or one moved in from another SegmentProfile, to land where I dropped it, and the SegmentProfile to adapt by moving the fewest JourneyPoints it can and letting SP_Length grow, so that locations I care about stay.
+62. As a test-team member, I want a JourneyPoint added between two others at distinct locations to get their midpoint, and one added below the last JourneyPoint, while room remains, the midpoint to SP_Length, so that nothing else moves.
+63. As a test-team member, I want a JourneyPoint added below a last one that sits at SP_Length to land the mean distance between the SegmentProfile's JourneyPoints further, and SP_Length to grow to that location, so that nothing else moves. The mean distance is 500 m when the SegmentProfile has fewer than two JourneyPoints.
+64. As a test-team member, I want a JourneyPoint added above a first one at 0 to land at 0 and the former first one to move half the way to the next, so that the SegmentProfile still starts at 0.
+65. As a test-team member, I want the JourneyPoints a Redistribution moves to spread evenly between the nearest unmoved JourneyPoints or the ends of the Location range, keeping the Journey order I see, so that the result looks regular and no JourneyPoint overtakes another.
+66. As a test-team member, I want a Redistribution to first raise SP_Length to the largest location of any element in the SegmentProfile file or its SegmentProfileReference, so that a file with elements beyond SP_Length is repaired before the drop lands.
+67. As a test-team member, I want a delete, or a move away, from the middle of a SegmentProfile to move no other JourneyPoint, and SP_Length to shrink when the last JourneyPoint leaves, to the new last location plus the end gap the file had, but never below the largest location of any element in the file, so that the SegmentProfile stays as tight as it was. An emptied SegmentProfile keeps its SP_Length.
+68. As a test-team member, I want every location and SP_Length the editor writes to be a multiple of 0.1 m, written with one decimal, so that it looks like a TMS location.
+69. As a test-team member, I want a typed location above SP_Length to raise SP_Length to it, so that the client never writes a location outside the Location range. A typed location that ties with a neighbour is accepted and shown in document order until the next drop.
+70. As a test-team member, I want the ghost card's preview to show the SegmentProfile and the location the new JourneyPoint will get after the Redistribution, so that I know where it lands.
+71. As a test-team member, I want no confirmation dialog and no announcement for a drop that moved other JourneyPoints or changed SP_Length, so that dragging stays fast. The Review shows every location and SP_Length a drop changed, and the Segment view shows the new SP_Length at once.
+
 ## Implementation Decisions
 
 ### State
@@ -132,29 +146,34 @@ Every edit changes the XML documents directly. Content the editor does not model
 - A Signal is one Signal element in SP_Points. Its Signal name is the `visualIdentifier` of its `SignalPhysicalCharacteristics`. A Signal without one shows an empty Signal name, which the user can edit. The physical signal id is never shown. It is unique within its SegmentProfile, which lint checks in #46.
 - A JourneyProfile references each SegmentProfile at most once.
 - JourneyPoints sort by the pair segment index, then location, then XML document order. The values are compared in turn and never merged into one number. The das_client formula `segmentIndex * 100000 + location` breaks for SegmentProfiles over 100 km.
-- The prototype validated this ordering and drop rule:
+- The prototype validated this ordering:
 
   ```ts
   // From the prototype on branch prototype/xml-projection.
-  compare(a, b) = a.segmentIndex - b.segmentIndex || a.location - b.location || a.documentOrder - b.documentOrder
-
-  placeDrop(above, below, segmentLengths):
-    above  -> segment = above.segment
-              end = below in same segment ? below.location : SP_Length(above.segment)
-              location = between(above.location, end)
-    !above -> segment = below.segment, location = between(0, below.location)
-    no JourneyPoints -> first segment, location = between(0, SP_Length)
-
-  between(start, end): midpoint rounded to a whole metre if strictly between, else exact midpoint
+  compare(a, b) =
+    a.segmentIndex - b.segmentIndex ||
+    a.location - b.location ||
+    a.documentOrder - b.documentOrder;
   ```
+
+- A Location range runs from 0 to SP_Length, both included. Its start is fixed at 0 and only SP_Length moves, as client ADR 0003 decides. Locations have a resolution of 0.1 m.
+- A drop joins the SegmentProfile of the card above, or of the card below at the top. An empty SegmentProfile and an Unresolved SegmentProfileReference receive no drop until #68.
+- A drag inside one SegmentProfile is a replacement. The sorted locations of the SegmentProfile's JourneyPoints form slots. The dragged JourneyPoint leaves its slot and takes the slot of the gap it was dropped into; the JourneyPoints between the two slots shift by one. Each JourneyPoint then gets the location of its slot. SP_Length does not change. When the slot the dragged JourneyPoint lands in ties with a neighbour, the Redistribution separates the tie as if the dragged JourneyPoint were added there, without the repair step; only a separated location beyond SP_Length raises SP_Length to it, as a typed location does.
+- The Redistribution runs whenever the count of JourneyPoints of a SegmentProfile changes: add, delete, move in, move out. It is one pure domain operation, `redistribute`, that takes the ordered locations, SP_Length, the floor and the change, and returns the new locations and SP_Length. Data-access applies the result to the nodes.
+  - Step 1, repair: SP_Length becomes at least the floor. The floor is the largest location, startLocation or endLocation of any element in the SegmentProfile document and of any element in its SegmentProfileReference, without the elements that leave. A missing or invalid SP_Length counts as the floor.
+  - Step 2, the run: the smallest contiguous run of JourneyPoints around the change whose locations can be strictly increasing in 0.1 m steps between its anchors, the nearest JourneyPoints outside the run. Between two distinct neighbours the run is the one new JourneyPoint, and it gets the midpoint rounded to 0.1 m. Otherwise the run spreads evenly between the anchors. When the run does not fit, it grows by one JourneyPoint, below the change first, then above, and tries again. A run of several JourneyPoints may occupy an end of the Location range: one that reaches the start puts its first JourneyPoint at 0, one that reaches SP_Length puts its last JourneyPoint there. A single new JourneyPoint below the last one stays free of SP_Length, as the next bullet says.
+  - Growing SP_Length is cheaper than moving one more JourneyPoint. Below the last JourneyPoint, while room of at least 0.2 m remains up to SP_Length, the new one gets the midpoint to SP_Length. Else the run's JourneyPoints get the mean distance g, 2 g, ... beyond the last unmoved one, and SP_Length becomes the last of those locations. g is the mean distance between consecutive JourneyPoints of that SegmentProfile, rounded to 0.1 m, or 500 m with fewer than two JourneyPoints or when the mean is below 0.1 m.
+  - A removal in the middle changes no location. When the last JourneyPoint leaves, SP_Length becomes the new last location plus the previous end gap, floored by step 1. An emptied SegmentProfile keeps its SP_Length.
 
 ### XML edits
 
 - New elements go into their parent at the position the XSD sequence requires. Among siblings of the same name they go in location order, and JourneyProfile constraints follow the order of their TimingPoints.
 - A new element gets the indentation of its siblings. A moved element keeps its own whitespace.
+- Every location and SP_Length the client writes, computed or typed, is rounded to 0.1 m and written with one decimal. Every TMS file writes one decimal; the mock files write none, and a mixed file is accepted. A location the client does not write stays as the file states it.
+- Every edit that changes a location re-inserts the TimingPoint, the Signal, the TAF_TAP_Location or the TimingPointConstraints among its same-name siblings in location order, with the insertion rule a new element uses. An element already in order does not move. A moved element keeps its own whitespace.
 - When a Service Point moves to another SegmentProfile, its TAF_TAP_Location moves with it and keeps its offset to the TimingPoint.
 - When a Service Point moves within its SegmentProfile, its TAF_TAP_Location area shifts by the same distance.
-- Typing a location sets it without moving the JourneyPoint to another SegmentProfile. A later drag recomputes it.
+- Typing a location sets it, rounded to 0.1 m, without moving the JourneyPoint to another SegmentProfile, and raises SP_Length to it when it lies beyond. Typing never runs a Redistribution. A later drag replaces the typed location.
 - Clearing a Service Point name removes the `teltsi_PrimaryLocationName` element.
 - New Service Points use country code CH.
 - Deleting a Service Point keeps its TAF_TAP_Location while another TimingPoint of the same SegmentProfile still refers to it.
@@ -187,9 +206,11 @@ Every edit changes the XML documents directly. Content the editor does not model
 
 #### Moving to another SegmentProfile
 
-- A card drag that lands in another SegmentProfile moves the JourneyPoint there, following stories 41 to 44. The card drag and the Segment boundary drag share one move.
-- A Service Point that moves takes its TimingPoint, its `TimingPointConstraints` and its TAF_TAP_Location along. The constraints go to the SegmentProfileReference of the target SegmentProfile. A Signal takes its `Signal` element along.
-- Only JourneyPoints move. Content the editor does not model stays in its original SegmentProfile.
+- A card drag that lands in another SegmentProfile moves the JourneyPoint there, following stories 41, 42, 47 and 48. The card drag and the Segment boundary drag share one move. The store command keeps its name, `moveJourneyPoint`, and takes the key and the index after the move.
+- A Service Point that moves takes its TimingPoint, its `TimingPointConstraints` and its TAF_TAP_Location along. The constraints go to the SegmentProfileReference of the target SegmentProfile, in TimingPoint order. A Signal takes its `Signal` element along. The TAF_TAP_Location always moves; a second TimingPoint in the source that referred to the same code is a defect that lint reports.
+- The move is refused, and nothing changes, when the target has the TP_ID, a TAF_TAP_Location or TimingPoint with the location code, or the physical signal id. The refusal names the reason, like the location-code refusals do, and the Journey view shows it as a message under the toolbar until the next drop.
+- The source runs the removal Redistribution, the target the add Redistribution.
+- A moved element keeps its own whitespace, and the source file keeps everything else. Only JourneyPoints move. Content the editor does not model stays in its original SegmentProfile.
 
 #### Dragging a Segment boundary
 
@@ -231,7 +252,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 
 ### Modules
 
-- **Domain:** JourneyPoint types, ordering, drop placement, ID and code generation, signal function values, stop, skip or pass values.
+- **Domain:** JourneyPoint types, ordering, the Redistribution, ID and code generation, signal function values, stop, skip or pass values.
 - **Data-access:** document import, zip export with `fflate`, journey index, projections, edits, line diff for Review, workspace store.
 - **Edit feature:** the Journey view, the Segment view layer, the edit sidebar, the add sidebar and search.
 - **Review feature:** the per-file XML diff against the uploaded documents.
@@ -243,10 +264,10 @@ Every edit changes the XML documents directly. Content the editor does not model
 
 - A good test drives a public seam and checks what a user would see: JourneyPoints of the projection, or the serialized XML of a file. It does not check private helpers or DOM node structure.
 - **Seam 1, the workspace store.** Tests load sample files, call store commands such as dropping, assigning, updating and deleting, and assert on the projection and on the serialized files. This seam covers import, projection, edits, serialization and the diff together.
-- **Seam 2, the domain module.** Tests cover ordering, drop placement and ID generation as pure functions. The prototype's domain tests are prior art.
+- **Seam 2, the domain module.** Tests cover ordering, the Redistribution and ID generation as pure functions. The Redistribution tests cover the midpoint, a tie run, a run from 0, the growth of SP_Length, the growth of the run when it does not fit, the default mean distance, the removal at the end and the floor.
 - Store tests run in the Vitest browser runner the client already uses, because they need DOMParser and XMLSerializer.
 - The test seams are confirmed: the workspace store and the domain module.
-- Synthetic sample files ship with the tests, and the app ships none. They cover a TimingPoint whose own SegmentProfile has no TAF_TAP_Location with its code while another SegmentProfile has one, a TimingPoint without a constraint, a Signal without a visual identifier, and content the editor does not model. They validate against the SFERA XSD. Two more files cover a file that is not well-formed and a file with an unsupported root.
+- Synthetic sample files ship with the tests, and the app ships none. They cover a TimingPoint whose own SegmentProfile has no TAF_TAP_Location with its code while another SegmentProfile has one, a TimingPoint without a constraint, a Signal without a visual identifier, and content the editor does not model. They validate against the SFERA XSD. Two more files cover a file that is not well-formed and a file with an unsupported root. Kaltbrunn from the das_client mock scenario 2029_GD_SG, with its speed tables shortened, joins them: it has a TimingPoint and a Signal tied at 0, and a Signal and Unmodeled content beyond SP_Length.
 - A round-trip test exports every untouched sample file and compares it with its upload.
 - Component tests stay thin: the shell composes the flow, and features render the projection.
 
@@ -271,7 +292,7 @@ Every edit changes the XML documents directly. Content the editor does not model
 - **Formatting fidelity.** A DOM round trip keeps all content but joins start tags that span several lines into one line. This normalization is accepted. A parser that keeps the source text of untouched elements is only worth building if these diffs bother the team, at roughly 5 to 8 days.
 - **Segment view.** Decided under Segment view.
 - **Review.** Review compares against the uploaded documents, so it shows the sum of all edits. If a diff against the previous Review turns out to be useful, it can be added later.
-- **Typed locations.** A typed location can be greater than `SP_Length`. This should become a lint domain rule rather than an editor restriction.
+- **Typed locations.** A typed location greater than `SP_Length` raises `SP_Length`, as story 69 says. Lint still reports a file that arrives with elements beyond `SP_Length`.
 - **Glossary.** The client glossary defines JourneyPoint, Service Point, Signal name, Journey view, Segment view and Review. The root glossary defines the SFERA terms both components use.
 - **Split.** This spec is too large for one implementation. Each part needs its own grilling session before it is split into tickets. A possible order:
   1. Upload, projection and export, in #47.

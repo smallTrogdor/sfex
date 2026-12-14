@@ -1,0 +1,105 @@
+<?xml version="1.0"?>
+<!-- Kaltbrunn from the das_client mock scenario 2029_GD_SG, with its speed tables shortened. A TimingPoint and a Signal tie at 0, a Signal and Unmodeled content lie beyond SP_Length. -->
+<SegmentProfile xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                SP_ID="2029_24_Kaltbrunn" SP_VersionMajor="1" SP_VersionMinor="1" SP_Length="3400" SP_Status="Valid">
+    <SP_Zone>
+        <IM_ID>1285</IM_ID>
+    </SP_Zone>
+
+    <SP_Points>
+
+        <TimingPoint TP_ID="Kaltbrunn" location="0">
+            <TAF_TAP_LocationReference>
+                <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+                <teltsi_LocationPrimaryCode>3117</teltsi_LocationPrimaryCode>
+            </TAF_TAP_LocationReference>
+        </TimingPoint>
+
+		<Signal>
+            <Signal_ID signal_ID_Physical="B3" location="0"/>
+            <SignalFunction>exit</SignalFunction>
+            <SignalPhysicalCharacteristics visualIdentifier="B3"/>
+        </Signal>
+
+		<Signal>
+            <Signal_ID signal_ID_Physical="G825" location="9970"/>
+            <SignalFunction>entry</SignalFunction>
+            <SignalPhysicalCharacteristics visualIdentifier="G825"/>
+        </Signal>
+
+		<NetworkSpecificPoint location="0" identifier="F612C94D0B474AFFBAE348D93794EF37">
+            <teltsi_Company>0085</teltsi_Company>
+            <NSP_GroupName>curvePoint</NSP_GroupName>
+            <NetworkSpecificParameter name="curvePointType" value="begin"/>
+            <NetworkSpecificParameter name="curveType" value="stationExitCurve"/>
+        </NetworkSpecificPoint>
+
+        <NetworkSpecificPoint location="320" identifier="F612C94D0B474AFFBAE348D93794EF37">
+            <teltsi_Company>0085</teltsi_Company>
+            <NSP_GroupName>curvePoint</NSP_GroupName>
+            <NetworkSpecificParameter name="curvePointType" value="end"/>
+        </NetworkSpecificPoint>
+
+		<NetworkSpecificPoint location="9500" identifier="3BF05FFAF612488A94E6C34415DFBC39">
+            <teltsi_Company>0085</teltsi_Company>
+            <NSP_GroupName>curvePoint</NSP_GroupName>
+            <NetworkSpecificParameter name="curvePointType" value="begin"/>
+            <NetworkSpecificParameter name="curveType" value="curve"/>
+        </NetworkSpecificPoint>
+
+        <NetworkSpecificPoint location="10160" identifier="3BF05FFAF612488A94E6C34415DFBC39">
+            <teltsi_Company>0085</teltsi_Company>
+            <NSP_GroupName>curvePoint</NSP_GroupName>
+            <NetworkSpecificParameter name="curvePointType" value="end"/>
+        </NetworkSpecificPoint>
+
+    </SP_Points>
+
+    <SP_Areas>
+
+        <TAF_TAP_Location startEndQualifier="StartsEnds" startLocation="0" endLocation="0" TAF_TAP_location_abbreviation="KAB" TAF_TAP_location_type="station">
+            <TAF_TAP_LocationIdent>
+                <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+                <teltsi_LocationPrimaryCode>3117</teltsi_LocationPrimaryCode>
+                <teltsi_PrimaryLocationName>Kaltbrunn</teltsi_PrimaryLocationName>
+            </TAF_TAP_LocationIdent>
+
+			<TAF_TAP_Location_NSP>
+                <teltsi_Company>0085</teltsi_Company>
+                <NSP_GroupName>departureAuth</NSP_GroupName>
+                <NetworkSpecificParameter name="departureAuth" value="false"/>
+            </TAF_TAP_Location_NSP>
+
+        </TAF_TAP_Location>
+
+    </SP_Areas>
+
+	<SP_Characteristics>
+        <CurrentLimitation>
+            <CurrentLimitationStart maxCurValue="1023"/>
+            <CurrentLimitationChange maxCurValue="0" location="9500"/>
+            <CurrentLimitationChange maxCurValue="1023" location="9501"/>
+        </CurrentLimitation>
+    </SP_Characteristics>
+
+    <SP_ContextInformation>
+
+		<ContactList startEndQualifier="StartsEnds" startLocation="0" endLocation="0">
+            <Contact mainContact="true">
+                <OtherContactType contactIdentifier="1303"/>
+            </Contact>
+        </ContactList>
+
+        <KilometreReferencePoint location="0">
+            <KM_Reference kmRef="30.9"/>
+        </KilometreReferencePoint>
+		<KilometreReferencePoint location="9970">
+            <KM_Reference kmRef="20.93"/>
+        </KilometreReferencePoint>
+		<KilometreReferencePoint location="10160">
+            <KM_Reference kmRef="20.74"/>
+        </KilometreReferencePoint>
+
+    </SP_ContextInformation>
+
+</SegmentProfile>

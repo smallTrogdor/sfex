@@ -6,6 +6,11 @@
   margin: 0;
 }
 
+.move-error {
+  margin: 0 0 0.75rem;
+  color: var(--sbb-color-red);
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;

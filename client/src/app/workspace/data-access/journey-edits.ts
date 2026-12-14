@@ -1,12 +1,17 @@
 import {
   completeLocationCode,
   isLocation,
-  placeDrop,
   type LocationCode,
   type LocationCodeRefusal,
   type StopSkipPass,
   type TimingPointIdRefusal,
 } from '../domain';
+import {
+  placeInLocationOrder,
+  raiseLength,
+  roundLocation,
+  writeLocation,
+} from './journey-locations';
 import type { IndexedJourneyPoint } from './journey-projection';
 import {
   children,
@@ -14,7 +19,6 @@ import {
   constrainedTimingPointId,
   firstChild,
   readLocationCode,
-  segmentLengths,
   tafTapLocations,
   timingPoints,
 } from './sfera-xml-lookup';
@@ -24,47 +28,19 @@ export type ServicePointEntry = Extract<IndexedJourneyPoint, { nodes: unknown }>
 export type SignalEntry = Extract<IndexedJourneyPoint, { signal: unknown }>;
 
 /**
- * Sets the location of a TimingPoint or Signal within its SegmentProfile. Ignores a value that is
- * not a location. The TAF_TAP_Location of a Service Point shifts by the same distance.
+ * Sets the location of a TimingPoint or Signal within its SegmentProfile, rounded to 0.1 m. Ignores
+ * a value that is not a location. The TAF_TAP_Location of a Service Point shifts by the same
+ * distance, the elements move among their siblings into location order, and an SP_Length below
+ * the location rises to it. Typing never runs a Redistribution.
  */
 export function setLocation(entry: IndexedJourneyPoint, location: number): void {
   if (!isLocation(location)) {
     return;
   }
-  if ('signal' in entry) {
-    firstChild(entry.signal, 'Signal_ID')?.setAttribute('location', String(location));
-    return;
-  }
-  const { timingPoint, tafTapLocation } = entry.nodes;
-  const distance = location - entry.point.location;
-  timingPoint.setAttribute('location', String(location));
-  for (const name of ['startLocation', 'endLocation']) {
-    const value = Number(tafTapLocation?.getAttribute(name) ?? NaN);
-    if (Number.isFinite(value)) {
-      tafTapLocation?.setAttribute(name, String(value + distance));
-    }
-  }
-}
-
-/**
- * Moves a JourneyPoint to a new position in the Journey view. It gets the midpoint location of
- * its new neighbours, which replaces any location the user typed. A JourneyPoint the drop rule
- * puts in another SegmentProfile stays where it is: moving it there is not supported.
- */
-export function moveJourneyPoint(
-  entry: IndexedJourneyPoint,
-  entries: readonly IndexedJourneyPoint[],
-  toIndex: number,
-): void {
-  const others = entries.filter((other) => other !== entry);
-  const target = placeDrop(
-    others[toIndex - 1]?.point,
-    others[toIndex]?.point,
-    segmentLengths(entries.map(({ segment }) => segment)),
-  );
-  if (target?.segmentIndex === entry.point.segmentIndex) {
-    setLocation(entry, target.location);
-  }
+  const rounded = roundLocation(location);
+  writeLocation(entry, rounded);
+  placeInLocationOrder(entry);
+  raiseLength(entry.segment.segmentProfile, rounded);
 }
 
 /** Sets the `visualIdentifier` of the Signal. A blank Signal name removes it. */

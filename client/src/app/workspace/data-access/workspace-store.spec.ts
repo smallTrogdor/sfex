@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { strFromU8, unzipSync } from 'fflate/browser';
+import kaltbrunnJourneyProfile from './fixtures/SFERA_JP_KALTBRUNN.xml' with { loader: 'text' };
 import journeyProfile from './fixtures/SFERA_JP_TEST.xml' with { loader: 'text' };
+import kaltbrunnSegment from './fixtures/SFERA_SP_KALTBRUNN.xml' with { loader: 'text' };
 import longSegment from './fixtures/SFERA_SP_LONG.xml' with { loader: 'text' };
 import shortSegment from './fixtures/SFERA_SP_SHORT.xml' with { loader: 'text' };
 import trainCharacteristics from './fixtures/SFERA_TC_TEST.xml' with { loader: 'text' };
@@ -22,6 +24,8 @@ const JP = new File([journeyProfile], 'SFERA_JP_TEST.xml');
 const SP_LONG = new File([longSegment], 'SFERA_SP_LONG.xml');
 const SP_SHORT = new File([shortSegment], 'SFERA_SP_SHORT.xml');
 const TC = new File([trainCharacteristics], 'SFERA_TC_TEST.xml');
+const JP_KALTBRUNN = new File([kaltbrunnJourneyProfile], 'SFERA_JP_KALTBRUNN.xml');
+const SP_KALTBRUNN = new File([kaltbrunnSegment], 'SFERA_SP_KALTBRUNN.xml');
 const BROKEN = new File([notWellFormed], 'not-well-formed.xml');
 const MESSAGE = new File([unsupportedRoot], 'unsupported-root.xml');
 
@@ -1521,9 +1525,9 @@ describe('WorkspaceStore', () => {
           .slice(0, 2),
       ).toEqual(['sig:SP_LONG/S1', 'tp:SP_LONG/Alpwil']);
       expect(servicePoint('tp:SP_LONG/Alpwil').location).toBe(100);
-      expect(await exported('SFERA_SP_LONG.xml')).toContain(
-        'startLocation="100" endLocation="100"',
-      );
+      const segmentProfile = await exported('SFERA_SP_LONG.xml');
+      expect(segmentProfile).toContain('<TimingPoint TP_ID="Alpwil" location="100.0">');
+      expect(segmentProfile).toContain('startLocation="100.0" endLocation="100.0"');
     });
 
     it('leaves a TAF_TAP_Location in another SegmentProfile where it is', async () => {
@@ -1535,13 +1539,77 @@ describe('WorkspaceStore', () => {
       );
     });
 
-    it('moves a Signal', async () => {
+    it('moves a Signal and writes the location with one decimal', async () => {
       store.setLocation('sig:SP_LONG/S2', 1000.5);
 
       expect(signal('sig:SP_LONG/S2').location).toBe(1000.5);
       expect(await exported('SFERA_SP_LONG.xml')).toContain(
         '<Signal_ID signal_ID_Physical="S2" location="1000.5"/>',
       );
+    });
+
+    it('rounds a typed location to 0.1 m', async () => {
+      store.setLocation('sig:SP_LONG/S2', 1000.44);
+
+      expect(signal('sig:SP_LONG/S2').location).toBe(1000.4);
+      expect(await exported('SFERA_SP_LONG.xml')).toContain(
+        '<Signal_ID signal_ID_Physical="S2" location="1000.4"/>',
+      );
+    });
+
+    it('raises SP_Length to a typed location above it', async () => {
+      store.setLocation('tp:SP_SHORT/Chilchberg', 1200);
+
+      expect(servicePoint('tp:SP_SHORT/Chilchberg').location).toBe(1200);
+      expect(store.segmentBoundaries()[2].length).toBe('1200.0');
+      expect(await exported('SFERA_SP_SHORT.xml')).toContain('SP_Length="1200.0"');
+    });
+
+    it('moves the element among its siblings so that they stay in location order', async () => {
+      store.setLocation('tp:SP_LONG/Alpwil', 125000);
+
+      expect(
+        store
+          .journeyPoints()
+          .map((candidate) => candidate.key)
+          .slice(0, 3),
+      ).toEqual(['sig:SP_LONG/S1', 'tp:SP_LONG/Bachtal', 'tp:SP_LONG/Alpwil']);
+      const segmentProfile = await exported('SFERA_SP_LONG.xml');
+      // The moved TimingPoint keeps its own whitespace, which has no blank line as it was first.
+      expect(segmentProfile).toContain(
+        [
+          '        </TimingPoint>',
+          '        <TimingPoint TP_ID="Alpwil" location="125000.0">',
+          '            <TAF_TAP_LocationReference>',
+          '                <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>',
+          '                <teltsi_LocationPrimaryCode>00001</teltsi_LocationPrimaryCode>',
+          '            </TAF_TAP_LocationReference>',
+          '        </TimingPoint>',
+          '',
+          '        <TimingPoint TP_ID="Gleisdreieck" location="130000">',
+        ].join('\n'),
+      );
+      expect(segmentProfile).toContain(
+        ['    <SP_Points>', '', '        <TimingPoint TP_ID="Bachtal" location="120000">'].join(
+          '\n',
+        ),
+      );
+      // Ghost has no location, so the constraint goes after it, before the TrainCharacteristicsRef.
+      expect(await exported('SFERA_JP_TEST.xml')).toMatch(
+        /TP_ID="Bachtal"[\s\S]*TP_ID="Ghost"[\s\S]*TP_ID="Alpwil"[\s\S]*<TrainCharacteristicsRef/,
+      );
+    });
+
+    it('keeps a tie with a neighbour in document order', async () => {
+      store.setLocation('sig:SP_LONG/S1', 120000);
+
+      expect(
+        store
+          .journeyPoints()
+          .map((candidate) => candidate.key)
+          .slice(0, 3),
+      ).toEqual(['tp:SP_LONG/Alpwil', 'tp:SP_LONG/Bachtal', 'sig:SP_LONG/S1']);
+      expect(signal('sig:SP_LONG/S1').location).toBe(120000);
     });
 
     it('ignores a location that is negative or not a number', () => {
@@ -1552,29 +1620,33 @@ describe('WorkspaceStore', () => {
     });
   });
 
-  describe('dragging a JourneyPoint', () => {
+  describe('dragging a JourneyPoint inside its SegmentProfile', () => {
     beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
 
     function keys(): string[] {
       return store.journeyPoints().map((candidate) => candidate.key);
     }
 
-    it('puts a Signal at the midpoint of its new neighbours', async () => {
-      store.moveJourneyPoint('sig:SP_LONG/S2', 2);
+    it('gives the dragged Signal the location slot it was dropped into, and shifts the one between', async () => {
+      expect(store.moveJourneyPoint('sig:SP_LONG/S2', 2)).toBeUndefined();
 
-      expect(keys().slice(0, 4)).toEqual([
+      expect(keys().slice(0, 5)).toEqual([
         'tp:SP_LONG/Alpwil',
         'sig:SP_LONG/S1',
         'sig:SP_LONG/S2',
         'tp:SP_LONG/Bachtal',
+        'sig:SP_LONG/S3',
       ]);
-      expect(signal('sig:SP_LONG/S2').location).toBe(60000);
-      expect(await exported('SFERA_SP_LONG.xml')).toContain(
-        '<Signal_ID signal_ID_Physical="S2" location="60000"/>',
-      );
+      expect(signal('sig:SP_LONG/S2').location).toBe(120000);
+      expect(servicePoint('tp:SP_LONG/Bachtal').location).toBe(240000);
+      const segmentProfile = await exported('SFERA_SP_LONG.xml');
+      expect(segmentProfile).toContain('<Signal_ID signal_ID_Physical="S2" location="120000.0"/>');
+      expect(segmentProfile).toContain('<TimingPoint TP_ID="Bachtal" location="240000.0">');
+      expect(segmentProfile).toMatch(/TP_ID="Gleisdreieck"[\s\S]*TP_ID="Bachtal"/);
+      expect(segmentProfile).toContain('SP_Length="250000"');
     });
 
-    it('replaces a typed location of a Service Point and shifts its TAF_TAP_Location', async () => {
+    it('replaces a typed location: the dragged Service Point takes the slot, the one between takes the typed one', async () => {
       store.setLocation('tp:SP_LONG/Alpwil', 50);
       store.moveJourneyPoint('tp:SP_LONG/Alpwil', 2);
 
@@ -1584,26 +1656,55 @@ describe('WorkspaceStore', () => {
         'tp:SP_LONG/Alpwil',
         'sig:SP_LONG/S2',
       ]);
-      expect(servicePoint('tp:SP_LONG/Alpwil').location).toBe(180000);
+      expect(servicePoint('tp:SP_LONG/Alpwil').location).toBe(120000);
+      expect(servicePoint('tp:SP_LONG/Bachtal').location).toBe(50);
       expect(await exported('SFERA_SP_LONG.xml')).toContain(
-        'startLocation="180000" endLocation="180000"',
+        'startLocation="120000.0" endLocation="120000.0"',
       );
     });
 
-    it('takes the midpoint to the end of the SegmentProfile below its last JourneyPoint', () => {
+    it('takes the slot of the last JourneyPoint when dropped below it, and leaves SP_Length as it is', async () => {
       store.moveJourneyPoint('tp:SP_SHORT/Bachtal', 7);
 
-      expect(keys().at(-1)).toBe('tp:SP_SHORT/Bachtal');
-      expect(servicePoint('tp:SP_SHORT/Bachtal').location).toBe(900);
+      expect(keys().slice(5)).toEqual([
+        'sig:SP_SHORT/S1',
+        'tp:SP_SHORT/Chilchberg',
+        'tp:SP_SHORT/Bachtal',
+      ]);
+      expect(servicePoint('tp:SP_SHORT/Bachtal').location).toBe(800);
+      expect(servicePoint('tp:SP_SHORT/Chilchberg').location).toBe(500);
+      expect(store.segmentBoundaries()[2].length).toBe('1000');
+      const segmentProfile = await exported('SFERA_SP_SHORT.xml');
+      expect(segmentProfile).toMatch(/TP_ID="Chilchberg"[\s\S]*TP_ID="Bachtal"/);
+      expect(segmentProfile).toContain('startLocation="700.0" endLocation="900.0"');
+      expect(await exported('SFERA_JP_TEST.xml')).toMatch(
+        /TP_ID="Chilchberg"[\s\S]*Skipped_Stopping_Point/,
+      );
     });
 
-    it('changes nothing when the drop would put the JourneyPoint in another SegmentProfile', async () => {
-      const before = await exported('SFERA_SP_SHORT.xml');
+    it('separates a tie at 0 that the dragged Signal lands in, and raises SP_Length only to the locations it writes', async () => {
+      store.clear();
+      await upload([JP_KALTBRUNN, SP_KALTBRUNN]);
+      expect(keys()).toEqual([
+        'tp:2029_24_Kaltbrunn/Kaltbrunn',
+        'sig:2029_24_Kaltbrunn/B3',
+        'sig:2029_24_Kaltbrunn/G825',
+      ]);
 
-      store.moveJourneyPoint('tp:SP_SHORT/Bachtal', 5);
+      store.moveJourneyPoint('sig:2029_24_Kaltbrunn/G825', 1);
 
-      expect(servicePoint('tp:SP_SHORT/Bachtal')).toMatchObject({ segmentIndex: 2, location: 500 });
-      expect(await exported('SFERA_SP_SHORT.xml')).toBe(before);
+      expect(keys()).toEqual([
+        'tp:2029_24_Kaltbrunn/Kaltbrunn',
+        'sig:2029_24_Kaltbrunn/G825',
+        'sig:2029_24_Kaltbrunn/B3',
+      ]);
+      expect(signal('sig:2029_24_Kaltbrunn/G825').location).toBe(4985);
+      expect(signal('sig:2029_24_Kaltbrunn/B3').location).toBe(9970);
+      // B3 shifts into the slot at 9970, which the file's SP_Length of 3400 did not cover.
+      expect(store.segmentBoundaries()[0].length).toBe('9970.0');
+      const segmentProfile = await exported('SFERA_SP_KALTBRUNN.xml');
+      expect(segmentProfile).toContain('<TimingPoint TP_ID="Kaltbrunn" location="0">');
+      expect(segmentProfile).toMatch(/signal_ID_Physical="G825"[\s\S]*signal_ID_Physical="B3"/);
     });
   });
 
@@ -1697,7 +1798,7 @@ describe('WorkspaceStore', () => {
           '            </TAF_TAP_LocationReference>',
           '        </TimingPoint>',
           '',
-          `        <TimingPoint TP_ID="${id}" location="180000">`,
+          `        <TimingPoint TP_ID="${id}" location="180000.0">`,
           '            <TAF_TAP_LocationReference>',
           '                <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>',
           '                <teltsi_LocationPrimaryCode>00003</teltsi_LocationPrimaryCode>',
@@ -1711,7 +1812,7 @@ describe('WorkspaceStore', () => {
         [
           '        </TAF_TAP_Location>',
           '',
-          '        <TAF_TAP_Location startEndQualifier="StartsEnds" startLocation="180000" endLocation="180000" TAF_TAP_location_abbreviation="ND">',
+          '        <TAF_TAP_Location startEndQualifier="StartsEnds" startLocation="180000.0" endLocation="180000.0" TAF_TAP_location_abbreviation="ND">',
           '            <TAF_TAP_LocationIdent>',
           '                <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>',
           '                <teltsi_LocationPrimaryCode>00003</teltsi_LocationPrimaryCode>',
@@ -1771,7 +1872,7 @@ describe('WorkspaceStore', () => {
           '        </Signal>',
           '',
           '        <Signal>',
-          `            <Signal_ID signal_ID_Physical="${id}" location="400"/>`,
+          `            <Signal_ID signal_ID_Physical="${id}" location="400.0"/>`,
           '            <SignalFunction>block</SignalFunction>',
           '            <SignalFunction>entry</SignalFunction>',
           '            <SignalPhysicalCharacteristics visualIdentifier="D400"/>',
@@ -1790,7 +1891,7 @@ describe('WorkspaceStore', () => {
         (await exported('SFERA_SP_SHORT.xml')) + (await exported('SFERA_SP_LONG.xml'));
       expect(segmentProfiles).not.toContain('visualIdentifier=""');
       expect(segmentProfiles).toContain(
-        'startLocation="180000" endLocation="180000">\n            <TAF_TAP_LocationIdent>',
+        'startLocation="180000.0" endLocation="180000.0">\n            <TAF_TAP_LocationIdent>',
       );
       expect(segmentProfiles).not.toContain('<teltsi_PrimaryLocationName></');
     });
@@ -1856,7 +1957,7 @@ describe('WorkspaceStore', () => {
         [
           '    </SP_Zone>',
           '    <SP_Points>',
-          `        <TimingPoint TP_ID="${id}" location="500">`,
+          `        <TimingPoint TP_ID="${id}" location="500.0">`,
         ].join('\n'),
       );
       expect(await exported('SP.xml')).toContain(
@@ -1870,7 +1971,7 @@ describe('WorkspaceStore', () => {
       );
     });
 
-    it('refuses the first JourneyPoint when the first SegmentProfile has no valid SP_Length', async () => {
+    it('gives a first SegmentProfile without a valid SP_Length one, from its first JourneyPoint', async () => {
       const segmentProfile = (id: string, length: string) =>
         new File(
           [`<SegmentProfile SP_ID="${id}" SP_VersionMajor="1" SP_VersionMinor="0"${length}/>`],
@@ -1887,12 +1988,262 @@ describe('WorkspaceStore', () => {
         segmentProfile('SP_B', ' SP_Length="1000"'),
       ]);
 
+      expect(store.previewAdd(0)).toEqual({ segmentProfileId: 'SP_A', location: 500 });
+      addedKey(store.addJourneyPoint(neudorf, 0));
+
+      expect(store.journeyPoints()).toMatchObject([{ segmentProfileId: 'SP_A', location: 500 }]);
+      expect(await exported('SP_A.xml')).toContain('SP_Length="500.0"');
+    });
+
+    it('refuses an add without a SegmentProfile', async () => {
+      await upload([new File(['<JourneyProfile/>'], 'JP.xml')]);
+
       expect(store.previewAdd(0)).toBeUndefined();
       expect(store.addJourneyPoint(neudorf, 0)).toEqual({
         ok: false,
         refusal: { reason: 'noPlace' },
       });
-      expect(store.journeyPoints()).toEqual([]);
+    });
+
+    it('puts a Service Point added above a first one at 0 at 0, and spreads the tied group below it', async () => {
+      expect(store.previewAdd(0)).toEqual({ segmentProfileId: 'SP_LONG', location: 0 });
+
+      const key = addedKey(store.addJourneyPoint(neudorf, 0));
+
+      expect(store.journeyPoints().slice(0, 3)).toMatchObject([
+        { key, location: 0 },
+        { key: 'tp:SP_LONG/Alpwil', location: 40000 },
+        { key: 'sig:SP_LONG/S1', location: 80000 },
+      ]);
+      const segmentProfile = await exported('SFERA_SP_LONG.xml');
+      expect(segmentProfile).toContain('<TimingPoint TP_ID="Alpwil" location="40000.0">');
+      expect(segmentProfile).toContain(
+        'startLocation="40000.0" endLocation="40000.0" TAF_TAP_location_abbreviation="AW"',
+      );
+      expect(segmentProfile).toContain('<Signal_ID signal_ID_Physical="S1" location="80000.0"/>');
+      expect(segmentProfile).toMatch(
+        new RegExp(`TP_ID="${key.replace('tp:SP_LONG/', '')}"[\\s\\S]*TP_ID="Alpwil"`),
+      );
+      expect(segmentProfile).toContain('SP_Length="250000"');
+    });
+
+    it('grows SP_Length for a Signal added below a last JourneyPoint at SP_Length', async () => {
+      store.setLocation('tp:SP_SHORT/Chilchberg', 1000);
+      expect(store.previewAdd(8)).toEqual({ segmentProfileId: 'SP_SHORT', location: 1350 });
+
+      const key = addedKey(
+        store.addJourneyPoint({ kind: 'signal', signalName: 'E', functions: [] }, 8),
+      );
+
+      expect(store.journeyPoints().at(-1)).toMatchObject({ key, location: 1350 });
+      expect(servicePoint('tp:SP_SHORT/Chilchberg').location).toBe(1000);
+      expect(store.segmentBoundaries()[2].length).toBe('1350.0');
+      expect(await exported('SFERA_SP_SHORT.xml')).toContain('SP_Length="1350.0"');
+    });
+
+    it('first raises SP_Length to the largest location in the file, then places the JourneyPoint', async () => {
+      store.clear();
+      await upload([JP_KALTBRUNN, SP_KALTBRUNN]);
+      expect(store.previewAdd(3)).toEqual({
+        segmentProfileId: '2029_24_Kaltbrunn',
+        location: 10065,
+      });
+
+      const key = addedKey(
+        store.addJourneyPoint({ kind: 'signal', signalName: 'H', functions: ['block'] }, 3),
+      );
+
+      expect(store.journeyPoints().at(-1)).toMatchObject({ key, location: 10065 });
+      expect(store.segmentBoundaries()[0].length).toBe('10160.0');
+      const segmentProfile = await exported('SFERA_SP_KALTBRUNN.xml');
+      expect(segmentProfile).toContain('SP_Length="10160.0"');
+      expect(segmentProfile).toContain('<Signal_ID signal_ID_Physical="G825" location="9970"/>');
+    });
+  });
+
+  describe('moving a JourneyPoint to another SegmentProfile', () => {
+    beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
+
+    function keys(): string[] {
+      return store.journeyPoints().map((candidate) => candidate.key);
+    }
+
+    it('moves a Service Point down with its TimingPoint, TAF_TAP_Location and constraint, into the gap it was dropped in', async () => {
+      expect(store.moveJourneyPoint('tp:SP_LONG/Alpwil', 5)).toBeUndefined();
+
+      expect(keys()).toEqual([
+        'sig:SP_LONG/S1',
+        'tp:SP_LONG/Bachtal',
+        'sig:SP_LONG/S2',
+        'sig:SP_LONG/S3',
+        'sig:SP_SHORT/S1',
+        'tp:SP_SHORT/Alpwil',
+        'tp:SP_SHORT/Bachtal',
+        'tp:SP_SHORT/Chilchberg',
+      ]);
+      expect(servicePoint('tp:SP_SHORT/Alpwil')).toMatchObject({
+        location: 400,
+        name: 'Alpwil',
+        abbreviation: 'AW',
+        stopSkipPass: 'Stopping_Point',
+        tafTapLocationFound: true,
+      });
+      const long = await exported('SFERA_SP_LONG.xml');
+      expect(long).not.toContain('TP_ID="Alpwil"');
+      expect(long).not.toContain('<teltsi_PrimaryLocationName>Alpwil</teltsi_PrimaryLocationName>');
+      expect(long).toContain('<TimingPoint TP_ID="Gleisdreieck" location="130000">');
+      expect(long).toContain('SP_Length="250000"');
+      const short = await exported('SFERA_SP_SHORT.xml');
+      expect(short).toContain(
+        [
+          '    <SP_Points>',
+          '        <TimingPoint TP_ID="Alpwil" location="400.0">',
+          '            <TAF_TAP_LocationReference>',
+          '                <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>',
+          '                <teltsi_LocationPrimaryCode>00001</teltsi_LocationPrimaryCode>',
+          '            </TAF_TAP_LocationReference>',
+          '        </TimingPoint>',
+          '        <TimingPoint TP_ID="Bachtal" location="500">',
+        ].join('\n'),
+      );
+      expect(short).toContain(
+        [
+          '        </TAF_TAP_Location>',
+          '',
+          '        <TAF_TAP_Location startEndQualifier="StartsEnds" startLocation="400.0" endLocation="400.0" TAF_TAP_location_abbreviation="AW" TAF_TAP_location_type="station">',
+        ].join('\n'),
+      );
+      const journeyProfile = await exported('SFERA_JP_TEST.xml');
+      expect(journeyProfile).toMatch(
+        /SP_ID="SP_SHORT"[\s\S]*TP_ID="Alpwil"[\s\S]*Skipped_Stopping_Point[\s\S]*TP_ID="Chilchberg"/,
+      );
+      expect(journeyProfile).toMatch(
+        /SP_ID="SP_LONG"[\s\S]*TP_ID="Bachtal"[\s\S]*SP_ID="SP_MISSING"/,
+      );
+      expect(journeyProfile.match(/TP_ID="Alpwil"/g)).toHaveLength(1);
+    });
+
+    it('moves a Service Point up, where the Redistribution makes room, and the source SP_Length follows its last JourneyPoint', async () => {
+      expect(store.moveJourneyPoint('tp:SP_SHORT/Chilchberg', 4)).toBeUndefined();
+
+      expect(keys()).toEqual([
+        'tp:SP_LONG/Alpwil',
+        'sig:SP_LONG/S1',
+        'tp:SP_LONG/Bachtal',
+        'sig:SP_LONG/S2',
+        'tp:SP_LONG/Chilchberg',
+        'sig:SP_LONG/S3',
+        'sig:SP_SHORT/S1',
+        'tp:SP_SHORT/Bachtal',
+      ]);
+      expect(servicePoint('tp:SP_LONG/Chilchberg').location).toBe(245000);
+      expect(signal('sig:SP_LONG/S3').location).toBe(250000);
+      expect(store.segmentBoundaries().map((boundary) => boundary.length)).toEqual([
+        '250000',
+        undefined,
+        '700.0',
+      ]);
+      const long = await exported('SFERA_SP_LONG.xml');
+      expect(long).toMatch(
+        /TP_ID="Gleisdreieck" location="130000"[\s\S]*TP_ID="Chilchberg" location="245000.0"/,
+      );
+      expect(long).toContain('<Signal_ID signal_ID_Physical="S3" location="250000.0"/>');
+      expect(await exported('SFERA_JP_TEST.xml')).toMatch(
+        /TP_ID="Ghost"[\s\S]*TP_ID="Chilchberg"[\s\S]*TrainCharacteristicsRef/,
+      );
+    });
+
+    it('moves a Signal with its Signal element', async () => {
+      expect(store.moveJourneyPoint('sig:SP_LONG/S2', 7)).toBeUndefined();
+
+      expect(keys().slice(4)).toEqual([
+        'sig:SP_SHORT/S1',
+        'tp:SP_SHORT/Bachtal',
+        'tp:SP_SHORT/Chilchberg',
+        'sig:SP_SHORT/S2',
+      ]);
+      expect(signal('sig:SP_SHORT/S2')).toMatchObject({
+        location: 900,
+        signalName: 'B240',
+        functions: ['block', 'distantOrRepeater'],
+      });
+      expect(await exported('SFERA_SP_LONG.xml')).not.toContain('S2');
+      expect(await exported('SFERA_SP_SHORT.xml')).toContain(
+        [
+          '        </Signal>',
+          '',
+          '        <Signal>',
+          '            <Signal_ID signal_ID_Physical="S2" location="900.0"/>',
+          '            <SignalFunction>block</SignalFunction>',
+          '            <SignalFunction>distantOrRepeater</SignalFunction>',
+          '            <SignalPhysicalCharacteristics visualIdentifier="B240"/>',
+          '        </Signal>',
+          '    </SP_Points>',
+        ].join('\n'),
+      );
+    });
+
+    it('moves a Signal up, and the source SP_Length shrinks by the end gap it had', async () => {
+      store.moveJourneyPoint('sig:SP_LONG/S2', 7);
+
+      expect(store.moveJourneyPoint('sig:SP_SHORT/S2', 3)).toBeUndefined();
+
+      expect(keys()).toEqual([
+        'tp:SP_LONG/Alpwil',
+        'sig:SP_LONG/S1',
+        'tp:SP_LONG/Bachtal',
+        'sig:SP_LONG/S2',
+        'sig:SP_LONG/S3',
+        'sig:SP_SHORT/S1',
+        'tp:SP_SHORT/Bachtal',
+        'tp:SP_SHORT/Chilchberg',
+      ]);
+      expect(signal('sig:SP_LONG/S2').location).toBe(180000);
+      expect(store.segmentBoundaries()[2].length).toBe('900.0');
+      const long = await exported('SFERA_SP_LONG.xml');
+      expect(long).toMatch(
+        /signal_ID_Physical="S1"[\s\S]*signal_ID_Physical="S2" location="180000.0"[\s\S]*signal_ID_Physical="S3"/,
+      );
+      expect(await exported('SFERA_SP_SHORT.xml')).not.toContain('S2');
+    });
+
+    it('refuses a Service Point whose TP_ID the target already has, and changes nothing', async () => {
+      const before = [await exported('SFERA_SP_LONG.xml'), await exported('SFERA_JP_TEST.xml')];
+
+      expect(store.moveJourneyPoint('tp:SP_LONG/Bachtal', 6)).toEqual({
+        reason: 'timingPointIdInUse',
+        segmentProfileId: 'SP_SHORT',
+        value: 'Bachtal',
+      });
+
+      expect(servicePoint('tp:SP_LONG/Bachtal').location).toBe(120000);
+      expect([await exported('SFERA_SP_LONG.xml'), await exported('SFERA_JP_TEST.xml')]).toEqual(
+        before,
+      );
+    });
+
+    it('refuses a Service Point whose location code the target already has', async () => {
+      store.setTimingPointId('tp:SP_LONG/Bachtal', 'Bachtal2');
+      const before = await exported('SFERA_SP_SHORT.xml');
+
+      expect(store.moveJourneyPoint('tp:SP_LONG/Bachtal2', 6)).toEqual({
+        reason: 'locationCodeInUse',
+        segmentProfileId: 'SP_SHORT',
+        value: 'CH 00002',
+      });
+
+      expect(await exported('SFERA_SP_SHORT.xml')).toBe(before);
+    });
+
+    it('refuses a Signal whose physical signal id the target already has', async () => {
+      expect(store.moveJourneyPoint('sig:SP_SHORT/S1', 0)).toEqual({
+        reason: 'signalIdInUse',
+        segmentProfileId: 'SP_LONG',
+        value: 'S1',
+      });
+
+      expect(signal('sig:SP_SHORT/S1').location).toBe(300);
+      expect(await exported('SFERA_SP_SHORT.xml')).toBe(joinStartTags(shortSegment));
     });
   });
 
@@ -2243,6 +2594,35 @@ describe('WorkspaceStore', () => {
       );
       expect(await exported('SFERA_SP_SHORT.xml')).toBe(joinStartTags(shortSegment));
       expect(await exported('SFERA_JP_TEST.xml')).toBe(joinStartTags(journeyProfile));
+    });
+
+    it('shrinks SP_Length to the new last location plus the end gap when the last JourneyPoint leaves', async () => {
+      store.deleteJourneyPoint('tp:SP_SHORT/Chilchberg');
+
+      expect(store.segmentBoundaries()[2].length).toBe('700.0');
+      expect(servicePoint('tp:SP_SHORT/Bachtal').location).toBe(500);
+      expect(await exported('SFERA_SP_SHORT.xml')).toContain('SP_Length="700.0"');
+    });
+
+    it('never shrinks SP_Length below the largest location of Unmodeled content', async () => {
+      store.clear();
+      await upload([JP_KALTBRUNN, SP_KALTBRUNN]);
+
+      store.deleteJourneyPoint('sig:2029_24_Kaltbrunn/G825');
+
+      expect(store.segmentBoundaries()[0].length).toBe('10160.0');
+      expect(signal('sig:2029_24_Kaltbrunn/B3').location).toBe(0);
+    });
+
+    it('keeps the SP_Length of an emptied SegmentProfile', () => {
+      store.deleteJourneyPoint('tp:SP_SHORT/Chilchberg');
+      store.deleteJourneyPoint('tp:SP_SHORT/Bachtal');
+      expect(store.segmentBoundaries()[2].length).toBe('500.0');
+
+      store.deleteJourneyPoint('sig:SP_SHORT/S1');
+
+      expect(keys()).toHaveLength(5);
+      expect(store.segmentBoundaries()[2].length).toBe('500.0');
     });
 
     it('keeps an emptied SP_Points', async () => {

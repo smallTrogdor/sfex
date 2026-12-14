@@ -28,6 +28,7 @@ import {
   type JourneyPointKind,
   type LocationCode,
   type LocationCodeRefusal,
+  type MoveRefusal,
   type SegmentBoundary,
   type TimingPointIdRefusal,
 } from '../../domain';
@@ -110,6 +111,8 @@ export class JourneyView {
   protected readonly foundKey = signal<string | undefined>(undefined);
   protected readonly locationCodeError = signal<string | undefined>(undefined);
   protected readonly timingPointIdError = signal<string | undefined>(undefined);
+  /** Why the last drop into another SegmentProfile was refused. The card went back to its place. */
+  protected readonly moveError = signal<string | undefined>(undefined);
 
   protected readonly adding = signal<AddStep | undefined>(undefined);
   protected readonly draft = signal<JourneyPointDraft | undefined>(undefined);
@@ -233,14 +236,18 @@ export class JourneyView {
     this.scrollTo(point.key);
   }
 
-  /** A JourneyPoint card carries its key. The ghost card carries nothing. */
+  /**
+   * A JourneyPoint card carries its key. The ghost card carries nothing. A refused move keeps its
+   * message until the next drop.
+   */
   protected drop(event: CdkDragDrop<unknown, unknown, string | undefined>): void {
     this.hoverGap.set(undefined);
     if (event.item.data === undefined) {
       this.gap.set(event.currentIndex);
       this.focusGhost();
     } else if (event.previousIndex !== event.currentIndex) {
-      this.store.moveJourneyPoint(event.item.data, event.currentIndex);
+      const refusal = this.store.moveJourneyPoint(event.item.data, event.currentIndex);
+      this.moveError.set(refusal && describeMoveRefusal(refusal));
     }
   }
 
@@ -400,6 +407,17 @@ export class JourneyView {
 /** The JourneyPoint type and label, such as "Service Point Bachtal". */
 function describe(point: JourneyPoint): string {
   return `${JOURNEY_POINT_KIND_LABELS[point.kind]} ${journeyPointLabel(point)}`;
+}
+
+function describeMoveRefusal({ reason, segmentProfileId, value }: MoveRefusal): string {
+  switch (reason) {
+    case 'timingPointIdInUse':
+      return `Not moved: the SegmentProfile ${segmentProfileId} already has a TimingPoint with the TP_ID ${value}.`;
+    case 'locationCodeInUse':
+      return `Not moved: the SegmentProfile ${segmentProfileId} already has the location code ${value}.`;
+    case 'signalIdInUse':
+      return `Not moved: the SegmentProfile ${segmentProfileId} already has a Signal with the physical signal id ${value}.`;
+  }
 }
 
 function describeTimingPointIdRefusal(refusal: TimingPointIdRefusal): string {

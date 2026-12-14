@@ -32,6 +32,9 @@
     </sbb-secondary-button>
     <p class="count">{{ servicePointCount() }} Service Points · {{ signalCount() }} Signals</p>
   </div>
+  @if (moveError(); as error) {
+    <p class="move-error" role="alert">{{ error }}</p>
+  }
 
   <div class="frame">
     <button

@@ -4,26 +4,36 @@ import {
   generateTimingPointId,
   NEW_SERVICE_POINT_COUNTRY,
   nextPrimaryLocationCode,
-  placeDrop,
+  redistribute,
   type JourneyPointDraft,
   type LocationCode,
   type LocationCodeRefusal,
+  type Redistribution,
 } from '../domain';
 import type { JourneyFiles } from './journey-files';
+import {
+  AFTER_SP_AREAS,
+  AFTER_SP_POINTS,
+  applyRedistribution,
+  ensureChild,
+  formatLocation,
+  insertionPoint,
+  locationFloor,
+  segmentLength,
+  SIGNAL,
+  TAF_TAP_LOCATION,
+  TIMING_POINT,
+  timingPointConstraints,
+} from './journey-locations';
 import { servicePointKey, signalKey, type IndexedJourneyPoint } from './journey-projection';
 import {
   allPoints,
-  children,
-  childText,
   firstChild,
+  locationCodes,
   lookUpJourney,
-  readLocationCode,
-  segmentLengths,
-  tafTapLocations,
-  timingPoints,
   type SegmentNodes,
 } from './sfera-xml-lookup';
-import { insertChild, insertTree, type XmlTree } from './xml-edit';
+import { insertTree, type XmlTree } from './xml-edit';
 
 /** Why an add was refused. `noPlace` means there is no SegmentProfile to add to. */
 export type AddRefusal = LocationCodeRefusal | { readonly reason: 'noPlace' };
@@ -32,55 +42,47 @@ export type AddResult =
   | { readonly ok: true; readonly key: string }
   | { readonly ok: false; readonly refusal: AddRefusal };
 
-/** Where a JourneyPoint added at a gap lands. */
+/** Where a JourneyPoint added at a gap lands, and what the Redistribution does to the others. */
 export interface AddPlace {
   readonly segment: SegmentNodes;
-  readonly location: number;
+  /** The JourneyPoints of the SegmentProfile in Journey order, without the new one. */
+  readonly others: readonly IndexedJourneyPoint[];
+  /** The position of the new JourneyPoint among them. */
+  readonly index: number;
+  readonly redistribution: Redistribution;
+}
+
+/** The location the new JourneyPoint gets. */
+export function addedLocation({ index, redistribution }: AddPlace): number {
+  return redistribution.locations[index];
 }
 
 type ServicePointDraft = Extract<JourneyPointDraft, { kind: 'servicePoint' }>;
 type SignalDraft = Extract<JourneyPointDraft, { kind: 'signal' }>;
 
-// The children that the XSD sequences put after the element being added.
-const AFTER_SP_POINTS = ['SP_Areas', 'SP_Characteristics', 'SP_ContextInformation', 'SP_NextSP'];
-const AFTER_SP_AREAS = AFTER_SP_POINTS.slice(1);
-const AFTER_TIMING_POINTS = [
-  'Signal',
-  'BaliseGroup',
-  'VirtualBalise',
-  'UnprotectedLevelCrossingStop',
-  'NetworkSpecificPoint',
-];
-const AFTER_SIGNALS = AFTER_TIMING_POINTS.slice(1);
-const AFTER_TAF_TAP_LOCATIONS = [
-  'GuardRails',
-  'BatteryChargingArea',
-  'NoAdvicePresentedToDriver',
-  'NetworkSpecificArea',
-];
-const AFTER_TIMING_POINT_CONSTRAINTS = [
-  'TemporaryConstraints',
-  'TemporarySignalConstraints',
-  'TrainCharacteristicsRef',
-  'ChangeReason',
-  'JP_ContextInformation',
-];
-
-/** Gap n sits above JourneyPoint n of the Journey view, so the last gap is below the last one. */
+/**
+ * Gap n sits above JourneyPoint n of the Journey view, so the last gap is below the last one. The
+ * new JourneyPoint joins the SegmentProfile of the JourneyPoint above the gap, or of the one
+ * below it at the top. Without JourneyPoints, only the first SegmentProfile may take it.
+ */
 export function placeAtGap(
   files: JourneyFiles,
   entries: readonly IndexedJourneyPoint[],
   gap: number,
 ): AddPlace | undefined {
-  const segments = lookUpJourney(files);
-  // Without JourneyPoints, only the first SegmentProfile may take the new one.
-  const target = placeDrop(
-    entries[gap - 1]?.point,
-    entries[gap]?.point,
-    segmentLengths(entries.length > 0 ? segments : segments.slice(0, 1)),
+  const segment = entries[gap - 1]?.segment ?? entries[gap]?.segment ?? lookUpJourney(files)[0];
+  if (!segment) {
+    return undefined;
+  }
+  const others = entries.filter((entry) => entry.segment === segment);
+  const index = others.filter((entry) => entries.indexOf(entry) < gap).length;
+  const redistribution = redistribute(
+    others.map((entry) => entry.point.location),
+    segmentLength(segment.segmentProfile),
+    locationFloor(segment),
+    { kind: 'add', index },
   );
-  const segment = segments.find((candidate) => candidate.segmentIndex === target?.segmentIndex);
-  return target && segment ? { segment, location: target.location } : undefined;
+  return { segment, others, index, redistribution };
 }
 
 /**
@@ -115,8 +117,10 @@ export function addJourneyPoint(
     return { ok: false, refusal: { reason: 'noPlace' } };
   }
   const segmentProfileId = place.segment.segmentProfile.getAttribute('SP_ID') ?? '';
+  const at = { segment: place.segment, location: addedLocation(place) };
   if (draft.kind === 'signal') {
-    return { ok: true, key: signalKey(segmentProfileId, addSignal(draft, files, place, random)) };
+    applyRedistribution(place.segment, place.others, place.redistribution, place.index);
+    return { ok: true, key: signalKey(segmentProfileId, addSignal(draft, files, at, random)) };
   }
   const code = completeLocationCode(draft);
   if (!code) {
@@ -130,17 +134,24 @@ export function addJourneyPoint(
   if (conflict) {
     return { ok: false, refusal: { reason: 'locationCodeInUse', usedBy: conflict.usedBy } };
   }
+  applyRedistribution(place.segment, place.others, place.redistribution, place.index);
   return {
     ok: true,
-    key: servicePointKey(segmentProfileId, addServicePoint(draft, code, files, place, random)),
+    key: servicePointKey(segmentProfileId, addServicePoint(draft, code, files, at, random)),
   };
+}
+
+/** The SegmentProfile and location a new JourneyPoint is inserted at. */
+interface InsertAt {
+  readonly segment: SegmentNodes;
+  readonly location: number;
 }
 
 function addServicePoint(
   draft: ServicePointDraft,
   code: LocationCode,
   files: JourneyFiles,
-  { segment, location }: AddPlace,
+  { segment, location }: InsertAt,
   random: () => number,
 ): string {
   // A generated id is unique in the whole Journey, although it only has to be per SegmentProfile.
@@ -149,7 +160,7 @@ function addServicePoint(
     random,
     allPoints(files, 'TimingPoint').map((timingPoint) => timingPoint.getAttribute('TP_ID')),
   );
-  const at = String(location);
+  const at = formatLocation(location);
   const codeTrees: XmlTree[] = [
     { name: 'teltsi_CountryCodeISO', text: code.countryCode },
     { name: 'teltsi_LocationPrimaryCode', text: code.primaryLocationCode },
@@ -165,7 +176,7 @@ function addServicePoint(
       attributes: { TP_ID: id, location: at },
       children: [{ name: 'TAF_TAP_LocationReference', children: codeTrees }],
     },
-    firstAfter(points, 'TimingPoint', timingPointLocation, location, AFTER_TIMING_POINTS),
+    insertionPoint(points, TIMING_POINT, location),
   );
 
   const areas = ensureChild(segment.segmentProfile, 'SP_Areas', AFTER_SP_AREAS);
@@ -189,22 +200,9 @@ function addServicePoint(
         },
       ],
     },
-    firstAfter(
-      areas,
-      'TAF_TAP_Location',
-      (area) => Number(area.getAttribute('startLocation') ?? NaN),
-      location,
-      AFTER_TAF_TAP_LOCATIONS,
-    ),
+    insertionPoint(areas, TAF_TAP_LOCATION, location),
   );
 
-  const constrainedLocation = (constraint: Element) => {
-    const reference = firstChild(firstChild(constraint, 'TimingPointReference'), 'TP_ID_Reference');
-    const timingPoint = children(points, 'TimingPoint').find(
-      (candidate) => candidate.getAttribute('TP_ID') === reference?.getAttribute('TP_ID'),
-    );
-    return timingPoint ? timingPointLocation(timingPoint) : NaN;
-  };
   insertTree(
     segment.reference,
     {
@@ -217,13 +215,7 @@ function addServicePoint(
         },
       ],
     },
-    firstAfter(
-      segment.reference,
-      'TimingPointConstraints',
-      constrainedLocation,
-      location,
-      AFTER_TIMING_POINT_CONSTRAINTS,
-    ),
+    insertionPoint(segment.reference, timingPointConstraints(segment.segmentProfile), location),
   );
   return id;
 }
@@ -231,7 +223,7 @@ function addServicePoint(
 function addSignal(
   draft: SignalDraft,
   files: JourneyFiles,
-  { segment, location }: AddPlace,
+  { segment, location }: InsertAt,
   random: () => number,
 ): string {
   const id = uniqueId(
@@ -248,7 +240,10 @@ function addSignal(
     {
       name: 'Signal',
       children: [
-        { name: 'Signal_ID', attributes: { signal_ID_Physical: id, location: String(location) } },
+        {
+          name: 'Signal_ID',
+          attributes: { signal_ID_Physical: id, location: formatLocation(location) },
+        },
         ...draft.functions.map((value) => ({ name: 'SignalFunction', text: value })),
         ...(signalName
           ? [
@@ -260,37 +255,9 @@ function addSignal(
           : []),
       ],
     },
-    firstAfter(
-      points,
-      'Signal',
-      (signal) => Number(firstChild(signal, 'Signal_ID')?.getAttribute('location') ?? NaN),
-      location,
-      AFTER_SIGNALS,
-    ),
+    insertionPoint(points, SIGNAL, location),
   );
   return id;
-}
-
-/** The first sibling of the same name at a greater location, or else the first later sibling. */
-function firstAfter(
-  parent: Element,
-  name: string,
-  locationOf: (sibling: Element) => number,
-  location: number,
-  later: readonly string[],
-): Element | undefined {
-  return children(parent).find(
-    (child) =>
-      (child.localName === name && locationOf(child) > location) || later.includes(child.localName),
-  );
-}
-
-function ensureChild(parent: Element, name: string, later: readonly string[]): Element {
-  return firstChild(parent, name) ?? insertChild(parent, name, later);
-}
-
-function timingPointLocation(timingPoint: Element): number {
-  return Number(timingPoint.getAttribute('location') ?? NaN);
 }
 
 function uniqueId(
@@ -303,24 +270,4 @@ function uniqueId(
     id = generate(random);
   }
   return id;
-}
-
-/** Every location code in one SegmentProfile, with the name of what uses it. */
-function locationCodes(segmentProfile: Element): (LocationCode & { readonly usedBy: string })[] {
-  return [
-    ...tafTapLocations(segmentProfile).map((area) => {
-      const ident = firstChild(area, 'TAF_TAP_LocationIdent');
-      const code = readLocationCode(ident);
-      return {
-        ...code,
-        usedBy:
-          childText(ident, 'teltsi_PrimaryLocationName') ??
-          `${code.countryCode} ${code.primaryLocationCode}`,
-      };
-    }),
-    ...timingPoints(segmentProfile).map((timingPoint) => ({
-      ...readLocationCode(firstChild(timingPoint, 'TAF_TAP_LocationReference')),
-      usedBy: timingPoint.getAttribute('TP_ID') ?? '',
-    })),
-  ];
 }
