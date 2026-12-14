@@ -1,0 +1,293 @@
+import { countedFor } from './counted';
+import type { Messages } from './en';
+
+const counted = countedFor('it');
+
+/** The JourneyPoint types as they stand at the start of a label and inside a sentence. */
+const KINDS = { servicePoint: 'Punto d’esercizio', signal: 'Segnale' };
+const KINDS_IN_SENTENCE = { servicePoint: 'punto d’esercizio', signal: 'segnale' };
+
+/**
+ * Every text of the workspace in Italian. Orario di marcia and the Signal functions are the
+ * words of das_client.
+ */
+export const it: Messages = {
+  common: {
+    cancel: 'Annulla',
+    createIt: 'Crea',
+    noJourneyLoaded: 'Nessun orario di marcia caricato. Carica o crea i suoi file in Esplora file.',
+    version: (version) => `Versione ${version}`,
+    errors: (count) => counted(count, 'errore', 'errori'),
+    warnings: (count) => counted(count, 'avviso', 'avvisi'),
+  },
+
+  terms: {
+    journeyPointKinds: KINDS,
+    stopSkipPass: {
+      Stopping_Point: 'Fermata',
+      Skipped_Stopping_Point: 'Fermata soppressa',
+      Passing_Point: 'Transito',
+    },
+    signalFunctions: {
+      entry: 'Segnale d’entrata',
+      exit: 'Segnale d’uscita',
+      intermediate: 'Segnale di settore',
+      block: 'Blocco',
+      protection: 'Segnale di protezione',
+      laneChange: 'Cambio di binario',
+    },
+  },
+
+  shell: {
+    language: 'Lingua',
+    views: 'Viste dell’area di lavoro',
+    fileExplorer: 'Esplora file',
+    journeyView: 'Vista dell’orario di marcia',
+    review: 'Verifica ed esporta',
+  },
+
+  fileExplorer: {
+    filesToUpload: 'File da caricare',
+    importTitle: 'Importa file',
+    importText:
+      'Parti dai tuoi file SFERA: file JourneyProfile, SegmentProfile, TrainCharacteristics, ' +
+      'RelatedTrainInformation e G2B_EventPayload singoli, oppure file SFERA_G2B_ReplyMessage e ' +
+      'SFERA_G2B_EventMessage. Puoi anche rilasciarli in un punto qualsiasi di questa vista. ' +
+      'Vedi che cosa fa ogni file prima che entri nell’orario di marcia.',
+    chooseFiles: 'Scegli file',
+    newJourney: 'Nuovo orario di marcia',
+    newJourneyText:
+      'Parti senza file. Crea un JourneyProfile, un TrainCharacteristics e i SegmentProfile ' +
+      'che ti servono.',
+    createJourney: 'Crea un orario di marcia',
+    warnings: 'Avvisi sull’orario di marcia',
+    uploadFiles: 'Carica file',
+    addJourneyFiles: 'Aggiungi file dell’orario di marcia',
+    clearTitle: 'Svuotare l’orario di marcia?',
+    clearText:
+      'Questo rimuove ogni file dell’orario di marcia e ogni modifica. Non si può annullare.',
+    clear: 'Svuota',
+
+    search: 'Cerca nei file dell’orario di marcia',
+    searchPlaceholder: 'Nome di un file dell’orario di marcia o del suo file sorgente',
+    uploadMore: 'Carica altri file',
+    createMore: 'Crea altri file',
+    clearJourney: 'Svuota l’orario di marcia',
+
+    missingSegmentProfiles: 'SegmentProfile mancanti',
+    createMissing: (spId) => `Crea il SegmentProfile mancante ${spId}`,
+    withProblems: (count) => `${count} con problemi`,
+    noFileMatches: 'Nessun file dell’orario di marcia corrisponde alla ricerca.',
+
+    closeDetails: 'Chiudi i dettagli',
+    type: 'Tipo',
+    sourceFile: 'File sorgente',
+    noSourceFile: 'Nessuno. Hai creato tu questo file.',
+    replaced: 'Sostituito',
+    replacedFile: (fileName, edited) => (edited ? `${fileName}, che aveva modifiche` : fileName),
+    problems: 'Problemi che Lint segnala in questo file',
+    problemOnLine: (line, message) => `Riga ${line}: ${message}`,
+    noProblems: 'Lint non segnala nulla in questo file.',
+    notChecked: 'Lint non ha potuto verificare questo file.',
+    xml: 'XML di questo file come viene esportato ora',
+  },
+
+  uploadPreview: {
+    counts: 'File di questo caricamento secondo ciò che succede loro',
+    countNew: (count) => counted(count, 'nuovo', 'nuovi'),
+    countReplace: (count) =>
+      `${count} ${count === 1 ? 'sostituisce' : 'sostituiscono'} un file dell’orario di marcia`,
+    countLost: (count) =>
+      `${count} ${count === 1 ? 'sostituisce' : 'sostituiscono'} un file dell’orario di marcia che hai modificato`,
+    countSkipped: (count) => counted(count, 'ignorato', 'ignorati'),
+    noFileLeft: 'In questo caricamento non resta alcun file.',
+    files: 'File di questo caricamento',
+    file: 'File',
+    type: 'Tipo',
+    size: 'Dimensione',
+    whatHappens: 'Che cosa succede',
+    remove: 'Rimuovi',
+    from: (sourceFile) => `da ${sourceFile}`,
+    removeFile: (sourceFile) => `Rimuovi ${sourceFile} da questo caricamento`,
+    note:
+      'Rimuovere una riga rimuove il suo file sorgente da questo caricamento, con ogni file ' +
+      'dell’orario di marcia che produce. I file ignorati non lasciano traccia dopo la conferma.',
+    confirm: (count) => `Aggiungi ${counted(count, 'file', 'file')} all’orario di marcia`,
+
+    isNew: 'Nuovo.',
+    replaces: (fileName) => `Sostituisce ${fileName}.`,
+    replacesEdited: (fileName) =>
+      `Sostituisce ${fileName}. Le tue modifiche a quel file vanno perse.`,
+    skippedNotWellFormed: 'Ignorato. Non è XML ben formato.',
+    skippedUnsupportedRoot: (root) => `Ignorato. La sua radice ${root} non è supportata.`,
+    skippedNoJourneyFiles: 'Ignorato. Non contiene file dell’orario di marcia.',
+    skippedErrorReply: (code) =>
+      code === undefined
+        ? 'Ignorato. La risposta segnala un errore.'
+        : `Ignorato. La risposta segnala l’errore ${code}.`,
+    skippedStatus: (status) => `Ignorato. Il suo stato è ${status}.`,
+    skippedReplacedBy: (fileName) => `Ignorato. ${fileName} di questo caricamento lo sostituisce.`,
+    renamed: (fileName, renamedFrom) =>
+      `Entra con il nome ${fileName}, perché un altro file dell’orario di marcia ha il nome ${renamedFrom}.`,
+    dropped: (elements) => `Elementi del messaggio tralasciati: ${elements}.`,
+    incompatibleVersion: (stated, followed) =>
+      `Il messaggio indica la versione SFERA ${stated}. Sfera Explorer segue SFERA ${followed}. ` +
+      'Una versione con un altro numero principale non è compatibile.',
+  },
+
+  addJourneyFiles: {
+    profiles: 'JourneyProfile e TrainCharacteristics',
+    hasJourneyProfile: 'L’orario di marcia ha un JourneyProfile, e ne contiene uno solo.',
+    referencesExisting: (count) =>
+      `Fa riferimento ai ${count} SegmentProfile dell’orario di marcia nell’ordine di caricamento, poi a quelli nuovi.`,
+    hasTrainCharacteristics: 'L’orario di marcia ha un TrainCharacteristics.',
+    length: 'SP_Length in m',
+    removeSegmentProfile: (spId) => `Rimuovi il SegmentProfile ${spId}`,
+    referenceAtEnd: 'Il JourneyProfile riceve alla fine un riferimento a ciascuno.',
+    addSegmentProfile: 'Aggiungi un SegmentProfile',
+    companies: 'Imprese',
+    imId: 'IM_ID della SP_Zone',
+    filesCreated: 'File che vengono creati',
+    nothingYet: 'Ancora niente. Scegli uno o più file.',
+    create: (count) => `Crea ${counted(count, 'file', 'file')}`,
+    refusedIncomplete: 'Compila ogni SP_Length e ogni ID.',
+    refusedJourneyProfileExists: 'L’orario di marcia ha già un JourneyProfile.',
+    refusedTrainCharacteristicsExists: 'L’orario di marcia ha già un TrainCharacteristics.',
+    refusedSegmentProfileExists: (spIds) =>
+      `Un SegmentProfile con la SP_ID ${spIds} e questa versione esiste già. ` +
+      'Cambia la SP_ID, così il nuovo file non ne sostituisce nessuno.',
+  },
+
+  review: {
+    checking: 'Lint verifica i file…',
+    lintFailed: 'Lint non ha potuto verificare i file.',
+    errorsInFiles: (errors, files) =>
+      `${counted(errors, 'errore', 'errori')} in ${counted(files, 'file', 'file')}.`,
+    noErrors: 'Lint non ha trovato errori.',
+    noChangesAtAll: 'Nessuna modifica.',
+    filesChanged: (changed, all) =>
+      `${changed} di ${all} file ${changed === 1 ? 'modificato' : 'modificati'}.`,
+    exportZip: 'Esporta file zip',
+    lintFailedNote:
+      'Lint non è stato eseguito, quindi i file non sono verificati. Puoi esportarli lo stesso.',
+    files: 'File dell’orario di marcia',
+    search: 'Cerca file',
+    searchPlaceholder: 'Nome del file',
+    filter: 'Filtra i file',
+    all: 'Tutti',
+    changed: 'Modificato',
+    errors: 'Errori',
+    noFileMatches: 'Nessun file corrisponde.',
+    file: 'File',
+    previousChange: 'Modifica precedente',
+    nextChange: 'Modifica successiva',
+    previousProblem: 'Problema precedente',
+    nextProblem: 'Problema successivo',
+    changesOf: (fileName) => `Modifiche di ${fileName}`,
+    noLines: 'Nessuna riga da mostrare.',
+    noChanges: 'Nessuna modifica.',
+    show: (fileName) => `Mostra ${fileName}`,
+    showUnchanged: (count) => `Mostra ${counted(count, 'riga invariata', 'righe invariate')}`,
+    errorOnLine: (line) => `Errore alla riga ${line}`,
+    warningOnLine: (line) => `Avviso alla riga ${line}`,
+    hint: 'Suggerimento:',
+  },
+
+  journeyView: {
+    search: 'Cerca punti d’esercizio e segnali',
+    searchPlaceholder:
+      'Nome, abbreviazione, codice di localizzazione, TP_ID o designazione del segnale',
+    add: 'Aggiungi',
+    count: (servicePoints, signals) =>
+      `${counted(servicePoints, 'punto d’esercizio', 'punti d’esercizio')} · ${counted(signals, 'segnale', 'segnali')}`,
+    segments: 'Segmenti',
+    empty: 'L’orario di marcia non ha punti d’esercizio né segnali da mostrare.',
+    list: 'Vista dell’orario di marcia',
+    segmentBoundary: (segmentProfileId) => `Limite di segmento ${segmentProfileId}`,
+    noJourneyPoints: 'nessun JourneyPoint',
+    notUploaded: 'non caricato',
+    ghost:
+      'Nuovo JourneyPoint. Le frecce su e giù lo spostano, Invio lo inserisce, Esc interrompe.',
+    landsIn: (segmentProfileId) => `Finisce in ${segmentProfileId}`,
+    moveUp: 'Sposta su',
+    moveDown: 'Sposta giù',
+    insert: 'Inserisci',
+    otherType: 'Altro tipo di JourneyPoint',
+    noSegmentProfile: 'L’orario di marcia non ha alcun SegmentProfile caricato a cui aggiungere.',
+    place: 'Posiziona nella vista dell’orario di marcia',
+    placeHint:
+      'Trascina la scheda tratteggiata, oppure mettila a fuoco e premi le frecce su e giù. ' +
+      'Invio la inserisce, Esc interrompe.',
+    abort: 'Interrompi',
+    editHint:
+      'Le modifiche si applicano mentre scrivi. La TP_ID, il codice di localizzazione e la ' +
+      'posizione si applicano con Invio o quando lasci il campo.',
+    deleteKind: (kind) => `Elimina il ${KINDS_IN_SENTENCE[kind]}`,
+    cannotBeUndone: 'Non si può annullare.',
+    delete: 'Elimina',
+
+    addJourneyPoint: 'Aggiungi un JourneyPoint',
+    newKind: (kind) => `Nuovo ${KINDS_IN_SENTENCE[kind]}`,
+    editing: (kind, label) => `${KINDS[kind]}: ${label}`,
+    noSignalName: '(senza designazione del segnale)',
+    unnamedServicePoint: 'Punto d’esercizio senza nome',
+    deleteQuestion: (kind, label) => `Eliminare il ${KINDS_IN_SENTENCE[kind]} ${label}?`,
+    deleted: (kind, label) => `${KINDS[kind]} ${label} eliminato`,
+    keptLocation: (locationCode, timingPointId, segmentProfileId) =>
+      `La località ${locationCode} resta, perché ${timingPointId} in ${segmentProfileId} la usa ancora.`,
+
+    notMovedTimingPointId: (segmentProfileId, timingPointId) =>
+      `Non spostato: il SegmentProfile ${segmentProfileId} ha già un TimingPoint con la TP_ID ${timingPointId}.`,
+    notMovedLocationCode: (segmentProfileId, locationCode) =>
+      `Non spostato: il SegmentProfile ${segmentProfileId} ha già il codice di localizzazione ${locationCode}.`,
+    notMovedSignalId: (segmentProfileId, signalId) =>
+      `Non spostato: il SegmentProfile ${segmentProfileId} ha già un Signal con l’ID fisico del segnale ${signalId}.`,
+    timingPointIdBlank: 'Una TP_ID non può essere vuota.',
+    timingPointIdInUse: (segmentProfileId) =>
+      `Il SegmentProfile ${segmentProfileId} usa già questa TP_ID.`,
+    locationCodeIncomplete:
+      'Un codice di localizzazione richiede un codice paese e un codice di localizzazione primario.',
+    locationCodeInUse: (locationCode, usedBy) =>
+      `${locationCode} è già il codice di localizzazione di ${usedBy}.`,
+
+    edit: (label) => `Modifica ${label}`,
+    kilometres: (values) => `Chilometro ${values.join(' e ')}`,
+
+    searchTypes: 'Cerca tipi di JourneyPoint',
+    addKind: (kind) => `Aggiungi un ${KINDS_IN_SENTENCE[kind]}`,
+    noTypeMatches: (query) => `Nessun tipo di JourneyPoint corrisponde a «${query}».`,
+    kindDescriptions: {
+      servicePoint:
+        'Un TimingPoint e una TAF_TAP_Location in un SegmentProfile, con fermata, fermata soppressa o transito',
+      signal: 'Un Signal in un SegmentProfile',
+    },
+  },
+
+  journeyPointForm: {
+    timingPointIdGenerated: 'La TP_ID viene generata quando inserisci il punto d’esercizio.',
+    signalIdGenerated: 'L’ID fisico del segnale viene generato quando inserisci il segnale.',
+    name: 'Nome',
+    abbreviation: 'Abbreviazione',
+    country: 'Paese',
+    primaryLocationCode: 'Codice di localizzazione primario',
+    stopSkipPass: 'Fermata, fermata soppressa o transito',
+    signalName: 'Designazione del segnale',
+    functions: 'Funzioni',
+    addFunction: 'Aggiungi una funzione',
+    kilometreReference: 'Chilometraggio',
+    kilometreInterpolated: 'Facoltativo. Se il campo resta vuoto, il chilometro viene interpolato.',
+    kilometreReferences: 'Chilometraggi',
+    addKilometre: 'Aggiungi un chilometro',
+    kilometreHint: 'Premi Invio per aggiungere un valore. Fai clic su un valore per modificarlo.',
+    occurs: (count) => `Compare ${count} volte in questo orario di marcia.`,
+    noTafTapLocation: (segmentProfileId) =>
+      `Il SegmentProfile ${segmentProfileId} non ha alcuna TAF_TAP_Location con questo codice ` +
+      'di localizzazione, quindi il nome e l’abbreviazione non si possono modificare.',
+    location: 'Posizione (m)',
+    locationHint: 'Metri dall’inizio del SegmentProfile. Determina l’ordine dell’orario di marcia.',
+    noReferencePointAtServicePoint: (segmentProfileId) =>
+      `${segmentProfileId} non ha alcun punto di riferimento in questo punto d’esercizio.`,
+    noReferencePointAtSignal: (segmentProfileId) =>
+      `${segmentProfileId} non ha alcun punto di riferimento in questo segnale.`,
+  },
+};

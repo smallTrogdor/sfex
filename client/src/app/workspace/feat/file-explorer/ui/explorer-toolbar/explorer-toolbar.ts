@@ -1,10 +1,12 @@
 import { Component, input, output } from '@angular/core';
 import { SbbTransparentButton, SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
+import { SbbIcon } from '@sbb-esta/lyne-angular/icon';
+import { injectMessages } from '../../../../util';
 
 /** The search and the three actions above the list of Journey files. */
 @Component({
-  imports: [SbbTransparentButton, SbbButton, SbbFormField, SbbSecondaryButton],
+  imports: [SbbTransparentButton, SbbButton, SbbFormField, SbbIcon, SbbSecondaryButton],
   selector: 'app-explorer-toolbar',
   styles: `
     :host {
@@ -18,28 +20,31 @@ import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
   `,
   template: `
     <sbb-form-field class="search" size="s">
-      <label for="file-search">Search the Journey files</label>
+      <sbb-icon slot="prefix" name="magnifying-glass-small" />
+      <label for="file-search">{{ m().fileExplorer.search }}</label>
       <input
         #search
         id="file-search"
         type="search"
-        placeholder="Name of a Journey file or of its Source file"
+        [placeholder]="m().fileExplorer.searchPlaceholder"
         [value]="query()"
         (input)="queryChange.emit(search.value)"
       />
     </sbb-form-field>
     <sbb-button size="s" icon-name="upload-small" (click)="upload.emit()">
-      Upload more files
+      {{ m().fileExplorer.uploadMore }}
     </sbb-button>
     <sbb-secondary-button size="s" icon-name="plus-small" (click)="create.emit()">
-      Create more files
+      {{ m().fileExplorer.createMore }}
     </sbb-secondary-button>
     <sbb-transparent-button size="s" icon-name="trash-small" (click)="clear.emit()">
-      Clear Journey
+      {{ m().fileExplorer.clearJourney }}
     </sbb-transparent-button>
   `,
 })
 export class ExplorerToolbar {
+  protected readonly m = injectMessages();
+
   readonly query = input.required<string>();
 
   readonly queryChange = output<string>();

@@ -10,12 +10,14 @@ import {
 import { SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
 import { SbbDivider } from '@sbb-esta/lyne-angular/divider';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
+import { SbbIcon } from '@sbb-esta/lyne-angular/icon';
 import { SbbNotification } from '@sbb-esta/lyne-angular/notification';
 import { SbbStatus } from '@sbb-esta/lyne-angular/status';
 import { SbbTag, SbbTagGroup } from '@sbb-esta/lyne-angular/tag';
 import { SbbTitle } from '@sbb-esta/lyne-angular/title';
 import { saveArchive, WorkspaceStore } from '../../data-access';
 import { diffLines, foldContext, type ReviewProblem } from '../../domain';
+import { injectMessages } from '../../util';
 import { ReviewDiff, type DiffItem } from './ui/review-diff';
 import { ReviewFileList, type ReviewListFile } from './ui/review-file-list';
 
@@ -44,6 +46,7 @@ const ROOT_NAMES = {
     SbbButton,
     SbbDivider,
     SbbFormField,
+    SbbIcon,
     SbbNotification,
     SbbSecondaryButton,
     SbbStatus,
@@ -57,6 +60,7 @@ const ROOT_NAMES = {
 })
 export class JourneyReview {
   private readonly store = inject(WorkspaceStore);
+  protected readonly m = injectMessages();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Whether the user sees this step. The files are compared with their Baselines only then. */

@@ -16,6 +16,7 @@ import {
   type JourneyPointKind,
   type StopSkipPass,
 } from '../../../../domain';
+import { injectMessages } from '../../../../util';
 
 /** Every field of a new JourneyPoint. Emits the draft after every change. */
 @Component({
@@ -54,18 +55,18 @@ import {
   `,
   template: `
     @if (kind() === 'servicePoint') {
-      <p class="note">The TP_ID is generated when you insert the Service Point.</p>
+      <p class="note">{{ m().journeyPointForm.timingPointIdGenerated }}</p>
       <sbb-form-field size="s">
-        <label for="new-service-point-name">Name</label>
+        <label for="new-service-point-name">{{ m().journeyPointForm.name }}</label>
         <input id="new-service-point-name" (input)="name.set(value($event))" />
       </sbb-form-field>
       <sbb-form-field size="s">
-        <label for="new-service-point-abbreviation">Abbreviation</label>
+        <label for="new-service-point-abbreviation">{{ m().journeyPointForm.abbreviation }}</label>
         <input id="new-service-point-abbreviation" (input)="abbreviation.set(value($event))" />
       </sbb-form-field>
       <div class="pair">
         <sbb-form-field size="s">
-          <label for="new-service-point-country">Country</label>
+          <label for="new-service-point-country">{{ m().journeyPointForm.country }}</label>
           <input
             id="new-service-point-country"
             [value]="countryCode()"
@@ -73,7 +74,7 @@ import {
           />
         </sbb-form-field>
         <sbb-form-field size="s">
-          <label for="new-service-point-code">Primary location code</label>
+          <label for="new-service-point-code">{{ m().journeyPointForm.primaryLocationCode }}</label>
           <input
             id="new-service-point-code"
             [value]="primaryLocationCode()"
@@ -87,49 +88,56 @@ import {
       <sbb-radio-button-group
         orientation="horizontal"
         size="s"
-        aria-label="Stop, skip or pass"
+        [attr.aria-label]="m().journeyPointForm.stopSkipPass"
         [value]="stopSkipPass()"
         (change)="stopSkipPass.set(value($event))"
       >
-        @for (option of stopSkipPassOptions; track option.value) {
-          <sbb-radio-button [value]="option.value">{{ option.label }}</sbb-radio-button>
+        @for (option of stopSkipPassOptions; track option) {
+          <sbb-radio-button [value]="option">{{ m().terms.stopSkipPass[option] }}</sbb-radio-button>
         }
       </sbb-radio-button-group>
       <ng-container [ngTemplateOutlet]="kilometreField" />
     } @else {
-      <p class="note">The physical signal id is generated when you insert the Signal.</p>
+      <p class="note">{{ m().journeyPointForm.signalIdGenerated }}</p>
       <sbb-form-field size="s">
-        <label for="new-signal-name">Signal name</label>
+        <label for="new-signal-name">{{ m().journeyPointForm.signalName }}</label>
         <input id="new-signal-name" (input)="signalName.set(value($event))" />
       </sbb-form-field>
-      <sbb-form-field size="s">
-        <label for="new-signal-functions">Functions</label>
-        <sbb-chip-group [value]="[...functions()]" (change)="readFunctions($event)">
-          <input
-            #functionInput
-            id="new-signal-functions"
-            placeholder="Add a function"
-            (input)="functionQuery.set(functionInput.value)"
-          />
-        </sbb-chip-group>
-        <sbb-autocomplete>
-          @for (value of availableFunctions(); track value) {
-            <sbb-option [value]="value">{{ value }}</sbb-option>
-          }
-        </sbb-autocomplete>
-      </sbb-form-field>
+      <!-- Lyne labels a chip when it creates it, so another language builds the field anew. -->
+      @for (label of [functionLabel()]; track label) {
+        <sbb-form-field size="s">
+          <label for="new-signal-functions">{{ m().journeyPointForm.functions }}</label>
+          <sbb-chip-group
+            [displayWith]="functionLabel()"
+            [value]="[...functions()]"
+            (change)="readFunctions($event)"
+          >
+            <input
+              #functionInput
+              id="new-signal-functions"
+              [placeholder]="m().journeyPointForm.addFunction"
+              (input)="functionQuery.set(functionInput.value)"
+            />
+          </sbb-chip-group>
+          <sbb-autocomplete>
+            @for (value of availableFunctions(); track value) {
+              <sbb-option [value]="value">{{ functionLabel()(value) }}</sbb-option>
+            }
+          </sbb-autocomplete>
+        </sbb-form-field>
+      }
       <ng-container [ngTemplateOutlet]="kilometreField" />
     }
     <ng-template #kilometreField>
       <sbb-form-field size="s">
-        <label for="new-kilometre-reference">Kilometre reference</label>
+        <label for="new-kilometre-reference">{{ m().journeyPointForm.kilometreReference }}</label>
         <input
           id="new-kilometre-reference"
           type="number"
           step="any"
           (input)="kilometre.set(value($event))"
         />
-        <sbb-hint>Optional. Left empty, the kilometre is interpolated.</sbb-hint>
+        <sbb-hint>{{ m().journeyPointForm.kilometreInterpolated }}</sbb-hint>
       </sbb-form-field>
     </ng-template>
   `,
@@ -141,6 +149,7 @@ export class NewJourneyPointForm {
   /** Undefined while the location code is incomplete. */
   readonly draftChange = output<JourneyPointDraft | undefined>();
 
+  protected readonly m = injectMessages();
   protected readonly stopSkipPassOptions = STOP_SKIP_PASS;
   protected readonly name = signal('');
   protected readonly abbreviation = signal('');
@@ -153,9 +162,17 @@ export class NewJourneyPointForm {
   protected readonly functionQuery = signal('');
   protected readonly availableFunctions = computed(() => {
     const query = this.functionQuery().trim().toLowerCase();
+    const label = this.functionLabel();
     return SIGNAL_FUNCTIONS.filter(
-      (value) => !this.functions().includes(value) && value.toLowerCase().includes(query),
+      (value) =>
+        !this.functions().includes(value) &&
+        (value.toLowerCase().includes(query) || label(value).toLowerCase().includes(query)),
     );
+  });
+  /** Shows a Signal function in the language of the user interface, or as it is in the file. */
+  protected readonly functionLabel = computed(() => {
+    const labels = this.m().terms.signalFunctions;
+    return (value: string) => labels[value] ?? value;
   });
 
   private readonly draft = computed<JourneyPointDraft | undefined>(() => {

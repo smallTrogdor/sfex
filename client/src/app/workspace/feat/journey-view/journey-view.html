@@ -1,13 +1,14 @@
 @if (!journeyLoaded()) {
-  <p class="empty">No Journey is loaded. Upload or create its files in the File explorer.</p>
+  <p class="empty">{{ m().common.noJourneyLoaded }}</p>
 } @else {
   <div class="toolbar">
     <sbb-form-field class="search" size="s">
-      <label for="journey-search">Search Service Points and Signals</label>
+      <sbb-icon slot="prefix" name="magnifying-glass-small" />
+      <label for="journey-search">{{ m().journeyView.search }}</label>
       <input
         #search
         id="journey-search"
-        placeholder="Name, abbreviation, location code, TP_ID or Signal name"
+        [placeholder]="m().journeyView.searchPlaceholder"
         (input)="query.set(search.value)"
       />
       <sbb-autocomplete>
@@ -15,7 +16,7 @@
           <sbb-option [value]="label(point)" (optionSelected)="jumpTo(point)">
             {{ label(point) }}
             <sbb-option-hint>
-              {{ point.kind === 'servicePoint' ? 'Service Point' : 'Signal' }}
+              {{ m().terms.journeyPointKinds[point.kind] }}
             </sbb-option-hint>
           </sbb-option>
         }
@@ -27,9 +28,9 @@
       [disabled]="!!adding()"
       (click)="openAdd()"
     >
-      Add
+      {{ m().journeyView.add }}
     </sbb-secondary-button>
-    <p class="count">{{ servicePointCount() }} Service Points · {{ signalCount() }} Signals</p>
+    <p class="count">{{ m().journeyView.count(servicePointCount(), signalCount()) }}</p>
   </div>
   @if (moveError(); as error) {
     <p class="move-error" role="alert">{{ error }}</p>
@@ -42,17 +43,17 @@
       [attr.aria-pressed]="segmentView()"
       (click)="segmentView.set(!segmentView())"
     >
-      Segments
+      {{ m().journeyView.segments }}
     </button>
     <sbb-sidebar-container>
       <sbb-sidebar-content>
         @if (listEntries().length === 0) {
-          <p class="empty">The Journey has no Service Points or Signals to show.</p>
+          <p class="empty">{{ m().journeyView.empty }}</p>
         }
         <ol
           class="card-list"
           [class.segment-view]="segmentView()"
-          aria-label="Journey view"
+          [attr.aria-label]="m().journeyView.list"
           cdkDropList
           cdkDropListLockAxis="y"
           (cdkDropListDropped)="drop($event)"
@@ -87,7 +88,7 @@
                   class="side-line-label"
                   role="group"
                   tabindex="0"
-                  [attr.aria-label]="'Segment boundary ' + row.boundary.segmentProfileId"
+                  [attr.aria-label]="m().journeyView.segmentBoundary(row.boundary.segmentProfileId)"
                 >
                   @if (row.boundary.length; as length) {
                     <strong>{{ length }} m</strong>
@@ -103,7 +104,7 @@
                 class="without-cards"
                 [class.unresolved]="!row.boundary.resolved"
                 tabindex="0"
-                [attr.aria-label]="'Segment boundary ' + row.boundary.segmentProfileId"
+                [attr.aria-label]="m().journeyView.segmentBoundary(row.boundary.segmentProfileId)"
               >
                 <strong>{{ row.boundary.segmentProfileId }}</strong>
                 @if (row.boundary.resolved) {
@@ -113,9 +114,9 @@
                   @if (row.boundary.length; as length) {
                     <span>{{ length }} m</span>
                   }
-                  <span>no JourneyPoints</span>
+                  <span>{{ m().journeyView.noJourneyPoints }}</span>
                 } @else {
-                  <span>not uploaded</span>
+                  <span>{{ m().journeyView.notUploaded }}</span>
                 }
               </li>
             } @else {
@@ -124,13 +125,13 @@
                 class="ghost"
                 cdkDrag
                 tabindex="0"
-                aria-label="New JourneyPoint. Up and down move it, Enter inserts it, Escape aborts."
+                [attr.aria-label]="m().journeyView.ghost"
                 (keydown)="ghostKeydown($event)"
                 (cdkDragEnded)="hoverGap.set(undefined)"
               >
                 <div class="drop-line" *cdkDragPlaceholder>
                   @if (preview(); as place) {
-                    Lands in {{ place.segmentProfileId }}
+                    {{ m().journeyView.landsIn(place.segmentProfileId) }}
                   }
                 </div>
                 <span class="grip" aria-hidden="true">⠿</span>
@@ -144,16 +145,16 @@
                   <sbb-secondary-button
                     size="s"
                     icon-name="arrow-up-small"
-                    aria-label="Move up"
+                    [attr.aria-label]="m().journeyView.moveUp"
                     (click)="moveGhost(-1)"
                   />
                   <sbb-secondary-button
                     size="s"
                     icon-name="arrow-down-small"
-                    aria-label="Move down"
+                    [attr.aria-label]="m().journeyView.moveDown"
                     (click)="moveGhost(1)"
                   />
-                  <sbb-button size="s" (click)="insert()">Insert</sbb-button>
+                  <sbb-button size="s" (click)="insert()">{{ m().journeyView.insert }}</sbb-button>
                 </span>
               </li>
             }
@@ -182,35 +183,34 @@
                   class="back"
                   (click)="openAdd()"
                 >
-                  Other JourneyPoint type
+                  {{ m().journeyView.otherType }}
                 </sbb-secondary-button>
               }
               <app-new-journey-point-form
                 [kind]="add.kind"
                 [suggestedPrimaryLocationCode]="store.suggestedPrimaryLocationCode()"
                 [locationCodeError]="addError()"
-                (draftChange)="draft.set($event); addError.set(undefined)"
+                (draftChange)="draft.set($event); addRefusal.set(undefined)"
               />
               @if (add.step === 'fill') {
                 @if (!preview()) {
-                  <p class="hint">The Journey has no uploaded SegmentProfile to add to.</p>
+                  <p class="hint">{{ m().journeyView.noSegmentProfile }}</p>
                 }
                 <sbb-button
                   size="m"
                   [disabled]="!draft() || !preview()"
                   (click)="placeGhost(add.kind)"
                 >
-                  Place in the Journey view
+                  {{ m().journeyView.place }}
                 </sbb-button>
               } @else {
-                <p class="hint">
-                  Drag the dashed card, or focus it and press the up and down arrow keys. Enter
-                  inserts it, Escape aborts.
-                </p>
+                <p class="hint">{{ m().journeyView.placeHint }}</p>
                 <div class="place-actions">
-                  <sbb-secondary-button size="m" (click)="cancelAdd()">Abort</sbb-secondary-button>
+                  <sbb-secondary-button size="m" (click)="cancelAdd()">
+                    {{ m().journeyView.abort }}
+                  </sbb-secondary-button>
                   <sbb-button size="m" [disabled]="!draft()" (click)="insert()">
-                    Insert
+                    {{ m().journeyView.insert }}
                   </sbb-button>
                 </div>
               }
@@ -240,10 +240,7 @@
               (kilometreReferencesChange)="store.setKilometreReferences(signal.key, $event)"
             />
           }
-          <p class="hint">
-            Changes apply as you type. The TP_ID, the location code and the location apply on Enter
-            or when you leave the field.
-          </p>
+          <p class="hint">{{ m().journeyView.editHint }}</p>
           @if (selected(); as point) {
             <sbb-secondary-button
               size="m"
@@ -251,7 +248,7 @@
               class="delete"
               (click)="requestDelete(point.key)"
             >
-              Delete {{ kindLabels[point.kind] }}
+              {{ m().journeyView.deleteKind(point.kind) }}
             </sbb-secondary-button>
           }
         }
@@ -262,15 +259,17 @@
   <sbb-dialog (close)="deleteDialogClosed($event.result)">
     <sbb-dialog-title>{{ deleteQuestion() }}</sbb-dialog-title>
     <sbb-dialog-content>
-      <p>This cannot be undone.</p>
+      <p>{{ m().journeyView.cannotBeUndone }}</p>
       @if (keptLocationNote(); as note) {
         <p class="kept-location">{{ note }}</p>
       }
     </sbb-dialog-content>
     <sbb-dialog-actions>
-      <sbb-secondary-button size="m" sbb-dialog-close>Cancel</sbb-secondary-button>
+      <sbb-secondary-button size="m" sbb-dialog-close>
+        {{ m().common.cancel }}
+      </sbb-secondary-button>
       <sbb-button size="m" icon-name="trash-small" [sbb-dialog-close]="confirmDelete">
-        Delete
+        {{ m().journeyView.delete }}
       </sbb-button>
     </sbb-dialog-actions>
   </sbb-dialog>

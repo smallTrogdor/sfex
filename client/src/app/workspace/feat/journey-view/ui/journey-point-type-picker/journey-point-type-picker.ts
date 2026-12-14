@@ -1,23 +1,16 @@
 import { Component, computed, output, signal } from '@angular/core';
 import { SbbCard, SbbCardButton } from '@sbb-esta/lyne-angular/card';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
+import { SbbIcon } from '@sbb-esta/lyne-angular/icon';
 import { SbbTitle } from '@sbb-esta/lyne-angular/title';
-import { JOURNEY_POINT_KIND_LABELS, type JourneyPointKind } from '../../../../domain';
+import type { JourneyPointKind } from '../../../../domain';
+import { injectMessages } from '../../../../util';
 
-const DESCRIPTIONS: Readonly<Record<JourneyPointKind, string>> = {
-  servicePoint: 'A TimingPoint and TAF_TAP_Location in a SegmentProfile, with stop, skip or pass',
-  signal: 'A Signal in a SegmentProfile',
-};
-
-const JOURNEY_POINT_TYPES = (['servicePoint', 'signal'] as const).map((kind) => ({
-  kind,
-  label: JOURNEY_POINT_KIND_LABELS[kind],
-  description: DESCRIPTIONS[kind],
-}));
+const JOURNEY_POINT_KINDS: readonly JourneyPointKind[] = ['servicePoint', 'signal'];
 
 /** The searchable list of JourneyPoint types the user can add. */
 @Component({
-  imports: [SbbCard, SbbCardButton, SbbFormField, SbbTitle],
+  imports: [SbbCard, SbbCardButton, SbbFormField, SbbIcon, SbbTitle],
   selector: 'app-journey-point-type-picker',
   styles: `
     :host {
@@ -47,7 +40,8 @@ const JOURNEY_POINT_TYPES = (['servicePoint', 'signal'] as const).map((kind) => 
   `,
   template: `
     <sbb-form-field size="s">
-      <label for="journey-point-type-search">Search JourneyPoint types</label>
+      <sbb-icon slot="prefix" name="magnifying-glass-small" />
+      <label for="journey-point-type-search">{{ m().journeyView.searchTypes }}</label>
       <input
         #search
         id="journey-point-type-search"
@@ -59,14 +53,16 @@ const JOURNEY_POINT_TYPES = (['servicePoint', 'signal'] as const).map((kind) => 
       @for (type of matches(); track type.kind) {
         <li>
           <sbb-card color="white">
-            <sbb-card-button (click)="pick.emit(type.kind)">Add a {{ type.label }}</sbb-card-button>
+            <sbb-card-button (click)="pick.emit(type.kind)">{{
+              m().journeyView.addKind(type.kind)
+            }}</sbb-card-button>
             <sbb-title level="5" visualLevel="5">{{ type.label }}</sbb-title>
             <p>{{ type.description }}</p>
           </sbb-card>
         </li>
       } @empty {
         <li>
-          <p>No JourneyPoint type matches "{{ query() }}".</p>
+          <p>{{ m().journeyView.noTypeMatches(query()) }}</p>
         </li>
       }
     </ul>
@@ -75,9 +71,15 @@ const JOURNEY_POINT_TYPES = (['servicePoint', 'signal'] as const).map((kind) => 
 export class JourneyPointTypePicker {
   readonly pick = output<JourneyPointKind>();
 
+  protected readonly m = injectMessages();
   protected readonly query = signal('');
   protected readonly matches = computed(() => {
     const query = this.query().trim().toLowerCase();
-    return JOURNEY_POINT_TYPES.filter((type) => type.label.toLowerCase().includes(query));
+    const { terms, journeyView } = this.m();
+    return JOURNEY_POINT_KINDS.map((kind) => ({
+      kind,
+      label: terms.journeyPointKinds[kind],
+      description: journeyView.kindDescriptions[kind],
+    })).filter((type) => type.label.toLowerCase().includes(query));
   });
 }

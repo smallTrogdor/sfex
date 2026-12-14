@@ -9,6 +9,7 @@ import {
   type UploadEffect,
   type UploadPreviewRow,
 } from '../../../../domain';
+import { injectMessages, type Messages } from '../../../../util';
 
 /**
  * The Upload preview: one row per file of the staged upload with what it would do to the Journey.
@@ -87,24 +88,26 @@ import {
     }
   `,
   template: `
-    <ul class="counts" aria-label="Files of this upload by what happens to them">
+    <ul class="counts" [attr.aria-label]="m().uploadPreview.counts">
       @for (count of counts(); track count.effect) {
         <li [class]="count.effect">{{ count.label }}</li>
       }
     </ul>
 
     @if (rows().length === 0) {
-      <p class="note">No file is left in this upload.</p>
+      <p class="note">{{ m().uploadPreview.noFileLeft }}</p>
     } @else {
       <sbb-table-wrapper>
-        <table class="sbb-table sbb-table-s" aria-label="Files of this upload">
+        <table class="sbb-table sbb-table-s" [attr.aria-label]="m().uploadPreview.files">
           <thead>
             <tr>
-              <th>File</th>
-              <th>Type</th>
-              <th class="sbb-table-align-end">Size</th>
-              <th>What happens</th>
-              <th><span class="sbb-screen-reader-only">Remove</span></th>
+              <th>{{ m().uploadPreview.file }}</th>
+              <th>{{ m().uploadPreview.type }}</th>
+              <th class="sbb-table-align-end">{{ m().uploadPreview.size }}</th>
+              <th>{{ m().uploadPreview.whatHappens }}</th>
+              <th>
+                <span class="sbb-screen-reader-only">{{ m().uploadPreview.remove }}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -113,7 +116,7 @@ import {
                 <td class="name">
                   {{ row.fileName ?? row.sourceFile }}
                   @if (row.fileName !== undefined && row.fileName !== row.sourceFile) {
-                    <span class="source">from {{ row.sourceFile }}</span>
+                    <span class="source">{{ m().uploadPreview.from(row.sourceFile) }}</span>
                   }
                 </td>
                 <td>{{ row.root }}</td>
@@ -125,7 +128,7 @@ import {
                   <sbb-secondary-button
                     size="s"
                     icon-name="cross-small"
-                    [attr.aria-label]="'Remove ' + row.sourceFile + ' from this upload'"
+                    [attr.aria-label]="m().uploadPreview.removeFile(row.sourceFile)"
                     (click)="remove.emit(row.sourceIndex)"
                   />
                 </td>
@@ -134,14 +137,13 @@ import {
           </tbody>
         </table>
       </sbb-table-wrapper>
-      <p class="note">
-        Removing a row removes its Source file from this upload, with every Journey file it yields.
-        Skipped files leave no record after you confirm.
-      </p>
+      <p class="note">{{ m().uploadPreview.note }}</p>
     }
 
     <div class="actions">
-      <sbb-secondary-button size="m" (click)="cancelled.emit()">Cancel</sbb-secondary-button>
+      <sbb-secondary-button size="m" (click)="cancelled.emit()">
+        {{ m().common.cancel }}
+      </sbb-secondary-button>
       <sbb-button size="m" [disabled]="entering() === 0" (click)="confirm.emit()">
         {{ confirmLabel() }}
       </sbb-button>
@@ -157,7 +159,7 @@ export class UploadPreview {
   readonly confirm = output<void>();
   readonly cancelled = output<void>();
 
-  protected readonly describeEffect = describeEffect;
+  protected readonly m = injectMessages();
   protected readonly formatSize = formatSize;
 
   private readonly byEffect = computed(() => countUploadEffects(this.rows()));
@@ -170,73 +172,64 @@ export class UploadPreview {
 
   protected readonly counts = computed(() => {
     const count = this.byEffect();
+    const m = this.m().uploadPreview;
     const all: readonly { readonly effect: UploadEffect; readonly label: string }[] = [
-      { effect: 'new', label: `${count.new} new` },
-      { effect: 'replace', label: `${count.replace} replace a Journey file` },
-      { effect: 'lost', label: `${count.lost} replace a Journey file you edited` },
-      { effect: 'skipped', label: `${count.skipped} skipped` },
+      { effect: 'new', label: m.countNew(count.new) },
+      { effect: 'replace', label: m.countReplace(count.replace) },
+      { effect: 'lost', label: m.countLost(count.lost) },
+      { effect: 'skipped', label: m.countSkipped(count.skipped) },
     ];
     return all.filter(({ effect }) => count[effect] > 0);
   });
 
-  protected readonly confirmLabel = computed(() => {
-    const entering = this.entering();
-    return `Add ${entering} ${entering === 1 ? 'file' : 'files'} to the Journey`;
-  });
+  protected readonly confirmLabel = computed(() => this.m().uploadPreview.confirm(this.entering()));
+
+  protected describeEffect(row: UploadPreviewRow): string {
+    return describeEffect(row, this.m().uploadPreview);
+  }
 }
 
 /**
  * What the file would do to the Journey, and what else the user should know about it: a rename,
  * content that the message dropped, and a SFERA version that is not compatible.
  */
-function describeEffect(row: UploadPreviewRow): string {
+function describeEffect(row: UploadPreviewRow, m: Messages['uploadPreview']): string {
   return [
-    whatHappens(row),
-    ...(row.renamedFrom === undefined
-      ? []
-      : [
-          `It enters as ${row.fileName}, because another Journey file has the name ${row.renamedFrom}`,
-        ]),
-    ...(row.dropped ? [`The message dropped ${row.dropped.join(', ')}`] : []),
+    whatHappens(row, m),
+    ...(row.renamedFrom === undefined ? [] : [m.renamed(`${row.fileName}`, row.renamedFrom)]),
+    ...(row.dropped ? [m.dropped(row.dropped.join(', '))] : []),
     ...(hasIncompatibleSferaVersion(row)
-      ? [
-          `The message states SFERA version ${row.sferaVersion}. Sfera Explorer follows SFERA ${SFERA_VERSION}. ` +
-            'A version with another major number is not compatible',
-        ]
+      ? [m.incompatibleVersion(`${row.sferaVersion}`, SFERA_VERSION)]
       : []),
-  ]
-    .map((sentence) => `${sentence}.`)
-    .join(' ');
+  ].join(' ');
 }
 
-function whatHappens(row: UploadPreviewRow): string {
+function whatHappens(row: UploadPreviewRow, m: Messages['uploadPreview']): string {
   if (row.skipReason) {
-    return `Skipped. ${describeSkipReason(row.skipReason)}`;
+    return describeSkipReason(row.skipReason, m);
   }
   if (row.skippedStatus !== undefined) {
-    return `Skipped. Its status is ${row.skippedStatus}`;
+    return m.skippedStatus(row.skippedStatus);
   }
   if (row.replacedBy !== undefined) {
-    return `Skipped. ${row.replacedBy} of this upload replaces it`;
+    return m.skippedReplacedBy(row.replacedBy);
   }
   if (row.replaced?.edited) {
-    return `Replaces ${row.replaced.fileName}. Your edits to that file are lost`;
+    return m.replacesEdited(row.replaced.fileName);
   }
-  return row.replaced ? `Replaces ${row.replaced.fileName}` : 'New';
+  return row.replaced ? m.replaces(row.replaced.fileName) : m.isNew;
 }
 
-function describeSkipReason(reason: SkipReason): string {
+function describeSkipReason(reason: SkipReason, m: Messages['uploadPreview']): string {
   switch (reason.kind) {
     case 'notWellFormed':
-      return 'It is not well-formed XML';
+      return m.skippedNotWellFormed;
     case 'unsupportedRoot':
-      return `Its root ${reason.root} is not supported`;
+      return m.skippedUnsupportedRoot(reason.root);
     case 'noJourneyFiles':
-      return 'It carries no Journey files';
+      return m.skippedNoJourneyFiles;
     case 'errorReply':
-      return reason.code === undefined
-        ? 'The reply reports an error'
-        : `The reply reports error ${reason.code}`;
+      return m.skippedErrorReply(reason.code);
   }
 }
 

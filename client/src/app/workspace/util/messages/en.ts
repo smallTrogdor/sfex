@@ -1,0 +1,278 @@
+import { countedFor } from './counted';
+
+const counted = countedFor('en');
+
+const KINDS = { servicePoint: 'Service Point', signal: 'Signal' };
+
+/** A JourneyPoint type. The domain calls it JourneyPointKind. */
+type Kind = keyof typeof KINDS;
+
+/**
+ * Every text of the workspace in English. Its shape is the shape of every other language. The
+ * names of SFERA elements and attributes, such as JourneyProfile and TP_ID, are the XSD names in
+ * every language.
+ */
+export const en = {
+  common: {
+    cancel: 'Cancel',
+    createIt: 'Create it',
+    noJourneyLoaded: 'No Journey is loaded. Upload or create its files in the File explorer.',
+    version: (version: string) => `Version ${version}`,
+    errors: (count: number) => counted(count, 'error', 'errors'),
+    warnings: (count: number) => counted(count, 'warning', 'warnings'),
+  },
+
+  terms: {
+    journeyPointKinds: KINDS,
+    stopSkipPass: { Stopping_Point: 'Stop', Skipped_Stopping_Point: 'Skip', Passing_Point: 'Pass' },
+    /** By `SignalFunction` value of the XSD. A value without an entry shows as it is in the file. */
+    signalFunctions: {} as Readonly<Partial<Record<string, string>>>,
+  },
+
+  shell: {
+    language: 'Language',
+    views: 'Views of the workspace',
+    fileExplorer: 'File explorer',
+    journeyView: 'Journey view',
+    review: 'Review and export',
+  },
+
+  fileExplorer: {
+    filesToUpload: 'Files to upload',
+    importTitle: 'Import files',
+    importText:
+      'Start from the SFERA files you have: bare JourneyProfile, SegmentProfile, ' +
+      'TrainCharacteristics, RelatedTrainInformation and G2B_EventPayload files, or ' +
+      'SFERA_G2B_ReplyMessage and SFERA_G2B_EventMessage files. You can also drop them anywhere ' +
+      'on this view. You see what each file does before it enters the Journey.',
+    chooseFiles: 'Choose files',
+    newJourney: 'New Journey',
+    newJourneyText:
+      'Start without files. Create a JourneyProfile, a TrainCharacteristics and the ' +
+      'SegmentProfiles you need.',
+    createJourney: 'Create a Journey',
+    warnings: 'Warnings about the Journey',
+    uploadFiles: 'Upload files',
+    addJourneyFiles: 'Add Journey files',
+    clearTitle: 'Clear the Journey?',
+    clearText: 'This removes every Journey file and every edit. It cannot be undone.',
+    clear: 'Clear',
+
+    search: 'Search the Journey files',
+    searchPlaceholder: 'Name of a Journey file or of its Source file',
+    uploadMore: 'Upload more files',
+    createMore: 'Create more files',
+    clearJourney: 'Clear Journey',
+
+    missingSegmentProfiles: 'Missing SegmentProfiles',
+    createMissing: (spId: string) => `Create the missing SegmentProfile ${spId}`,
+    withProblems: (count: number) => `${count} with problems`,
+    noFileMatches: 'No Journey file matches the search.',
+
+    closeDetails: 'Close the details',
+    type: 'Type',
+    sourceFile: 'Source file',
+    noSourceFile: 'None. You created this file.',
+    replaced: 'Replaced',
+    replacedFile: (fileName: string, edited: boolean) =>
+      edited ? `${fileName}, which had edits` : fileName,
+    problems: 'Problems that lint reports on this file',
+    problemOnLine: (line: number, message: string) => `Line ${line}: ${message}`,
+    noProblems: 'Lint reports nothing on this file.',
+    notChecked: 'Lint could not check this file.',
+    xml: 'XML of this file as exported now',
+  },
+
+  uploadPreview: {
+    counts: 'Files of this upload by what happens to them',
+    countNew: (count: number) => `${count} new`,
+    countReplace: (count: number) => `${count} replace a Journey file`,
+    countLost: (count: number) => `${count} replace a Journey file you edited`,
+    countSkipped: (count: number) => `${count} skipped`,
+    noFileLeft: 'No file is left in this upload.',
+    files: 'Files of this upload',
+    file: 'File',
+    type: 'Type',
+    size: 'Size',
+    whatHappens: 'What happens',
+    remove: 'Remove',
+    from: (sourceFile: string) => `from ${sourceFile}`,
+    removeFile: (sourceFile: string) => `Remove ${sourceFile} from this upload`,
+    note:
+      'Removing a row removes its Source file from this upload, with every Journey file it ' +
+      'yields. Skipped files leave no record after you confirm.',
+    confirm: (count: number) => `Add ${counted(count, 'file', 'files')} to the Journey`,
+
+    isNew: 'New.',
+    replaces: (fileName: string) => `Replaces ${fileName}.`,
+    replacesEdited: (fileName: string) => `Replaces ${fileName}. Your edits to that file are lost.`,
+    skippedNotWellFormed: 'Skipped. It is not well-formed XML.',
+    skippedUnsupportedRoot: (root: string) => `Skipped. Its root ${root} is not supported.`,
+    skippedNoJourneyFiles: 'Skipped. It carries no Journey files.',
+    skippedErrorReply: (code: string | undefined) =>
+      code === undefined
+        ? 'Skipped. The reply reports an error.'
+        : `Skipped. The reply reports error ${code}.`,
+    skippedStatus: (status: string) => `Skipped. Its status is ${status}.`,
+    skippedReplacedBy: (fileName: string) => `Skipped. ${fileName} of this upload replaces it.`,
+    renamed: (fileName: string, renamedFrom: string) =>
+      `It enters as ${fileName}, because another Journey file has the name ${renamedFrom}.`,
+    dropped: (elements: string) => `The message dropped ${elements}.`,
+    incompatibleVersion: (stated: string, followed: string) =>
+      `The message states SFERA version ${stated}. Sfera Explorer follows SFERA ${followed}. ` +
+      'A version with another major number is not compatible.',
+  },
+
+  addJourneyFiles: {
+    profiles: 'JourneyProfile and TrainCharacteristics',
+    hasJourneyProfile: 'The Journey has a JourneyProfile, and it holds one.',
+    referencesExisting: (count: number) =>
+      `It references the ${count} SegmentProfiles of the Journey in upload order, then the new ones.`,
+    hasTrainCharacteristics: 'The Journey has a TrainCharacteristics.',
+    length: 'SP_Length in m',
+    removeSegmentProfile: (spId: string) => `Remove SegmentProfile ${spId}`,
+    referenceAtEnd: 'The JourneyProfile gets a reference to each at its end.',
+    addSegmentProfile: 'Add a SegmentProfile',
+    companies: 'Companies',
+    imId: 'IM_ID of the SP_Zone',
+    filesCreated: 'Files this creates',
+    nothingYet: 'Nothing yet. Choose one file or more.',
+    create: (count: number) => `Create ${counted(count, 'file', 'files')}`,
+    refusedIncomplete: 'Fill in every SP_Length and every ID.',
+    refusedJourneyProfileExists: 'The Journey already has a JourneyProfile.',
+    refusedTrainCharacteristicsExists: 'The Journey already has a TrainCharacteristics.',
+    refusedSegmentProfileExists: (spIds: string) =>
+      `A SegmentProfile with the SP_ID ${spIds} and this version already exists. ` +
+      'Change the SP_ID, so that the new file replaces none.',
+  },
+
+  review: {
+    checking: 'Checking files with lint…',
+    lintFailed: 'Lint could not check the files.',
+    errorsInFiles: (errors: number, files: number) =>
+      `${counted(errors, 'error', 'errors')} in ${counted(files, 'file', 'files')}.`,
+    noErrors: 'Lint found no errors.',
+    noChangesAtAll: 'No changes at all.',
+    filesChanged: (changed: number, all: number) => `${changed} of ${all} files changed.`,
+    exportZip: 'Export zip file',
+    lintFailedNote: 'Lint failed to run, so the files are not checked. You can still export them.',
+    files: 'Files of the Journey',
+    search: 'Search files',
+    searchPlaceholder: 'File name',
+    filter: 'Filter files',
+    all: 'All',
+    changed: 'Changed',
+    errors: 'Errors',
+    noFileMatches: 'No file matches.',
+    file: 'File',
+    previousChange: 'Previous change',
+    nextChange: 'Next change',
+    previousProblem: 'Previous problem',
+    nextProblem: 'Next problem',
+    changesOf: (fileName: string) => `Changes of ${fileName}`,
+    noLines: 'No lines to show.',
+    noChanges: 'No changes.',
+    show: (fileName: string) => `Show ${fileName}`,
+    showUnchanged: (count: number) => `Show ${counted(count, 'unchanged line', 'unchanged lines')}`,
+    errorOnLine: (line: number) => `Error on line ${line}`,
+    warningOnLine: (line: number) => `Warning on line ${line}`,
+    hint: 'Hint:',
+  },
+
+  journeyView: {
+    search: 'Search Service Points and Signals',
+    searchPlaceholder: 'Name, abbreviation, location code, TP_ID or Signal name',
+    add: 'Add',
+    count: (servicePoints: number, signals: number) =>
+      `${servicePoints} Service Points · ${signals} Signals`,
+    segments: 'Segments',
+    empty: 'The Journey has no Service Points or Signals to show.',
+    list: 'Journey view',
+    segmentBoundary: (segmentProfileId: string) => `Segment boundary ${segmentProfileId}`,
+    noJourneyPoints: 'no JourneyPoints',
+    notUploaded: 'not uploaded',
+    ghost: 'New JourneyPoint. Up and down move it, Enter inserts it, Escape aborts.',
+    landsIn: (segmentProfileId: string) => `Lands in ${segmentProfileId}`,
+    moveUp: 'Move up',
+    moveDown: 'Move down',
+    insert: 'Insert',
+    otherType: 'Other JourneyPoint type',
+    noSegmentProfile: 'The Journey has no uploaded SegmentProfile to add to.',
+    place: 'Place in the Journey view',
+    placeHint:
+      'Drag the dashed card, or focus it and press the up and down arrow keys. Enter inserts ' +
+      'it, Escape aborts.',
+    abort: 'Abort',
+    editHint:
+      'Changes apply as you type. The TP_ID, the location code and the location apply on Enter ' +
+      'or when you leave the field.',
+    deleteKind: (kind: Kind) => `Delete ${KINDS[kind]}`,
+    cannotBeUndone: 'This cannot be undone.',
+    delete: 'Delete',
+
+    addJourneyPoint: 'Add a JourneyPoint',
+    newKind: (kind: Kind) => `New ${KINDS[kind]}`,
+    editing: (kind: Kind, label: string) => `${KINDS[kind]}: ${label}`,
+    noSignalName: '(no Signal name)',
+    unnamedServicePoint: 'Unnamed Service Point',
+    deleteQuestion: (kind: Kind, label: string) => `Delete ${KINDS[kind]} ${label}?`,
+    deleted: (kind: Kind, label: string) => `Deleted ${KINDS[kind]} ${label}`,
+    keptLocation: (locationCode: string, timingPointId: string, segmentProfileId: string) =>
+      `The location ${locationCode} stays, because ${timingPointId} in ${segmentProfileId} still uses it.`,
+
+    notMovedTimingPointId: (segmentProfileId: string, timingPointId: string) =>
+      `Not moved: the SegmentProfile ${segmentProfileId} already has a TimingPoint with the TP_ID ${timingPointId}.`,
+    notMovedLocationCode: (segmentProfileId: string, locationCode: string) =>
+      `Not moved: the SegmentProfile ${segmentProfileId} already has the location code ${locationCode}.`,
+    notMovedSignalId: (segmentProfileId: string, signalId: string) =>
+      `Not moved: the SegmentProfile ${segmentProfileId} already has a Signal with the physical signal id ${signalId}.`,
+    timingPointIdBlank: 'A TP_ID cannot be blank.',
+    timingPointIdInUse: (segmentProfileId: string) =>
+      `The SegmentProfile ${segmentProfileId} already uses this TP_ID.`,
+    locationCodeIncomplete: 'A location code needs a country code and a primary location code.',
+    locationCodeInUse: (locationCode: string, usedBy: string) =>
+      `${locationCode} is already the location code of ${usedBy}.`,
+
+    edit: (label: string) => `Edit ${label}`,
+    kilometres: (values: readonly string[]) => `Kilometre ${values.join(' and ')}`,
+
+    searchTypes: 'Search JourneyPoint types',
+    addKind: (kind: Kind) => `Add a ${KINDS[kind]}`,
+    noTypeMatches: (query: string) => `No JourneyPoint type matches "${query}".`,
+    kindDescriptions: {
+      servicePoint:
+        'A TimingPoint and TAF_TAP_Location in a SegmentProfile, with stop, skip or pass',
+      signal: 'A Signal in a SegmentProfile',
+    },
+  },
+
+  journeyPointForm: {
+    timingPointIdGenerated: 'The TP_ID is generated when you insert the Service Point.',
+    signalIdGenerated: 'The physical signal id is generated when you insert the Signal.',
+    name: 'Name',
+    abbreviation: 'Abbreviation',
+    country: 'Country',
+    primaryLocationCode: 'Primary location code',
+    stopSkipPass: 'Stop, skip or pass',
+    signalName: 'Signal name',
+    functions: 'Functions',
+    addFunction: 'Add a function',
+    kilometreReference: 'Kilometre reference',
+    kilometreInterpolated: 'Optional. Left empty, the kilometre is interpolated.',
+    kilometreReferences: 'Kilometre references',
+    addKilometre: 'Add a kilometre',
+    kilometreHint: 'Press Enter to add a value. Click a value to edit it.',
+    occurs: (count: number) => `Occurs ${count} times in this Journey.`,
+    noTafTapLocation: (segmentProfileId: string) =>
+      `The SegmentProfile ${segmentProfileId} has no TAF_TAP_Location with this location code, ` +
+      'so the name and abbreviation cannot be edited.',
+    location: 'Location (m)',
+    locationHint: 'Metres from the start of the SegmentProfile. Orders the Journey.',
+    noReferencePointAtServicePoint: (segmentProfileId: string) =>
+      `${segmentProfileId} has no reference point at this Service Point.`,
+    noReferencePointAtSignal: (segmentProfileId: string) =>
+      `${segmentProfileId} has no reference point at this Signal.`,
+  },
+};
+
+export type Messages = typeof en;

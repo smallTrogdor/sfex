@@ -9,7 +9,6 @@ export type { MoveRefusal } from './move-refusal';
 export {
   generateSignalId,
   generateTimingPointId,
-  JOURNEY_POINT_KIND_LABELS,
   NEW_SERVICE_POINT_COUNTRY,
   nextPrimaryLocationCode,
   type JourneyPointDraft,
@@ -55,12 +54,7 @@ export type { ReviewProblem } from './review-problem';
 export { SFERA_VERSION } from './sfera-version';
 export { matchesSearch } from './journey-search';
 export type { SegmentBoundary } from './segment-boundary';
-export {
-  SIGNAL_FUNCTIONS,
-  STOP_SKIP_PASS,
-  stopSkipPassLabel,
-  type StopSkipPass,
-} from './journey-values';
+export { SIGNAL_FUNCTIONS, STOP_SKIP_PASS, type StopSkipPass } from './journey-values';
 export {
   completeTimingPointId,
   timingPointIdOccurrences,

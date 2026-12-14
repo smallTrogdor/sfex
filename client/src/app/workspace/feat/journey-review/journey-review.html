@@ -1,63 +1,65 @@
 @if (!journeyLoaded()) {
-  <p class="empty">No Journey is loaded. Upload or create its files in the File explorer.</p>
+  <p class="empty">{{ m().common.noJourneyLoaded }}</p>
 } @else {
   <div class="summary">
     <div class="figures" aria-live="polite">
       @if (lintRunning()) {
-        <sbb-status type="pending">Checking files with lint…</sbb-status>
+        <sbb-status type="pending">{{ m().review.checking }}</sbb-status>
       } @else if (lintFailed()) {
-        <sbb-status type="warning">Lint could not check the files.</sbb-status>
+        <sbb-status type="warning">{{ m().review.lintFailed }}</sbb-status>
       } @else if (errorCount() > 0) {
         <sbb-status type="error">
-          {{ errorCount() === 1 ? '1 error' : errorCount() + ' errors' }} in
-          {{ filesWithErrors() === 1 ? '1 file' : filesWithErrors() + ' files' }}.
+          {{ m().review.errorsInFiles(errorCount(), filesWithErrors()) }}
         </sbb-status>
       } @else {
-        <sbb-status type="success">Lint found no errors.</sbb-status>
+        <sbb-status type="success">{{ m().review.noErrors }}</sbb-status>
       }
       <span class="changes">
         @if (changedCount() === 0) {
-          No changes at all.
+          {{ m().review.noChangesAtAll }}
         } @else {
-          {{ changedCount() }} of {{ entries().length }} files changed.
+          {{ m().review.filesChanged(changedCount(), entries().length) }}
         }
       </span>
     </div>
-    <sbb-button type="button" (click)="exportArchive()"> Export zip file </sbb-button>
+    <sbb-button type="button" (click)="exportArchive()">
+      {{ m().review.exportZip }}
+    </sbb-button>
   </div>
 
   @if (lintFailed()) {
     <sbb-notification type="warn" readOnly>
-      Lint failed to run, so the files are not checked. You can still export them.
+      {{ m().review.lintFailedNote }}
     </sbb-notification>
   }
 
   <div class="layout">
-    <nav class="files" aria-label="Files of the Journey">
+    <nav class="files" [attr.aria-label]="m().review.files">
       <div class="tools">
         <sbb-form-field size="s">
-          <label for="review-search">Search files</label>
+          <sbb-icon slot="prefix" name="magnifying-glass-small" />
+          <label for="review-search">{{ m().review.search }}</label>
           <input
             #search
             id="review-search"
             type="search"
-            placeholder="File name"
+            [placeholder]="m().review.searchPlaceholder"
             (input)="query.set(search.value)"
           />
         </sbb-form-field>
         <sbb-tag-group
           size="s"
-          accessibilityLabel="Filter files"
+          [accessibilityLabel]="m().review.filter"
           [value]="filter()"
           (change)="setFilter($event)"
         >
-          <sbb-tag value="all" amount="{{ entries().length }}">All</sbb-tag>
-          <sbb-tag value="changed" amount="{{ changedCount() }}">Changed</sbb-tag>
-          <sbb-tag value="errors" amount="{{ filesWithErrors() }}">Errors</sbb-tag>
+          <sbb-tag value="all" amount="{{ entries().length }}">{{ m().review.all }}</sbb-tag>
+          <sbb-tag value="changed" amount="{{ changedCount() }}">{{ m().review.changed }}</sbb-tag>
+          <sbb-tag value="errors" amount="{{ filesWithErrors() }}">{{ m().review.errors }}</sbb-tag>
         </sbb-tag-group>
       </div>
       @if (shownFiles().length === 0) {
-        <p class="empty">No file matches.</p>
+        <p class="empty">{{ m().review.noFileMatches }}</p>
       }
       <app-review-file-list
         [files]="shownFiles()"
@@ -68,7 +70,7 @@
 
     <sbb-divider orientation="vertical" />
 
-    <section class="detail" [attr.aria-label]="current()?.fileName ?? 'File'">
+    <section class="detail" [attr.aria-label]="current()?.fileName ?? m().review.file">
       @if (current(); as file) {
         <header class="detail-head">
           <div class="heading">
@@ -78,10 +80,10 @@
           @if (hunkCount() > 1) {
             <span class="actions">
               <sbb-secondary-button size="s" icon-name="arrow-up-small" (click)="moveToHunk(-1)">
-                Previous change
+                {{ m().review.previousChange }}
               </sbb-secondary-button>
               <sbb-secondary-button size="s" icon-name="arrow-down-small" (click)="moveToHunk(1)">
-                Next change
+                {{ m().review.nextChange }}
               </sbb-secondary-button>
             </span>
           }
@@ -91,12 +93,12 @@
             <span class="counts">
               @if (fileErrors() > 0) {
                 <sbb-status type="error">
-                  {{ fileErrors() === 1 ? '1 error' : fileErrors() + ' errors' }}
+                  {{ m().common.errors(fileErrors()) }}
                 </sbb-status>
               }
               @if (fileWarnings() > 0) {
                 <sbb-status type="warning">
-                  {{ fileWarnings() === 1 ? '1 warning' : fileWarnings() + ' warnings' }}
+                  {{ m().common.warnings(fileWarnings()) }}
                 </sbb-status>
               }
             </span>
@@ -107,23 +109,23 @@
                   icon-name="arrow-up-small"
                   (click)="moveToProblem(-1)"
                 >
-                  Previous problem
+                  {{ m().review.previousProblem }}
                 </sbb-secondary-button>
                 <sbb-secondary-button
                   size="s"
                   icon-name="arrow-down-small"
                   (click)="moveToProblem(1)"
                 >
-                  Next problem
+                  {{ m().review.nextProblem }}
                 </sbb-secondary-button>
               </span>
             }
           </div>
         }
         <sbb-divider />
-        <div class="diff" tabindex="0" aria-label="Changes of {{ file.fileName }}">
+        <div class="diff" tabindex="0" [attr.aria-label]="m().review.changesOf(file.fileName)">
           @if (items().length === 0) {
-            <p class="empty">{{ file.changed ? 'No lines to show.' : 'No changes.' }}</p>
+            <p class="empty">{{ file.changed ? m().review.noLines : m().review.noChanges }}</p>
           } @else {
             <app-review-diff
               [items]="items()"

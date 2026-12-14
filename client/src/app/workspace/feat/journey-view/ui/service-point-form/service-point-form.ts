@@ -9,6 +9,7 @@ import {
   type ServicePoint,
   type StopSkipPass,
 } from '../../../../domain';
+import { injectMessages } from '../../../../util';
 import { KilometreReferences } from '../kilometre-references';
 
 /** The fields of a Service Point. Each field emits on every change. */
@@ -53,20 +54,17 @@ import { KilometreReferences } from '../kilometre-references';
         (change)="timingPointIdChange.emit(value($event))"
       />
       @if (timingPointIdCount() > 1) {
-        <sbb-hint>Occurs {{ timingPointIdCount() }} times in this Journey.</sbb-hint>
+        <sbb-hint>{{ m().journeyPointForm.occurs(timingPointIdCount()) }}</sbb-hint>
       }
       @if (timingPointIdError()) {
         <sbb-error>{{ timingPointIdError() }}</sbb-error>
       }
     </sbb-form-field>
     @if (!sp.tafTapLocationFound) {
-      <p class="note">
-        The SegmentProfile {{ sp.segmentProfileId }} has no TAF_TAP_Location with this location
-        code, so the name and abbreviation cannot be edited.
-      </p>
+      <p class="note">{{ m().journeyPointForm.noTafTapLocation(sp.segmentProfileId) }}</p>
     }
     <sbb-form-field size="s">
-      <label for="service-point-name">Name</label>
+      <label for="service-point-name">{{ m().journeyPointForm.name }}</label>
       <input
         id="service-point-name"
         [disabled]="!sp.tafTapLocationFound"
@@ -75,7 +73,7 @@ import { KilometreReferences } from '../kilometre-references';
       />
     </sbb-form-field>
     <sbb-form-field size="s">
-      <label for="service-point-abbreviation">Abbreviation</label>
+      <label for="service-point-abbreviation">{{ m().journeyPointForm.abbreviation }}</label>
       <input
         id="service-point-abbreviation"
         [disabled]="!sp.tafTapLocationFound"
@@ -85,7 +83,7 @@ import { KilometreReferences } from '../kilometre-references';
     </sbb-form-field>
     <div class="pair">
       <sbb-form-field size="s">
-        <label for="service-point-country">Country</label>
+        <label for="service-point-country">{{ m().journeyPointForm.country }}</label>
         <input
           id="service-point-country"
           [value]="countryCode()"
@@ -94,7 +92,7 @@ import { KilometreReferences } from '../kilometre-references';
         />
       </sbb-form-field>
       <sbb-form-field size="s">
-        <label for="service-point-code">Primary location code</label>
+        <label for="service-point-code">{{ m().journeyPointForm.primaryLocationCode }}</label>
         <input
           id="service-point-code"
           [value]="primaryLocationCode()"
@@ -109,12 +107,12 @@ import { KilometreReferences } from '../kilometre-references';
     <sbb-radio-button-group
       orientation="horizontal"
       size="s"
-      aria-label="Stop, skip or pass"
+      [attr.aria-label]="m().journeyPointForm.stopSkipPass"
       [value]="sp.stopSkipPass ?? null"
       (change)="stopSkipPassChange.emit(value($event))"
     >
-      @for (option of stopSkipPass; track option.value) {
-        <sbb-radio-button [value]="option.value">{{ option.label }}</sbb-radio-button>
+      @for (option of stopSkipPass; track option) {
+        <sbb-radio-button [value]="option">{{ m().terms.stopSkipPass[option] }}</sbb-radio-button>
       }
     </sbb-radio-button-group>
     <app-kilometre-references
@@ -123,7 +121,7 @@ import { KilometreReferences } from '../kilometre-references';
       (valuesChange)="kilometreReferencesChange.emit($event)"
     />
     <sbb-form-field size="s">
-      <label for="service-point-location">Location (m)</label>
+      <label for="service-point-location">{{ m().journeyPointForm.location }}</label>
       <input
         id="service-point-location"
         type="number"
@@ -132,9 +130,9 @@ import { KilometreReferences } from '../kilometre-references';
         (change)="emitLocation($event)"
       />
       <sbb-hint>
-        Metres from the start of the SegmentProfile. Orders the Journey.
+        {{ m().journeyPointForm.locationHint }}
         @if (sp.kilometreReferences.length === 0) {
-          {{ sp.segmentProfileId }} has no reference point at this Service Point.
+          {{ m().journeyPointForm.noReferencePointAtServicePoint(sp.segmentProfileId) }}
         }
       </sbb-hint>
     </sbb-form-field>
@@ -157,6 +155,7 @@ export class ServicePointForm {
   readonly locationChange = output<number>();
   readonly kilometreReferencesChange = output<readonly number[]>();
 
+  protected readonly m = injectMessages();
   protected readonly stopSkipPass = STOP_SKIP_PASS;
 
   /**

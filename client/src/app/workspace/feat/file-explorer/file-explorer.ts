@@ -25,6 +25,7 @@ import type {
   NewJourneyFiles,
   SegmentProfileIdentification,
 } from '../../domain';
+import { injectMessages } from '../../util';
 import { AddJourneyFilesForm, type AddJourneyFilesPreset } from './ui/add-journey-files-form';
 import { ExplorerToolbar } from './ui/explorer-toolbar';
 import { JourneyFileDetails } from './ui/journey-file-details';
@@ -80,6 +81,7 @@ const CREATED_FOR_RULE: Readonly<Record<string, 'journeyProfile' | 'trainCharact
 })
 export class FileExplorer {
   private readonly store = inject(WorkspaceStore);
+  protected readonly m = injectMessages();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly uploadDialog = viewChild.required<SbbDialog>('uploadDialog');
   private readonly addDialog = viewChild.required<SbbDialog>('addDialog');
@@ -110,8 +112,11 @@ export class FileExplorer {
   });
   /** What the Add Journey files flow starts with, while it is open. */
   protected readonly adding = signal<AddJourneyFilesPreset | undefined>(undefined);
-  /** The title of the Add Journey files flow. It is New Journey when the flow opens on an empty Journey. */
-  protected readonly addTitle = signal('Add Journey files');
+  /** Whether the Add Journey files flow opened on an empty Journey. Its title is New Journey then. */
+  private readonly addingToEmpty = signal(false);
+  protected readonly addTitle = computed(() =>
+    this.addingToEmpty() ? this.m().fileExplorer.newJourney : this.m().fileExplorer.addJourneyFiles,
+  );
   /** Whether the Upload preview dialog closes because the staged upload is gone, not because the user closed it. */
   private uploadSettled = false;
   /** Why the store refused the last create of the open Add Journey files flow. */
@@ -231,7 +236,7 @@ export class FileExplorer {
 
   protected openAdd(preset: AddJourneyFilesPreset): void {
     this.refusal.set(undefined);
-    this.addTitle.set(this.files().length === 0 ? 'New Journey' : 'Add Journey files');
+    this.addingToEmpty.set(this.files().length === 0);
     this.adding.set(preset);
   }
 

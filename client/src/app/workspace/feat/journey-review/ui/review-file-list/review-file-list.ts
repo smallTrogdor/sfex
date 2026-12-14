@@ -1,6 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { SbbCard, SbbCardBadge, SbbCardButton } from '@sbb-esta/lyne-angular/card';
 import { SbbStatus } from '@sbb-esta/lyne-angular/status';
+import { injectMessages } from '../../../../util';
 
 /** One file of the list. */
 export interface ReviewListFile {
@@ -66,7 +67,7 @@ export interface ReviewListFile {
     }
   `,
   template: `
-    <ul aria-label="Files of the Journey">
+    <ul [attr.aria-label]="m().review.files">
       @for (file of files(); track file.key) {
         <li>
           <sbb-card color="white">
@@ -75,15 +76,15 @@ export interface ReviewListFile {
               [attr.aria-current]="file.key === selectedKey() ? 'true' : null"
               (click)="choose.emit(file.key)"
             >
-              Show {{ file.fileName }}
+              {{ m().review.show(file.fileName) }}
             </sbb-card-button>
             @if (file.changed) {
-              <sbb-card-badge>Changed</sbb-card-badge>
+              <sbb-card-badge>{{ m().review.changed }}</sbb-card-badge>
             }
             <div class="content">
               @if (file.errors) {
                 <sbb-status type="error">
-                  {{ file.errors === 1 ? '1 error' : file.errors + ' errors' }}
+                  {{ m().common.errors(file.errors) }}
                 </sbb-status>
               }
               <span class="kind">{{ file.rootName }}</span>
@@ -96,6 +97,8 @@ export interface ReviewListFile {
   `,
 })
 export class ReviewFileList {
+  protected readonly m = injectMessages();
+
   readonly files = input.required<readonly ReviewListFile[]>();
   readonly selectedKey = input<string>();
   readonly choose = output<string>();

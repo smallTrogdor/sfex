@@ -23,6 +23,11 @@ h1 {
   height: 2rem;
 }
 
+// Pushes the language choice to the right end of the header.
+.spacer {
+  flex: 1;
+}
+
 // The icon sidebar container fills the page below the header.
 .frame {
   flex: 1;

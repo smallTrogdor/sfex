@@ -1,0 +1,296 @@
+import { countedFor } from './counted';
+import type { Messages } from './en';
+
+const counted = countedFor('fr');
+
+/** The JourneyPoint types as they stand at the start of a label and inside a sentence. */
+const KINDS = { servicePoint: 'Point d’exploitation', signal: 'Signal' };
+const KINDS_IN_SENTENCE = { servicePoint: 'point d’exploitation', signal: 'signal' };
+
+/**
+ * Every text of the workspace in French. Marche and the Signal functions are the words of
+ * das_client.
+ */
+export const fr: Messages = {
+  common: {
+    cancel: 'Annuler',
+    createIt: 'Créer',
+    noJourneyLoaded:
+      'Aucune marche n’est chargée. Téléverse ou crée ses fichiers dans l’explorateur de fichiers.',
+    version: (version) => `Version ${version}`,
+    errors: (count) => counted(count, 'erreur', 'erreurs'),
+    warnings: (count) => counted(count, 'avertissement', 'avertissements'),
+  },
+
+  terms: {
+    journeyPointKinds: KINDS,
+    stopSkipPass: {
+      Stopping_Point: 'Arrêt',
+      Skipped_Stopping_Point: 'Arrêt supprimé',
+      Passing_Point: 'Passage',
+    },
+    signalFunctions: {
+      entry: 'Signal d’entrée',
+      exit: 'Signal de sortie',
+      intermediate: 'Signal de tronçon',
+      block: 'Block',
+      protection: 'Signal de protection',
+      laneChange: 'Diagonale d’échange',
+    },
+  },
+
+  shell: {
+    language: 'Langue',
+    views: 'Vues de l’espace de travail',
+    fileExplorer: 'Explorateur de fichiers',
+    journeyView: 'Vue de la marche',
+    review: 'Vérifier et exporter',
+  },
+
+  fileExplorer: {
+    filesToUpload: 'Fichiers à téléverser',
+    importTitle: 'Importer des fichiers',
+    importText:
+      'Pars de tes fichiers SFERA : des fichiers JourneyProfile, SegmentProfile, ' +
+      'TrainCharacteristics, RelatedTrainInformation et G2B_EventPayload seuls, ou des fichiers ' +
+      'SFERA_G2B_ReplyMessage et SFERA_G2B_EventMessage. Tu peux aussi les déposer n’importe où ' +
+      'sur cette vue. Tu vois ce que fait chaque fichier avant qu’il entre dans la marche.',
+    chooseFiles: 'Choisir des fichiers',
+    newJourney: 'Nouvelle marche',
+    newJourneyText:
+      'Pars sans fichiers. Crée un JourneyProfile, un TrainCharacteristics et les ' +
+      'SegmentProfiles dont tu as besoin.',
+    createJourney: 'Créer une marche',
+    warnings: 'Avertissements sur la marche',
+    uploadFiles: 'Téléverser des fichiers',
+    addJourneyFiles: 'Ajouter des fichiers de la marche',
+    clearTitle: 'Vider la marche ?',
+    clearText:
+      'Cela supprime chaque fichier de la marche et chaque modification. Cette action est irréversible.',
+    clear: 'Vider',
+
+    search: 'Rechercher dans les fichiers de la marche',
+    searchPlaceholder: 'Nom d’un fichier de la marche ou de son fichier source',
+    uploadMore: 'Téléverser d’autres fichiers',
+    createMore: 'Créer d’autres fichiers',
+    clearJourney: 'Vider la marche',
+
+    missingSegmentProfiles: 'SegmentProfiles manquants',
+    createMissing: (spId) => `Créer le SegmentProfile manquant ${spId}`,
+    withProblems: (count) => `${count} avec des problèmes`,
+    noFileMatches: 'Aucun fichier de la marche ne correspond à la recherche.',
+
+    closeDetails: 'Fermer les détails',
+    type: 'Type',
+    sourceFile: 'Fichier source',
+    noSourceFile: 'Aucun. Tu as créé ce fichier.',
+    replaced: 'Remplacé',
+    replacedFile: (fileName, edited) =>
+      edited ? `${fileName}, qui avait des modifications` : fileName,
+    problems: 'Problèmes que Lint signale dans ce fichier',
+    problemOnLine: (line, message) => `Ligne ${line} : ${message}`,
+    noProblems: 'Lint ne signale rien dans ce fichier.',
+    notChecked: 'Lint n’a pas pu vérifier ce fichier.',
+    xml: 'XML de ce fichier tel qu’il est exporté maintenant',
+  },
+
+  uploadPreview: {
+    counts: 'Fichiers de ce téléversement selon ce qui leur arrive',
+    countNew: (count) => counted(count, 'nouveau', 'nouveaux'),
+    countReplace: (count) =>
+      `${count} ${count < 2 ? 'remplace' : 'remplacent'} un fichier de la marche`,
+    countLost: (count) =>
+      `${count} ${count < 2 ? 'remplace' : 'remplacent'} un fichier de la marche que tu as modifié`,
+    countSkipped: (count) => counted(count, 'ignoré', 'ignorés'),
+    noFileLeft: 'Il ne reste aucun fichier dans ce téléversement.',
+    files: 'Fichiers de ce téléversement',
+    file: 'Fichier',
+    type: 'Type',
+    size: 'Taille',
+    whatHappens: 'Ce qui arrive',
+    remove: 'Retirer',
+    from: (sourceFile) => `de ${sourceFile}`,
+    removeFile: (sourceFile) => `Retirer ${sourceFile} de ce téléversement`,
+    note:
+      'Retirer une ligne retire son fichier source de ce téléversement, avec chaque fichier de ' +
+      'la marche qu’il produit. Les fichiers ignorés ne laissent aucune trace après la ' +
+      'confirmation.',
+    confirm: (count) => `Ajouter ${counted(count, 'fichier', 'fichiers')} à la marche`,
+
+    isNew: 'Nouveau.',
+    replaces: (fileName) => `Remplace ${fileName}.`,
+    replacesEdited: (fileName) =>
+      `Remplace ${fileName}. Tes modifications de ce fichier sont perdues.`,
+    skippedNotWellFormed: 'Ignoré. Ce n’est pas du XML bien formé.',
+    skippedUnsupportedRoot: (root) => `Ignoré. Sa racine ${root} n’est pas prise en charge.`,
+    skippedNoJourneyFiles: 'Ignoré. Il ne contient aucun fichier de la marche.',
+    skippedErrorReply: (code) =>
+      code === undefined
+        ? 'Ignoré. La réponse signale une erreur.'
+        : `Ignoré. La réponse signale l’erreur ${code}.`,
+    skippedStatus: (status) => `Ignoré. Son statut est ${status}.`,
+    skippedReplacedBy: (fileName) => `Ignoré. ${fileName} de ce téléversement le remplace.`,
+    renamed: (fileName, renamedFrom) =>
+      `Il entre sous le nom ${fileName}, car un autre fichier de la marche porte le nom ${renamedFrom}.`,
+    dropped: (elements) => `Éléments du message laissés de côté : ${elements}.`,
+    incompatibleVersion: (stated, followed) =>
+      `Le message indique la version SFERA ${stated}. Sfera Explorer suit SFERA ${followed}. ` +
+      'Une version avec un autre numéro majeur n’est pas compatible.',
+  },
+
+  addJourneyFiles: {
+    profiles: 'JourneyProfile et TrainCharacteristics',
+    hasJourneyProfile: 'La marche a un JourneyProfile, et elle n’en contient qu’un.',
+    referencesExisting: (count) =>
+      `Il référence les ${count} SegmentProfiles de la marche dans l’ordre du téléversement, puis les nouveaux.`,
+    hasTrainCharacteristics: 'La marche a un TrainCharacteristics.',
+    length: 'SP_Length en m',
+    removeSegmentProfile: (spId) => `Retirer le SegmentProfile ${spId}`,
+    referenceAtEnd: 'Le JourneyProfile reçoit à sa fin une référence à chacun.',
+    addSegmentProfile: 'Ajouter un SegmentProfile',
+    companies: 'Entreprises',
+    imId: 'IM_ID de la SP_Zone',
+    filesCreated: 'Fichiers créés',
+    nothingYet: 'Rien pour l’instant. Choisis un ou plusieurs fichiers.',
+    create: (count) => `Créer ${counted(count, 'fichier', 'fichiers')}`,
+    refusedIncomplete: 'Remplis chaque SP_Length et chaque ID.',
+    refusedJourneyProfileExists: 'La marche a déjà un JourneyProfile.',
+    refusedTrainCharacteristicsExists: 'La marche a déjà un TrainCharacteristics.',
+    refusedSegmentProfileExists: (spIds) =>
+      `Un SegmentProfile avec la SP_ID ${spIds} et cette version existe déjà. ` +
+      'Change la SP_ID pour que le nouveau fichier n’en remplace aucun.',
+  },
+
+  review: {
+    checking: 'Lint vérifie les fichiers…',
+    lintFailed: 'Lint n’a pas pu vérifier les fichiers.',
+    errorsInFiles: (errors, files) =>
+      `${counted(errors, 'erreur', 'erreurs')} dans ${counted(files, 'fichier', 'fichiers')}.`,
+    noErrors: 'Lint n’a trouvé aucune erreur.',
+    noChangesAtAll: 'Aucune modification.',
+    filesChanged: (changed, all) =>
+      `${changed} sur ${all} fichiers ${changed < 2 ? 'modifié' : 'modifiés'}.`,
+    exportZip: 'Exporter le fichier zip',
+    lintFailedNote:
+      'Lint n’a pas pu s’exécuter, les fichiers ne sont donc pas vérifiés. Tu peux quand même les exporter.',
+    files: 'Fichiers de la marche',
+    search: 'Rechercher des fichiers',
+    searchPlaceholder: 'Nom du fichier',
+    filter: 'Filtrer les fichiers',
+    all: 'Tous',
+    changed: 'Modifié',
+    errors: 'Erreurs',
+    noFileMatches: 'Aucun fichier ne correspond.',
+    file: 'Fichier',
+    previousChange: 'Modification précédente',
+    nextChange: 'Modification suivante',
+    previousProblem: 'Problème précédent',
+    nextProblem: 'Problème suivant',
+    changesOf: (fileName) => `Modifications de ${fileName}`,
+    noLines: 'Aucune ligne à afficher.',
+    noChanges: 'Aucune modification.',
+    show: (fileName) => `Afficher ${fileName}`,
+    showUnchanged: (count) => `Afficher ${counted(count, 'ligne inchangée', 'lignes inchangées')}`,
+    errorOnLine: (line) => `Erreur à la ligne ${line}`,
+    warningOnLine: (line) => `Avertissement à la ligne ${line}`,
+    hint: 'Indication :',
+  },
+
+  journeyView: {
+    search: 'Rechercher des points d’exploitation et des signaux',
+    searchPlaceholder: 'Nom, abréviation, code d’emplacement, TP_ID ou désignation du signal',
+    add: 'Ajouter',
+    count: (servicePoints, signals) =>
+      `${counted(servicePoints, 'point d’exploitation', 'points d’exploitation')} · ${counted(signals, 'signal', 'signaux')}`,
+    segments: 'Segments',
+    empty: 'La marche n’a aucun point d’exploitation ni signal à afficher.',
+    list: 'Vue de la marche',
+    segmentBoundary: (segmentProfileId) => `Limite de segment ${segmentProfileId}`,
+    noJourneyPoints: 'aucun JourneyPoint',
+    notUploaded: 'non téléversé',
+    ghost:
+      'Nouveau JourneyPoint. Les flèches haut et bas le déplacent, Entrée l’insère, Échap abandonne.',
+    landsIn: (segmentProfileId) => `Arrive dans ${segmentProfileId}`,
+    moveUp: 'Monter',
+    moveDown: 'Descendre',
+    insert: 'Insérer',
+    otherType: 'Autre type de JourneyPoint',
+    noSegmentProfile: 'La marche n’a aucun SegmentProfile téléversé où ajouter.',
+    place: 'Placer dans la vue de la marche',
+    placeHint:
+      'Fais glisser la carte en pointillé, ou donne-lui le focus et appuie sur les flèches haut ' +
+      'et bas. Entrée l’insère, Échap abandonne.',
+    abort: 'Abandonner',
+    editHint:
+      'Les modifications s’appliquent pendant la saisie. La TP_ID, le code d’emplacement et la ' +
+      'position s’appliquent avec Entrée ou quand tu quittes le champ.',
+    deleteKind: (kind) => `Supprimer le ${KINDS_IN_SENTENCE[kind]}`,
+    cannotBeUndone: 'Cette action est irréversible.',
+    delete: 'Supprimer',
+
+    addJourneyPoint: 'Ajouter un JourneyPoint',
+    newKind: (kind) => `Nouveau ${KINDS_IN_SENTENCE[kind]}`,
+    editing: (kind, label) => `${KINDS[kind]} : ${label}`,
+    noSignalName: '(sans désignation du signal)',
+    unnamedServicePoint: 'Point d’exploitation sans nom',
+    deleteQuestion: (kind, label) => `Supprimer le ${KINDS_IN_SENTENCE[kind]} ${label} ?`,
+    deleted: (kind, label) => `${KINDS[kind]} ${label} supprimé`,
+    keptLocation: (locationCode, timingPointId, segmentProfileId) =>
+      `L’emplacement ${locationCode} reste, car ${timingPointId} dans ${segmentProfileId} l’utilise encore.`,
+
+    notMovedTimingPointId: (segmentProfileId, timingPointId) =>
+      `Non déplacé : le SegmentProfile ${segmentProfileId} a déjà un TimingPoint avec la TP_ID ${timingPointId}.`,
+    notMovedLocationCode: (segmentProfileId, locationCode) =>
+      `Non déplacé : le SegmentProfile ${segmentProfileId} a déjà le code d’emplacement ${locationCode}.`,
+    notMovedSignalId: (segmentProfileId, signalId) =>
+      `Non déplacé : le SegmentProfile ${segmentProfileId} a déjà un Signal avec l’identifiant physique du signal ${signalId}.`,
+    timingPointIdBlank: 'Une TP_ID ne peut pas être vide.',
+    timingPointIdInUse: (segmentProfileId) =>
+      `Le SegmentProfile ${segmentProfileId} utilise déjà cette TP_ID.`,
+    locationCodeIncomplete:
+      'Un code d’emplacement a besoin d’un code pays et d’un code d’emplacement principal.',
+    locationCodeInUse: (locationCode, usedBy) =>
+      `${locationCode} est déjà le code d’emplacement de ${usedBy}.`,
+
+    edit: (label) => `Modifier ${label}`,
+    kilometres: (values) => `Kilomètre ${values.join(' et ')}`,
+
+    searchTypes: 'Rechercher des types de JourneyPoint',
+    addKind: (kind) => `Ajouter un ${KINDS_IN_SENTENCE[kind]}`,
+    noTypeMatches: (query) => `Aucun type de JourneyPoint ne correspond à «${query}».`,
+    kindDescriptions: {
+      servicePoint:
+        'Un TimingPoint et une TAF_TAP_Location dans un SegmentProfile, avec arrêt, arrêt supprimé ou passage',
+      signal: 'Un Signal dans un SegmentProfile',
+    },
+  },
+
+  journeyPointForm: {
+    timingPointIdGenerated: 'La TP_ID est générée quand tu insères le point d’exploitation.',
+    signalIdGenerated: 'L’identifiant physique du signal est généré quand tu insères le signal.',
+    name: 'Nom',
+    abbreviation: 'Abréviation',
+    country: 'Pays',
+    primaryLocationCode: 'Code d’emplacement principal',
+    stopSkipPass: 'Arrêt, arrêt supprimé ou passage',
+    signalName: 'Désignation du signal',
+    functions: 'Fonctions',
+    addFunction: 'Ajouter une fonction',
+    kilometreReference: 'Kilométrage',
+    kilometreInterpolated: 'Facultatif. Si le champ reste vide, le kilomètre est interpolé.',
+    kilometreReferences: 'Kilométrages',
+    addKilometre: 'Ajouter un kilomètre',
+    kilometreHint:
+      'Appuie sur Entrée pour ajouter une valeur. Clique sur une valeur pour la modifier.',
+    occurs: (count) => `Apparaît ${count} fois dans cette marche.`,
+    noTafTapLocation: (segmentProfileId) =>
+      `Le SegmentProfile ${segmentProfileId} n’a aucune TAF_TAP_Location avec ce code ` +
+      'd’emplacement, le nom et l’abréviation ne peuvent donc pas être modifiés.',
+    location: 'Position (m)',
+    locationHint: 'Mètres depuis le début du SegmentProfile. Détermine l’ordre de la marche.',
+    noReferencePointAtServicePoint: (segmentProfileId) =>
+      `${segmentProfileId} n’a aucun point de référence à ce point d’exploitation.`,
+    noReferencePointAtSignal: (segmentProfileId) =>
+      `${segmentProfileId} n’a aucun point de référence à ce signal.`,
+  },
+};

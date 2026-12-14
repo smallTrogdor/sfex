@@ -10,7 +10,8 @@ import {
 import { SbbCard, SbbCardButton } from '@sbb-esta/lyne-angular/card';
 import { SbbChipLabel } from '@sbb-esta/lyne-angular/chip-label';
 import { SbbTitle } from '@sbb-esta/lyne-angular/title';
-import { stopSkipPassLabel, type JourneyPoint } from '../../../../domain';
+import type { JourneyPoint } from '../../../../domain';
+import { injectMessages } from '../../../../util';
 
 /** The found border blinks once over 600 ms, stays for 300 ms, then fades out over 960 ms. */
 const FOUND_BLINK_MS = 600 + 300 + 960;
@@ -120,9 +121,9 @@ const FOUND_BLINK: Keyframe[] = [
   template: `
     @let r = journeyPoint();
     <sbb-card color="milk" [class.selected]="selected()">
-      <sbb-card-button (click)="selectCard.emit()" (keydown.delete)="requestDelete($event)"
-        >Edit {{ label() }}</sbb-card-button
-      >
+      <sbb-card-button (click)="selectCard.emit()" (keydown.delete)="requestDelete($event)">{{
+        m().journeyView.edit(label())
+      }}</sbb-card-button>
       <div class="line">
         <span class="kilometres" [attr.aria-label]="kilometresLabel()">
           @for (value of kilometres(); track $index) {
@@ -142,7 +143,9 @@ const FOUND_BLINK: Keyframe[] = [
           </span>
           <span class="chips">
             @for (value of r.functions; track $index) {
-              <sbb-chip-label size="xxs" color="white">{{ value }}</sbb-chip-label>
+              <sbb-chip-label size="xxs" color="white">{{
+                m().terms.signalFunctions[value] ?? value
+              }}</sbb-chip-label>
             }
           </span>
         }
@@ -160,6 +163,7 @@ export class JourneyCard {
   /** The user pressed the Delete key on the focused card. */
   readonly deleteCard = output();
 
+  protected readonly m = injectMessages();
   private readonly foundRing = viewChild.required<ElementRef<HTMLElement>>('foundRing');
 
   constructor() {
@@ -175,26 +179,38 @@ export class JourneyCard {
     this.deleteCard.emit();
   }
 
-  protected readonly label = computed(() => journeyPointLabel(this.journeyPoint()));
+  protected readonly label = computed(() =>
+    journeyPointLabel(this.journeyPoint(), this.m().journeyView.noSignalName),
+  );
   /** The Kilometre references with one decimal, as das_client shows them. The file keeps more. */
   protected readonly kilometres = computed(() =>
     this.journeyPoint().kilometreReferences.map((value) => value.toFixed(1)),
   );
   protected readonly kilometresLabel = computed(() => {
     const values = this.kilometres();
-    return values.length > 0 ? `Kilometre ${values.join(' and ')}` : null;
+    return values.length > 0 ? this.m().journeyView.kilometres(values) : null;
   });
   protected readonly detail = computed(() => {
     const point = this.journeyPoint();
+    // An unknown value shows as it is in the file.
+    const labels: Readonly<Partial<Record<string, string>>> = this.m().terms.stopSkipPass;
     return point.kind === 'servicePoint'
-      ? [point.abbreviation, stopSkipPassLabel(point.stopSkipPass)].filter(Boolean).join(' · ')
+      ? [
+          point.abbreviation,
+          point.stopSkipPass && (labels[point.stopSkipPass] ?? point.stopSkipPass),
+        ]
+          .filter(Boolean)
+          .join(' · ')
       : '';
   });
 }
 
-/** What the user calls a JourneyPoint: its name, or a stand-in when the name is missing. */
-export function journeyPointLabel(point: JourneyPoint): string {
+/**
+ * What the user calls a JourneyPoint: its name, or a stand-in when the name is missing. The
+ * stand-in of a Signal is `noSignalName`, in the language of the user interface.
+ */
+export function journeyPointLabel(point: JourneyPoint, noSignalName: string): string {
   return point.kind === 'servicePoint'
     ? (point.name ?? point.abbreviation ?? point.timingPointId)
-    : (point.signalName ?? '(no Signal name)');
+    : (point.signalName ?? noSignalName);
 }
