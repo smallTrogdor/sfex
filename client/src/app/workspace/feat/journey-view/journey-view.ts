@@ -20,7 +20,6 @@ import {
 } from '@sbb-esta/lyne-angular/sidebar';
 import { WorkspaceStore, type DeletePreview } from '../../data-access';
 import {
-  JOURNEY_POINT_KIND_LABELS,
   matchesSearch,
   timingPointIdOccurrences,
   type JourneyPoint,
@@ -32,6 +31,7 @@ import {
   type SegmentBoundary,
   type TimingPointIdRefusal,
 } from '../../domain';
+import { injectMessages, type Messages } from '../../util';
 import { layOutSegmentView, type ListEntry } from './segment-view-layout';
 import { JourneyCard, journeyPointLabel } from './ui/journey-card';
 import { JourneyPointTypePicker } from './ui/journey-point-type-picker';
@@ -55,6 +55,12 @@ type AddStep =
 interface PendingDelete {
   readonly point: JourneyPoint;
   readonly preview: DeletePreview;
+}
+
+/** A location code the store refused, with the reason. */
+interface RefusedLocationCode {
+  readonly code: LocationCode;
+  readonly refusal: LocationCodeRefusal;
 }
 
 /** The result of the dialog button that confirms a delete. */
@@ -98,6 +104,7 @@ const CONFIRM_DELETE = 'delete';
 })
 export class JourneyView {
   protected readonly store = inject(WorkspaceStore);
+  protected readonly m = injectMessages();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly ghostCard = viewChild<ElementRef<HTMLElement>>('ghostCard');
   private readonly deleteDialog = viewChild(SbbDialog);
@@ -109,14 +116,16 @@ export class JourneyView {
   protected readonly selectedKey = signal<string | undefined>(undefined);
   /** The card the last search jumped to. */
   protected readonly foundKey = signal<string | undefined>(undefined);
-  protected readonly locationCodeError = signal<string | undefined>(undefined);
-  protected readonly timingPointIdError = signal<string | undefined>(undefined);
+  /** Why the last location code of the selected Service Point was refused. */
+  private readonly locationCodeRefusal = signal<RefusedLocationCode | undefined>(undefined);
+  private readonly timingPointIdRefusal = signal<TimingPointIdRefusal | undefined>(undefined);
   /** Why the last drop into another SegmentProfile was refused. The card went back to its place. */
-  protected readonly moveError = signal<string | undefined>(undefined);
+  private readonly moveRefusal = signal<MoveRefusal | undefined>(undefined);
 
   protected readonly adding = signal<AddStep | undefined>(undefined);
   protected readonly draft = signal<JourneyPointDraft | undefined>(undefined);
-  protected readonly addError = signal<string | undefined>(undefined);
+  /** Why the location code of the draft was refused when the user inserted it. */
+  protected readonly addRefusal = signal<RefusedLocationCode | undefined>(undefined);
   /** The ghost card sits in gap n, above JourneyPoint n. */
   protected readonly gap = signal(0);
   /** The gap under the pointer while the user drags the ghost card. */
@@ -126,8 +135,8 @@ export class JourneyView {
   protected readonly segmentView = signal(false);
 
   protected readonly pendingDelete = signal<PendingDelete | undefined>(undefined);
-  /** What the polite live region last announced. */
-  protected readonly announcement = signal('');
+  /** The JourneyPoint the user deleted last. The polite live region announces it. */
+  private readonly deleted = signal<JourneyPoint | undefined>(undefined);
 
   protected readonly selected = computed(() =>
     this.journeyPoints().find((point) => point.key === this.selectedKey()),
@@ -142,13 +151,12 @@ export class JourneyView {
   });
   protected readonly title = computed(() => {
     const add = this.adding();
+    const m = this.m().journeyView;
     if (add) {
-      return add.step === 'pickType'
-        ? 'Add a JourneyPoint'
-        : `New ${JOURNEY_POINT_KIND_LABELS[add.kind]}`;
+      return add.step === 'pickType' ? m.addJourneyPoint : m.newKind(add.kind);
     }
     const point = this.selected();
-    return point ? `${JOURNEY_POINT_KIND_LABELS[point.kind]}: ${journeyPointLabel(point)}` : '';
+    return point ? m.editing(point.kind, this.label(point)) : '';
   });
   /** How often the TP_ID of the selected Service Point occurs in the Journey. */
   protected readonly timingPointIdCount = computed(() => {
@@ -184,33 +192,62 @@ export class JourneyView {
   protected readonly preview = computed(() => this.store.previewAdd(this.hoverGap() ?? this.gap()));
   protected readonly draftLabel = computed(() => {
     const draft = this.draft();
+    const m = this.m().journeyView;
     if (draft?.kind === 'signal') {
-      return draft.signalName.trim() || '(no Signal name)';
+      return draft.signalName.trim() || m.noSignalName;
     }
     return draft
-      ? `${draft.name.trim() || draft.abbreviation.trim() || 'Unnamed Service Point'} · ${draft.countryCode} ${draft.primaryLocationCode}`
+      ? `${draft.name.trim() || draft.abbreviation.trim() || m.unnamedServicePoint} · ${draft.countryCode} ${draft.primaryLocationCode}`
       : '';
   });
 
   protected readonly deleteQuestion = computed(() => {
     const pending = this.pendingDelete();
-    return pending ? `Delete ${describe(pending.point)}?` : '';
+    return pending
+      ? this.m().journeyView.deleteQuestion(pending.point.kind, this.label(pending.point))
+      : '';
   });
   protected readonly keptLocationNote = computed(() => {
     const kept = this.pendingDelete()?.preview.keptLocation;
     return kept
-      ? `The location ${kept.countryCode} ${kept.primaryLocationCode} stays, because ${kept.usedBy.timingPointId} in ${kept.usedBy.segmentProfileId} still uses it.`
+      ? this.m().journeyView.keptLocation(
+          `${kept.countryCode} ${kept.primaryLocationCode}`,
+          kept.usedBy.timingPointId,
+          kept.usedBy.segmentProfileId,
+        )
       : undefined;
   });
 
-  protected readonly label = journeyPointLabel;
+  protected readonly locationCodeError = computed(() =>
+    describeRefusal(this.locationCodeRefusal(), this.m().journeyView),
+  );
+  protected readonly addError = computed(() =>
+    describeRefusal(this.addRefusal(), this.m().journeyView),
+  );
+  protected readonly timingPointIdError = computed(() => {
+    const refusal = this.timingPointIdRefusal();
+    return refusal && describeTimingPointIdRefusal(refusal, this.m().journeyView);
+  });
+  protected readonly moveError = computed(() => {
+    const refusal = this.moveRefusal();
+    return refusal && describeMoveRefusal(refusal, this.m().journeyView);
+  });
+  /** What the polite live region announces. */
+  protected readonly announcement = computed(() => {
+    const point = this.deleted();
+    return point ? this.m().journeyView.deleted(point.kind, this.label(point)) : '';
+  });
+
   protected readonly dragStartDelay = DRAG_START_DELAY;
   protected readonly confirmDelete = CONFIRM_DELETE;
-  protected readonly kindLabels = JOURNEY_POINT_KIND_LABELS;
 
   /** The whole label of a side line, for the tooltip of a label that does not fit. */
   protected boundaryTitle({ length, name, segmentProfileId }: SegmentBoundary): string {
     return [length && `${length} m`, name, segmentProfileId].filter(Boolean).join(' · ');
+  }
+
+  protected label(point: JourneyPoint): string {
+    return journeyPointLabel(point, this.m().journeyView.noSignalName);
   }
 
   protected cardId(key: string): string {
@@ -222,8 +259,8 @@ export class JourneyView {
       return;
     }
     if (key !== this.selectedKey()) {
-      this.locationCodeError.set(undefined);
-      this.timingPointIdError.set(undefined);
+      this.locationCodeRefusal.set(undefined);
+      this.timingPointIdRefusal.set(undefined);
       this.foundKey.set(undefined);
     }
     this.selectedKey.set(key);
@@ -246,14 +283,14 @@ export class JourneyView {
       this.gap.set(event.currentIndex);
       this.focusGhost();
     } else if (event.previousIndex !== event.currentIndex) {
-      const refusal = this.store.moveJourneyPoint(event.item.data, event.currentIndex);
-      this.moveError.set(refusal && describeMoveRefusal(refusal));
+      this.moveRefusal.set(this.store.moveJourneyPoint(event.item.data, event.currentIndex));
     }
   }
 
   /** A refused code keeps its message until the code changes again. Other fields still apply. */
   protected setLocationCode(key: string, code: LocationCode): void {
-    this.locationCodeError.set(describeRefusal(code, this.store.setLocationCode(key, code)));
+    const refusal = this.store.setLocationCode(key, code);
+    this.locationCodeRefusal.set(refusal && { code, refusal });
   }
 
   /** A changed TP_ID changes the key of the card, so the selection follows it. */
@@ -265,16 +302,14 @@ export class JourneyView {
         this.foundKey.set(result.key);
       }
     }
-    this.timingPointIdError.set(
-      result?.ok === false ? describeTimingPointIdRefusal(result.refusal) : undefined,
-    );
+    this.timingPointIdRefusal.set(result?.ok === false ? result.refusal : undefined);
   }
 
   protected close(): void {
     this.selectedKey.set(undefined);
     this.foundKey.set(undefined);
-    this.locationCodeError.set(undefined);
-    this.timingPointIdError.set(undefined);
+    this.locationCodeRefusal.set(undefined);
+    this.timingPointIdRefusal.set(undefined);
     this.cancelAdd();
   }
 
@@ -282,14 +317,14 @@ export class JourneyView {
     this.selectedKey.set(undefined);
     this.foundKey.set(undefined);
     this.draft.set(undefined);
-    this.addError.set(undefined);
+    this.addRefusal.set(undefined);
     this.adding.set({ step: 'pickType' });
   }
 
   protected cancelAdd(): void {
     this.adding.set(undefined);
     this.draft.set(undefined);
-    this.addError.set(undefined);
+    this.addRefusal.set(undefined);
     this.hoverGap.set(undefined);
   }
 
@@ -330,7 +365,7 @@ export class JourneyView {
       this.selectedKey.set(result.key);
       this.scrollTo(result.key);
     } else if (draft.kind === 'servicePoint' && result.refusal.reason !== 'noPlace') {
-      this.addError.set(describeRefusal(draft, result.refusal));
+      this.addRefusal.set({ code: draft, refusal: result.refusal });
     }
   }
 
@@ -360,7 +395,7 @@ export class JourneyView {
     this.close();
     const points = this.journeyPoints();
     const next = points[Math.min(index, points.length - 1)];
-    this.announcement.set(`Deleted ${describe(pending.point)}`);
+    this.deleted.set(pending.point);
     if (next) {
       this.focusCard(next.key);
     }
@@ -404,41 +439,45 @@ export class JourneyView {
   }
 }
 
-/** The JourneyPoint type and label, such as "Service Point Bachtal". */
-function describe(point: JourneyPoint): string {
-  return `${JOURNEY_POINT_KIND_LABELS[point.kind]} ${journeyPointLabel(point)}`;
-}
-
-function describeMoveRefusal({ reason, segmentProfileId, value }: MoveRefusal): string {
+function describeMoveRefusal(
+  { reason, segmentProfileId, value }: MoveRefusal,
+  m: Messages['journeyView'],
+): string {
   switch (reason) {
     case 'timingPointIdInUse':
-      return `Not moved: the SegmentProfile ${segmentProfileId} already has a TimingPoint with the TP_ID ${value}.`;
+      return m.notMovedTimingPointId(segmentProfileId, value);
     case 'locationCodeInUse':
-      return `Not moved: the SegmentProfile ${segmentProfileId} already has the location code ${value}.`;
+      return m.notMovedLocationCode(segmentProfileId, value);
     case 'signalIdInUse':
-      return `Not moved: the SegmentProfile ${segmentProfileId} already has a Signal with the physical signal id ${value}.`;
+      return m.notMovedSignalId(segmentProfileId, value);
   }
 }
 
-function describeTimingPointIdRefusal(refusal: TimingPointIdRefusal): string {
+function describeTimingPointIdRefusal(
+  refusal: TimingPointIdRefusal,
+  m: Messages['journeyView'],
+): string {
   switch (refusal.reason) {
     case 'timingPointIdBlank':
-      return 'A TP_ID cannot be blank.';
+      return m.timingPointIdBlank;
     case 'timingPointIdInUse':
-      return `The SegmentProfile ${refusal.segmentProfileId} already uses this TP_ID.`;
+      return m.timingPointIdInUse(refusal.segmentProfileId);
   }
 }
 
 function describeRefusal(
-  code: LocationCode,
-  refusal: LocationCodeRefusal | undefined,
+  refused: RefusedLocationCode | undefined,
+  m: Messages['journeyView'],
 ): string | undefined {
-  switch (refusal?.reason) {
+  switch (refused?.refusal.reason) {
     case undefined:
       return undefined;
     case 'locationCodeIncomplete':
-      return 'A location code needs a country code and a primary location code.';
+      return m.locationCodeIncomplete;
     case 'locationCodeInUse':
-      return `${code.countryCode.trim()} ${code.primaryLocationCode.trim()} is already the location code of ${refusal.usedBy}.`;
+      return m.locationCodeInUse(
+        `${refused.code.countryCode.trim()} ${refused.code.primaryLocationCode.trim()}`,
+        refused.refusal.usedBy,
+      );
   }
 }

@@ -2,6 +2,7 @@ import { Component, input, linkedSignal, output } from '@angular/core';
 import { SbbChipGroup } from '@sbb-esta/lyne-angular/chip';
 import { SbbFormField, SbbHint } from '@sbb-esta/lyne-angular/form-field';
 import { parseKilometre } from '../../../../domain';
+import { injectMessages } from '../../../../util';
 
 /** The Kilometre references of one JourneyPoint as chips. Emits the whole list on Enter or x. */
 @Component({
@@ -14,15 +15,19 @@ import { parseKilometre } from '../../../../domain';
   `,
   template: `
     <sbb-form-field size="s">
-      <label [for]="inputId()">Kilometre references</label>
+      <label [for]="inputId()">{{ m().journeyPointForm.kilometreReferences }}</label>
       <sbb-chip-group
         [value]="[...chips()]"
         (change)="readChips($event)"
         (click)="editChip($event)"
       >
-        <input [id]="inputId()" placeholder="Add a kilometre" (blur)="restore()" />
+        <input
+          [id]="inputId()"
+          [placeholder]="m().journeyPointForm.addKilometre"
+          (blur)="restore()"
+        />
       </sbb-chip-group>
-      <sbb-hint>Press Enter to add a value. Click a value to edit it.</sbb-hint>
+      <sbb-hint>{{ m().journeyPointForm.kilometreHint }}</sbb-hint>
     </sbb-form-field>
   `,
 })
@@ -30,6 +35,8 @@ export class KilometreReferences {
   readonly values = input.required<readonly number[]>();
   readonly inputId = input.required<string>();
   readonly valuesChange = output<readonly number[]>();
+
+  protected readonly m = injectMessages();
 
   /** What the chips show. A chip that the user clicked to edit leaves it until Enter. */
   protected readonly chips = linkedSignal(() => this.values().map(String));

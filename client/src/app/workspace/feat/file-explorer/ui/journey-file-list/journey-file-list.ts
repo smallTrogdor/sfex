@@ -8,6 +8,7 @@ import {
   type JourneyFileRow,
   type SegmentProfileIdentification,
 } from '../../../../domain';
+import { injectMessages } from '../../../../util';
 
 /** A group with more files than this starts collapsed. */
 const OPEN_GROUP_LIMIT = 10;
@@ -137,23 +138,23 @@ const GROUP_LABELS: Readonly<Record<JourneyFileRoot, string>> = {
     @if (shownMissing().length > 0) {
       <details open>
         <summary>
-          Missing SegmentProfiles&ngsp;
+          {{ m().fileExplorer.missingSegmentProfiles }}&ngsp;
           <span class="count">{{ shownMissing().length }}</span>
           <span class="spacer"></span>
           <span class="chevron" aria-hidden="true"></span>
         </summary>
-        <ul aria-label="Missing SegmentProfiles">
+        <ul [attr.aria-label]="m().fileExplorer.missingSegmentProfiles">
           @for (reference of shownMissing(); track $index) {
             <li>
               <div class="row missing" [title]="reference.spId">
                 <span class="name">{{ reference.spId }}</span>
-                <span class="version">Version {{ version(reference) }}</span>
+                <span class="version">{{ m().common.version(version(reference)) }}</span>
                 <sbb-secondary-button
                   size="s"
-                  [attr.aria-label]="'Create the missing SegmentProfile ' + reference.spId"
+                  [attr.aria-label]="m().fileExplorer.createMissing(reference.spId)"
                   (click)="createMissing.emit(reference)"
                 >
-                  Create it
+                  {{ m().common.createIt }}
                 </sbb-secondary-button>
               </div>
             </li>
@@ -170,7 +171,7 @@ const GROUP_LABELS: Readonly<Record<JourneyFileRoot, string>> = {
           @if (group.withProblems > 0) {
             &ngsp;
             <span class="spacer"></span>
-            <span class="problems">{{ group.withProblems }} with problems</span>
+            <span class="problems">{{ m().fileExplorer.withProblems(group.withProblems) }}</span>
           } @else {
             <span class="spacer"></span>
           }
@@ -197,7 +198,7 @@ const GROUP_LABELS: Readonly<Record<JourneyFileRoot, string>> = {
     }
 
     @if (groups().length === 0 && shownMissing().length === 0) {
-      <p class="note">No Journey file matches the search.</p>
+      <p class="note">{{ m().fileExplorer.noFileMatches }}</p>
     }
   `,
 })
@@ -213,8 +214,20 @@ export class JourneyFileList {
   readonly fileToggle = output<string>();
   readonly createMissing = output<SegmentProfileIdentification>();
 
+  protected readonly m = injectMessages();
   protected readonly openGroupLimit = OPEN_GROUP_LIMIT;
-  protected readonly describeDiagnostics = describeDiagnostics;
+
+  /** What lint reports on the file, such as "2 errors, 1 warning". Empty when it reports nothing. */
+  protected describeDiagnostics({ diagnostics }: JourneyFileRow): string {
+    if (!diagnostics) {
+      return '';
+    }
+    const { errors, warnings } = this.m().common;
+    return [
+      ...(diagnostics.errors > 0 ? [errors(diagnostics.errors)] : []),
+      ...(diagnostics.warnings > 0 ? [warnings(diagnostics.warnings)] : []),
+    ].join(', ');
+  }
 
   protected version({ versionMajor, versionMinor }: SegmentProfileIdentification): string {
     return versionMinor === undefined ? versionMajor : `${versionMajor}.${versionMinor}`;
@@ -239,17 +252,4 @@ export class JourneyFileList {
       };
     }).filter((group) => group.files.length > 0);
   });
-}
-
-/** What lint reports on the file, such as "2 errors, 1 warning". Empty when it reports nothing. */
-function describeDiagnostics({ diagnostics }: JourneyFileRow): string {
-  if (!diagnostics) {
-    return '';
-  }
-  const errors = diagnostics.errors === 1 ? '1 error' : `${diagnostics.errors} errors`;
-  const warnings = diagnostics.warnings === 1 ? '1 warning' : `${diagnostics.warnings} warnings`;
-  return [
-    ...(diagnostics.errors > 0 ? [errors] : []),
-    ...(diagnostics.warnings > 0 ? [warnings] : []),
-  ].join(', ');
 }

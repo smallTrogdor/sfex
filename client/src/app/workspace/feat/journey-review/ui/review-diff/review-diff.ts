@@ -2,6 +2,7 @@ import { Component, input, output } from '@angular/core';
 import { SbbBlockLinkButton } from '@sbb-esta/lyne-angular/link';
 import { SbbStatus } from '@sbb-esta/lyne-angular/status';
 import type { DiffLine, ReviewProblem } from '../../../../domain';
+import { injectMessages } from '../../../../util';
 
 /** A line of the diff, or a run of unchanged lines that is folded away. */
 export type DiffItem =
@@ -115,7 +116,7 @@ const SIGNS = { same: ' ', removed: '-', added: '+' } as const;
       @if (item.kind === 'gap') {
         <div class="gap">
           <sbb-block-link-button size="xs" (click)="expand.emit(item.key)">
-            Show {{ item.count === 1 ? '1 unchanged line' : item.count + ' unchanged lines' }}
+            {{ m().review.showUnchanged(item.count) }}
           </sbb-block-link-button>
         </div>
       } @else {
@@ -139,7 +140,9 @@ const SIGNS = { same: ' ', removed: '-', added: '+' } as const;
             role="group"
             [class.warning]="problem.severity === 'warning'"
             [attr.aria-label]="
-              (problem.severity === 'error' ? 'Error' : 'Warning') + ' on line ' + problem.line
+              problem.severity === 'error'
+                ? m().review.errorOnLine(problem.line)
+                : m().review.warningOnLine(problem.line)
             "
           >
             <sbb-status [type]="problem.severity">
@@ -150,7 +153,7 @@ const SIGNS = { same: ' ', removed: '-', added: '+' } as const;
             }
             @if (problem.hint) {
               <sbb-status class="hint" type="info">
-                <strong>Hint:</strong> {{ problem.hint }}
+                <strong>{{ m().review.hint }}</strong> {{ problem.hint }}
               </sbb-status>
             }
           </div>
@@ -160,6 +163,8 @@ const SIGNS = { same: ' ', removed: '-', added: '+' } as const;
   `,
 })
 export class ReviewDiff {
+  protected readonly m = injectMessages();
+
   readonly items = input.required<readonly DiffItem[]>();
   /** What lint reported, by line number after the edits. */
   readonly problems = input<ReadonlyMap<number, readonly ReviewProblem[]>>(new Map());

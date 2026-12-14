@@ -16,6 +16,7 @@ import { SbbTag, SbbTagGroup } from '@sbb-esta/lyne-angular/tag';
 import { SbbTitle } from '@sbb-esta/lyne-angular/title';
 import { saveArchive, WorkspaceStore } from '../../data-access';
 import { diffLines, foldContext, type ReviewProblem } from '../../domain';
+import { injectMessages } from '../../util';
 import { ReviewDiff, type DiffItem } from './ui/review-diff';
 import { ReviewFileList, type ReviewListFile } from './ui/review-file-list';
 
@@ -57,6 +58,7 @@ const ROOT_NAMES = {
 })
 export class JourneyReview {
   private readonly store = inject(WorkspaceStore);
+  protected readonly m = injectMessages();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Whether the user sees this step. The files are compared with their Baselines only then. */

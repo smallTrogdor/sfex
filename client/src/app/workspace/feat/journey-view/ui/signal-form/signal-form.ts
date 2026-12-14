@@ -4,6 +4,7 @@ import { SbbChipGroup } from '@sbb-esta/lyne-angular/chip';
 import { SbbFormField, SbbHint } from '@sbb-esta/lyne-angular/form-field';
 import { SbbOption } from '@sbb-esta/lyne-angular/option';
 import { isLocation, SIGNAL_FUNCTIONS, type Signal } from '../../../../domain';
+import { injectMessages } from '../../../../util';
 import { KilometreReferences } from '../kilometre-references';
 
 /** The fields of a Signal. Each field emits on every change. */
@@ -22,36 +23,43 @@ import { KilometreReferences } from '../kilometre-references';
   `,
   template: `
     <sbb-form-field size="s">
-      <label for="signal-name">Signal name</label>
+      <label for="signal-name">{{ m().journeyPointForm.signalName }}</label>
       <input
         id="signal-name"
         [value]="initial().signalName ?? ''"
         (input)="signalNameChange.emit(value($event))"
       />
     </sbb-form-field>
-    <sbb-form-field size="s">
-      <label for="signal-functions">Functions</label>
-      <sbb-chip-group [value]="[...signal().functions]" (change)="emitFunctions($event)">
-        <input
-          #functionInput
-          id="signal-functions"
-          placeholder="Add a function"
-          (input)="functionQuery.set(functionInput.value)"
-        />
-      </sbb-chip-group>
-      <sbb-autocomplete>
-        @for (value of availableFunctions(); track value) {
-          <sbb-option [value]="value">{{ value }}</sbb-option>
-        }
-      </sbb-autocomplete>
-    </sbb-form-field>
+    <!-- Lyne labels a chip when it creates it, so another language builds the field anew. -->
+    @for (label of [functionLabel()]; track label) {
+      <sbb-form-field size="s">
+        <label for="signal-functions">{{ m().journeyPointForm.functions }}</label>
+        <sbb-chip-group
+          [displayWith]="functionLabel()"
+          [value]="[...signal().functions]"
+          (change)="emitFunctions($event)"
+        >
+          <input
+            #functionInput
+            id="signal-functions"
+            [placeholder]="m().journeyPointForm.addFunction"
+            (input)="functionQuery.set(functionInput.value)"
+          />
+        </sbb-chip-group>
+        <sbb-autocomplete>
+          @for (value of availableFunctions(); track value) {
+            <sbb-option [value]="value">{{ functionLabel()(value) }}</sbb-option>
+          }
+        </sbb-autocomplete>
+      </sbb-form-field>
+    }
     <app-kilometre-references
       inputId="signal-kilometres"
       [values]="signal().kilometreReferences"
       (valuesChange)="kilometreReferencesChange.emit($event)"
     />
     <sbb-form-field size="s">
-      <label for="signal-location">Location (m)</label>
+      <label for="signal-location">{{ m().journeyPointForm.location }}</label>
       <input
         id="signal-location"
         type="number"
@@ -60,9 +68,9 @@ import { KilometreReferences } from '../kilometre-references';
         (change)="emitLocation($event)"
       />
       <sbb-hint>
-        Metres from the start of the SegmentProfile. Orders the Journey.
+        {{ m().journeyPointForm.locationHint }}
         @if (signal().kilometreReferences.length === 0) {
-          {{ signal().segmentProfileId }} has no reference point at this Signal.
+          {{ m().journeyPointForm.noReferencePointAtSignal(signal().segmentProfileId) }}
         }
       </sbb-hint>
     </sbb-form-field>
@@ -78,13 +86,22 @@ export class SignalForm {
 
   /** The values when this Signal was selected, so a stored edit never rewrites the typed name. */
   protected readonly initial = computed(() => this.signal(), { equal: (a, b) => a.key === b.key });
+  protected readonly m = injectMessages();
   protected readonly functionQuery = signal('');
   /** Lyne's autocomplete does not filter its options, so the form does. */
   protected readonly availableFunctions = computed(() => {
     const query = this.functionQuery().trim().toLowerCase();
+    const label = this.functionLabel();
     return SIGNAL_FUNCTIONS.filter(
-      (value) => !this.signal().functions.includes(value) && value.toLowerCase().includes(query),
+      (value) =>
+        !this.signal().functions.includes(value) &&
+        (value.toLowerCase().includes(query) || label(value).toLowerCase().includes(query)),
     );
+  });
+  /** Shows a Signal function in the language of the user interface, or as it is in the file. */
+  protected readonly functionLabel = computed(() => {
+    const labels = this.m().terms.signalFunctions;
+    return (value: string) => labels[value] ?? value;
   });
 
   protected value(event: Event): string {

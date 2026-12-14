@@ -1,6 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { SbbTransparentButton } from '@sbb-esta/lyne-angular/button';
 import type { JourneyFileRow, ReviewProblem } from '../../../../domain';
+import { injectMessages } from '../../../../util';
 
 /**
  * The details of one Journey file: its name, its type, its Source file, the Journey file it
@@ -87,27 +88,27 @@ import type { JourneyFileRow, ReviewProblem } from '../../../../domain';
       <sbb-transparent-button
         size="s"
         icon-name="cross-small"
-        aria-label="Close the details"
-        title="Close the details"
+        [attr.aria-label]="m().fileExplorer.closeDetails"
+        [attr.title]="m().fileExplorer.closeDetails"
         (click)="closed.emit()"
       />
     </header>
     <dl>
-      <dt>Type</dt>
+      <dt>{{ m().fileExplorer.type }}</dt>
       <dd>{{ file().root }}</dd>
-      <dt>Source file</dt>
-      <dd>{{ file().sourceFile ?? 'None. You created this file.' }}</dd>
+      <dt>{{ m().fileExplorer.sourceFile }}</dt>
+      <dd>{{ file().sourceFile ?? m().fileExplorer.noSourceFile }}</dd>
       @if (file().replaced; as replaced) {
-        <dt>Replaced</dt>
-        <dd>{{ replaced.fileName }}{{ replaced.edited ? ', which had edits' : '' }}</dd>
+        <dt>{{ m().fileExplorer.replaced }}</dt>
+        <dd>{{ m().fileExplorer.replacedFile(replaced.fileName, replaced.edited) }}</dd>
       }
     </dl>
     @if (problems(); as found) {
       @if (found.length > 0) {
-        <ul aria-label="Problems that lint reports on this file">
+        <ul [attr.aria-label]="m().fileExplorer.problems">
           @for (problem of found; track $index) {
             <li [class.warning]="problem.severity === 'warning'">
-              Line {{ problem.line }}: {{ problem.message }}
+              {{ m().fileExplorer.problemOnLine(problem.line, problem.message) }}
               @if (problem.hint) {
                 <span class="hint">{{ problem.hint }}</span>
               }
@@ -115,15 +116,17 @@ import type { JourneyFileRow, ReviewProblem } from '../../../../domain';
           }
         </ul>
       } @else {
-        <p class="note">Lint reports nothing on this file.</p>
+        <p class="note">{{ m().fileExplorer.noProblems }}</p>
       }
     } @else {
-      <p class="note">Lint could not check this file.</p>
+      <p class="note">{{ m().fileExplorer.notChecked }}</p>
     }
-    <pre aria-label="XML of this file as exported now">{{ text() }}</pre>
+    <pre [attr.aria-label]="m().fileExplorer.xml">{{ text() }}</pre>
   `,
 })
 export class JourneyFileDetails {
+  protected readonly m = injectMessages();
+
   readonly file = input.required<JourneyFileRow>();
   /** What lint reports on the file, in line order. Undefined after a failed lint run. */
   readonly problems = input.required<readonly ReviewProblem[] | undefined>();

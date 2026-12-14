@@ -1,11 +1,17 @@
 <sbb-header expanded>
   <img class="logo" src="logo.svg" alt="" width="32" height="32" />
   <h1 class="sbb-header-info"><strong>Sfera Explorer</strong></h1>
+  <span class="spacer"></span>
+  <app-language-select
+    [language]="languages.language()"
+    [label]="m().shell.language"
+    (languageChange)="languages.choose($event)"
+  />
 </sbb-header>
 
 <sbb-icon-sidebar-container class="frame">
-  <sbb-icon-sidebar aria-label="Views of the workspace">
-    @for (entry of entries; track entry.view) {
+  <sbb-icon-sidebar [attr.aria-label]="m().shell.views">
+    @for (entry of entries(); track entry.view) {
       <sbb-icon-sidebar-button
         [iconName]="entry.icon"
         [attr.aria-label]="entry.label"
@@ -18,13 +24,21 @@
   </sbb-icon-sidebar>
   <sbb-icon-sidebar-content>
     <main>
-      <section class="view" aria-label="File explorer" [hidden]="view() !== 'files'">
+      <section
+        class="view"
+        [attr.aria-label]="m().shell.fileExplorer"
+        [hidden]="view() !== 'files'"
+      >
         <app-file-explorer />
       </section>
-      <section class="view" aria-label="Journey view" [hidden]="view() !== 'journey'">
+      <section
+        class="view"
+        [attr.aria-label]="m().shell.journeyView"
+        [hidden]="view() !== 'journey'"
+      >
         <app-journey-view />
       </section>
-      <section class="view" aria-label="Review and export" [hidden]="view() !== 'review'">
+      <section class="view" [attr.aria-label]="m().shell.review" [hidden]="view() !== 'review'">
         <app-journey-review [active]="view() === 'review'" />
       </section>
     </main>

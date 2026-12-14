@@ -15,6 +15,7 @@ import {
   type NewSegmentProfile,
   type SegmentProfileIdentification,
 } from '../../../../domain';
+import { injectMessages } from '../../../../util';
 
 /** What the Add Journey files form starts with. */
 export interface AddJourneyFilesPreset {
@@ -87,9 +88,9 @@ export interface AddJourneyFilesPreset {
   `,
   template: `
     <section>
-      <h3>JourneyProfile and TrainCharacteristics</h3>
+      <h3>{{ m().addJourneyFiles.profiles }}</h3>
       @if (inventory().hasJourneyProfile) {
-        <p class="note">The Journey has a JourneyProfile, and it holds one.</p>
+        <p class="note">{{ m().addJourneyFiles.hasJourneyProfile }}</p>
       } @else {
         <sbb-checkbox
           [checked]="wantJourneyProfile()"
@@ -99,13 +100,12 @@ export interface AddJourneyFilesPreset {
         </sbb-checkbox>
         @if (inventory().segmentProfiles.length > 0) {
           <p class="note">
-            It references the {{ inventory().segmentProfiles.length }} SegmentProfiles of the
-            Journey in upload order, then the new ones.
+            {{ m().addJourneyFiles.referencesExisting(inventory().segmentProfiles.length) }}
           </p>
         }
       }
       @if (inventory().hasTrainCharacteristics) {
-        <p class="note">The Journey has a TrainCharacteristics.</p>
+        <p class="note">{{ m().addJourneyFiles.hasTrainCharacteristics }}</p>
       } @else {
         <sbb-checkbox
           [checked]="wantTrainCharacteristics()"
@@ -130,7 +130,7 @@ export interface AddJourneyFilesPreset {
             />
           </sbb-form-field>
           <sbb-form-field size="s">
-            <label [for]="'new-sp-length-' + index">SP_Length in m</label>
+            <label [for]="'new-sp-length-' + index">{{ m().addJourneyFiles.length }}</label>
             <input
               #length
               [id]="'new-sp-length-' + index"
@@ -140,30 +140,30 @@ export interface AddJourneyFilesPreset {
               (input)="editSegment(index, { length: length.value })"
             />
           </sbb-form-field>
-          <span class="note">Version {{ version(segment) }}</span>
+          <span class="note">{{ m().common.version(version(segment)) }}</span>
           <sbb-secondary-button
             size="s"
             icon-name="trash-small"
-            [attr.aria-label]="'Remove SegmentProfile ' + segment.spId"
+            [attr.aria-label]="m().addJourneyFiles.removeSegmentProfile(segment.spId)"
             (click)="removeSegment(index)"
           />
         </div>
       }
       @if (inventory().hasJourneyProfile && segments().length > 0) {
-        <p class="note">The JourneyProfile gets a reference to each at its end.</p>
+        <p class="note">{{ m().addJourneyFiles.referenceAtEnd }}</p>
       }
       <sbb-secondary-button size="s" icon-name="plus-small" (click)="addSegment()">
-        Add a SegmentProfile
+        {{ m().addJourneyFiles.addSegmentProfile }}
       </sbb-secondary-button>
     </section>
 
     @if (segments().length > 0 || wantTrainCharacteristics()) {
       <section>
-        <h3>Companies</h3>
+        <h3>{{ m().addJourneyFiles.companies }}</h3>
         <div class="ids">
           @if (segments().length > 0) {
             <sbb-form-field size="s">
-              <label for="new-im-id">IM_ID of the SP_Zone</label>
+              <label for="new-im-id">{{ m().addJourneyFiles.imId }}</label>
               <input #im id="new-im-id" required [value]="imId()" (input)="imId.set(im.value)" />
             </sbb-form-field>
           }
@@ -178,11 +178,11 @@ export interface AddJourneyFilesPreset {
     }
 
     <section>
-      <h3>Files this creates</h3>
+      <h3>{{ m().addJourneyFiles.filesCreated }}</h3>
       @if (names().length === 0) {
-        <p class="note">Nothing yet. Choose one file or more.</p>
+        <p class="note">{{ m().addJourneyFiles.nothingYet }}</p>
       } @else {
-        <ul class="names" aria-label="Files this creates">
+        <ul class="names" [attr.aria-label]="m().addJourneyFiles.filesCreated">
           @for (name of names(); track $index) {
             <li>{{ name }}</li>
           }
@@ -195,9 +195,11 @@ export interface AddJourneyFilesPreset {
     }
 
     <div class="actions">
-      <sbb-secondary-button size="m" (click)="cancelled.emit()">Cancel</sbb-secondary-button>
+      <sbb-secondary-button size="m" (click)="cancelled.emit()">
+        {{ m().common.cancel }}
+      </sbb-secondary-button>
       <sbb-button size="m" [disabled]="!complete()" (click)="submit()">
-        Create {{ names().length }} {{ names().length === 1 ? 'file' : 'files' }}
+        {{ m().addJourneyFiles.create(names().length) }}
       </sbb-button>
     </div>
   `,
@@ -216,6 +218,8 @@ export class AddJourneyFilesForm {
   readonly refusal = input<CreateRefusal>();
 
   readonly create = output<NewJourneyFiles>();
+
+  protected readonly m = injectMessages();
   readonly cancelled = output<void>();
 
   protected readonly wantJourneyProfile = linkedSignal(
@@ -254,20 +258,18 @@ export class AddJourneyFilesForm {
   /** Why the last create was refused. Nothing once the user changed the form after it. */
   protected readonly refusalText = computed(() => {
     const refusal = this.submitted() === this.request() ? this.refusal() : undefined;
+    const m = this.m().addJourneyFiles;
     switch (refusal?.reason) {
       case undefined:
         return undefined;
       case 'incomplete':
-        return 'Fill in every SP_Length and every ID.';
+        return m.refusedIncomplete;
       case 'journeyProfileExists':
-        return 'The Journey already has a JourneyProfile.';
+        return m.refusedJourneyProfileExists;
       case 'trainCharacteristicsExists':
-        return 'The Journey already has a TrainCharacteristics.';
+        return m.refusedTrainCharacteristicsExists;
       case 'segmentProfileExists':
-        return (
-          `A SegmentProfile with the SP_ID ${refusal.spIds.join(', ')} and this version already exists. ` +
-          'Change the SP_ID, so that the new file replaces none.'
-        );
+        return m.refusedSegmentProfileExists(refusal.spIds.join(', '));
     }
   });
 

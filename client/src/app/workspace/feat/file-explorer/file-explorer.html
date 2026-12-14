@@ -3,30 +3,24 @@
   type="file"
   multiple
   hidden
-  aria-label="Files to upload"
+  [attr.aria-label]="m().fileExplorer.filesToUpload"
   (change)="takeFromPicker(picker)"
 />
 
 @if (files().length === 0) {
   <div class="start">
     <article>
-      <h2>Import files</h2>
-      <p>
-        Start from the SFERA files you have: bare JourneyProfile, SegmentProfile,
-        TrainCharacteristics, RelatedTrainInformation and G2B_EventPayload files, or
-        SFERA_G2B_ReplyMessage and SFERA_G2B_EventMessage files. You can also drop them anywhere on
-        this view. You see what each file does before it enters the Journey.
-      </p>
-      <sbb-button icon-name="upload-small" (click)="picker.click()">Choose files</sbb-button>
+      <h2>{{ m().fileExplorer.importTitle }}</h2>
+      <p>{{ m().fileExplorer.importText }}</p>
+      <sbb-button icon-name="upload-small" (click)="picker.click()">
+        {{ m().fileExplorer.chooseFiles }}
+      </sbb-button>
     </article>
     <article>
-      <h2>New Journey</h2>
-      <p>
-        Start without files. Create a JourneyProfile, a TrainCharacteristics and the SegmentProfiles
-        you need.
-      </p>
+      <h2>{{ m().fileExplorer.newJourney }}</h2>
+      <p>{{ m().fileExplorer.newJourneyText }}</p>
       <sbb-button icon-name="plus-small" (click)="openAdd(newJourneyPreset)">
-        Create a Journey
+        {{ m().fileExplorer.createJourney }}
       </sbb-button>
     </article>
   </div>
@@ -40,7 +34,7 @@
   />
 
   @if (warnings().length > 0) {
-    <ul class="warnings" aria-label="Warnings about the Journey">
+    <ul class="warnings" [attr.aria-label]="m().fileExplorer.warnings">
       @for (warning of warnings(); track $index) {
         <li>
           <span>
@@ -50,9 +44,9 @@
             }
           </span>
           @if (createdFor(warning); as preset) {
-            <sbb-secondary-button size="s" (click)="openAdd(preset)"
-              >Create it</sbb-secondary-button
-            >
+            <sbb-secondary-button size="s" (click)="openAdd(preset)">
+              {{ m().common.createIt }}
+            </sbb-secondary-button>
           }
         </li>
       }
@@ -80,7 +74,7 @@
 }
 
 <sbb-dialog #uploadDialog="sbbDialog" (close)="uploadDialogClosed()">
-  <sbb-dialog-title>Upload files</sbb-dialog-title>
+  <sbb-dialog-title>{{ m().fileExplorer.uploadFiles }}</sbb-dialog-title>
   <sbb-dialog-content>
     @if (uploadPreview(); as rows) {
       <app-upload-preview
@@ -112,12 +106,14 @@
 </sbb-dialog>
 
 <sbb-dialog #clearDialog="sbbDialog" (close)="clearDialogClosed($event.result)">
-  <sbb-dialog-title>Clear the Journey?</sbb-dialog-title>
+  <sbb-dialog-title>{{ m().fileExplorer.clearTitle }}</sbb-dialog-title>
   <sbb-dialog-content>
-    <p>This removes every Journey file and every edit. It cannot be undone.</p>
+    <p>{{ m().fileExplorer.clearText }}</p>
   </sbb-dialog-content>
   <sbb-dialog-actions>
-    <sbb-secondary-button size="m" sbb-dialog-close>Cancel</sbb-secondary-button>
-    <sbb-button class="destructive" size="m" [sbb-dialog-close]="confirmClear">Clear</sbb-button>
+    <sbb-secondary-button size="m" sbb-dialog-close>{{ m().common.cancel }}</sbb-secondary-button>
+    <sbb-button class="destructive" size="m" [sbb-dialog-close]="confirmClear">
+      {{ m().fileExplorer.clear }}
+    </sbb-button>
   </sbb-dialog-actions>
 </sbb-dialog>
