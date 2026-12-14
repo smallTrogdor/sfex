@@ -6,7 +6,7 @@ The language of the web client, which edits one **Journey** at a time. Terms sha
 
 **JourneyPoint**:
 Something physical at a location in the **Journey**, for now a **Service Point** or a **Signal**.
-_Avoid_: Element, row, item
+_Avoid_: Element, item, and **Row**, which is what the **Journey view** shows for it
 
 **Service Point**:
 A place where a train can stop or pass, defined in a **SegmentProfile** by one **TimingPoint**, the one **TAF_TAP_Location** of that **SegmentProfile** it refers to, and the reference points of its **Kilometre reference**. It is a **Service Point** of the **Journey** only while the **JourneyProfile** constrains its **TimingPoint**. Every edit to a **Service Point** changes its **TimingPoint**, its **TAF_TAP_Location**, its reference points and those constraints together, and nothing in another **SegmentProfile**. The two passes of a switchback station are two **Service Points** with the same TP_ID and the same location code, one per **SegmentProfile**.
@@ -29,10 +29,25 @@ The change to the SP_Length of a **SegmentProfile** and to the locations of the 
 _Avoid_: Restructuring, respacing, re-layout
 
 **Journey view**:
-The one list of **JourneyPoints** in **Journey order**, one card each, where the user adds, edits, drags and removes them from the **Journey**.
+The one list of **JourneyPoints** in **Journey order**, one **Row** each, where the user adds, edits, drags and removes them from the **Journey**.
+
+**Row**:
+The line of one **JourneyPoint** in the **Journey view**. The user selects it to edit the **JourneyPoint** and drags it to move the **JourneyPoint**.
+_Avoid_: Card, entry, line
+
+**Journey pearl chain**:
+The line that runs through every **Row** of the **Journey view**, with a filled circle at a **Service Point** where the train stops, a hollow circle where it skips a stop and no circle where it passes.
+_Avoid_: Route line, route column, pearl chain without "Journey"
+
+**Range view**:
+A layer on top of the **Journey view** that shows the **Range lines** of one kind. The **Segment view** is the first one.
+
+**Range line**:
+A line in the margin of the **Journey view**, beside the **Rows** that one range covers. In the **Segment view** the range is one **SegmentProfile**, and the break between two **Range lines** is the **Segment boundary**.
+_Avoid_: Side line, segment line, and **Location range**, which is about the locations in a file
 
 **Segment view**:
-A layer on top of the **Journey view** that shows where each **SegmentProfile** starts and ends. The user drags these boundaries and adds or removes **SegmentProfiles** there.
+The **Range view** that shows where each **SegmentProfile** starts and ends, with one **Range line** per **SegmentProfile**. The user drags these boundaries and adds or removes **SegmentProfiles** there.
 _Avoid_: Segment boxes
 
 **SegmentProfile editor**:
