@@ -65,12 +65,14 @@ import {
     @if (variant() === 'B') {
       <sbb-form-field size="s">
         <label for="signal-km-chips">Kilometre references</label>
-        <sbb-chip-group [value]="[...kilometreChips()]" (change)="setKilometreChips($event)">
+        <sbb-chip-group
+          [value]="[...kilometreChips()]"
+          (change)="setKilometreChips($event)"
+          (click)="editChip($event)"
+        >
           <input id="signal-km-chips" placeholder="Add a kilometre, then Enter" />
         </sbb-chip-group>
-        <sbb-hint>
-          On the line of {{ signal().segmentProfileId }}. das_client shows the first two.
-        </sbb-hint>
+        <sbb-hint>Click a value to edit it, then Enter.</sbb-hint>
       </sbb-form-field>
       <sbb-form-field size="s">
         <label for="signal-location">Location (m)</label>
@@ -153,6 +155,26 @@ export class SignalForm {
     const value = (event.currentTarget as unknown as { value: unknown }).value;
     if (Array.isArray(value)) {
       this.kilometreChips.set(value.filter((item) => Number.isFinite(Number(item))));
+    }
+  }
+  /** A click on a chip's text, not on its delete button, moves its value back into the input. */
+  protected editChip(event: Event): void {
+    const path = event.composedPath();
+    const chipIndex = path.findIndex(
+      (node) => node instanceof HTMLElement && node.localName === 'sbb-chip',
+    );
+    const onButton = path
+      .slice(0, Math.max(chipIndex, 0))
+      .some((node) => node instanceof HTMLElement && node.localName === 'button');
+    if (chipIndex < 0 || onButton) {
+      return;
+    }
+    const chip = String((path[chipIndex] as unknown as { value: unknown }).value);
+    const input = (event.currentTarget as HTMLElement).querySelector('input');
+    this.kilometreChips.update((chips) => chips.filter((item) => item !== chip));
+    if (input) {
+      input.value = chip;
+      input.focus();
     }
   }
 

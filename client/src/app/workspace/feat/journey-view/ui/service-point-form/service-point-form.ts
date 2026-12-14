@@ -13,6 +13,20 @@ import {
   type StopSkipPass,
 } from '../../../../domain';
 
+/** PROTOTYPE: the value of the chip a click landed on, unless it landed on its delete button. */
+function chipOfClick(event: Event): string | undefined {
+  const path = event.composedPath();
+  const chipIndex = path.findIndex(
+    (node) => node instanceof HTMLElement && node.localName === 'sbb-chip',
+  );
+  const onButton = path
+    .slice(0, Math.max(chipIndex, 0))
+    .some((node) => node instanceof HTMLElement && node.localName === 'button');
+  return chipIndex < 0 || onButton
+    ? undefined
+    : String((path[chipIndex] as unknown as { value: unknown }).value);
+}
+
 /** The fields of a Service Point. Each field emits on every change. */
 @Component({
   imports: [SbbChipGroup, SbbError, SbbFormField, SbbHint, SbbRadioButton, SbbRadioButtonGroup],
@@ -119,10 +133,14 @@ import {
     @if (variant() === 'B') {
       <sbb-form-field size="s">
         <label for="service-point-km-chips">Kilometre references</label>
-        <sbb-chip-group [value]="[...kilometreChips()]" (change)="setKilometreChips($event)">
+        <sbb-chip-group
+          [value]="[...kilometreChips()]"
+          (change)="setKilometreChips($event)"
+          (click)="editChip($event)"
+        >
           <input id="service-point-km-chips" placeholder="Add a kilometre, then Enter" />
         </sbb-chip-group>
-        <sbb-hint>On the line of {{ sp.segmentProfileId }}. das_client shows the first two.</sbb-hint>
+        <sbb-hint>Click a value to edit it, then Enter.</sbb-hint>
       </sbb-form-field>
       <sbb-form-field size="s">
         <label for="service-point-location">Location (m)</label>
@@ -217,6 +235,19 @@ export class ServicePointForm {
       this.kilometreChips.set(value.filter((item) => Number.isFinite(Number(item))));
     }
   }
+  /** A click on a chip's text, not on its delete button, moves its value back into the input. */
+  protected editChip(event: Event): void {
+    const chip = chipOfClick(event);
+    if (!chip) {
+      return;
+    }
+    const input = (event.currentTarget as HTMLElement).querySelector('input');
+    this.kilometreChips.update((chips) => chips.filter((item) => item !== chip));
+    if (input) {
+      input.value = chip;
+      input.focus();
+    }
+  }
 
   protected readonly stopSkipPass = STOP_SKIP_PASS;
 
@@ -235,6 +266,7 @@ export class ServicePointForm {
   protected value<T extends string>(event: Event): T {
     return (event.target as HTMLInputElement).value as T;
   }
+
 
   protected emitLocationCode(): void {
     this.locationCodeChange.emit({
