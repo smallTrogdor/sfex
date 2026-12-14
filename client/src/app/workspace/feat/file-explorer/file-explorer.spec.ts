@@ -198,14 +198,31 @@ describe('FileExplorer', () => {
   }
 
   describe('on an empty Journey', () => {
-    it('offers to import files and to create a new Journey side by side, and no toolbar', () => {
+    it('offers to edit an existing Journey above or to create a new Journey below, and no toolbar', () => {
       expect(Array.from(page.querySelectorAll('.start h2'), text)).toEqual([
-        'Import files',
-        'New Journey',
+        'Edit an existing Journey',
+        'Create a new Journey',
       ]);
+      expect(text(page.querySelector('.start .drop h2'))).toBe('Edit an existing Journey');
+      expect(text(page.querySelector('.start .or + header h2'))).toBe('Create a new Journey');
       expect(button('Choose files')).toBeTruthy();
       expect(button('Create a Journey')).toBeTruthy();
       expect(page.querySelector('app-explorer-toolbar')).toBeNull();
+    });
+
+    it('states the files that it imports in a popover of the information button', () => {
+      const information = page.querySelector<HTMLElement>(
+        '.drop sbb-mini-button[aria-label="Which files you can import"]',
+      )!;
+      const popover = page.querySelector<HTMLElement & { trigger: HTMLElement }>(
+        '.drop sbb-popover',
+      )!;
+
+      expect(popover.trigger).toBe(information);
+      expect(Array.from(popover.querySelectorAll('li'), text)).toEqual([
+        'A file with a single JourneyProfile, SegmentProfile, TrainCharacteristics, RelatedTrainInformation or G2B_EventPayload.',
+        'A SFERA_G2B_ReplyMessage or a SFERA_G2B_EventMessage.',
+      ]);
     });
 
     it('opens the file picker from "Choose files"', async () => {
@@ -828,8 +845,8 @@ describe('FileExplorer', () => {
 
       expect(fileNames()).toEqual([]);
       expect(Array.from(page.querySelectorAll('.start h2'), text)).toEqual([
-        'Import files',
-        'New Journey',
+        'Edit an existing Journey',
+        'Create a new Journey',
       ]);
     });
   });
