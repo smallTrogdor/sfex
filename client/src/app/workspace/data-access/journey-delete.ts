@@ -2,12 +2,12 @@ import type { LocationCode } from '../domain';
 import type { JourneyFiles } from './journey-files';
 import type { IndexedJourneyPoint } from './journey-projection';
 import {
-  allPoints,
   children,
   constrainedTimingPointId,
   firstChild,
   locationCode,
   readLocationCode,
+  timingPoints,
 } from './sfera-xml-lookup';
 import { removeElement } from './xml-edit';
 
@@ -39,7 +39,8 @@ export function previewDelete(entry: IndexedJourneyPoint, files: JourneyFiles): 
 /**
  * Deletes a JourneyPoint. A Service Point loses the constraint of its card, its TimingPoint when
  * no other constraint in the same SegmentProfileReference references it, and then its
- * TAF_TAP_Location when no other TimingPoint of the Journey refers to it. Containers left empty stay.
+ * TAF_TAP_Location when no other TimingPoint of the same SegmentProfile refers to it. Containers
+ * left empty stay.
  */
 export function deleteJourneyPoint(entry: IndexedJourneyPoint, files: JourneyFiles): void {
   planDelete(entry, files).remove.forEach(removeElement);
@@ -67,7 +68,7 @@ function planDelete(entry: IndexedJourneyPoint, files: JourneyFiles): DeletePlan
     return { remove: [constraint, timingPoint] };
   }
   const code = locationCode(firstChild(timingPoint, 'TAF_TAP_LocationReference'));
-  const keptBy = allPoints(files, 'TimingPoint').find(
+  const keptBy = timingPoints(entry.segment.segmentProfile).find(
     (other) =>
       other !== timingPoint &&
       locationCode(firstChild(other, 'TAF_TAP_LocationReference')) === code,

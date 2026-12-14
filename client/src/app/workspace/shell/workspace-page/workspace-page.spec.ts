@@ -426,9 +426,9 @@ describe('WorkspacePage', () => {
 
       await vi.waitFor(() =>
         expect(store.journeyPoints().map(({ key, location }) => [key, location])).toEqual([
-          ['sig:S1', 400],
-          ['tp:Alpwil', 125200],
-          ['tp:Bachtal', 500],
+          ['sig:SP_A/S1', 400],
+          ['tp:SP_A/Alpwil', 125200],
+          ['tp:SP_B/Bachtal', 500],
         ]),
       );
       expect(boundaries()).toHaveLength(4);
@@ -479,7 +479,7 @@ describe('WorkspacePage', () => {
         'Deleted Service Point Alpwil',
       );
       await vi.waitFor(() =>
-        expect(document.activeElement?.closest('li')?.id).toBe('journey-card-sig:S1'),
+        expect(document.activeElement?.closest('li')?.id).toBe('journey-card-sig:SP_A/S1'),
       );
     });
 

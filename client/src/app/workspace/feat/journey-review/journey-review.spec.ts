@@ -94,7 +94,7 @@ describe('JourneyReview', () => {
 
   /** Renames Alpwil, which changes SFERA_SP.xml and no other file. */
   async function rename(): Promise<void> {
-    store.setServicePointName('tp:Alpwil', 'Alpwil Dorf');
+    store.setServicePointName('tp:SP_1/Alpwil', 'Alpwil Dorf');
     await fixture.whenStable();
   }
 

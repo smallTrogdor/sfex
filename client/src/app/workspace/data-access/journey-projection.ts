@@ -30,9 +30,9 @@ export function projectJourney(files: JourneyFiles): readonly JourneyPoint[] {
   return indexJourney(files).map((entry) => entry.point);
 }
 
-/** Every JourneyPoint with its nodes, in journey order. Keys are unique. */
+/** Every JourneyPoint with its nodes, in Journey order. Keys are unique per SegmentProfile. */
 export function indexJourney(files: JourneyFiles): IndexedJourneyPoint[] {
-  const entries = lookUpJourney(files)
+  return lookUpJourney(files)
     .flatMap((segment): IndexedJourneyPoint[] => [
       ...segment.servicePoints.map((nodes) => ({
         point: readServicePoint(segment, nodes),
@@ -42,14 +42,16 @@ export function indexJourney(files: JourneyFiles): IndexedJourneyPoint[] {
       ...segment.signals.map((signal) => ({ point: readSignal(segment, signal), segment, signal })),
     ])
     .sort((a, b) => compareJourneyOrder(a.point, b.point));
-  const usedKeys = new Set<string>();
-  return entries.map(
-    (entry) =>
-      ({
-        ...entry,
-        point: { ...entry.point, key: uniqueKey(entry.point.key, usedKeys) },
-      }) as IndexedJourneyPoint,
-  );
+}
+
+/** The key of the Service Point card: the SP_ID and the TP_ID, which is unique per SegmentProfile. */
+export function servicePointKey(segmentProfileId: string, timingPointId: string): string {
+  return `tp:${segmentProfileId}/${timingPointId}`;
+}
+
+/** The key of the Signal card: the SP_ID and the physical signal id. */
+export function signalKey(segmentProfileId: string, physicalSignalId: string): string {
+  return `sig:${segmentProfileId}/${physicalSignalId}`;
 }
 
 /** The Segment boundary of every SegmentProfileReference, in JourneyProfile order. */
@@ -76,13 +78,14 @@ function readServicePoint(
   { constraint, timingPoint, tafTapLocation }: ServicePointNodes,
 ): ServicePoint {
   const timingPointId = timingPoint.getAttribute('TP_ID') ?? '';
+  const segmentProfileId = segmentProfile.getAttribute('SP_ID') ?? '';
   const reference = firstChild(timingPoint, 'TAF_TAP_LocationReference');
   const ident = firstChild(tafTapLocation, 'TAF_TAP_LocationIdent');
   return {
     kind: 'servicePoint',
-    key: `tp:${timingPointId}`,
+    key: servicePointKey(segmentProfileId, timingPointId),
     segmentIndex,
-    segmentProfileId: segmentProfile.getAttribute('SP_ID') ?? '',
+    segmentProfileId,
     location: numberAttribute(timingPoint, 'location'),
     documentOrder: points.indexOf(timingPoint),
     timingPointId,
@@ -100,11 +103,12 @@ function readSignal(
   signal: Element,
 ): Signal {
   const id = firstChild(signal, 'Signal_ID');
+  const segmentProfileId = segmentProfile.getAttribute('SP_ID') ?? '';
   return {
     kind: 'signal',
-    key: `sig:${id?.getAttribute('signal_ID_Physical') ?? ''}`,
+    key: signalKey(segmentProfileId, id?.getAttribute('signal_ID_Physical') ?? ''),
     segmentIndex,
-    segmentProfileId: segmentProfile.getAttribute('SP_ID') ?? '',
+    segmentProfileId,
     location: numberAttribute(id, 'location'),
     documentOrder: points.indexOf(signal),
     signalName:
@@ -120,14 +124,4 @@ function readSignal(
 function numberAttribute(element: Element | undefined, name: string): number {
   const value = Number(element?.getAttribute(name));
   return Number.isFinite(value) ? value : 0;
-}
-
-/** Gives a repeated key a `#2` suffix, then `#3`, in journey order. */
-function uniqueKey(key: string, used: Set<string>): string {
-  let candidate = key;
-  for (let n = 2; used.has(candidate); n++) {
-    candidate = `${key}#${n}`;
-  }
-  used.add(candidate);
-  return candidate;
 }

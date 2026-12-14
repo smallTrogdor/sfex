@@ -301,11 +301,11 @@ export class WorkspaceStore {
   }
 
   /**
-   * Changes the location code of the Service Point's TAF_TAP_Location and of every TimingPoint
-   * that refers to it. Returns why it refused, and then changes nothing.
+   * Changes the location code of the Service Point's TimingPoint and TAF_TAP_Location, and nothing
+   * in another SegmentProfile. Returns why it refused, and then changes nothing.
    */
   setLocationCode(key: string, code: LocationCode): LocationCodeRefusal | undefined {
-    return this.editServicePoint(key, (entry, files) => setLocationCode(entry, files, code));
+    return this.editServicePoint(key, (entry) => setLocationCode(entry, code));
   }
 
   /** Sets the location of a JourneyPoint, in metres within its SegmentProfile. */
@@ -342,7 +342,7 @@ export class WorkspaceStore {
 
   /**
    * Deletes a Service Point or Signal from every file it is in. A TAF_TAP_Location that another
-   * TimingPoint still refers to stays. An unknown key changes nothing.
+   * TimingPoint of the same SegmentProfile still refers to stays. An unknown key changes nothing.
    */
   deleteJourneyPoint(key: string): void {
     this.edit(key, (entry, files) => deleteJourneyPoint(entry, files));
