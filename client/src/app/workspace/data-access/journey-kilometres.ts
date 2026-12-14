@@ -64,7 +64,7 @@ function pointLocation(element: Element): number {
   return (element.localName === 'Signal' ? SIGNAL : TIMING_POINT).locationOf(element);
 }
 
-/** The TimingPoint and Signal elements that have a card in the SegmentProfile. */
+/** The TimingPoint and Signal elements that have a Row in the SegmentProfile. */
 function pointElements(segment: SegmentNodes): Element[] {
   return [...segment.servicePoints.map(({ timingPoint }) => timingPoint), ...segment.signals];
 }

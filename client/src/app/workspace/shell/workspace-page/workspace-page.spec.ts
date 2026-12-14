@@ -87,6 +87,85 @@ const SEGMENT_PROFILE_EMPTY = `<?xml version="1.0" encoding="UTF-8"?>
 <SegmentProfile SP_ID="SP_EMPTY" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="300" SP_Name="Chilchberg - Dorfmatt"/>
 `;
 
+/**
+ * A Journey with every kind of Row: Service Points with stop, skip, pass, a value the client does
+ * not know and no instruction, and Signals with three functions, without a function and without a
+ * Signal name.
+ */
+const ROWS_JOURNEY_PROFILE = `<?xml version="1.0" encoding="UTF-8"?>
+<JourneyProfile>
+  <SegmentProfileReference SP_ID="SP_1" SP_VersionMajor="1" SP_VersionMinor="0">
+    <TimingPointConstraints TP_StopSkipPass="Stopping_Point">
+      <TimingPointReference><TP_ID_Reference TP_ID="TP_STOP"/></TimingPointReference>
+    </TimingPointConstraints>
+    <TimingPointConstraints TP_StopSkipPass="Skipped_Stopping_Point">
+      <TimingPointReference><TP_ID_Reference TP_ID="TP_SKIP"/></TimingPointReference>
+    </TimingPointConstraints>
+    <TimingPointConstraints TP_StopSkipPass="Passing_Point">
+      <TimingPointReference><TP_ID_Reference TP_ID="TP_PASS"/></TimingPointReference>
+    </TimingPointConstraints>
+    <TimingPointConstraints>
+      <TimingPointReference><TP_ID_Reference TP_ID="TP_NONE"/></TimingPointReference>
+    </TimingPointConstraints>
+    <TimingPointConstraints TP_StopSkipPass="Shunting_Point">
+      <TimingPointReference><TP_ID_Reference TP_ID="TP_OTHER"/></TimingPointReference>
+    </TimingPointConstraints>
+  </SegmentProfileReference>
+</JourneyProfile>
+`;
+
+function rowsTimingPoint(timingPointId: string, location: number, code: string): string {
+  return `<TimingPoint TP_ID="${timingPointId}" location="${location}">
+      <TAF_TAP_LocationReference>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>${code}</teltsi_LocationPrimaryCode>
+      </TAF_TAP_LocationReference>
+    </TimingPoint>`;
+}
+
+function rowsTafTapLocation(code: string, name?: string, abbreviation?: string): string {
+  return `<TAF_TAP_Location${abbreviation ? ` TAF_TAP_location_abbreviation="${abbreviation}"` : ''}>
+      <TAF_TAP_LocationIdent>
+        <teltsi_CountryCodeISO>CH</teltsi_CountryCodeISO>
+        <teltsi_LocationPrimaryCode>${code}</teltsi_LocationPrimaryCode>
+        ${name ? `<teltsi_PrimaryLocationName>${name}</teltsi_PrimaryLocationName>` : ''}
+      </TAF_TAP_LocationIdent>
+    </TAF_TAP_Location>`;
+}
+
+const ROWS_SEGMENT_PROFILE = `<?xml version="1.0" encoding="UTF-8"?>
+<SegmentProfile SP_ID="SP_1" SP_VersionMajor="1" SP_VersionMinor="0" SP_Length="1000">
+  <SP_Points>
+    ${rowsTimingPoint('TP_STOP', 0, '00001')}
+    ${rowsTimingPoint('TP_SKIP', 200, '00002')}
+    ${rowsTimingPoint('TP_PASS', 400, '00003')}
+    ${rowsTimingPoint('TP_NONE', 600, '00004')}
+    <TimingPoint TP_ID="TP_OTHER" location="800"/>
+    <Signal>
+      <Signal_ID signal_ID_Physical="S1" location="100"/>
+      <SignalFunction>entry</SignalFunction>
+      <SignalFunction>block</SignalFunction>
+      <SignalFunction>advance</SignalFunction>
+      <SignalPhysicalCharacteristics visualIdentifier="A100"/>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="S2" location="300"/>
+      <SignalPhysicalCharacteristics visualIdentifier="B300"/>
+    </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="S3" location="500"/>
+      <SignalFunction>exit</SignalFunction>
+    </Signal>
+  </SP_Points>
+  <SP_Areas>
+    ${rowsTafTapLocation('00001', 'Alpwil', 'AW')}
+    ${rowsTafTapLocation('00002', 'Bachtal')}
+    ${rowsTafTapLocation('00003', undefined, 'CH')}
+    ${rowsTafTapLocation('00004', 'Dorfmatt', 'DM')}
+  </SP_Areas>
+</SegmentProfile>
+`;
+
 /** `buttons` and `detail` keep Angular CDK from taking the event for a screen reader's. */
 function dispatchMouse(target: EventTarget, type: string, x: number, y: number): void {
   target.dispatchEvent(
@@ -225,18 +304,18 @@ describe('WorkspacePage', () => {
     expect(page.querySelector('app-journey-file-details h2')?.textContent).toBe('SFERA_SP.xml');
   });
 
-  it('shows a card per JourneyPoint of the uploaded Journey and edits the selected one', async () => {
+  it('shows a Row per JourneyPoint of the uploaded Journey and edits the selected one', async () => {
     const store = fixture.debugElement.injector.get(WorkspaceStore);
 
     await uploadJourney(store);
 
-    const cards = Array.from(page.querySelectorAll('app-journey-card sbb-card'), texts);
-    expect(cards).toEqual([
-      ['Edit Alpwil', '12.4', 'Alpwil', 'AW · Stop'],
-      ['Edit B400', '12.8', '30.0', 'B400', 'block'],
+    const rows = Array.from(page.querySelectorAll('app-journey-row'), texts);
+    expect(rows).toEqual([
+      ['Edit Alpwil', '12.4', 'Alpwil', 'AW', 'Stop'],
+      ['Edit B400', '12.8', '30.0', 'block', 'B400'],
     ]);
 
-    page.querySelector<HTMLElement>('app-journey-card sbb-card-button')?.click();
+    page.querySelector<HTMLElement>('app-journey-row button')?.click();
     await fixture.whenStable();
     const name = page.querySelector<HTMLInputElement>('#service-point-name');
     expect(name?.value).toBe('Alpwil');
@@ -246,13 +325,86 @@ describe('WorkspacePage', () => {
     await fixture.whenStable();
 
     expect(store.journeyPoints()[0]).toMatchObject({ name: 'Alpwil Dorf' });
-    expect(page.querySelector('app-journey-card sbb-title')?.textContent).toBe('Alpwil Dorf');
+    expect(texts(page.querySelector('app-journey-row')!)).toContain('Alpwil Dorf');
+  });
+
+  describe('the Rows of a Journey', () => {
+    beforeEach(async () => {
+      const store = fixture.debugElement.injector.get(WorkspaceStore);
+      await store.stageUpload([
+        new File([ROWS_JOURNEY_PROFILE], 'SFERA_JP.xml'),
+        new File([ROWS_SEGMENT_PROFILE], 'SFERA_SP.xml'),
+      ]);
+      await store.confirmUpload();
+      await fixture.whenStable();
+      // The heights need the Rows laid out, so the Journey view must be the current view.
+      await open('Journey view');
+    });
+
+    function rows(): HTMLElement[] {
+      return Array.from(page.querySelectorAll<HTMLElement>('app-journey-row'));
+    }
+
+    /** The texts of a Row after the accessible name of its button. */
+    function shown(row: Element): string[] {
+      return texts(row).slice(1);
+    }
+
+    it('shows the name of a Service Point, then its abbreviation, then stop, skip or pass', () => {
+      expect(rows().map(shown)).toEqual([
+        ['Alpwil', 'AW', 'Stop'],
+        ['entry / block / advance', 'A100'],
+        ['Bachtal', 'Skip'],
+        ['(no function)', 'B300'],
+        ['CH', 'Pass'],
+        ['exit'],
+        ['Dorfmatt', 'DM'],
+        ['TP_OTHER', 'Shunting_Point'],
+      ]);
+    });
+
+    it('names every Row for a screen reader by its JourneyPoint', () => {
+      expect(rows().map((row) => row.querySelector('button')?.textContent?.trim())).toEqual([
+        'Edit Alpwil',
+        'Edit A100',
+        'Edit Bachtal',
+        'Edit B300',
+        'Edit CH',
+        'Edit (no Signal name)',
+        'Edit Dorfmatt',
+        'Edit TP_OTHER',
+      ]);
+    });
+
+    it('puts a filled circle on the Journey pearl chain at a stop, a hollow one at a skipped stop, and none elsewhere', () => {
+      const circles = rows().map((row) => {
+        const circle = row.querySelector('.stop-circle');
+        if (!circle) {
+          return 'none';
+        }
+        const { backgroundColor, borderTopColor } = getComputedStyle(circle);
+        return backgroundColor === borderTopColor ? 'filled' : 'hollow';
+      });
+
+      expect(circles).toEqual(['filled', 'none', 'hollow', 'none', 'none', 'none', 'none', 'none']);
+    });
+
+    it('makes a Service Point Row 64 px high and a Signal Row 44 px, and lets the Rows touch', () => {
+      const boxes = rows().map((row) => row.getBoundingClientRect());
+
+      expect(boxes.map((box) => box.height)).toEqual([64, 44, 64, 44, 64, 44, 64, 64]);
+      for (const [index, box] of boxes.entries()) {
+        if (index > 0) {
+          expect(box.top).toBe(boxes[index - 1].bottom);
+        }
+      }
+    });
   });
 
   it('edits the TP_ID of the selected Service Point and keeps it selected under its new key', async () => {
     const store = fixture.debugElement.injector.get(WorkspaceStore);
     await uploadJourney(store);
-    page.querySelector<HTMLElement>('app-journey-card sbb-card-button')?.click();
+    page.querySelector<HTMLElement>('app-journey-row button')?.click();
     await fixture.whenStable();
     const timingPointId = page.querySelector<HTMLInputElement>('#service-point-tp-id');
     expect(timingPointId?.value).toBe('Alpwil');
@@ -265,7 +417,7 @@ describe('WorkspacePage', () => {
       key: 'tp:SP_1/Alpwil Dorf',
       timingPointId: 'Alpwil Dorf',
     });
-    expect(page.querySelector('app-journey-card sbb-card.selected')).not.toBeNull();
+    expect(page.querySelector('app-journey-row .selected')).not.toBeNull();
     expect(page.querySelector<HTMLInputElement>('#service-point-name')?.value).toBe('Alpwil');
     expect(page.querySelector('sbb-hint')?.textContent).not.toContain('Occurs');
 
@@ -316,10 +468,10 @@ describe('WorkspacePage', () => {
     ]);
     await store.confirmUpload();
     await fixture.whenStable();
-    const cards = page.querySelectorAll<HTMLElement>('app-journey-card sbb-card-button');
-    expect(cards).toHaveLength(4);
+    const rows = page.querySelectorAll<HTMLElement>('app-journey-row button');
+    expect(rows).toHaveLength(4);
 
-    cards[2].click();
+    rows[2].click();
     await fixture.whenStable();
 
     const hint = () =>
@@ -354,25 +506,25 @@ describe('WorkspacePage', () => {
     beforeEach(async () => {
       store = fixture.debugElement.injector.get(WorkspaceStore);
       await uploadJourney(store);
-      // A drag needs the cards laid out, so the Journey view must be the current view.
+      // A drag needs the Rows laid out, so the Journey view must be the current view.
       await open('Journey view');
     });
 
-    function cards(): HTMLElement[] {
-      return Array.from(page.querySelectorAll<HTMLElement>('ol.card-list > li'));
+    function rows(): HTMLElement[] {
+      return Array.from(page.querySelectorAll<HTMLElement>('app-journey-view ol > li'));
     }
 
-    it('moves a card as soon as the user drags it, into the location slot it was dropped into', async () => {
-      const [first, second] = cards().map((card) => card.getBoundingClientRect());
+    it('moves a Row as soon as the user drags it, into the location slot it was dropped into', async () => {
+      const [first, second] = rows().map((row) => row.getBoundingClientRect());
       const x = first.left + first.width / 2;
       const y = first.top + first.height / 2;
 
-      dispatchMouse(cards()[0], 'mousedown', x, y);
+      dispatchMouse(rows()[0], 'mousedown', x, y);
       dispatchMouse(document, 'mousemove', x, y + 10);
       dispatchMouse(document, 'mousemove', x, second.bottom - 2);
       dispatchMouse(document, 'mouseup', x, second.bottom - 2);
 
-      // The drop lands once the dragged card has animated back into the list.
+      // The drop lands once the dragged Row has animated back into the list.
       await vi.waitFor(() =>
         expect(store.journeyPoints().map((point) => point.key)).toEqual([
           'sig:SP_1/S1',
@@ -383,7 +535,7 @@ describe('WorkspacePage', () => {
       expect(page.querySelector('.move-error')).toBeNull();
     });
 
-    it('says why a drop into another SegmentProfile was refused, and leaves the card where it was', async () => {
+    it('says why a drop into another SegmentProfile was refused, and leaves the Row where it was', async () => {
       store.clear();
       await store.stageUpload([
         new File(
@@ -420,11 +572,11 @@ describe('WorkspacePage', () => {
       ]);
       await store.confirmUpload();
       await fixture.whenStable();
-      const [first, second] = cards().map((card) => card.getBoundingClientRect());
+      const [first, second] = rows().map((row) => row.getBoundingClientRect());
       const x = second.left + second.width / 2;
       const y = second.top + second.height / 2;
 
-      dispatchMouse(cards()[1], 'mousedown', x, y);
+      dispatchMouse(rows()[1], 'mousedown', x, y);
       dispatchMouse(document, 'mousemove', x, y - 10);
       dispatchMouse(document, 'mousemove', x, first.top + 2);
       dispatchMouse(document, 'mouseup', x, first.top + 2);
@@ -440,9 +592,9 @@ describe('WorkspacePage', () => {
       ]);
     });
 
-    it('selects a card the user clicks without moving the pointer', async () => {
-      const button = page.querySelector<HTMLElement>('app-journey-card sbb-card-button')!;
-      const { left, top } = cards()[0].getBoundingClientRect();
+    it('selects a Row the user clicks without moving the pointer', async () => {
+      const button = page.querySelector<HTMLElement>('app-journey-row button')!;
+      const { left, top } = rows()[0].getBoundingClientRect();
       const [x, y] = [left + 10, top + 10];
 
       dispatchMouse(button, 'mousedown', x, y);
@@ -538,22 +690,50 @@ describe('WorkspacePage', () => {
       ]);
     });
 
-    it('keeps every card and changes no file', async () => {
-      const cards = () => Array.from(page.querySelectorAll('app-journey-card sbb-card'), texts);
-      const before = cards();
+    it('keeps every Row and changes no file', async () => {
+      const rows = () => Array.from(page.querySelectorAll('app-journey-row'), texts);
+      const before = rows();
 
       await switchSegmentView();
 
-      expect(cards()).toEqual(before);
+      expect(rows()).toEqual(before);
       await switchSegmentView();
-      expect(cards()).toEqual(before);
-      expect(before.map(([, label]) => label)).toEqual(['Alpwil', 'B400', 'Bachtal']);
+      expect(rows()).toEqual(before);
+      expect(before.map(([name]) => name)).toEqual(['Edit Alpwil', 'Edit B400', 'Edit Bachtal']);
       expect(store.reviewFiles().map(({ changed }) => changed)).toEqual([
         false,
         false,
         false,
         false,
       ]);
+    });
+
+    it('breaks the Range lines of two SegmentProfiles by 12 px, although their Rows touch', async () => {
+      store.clear();
+      await store.stageUpload([
+        new File(
+          [SEGMENTED_JOURNEY_PROFILE.replace(/ *<SegmentProfileReference SP_ID="SP_GONE".*\n/, '')],
+          'SFERA_JP.xml',
+        ),
+        new File([SEGMENT_PROFILE_A], 'SFERA_SP_A.xml'),
+        new File([SEGMENT_PROFILE_B], 'SFERA_SP_B.xml'),
+        new File([SEGMENT_PROFILE_EMPTY], 'SFERA_SP_EMPTY.xml'),
+      ]);
+      await store.confirmUpload();
+      await fixture.whenStable();
+      await switchSegmentView();
+
+      const [alpwil, b400, bachtal] = Array.from(page.querySelectorAll('app-journey-row'), (row) =>
+        row.getBoundingClientRect(),
+      );
+      const [lineA, lineB] = ['SP_A', 'SP_B'].map((id) =>
+        boundary(id).closest('li')!.getBoundingClientRect(),
+      );
+      expect(bachtal.top).toBe(b400.bottom);
+      expect(lineA.top).toBe(alpwil.top + 6);
+      expect(lineA.bottom).toBe(b400.bottom - 6);
+      expect(lineB.top - lineA.bottom).toBe(12);
+      expect(lineB.bottom).toBe(bachtal.bottom - 6);
     });
 
     it('still says that a Journey has no JourneyPoints', async () => {
@@ -577,14 +757,14 @@ describe('WorkspacePage', () => {
       );
     });
 
-    it('moves a dragged card as it does with the Segment view off', async () => {
+    it('moves a dragged Row as it does with the Segment view off', async () => {
       await switchSegmentView();
-      const cards = Array.from(page.querySelectorAll<HTMLElement>('li[id^="journey-card-"]'));
-      const [first, second] = cards.map((card) => card.getBoundingClientRect());
+      const rows = Array.from(page.querySelectorAll<HTMLElement>('li[id^="journey-row-"]'));
+      const [first, second] = rows.map((row) => row.getBoundingClientRect());
       const x = first.left + first.width / 2;
       const y = first.top + first.height / 2;
 
-      dispatchMouse(cards[0], 'mousedown', x, y);
+      dispatchMouse(rows[0], 'mousedown', x, y);
       dispatchMouse(document, 'mousemove', x, y + 10);
       dispatchMouse(document, 'mousemove', x, second.bottom - 2);
       dispatchMouse(document, 'mouseup', x, second.bottom - 2);
@@ -606,7 +786,7 @@ describe('WorkspacePage', () => {
     beforeEach(async () => {
       store = fixture.debugElement.injector.get(WorkspaceStore);
       await uploadJourney(store);
-      // Focus can only move to a card of the current view.
+      // Focus can only move to a Row of the current view.
       await open('Journey view');
     });
 
@@ -615,7 +795,7 @@ describe('WorkspacePage', () => {
     }
 
     async function openFromSidebar(): Promise<void> {
-      page.querySelector<HTMLElement>('app-journey-card sbb-card-button')?.click();
+      page.querySelector<HTMLElement>('app-journey-row button')?.click();
       await fixture.whenStable();
       page.querySelector<HTMLElement>('sbb-sidebar sbb-secondary-button.delete')!.click();
       await fixture.whenStable();
@@ -644,7 +824,7 @@ describe('WorkspacePage', () => {
         'Deleted Service Point Alpwil',
       );
       await vi.waitFor(() =>
-        expect(document.activeElement?.closest('li')?.id).toBe('journey-card-sig:SP_1/S1'),
+        expect(document.activeElement?.closest('li')?.id).toBe('journey-row-sig:SP_1/S1'),
       );
     });
 
@@ -660,9 +840,9 @@ describe('WorkspacePage', () => {
       expect(store.journeyPoints()).toHaveLength(2);
     });
 
-    it('opens the same confirmation with the Delete key on a focused card', async () => {
+    it('opens the same confirmation with the Delete key on a focused Row', async () => {
       page
-        .querySelectorAll('app-journey-card sbb-card-button')[1]
+        .querySelectorAll('app-journey-row button')[1]
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
       await fixture.whenStable();
 
@@ -711,7 +891,7 @@ describe('WorkspacePage', () => {
       await fixture.whenStable();
     }
 
-    it('places a ghost card with the arrow keys and inserts it at its gap', async () => {
+    it('places a ghost row with the arrow keys and inserts it at its gap', async () => {
       const ghost = await placeSignal('P9');
       await press(ghost, 'ArrowUp');
       await press(ghost, 'ArrowUp');
@@ -727,11 +907,11 @@ describe('WorkspacePage', () => {
       expect(page.querySelector('sbb-sidebar-title')?.textContent).toBe('Signal: P9');
     });
 
-    it('offers no delete while a ghost card is being placed', async () => {
+    it('offers no delete while a ghost row is being placed', async () => {
       await placeSignal('P9');
 
       page
-        .querySelector('app-journey-card sbb-card-button')!
+        .querySelector('app-journey-row button')!
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
       await fixture.whenStable();
 
@@ -758,13 +938,13 @@ describe('WorkspacePage', () => {
 
       await press(ghost, 'Enter');
 
-      expect(texts(page.querySelector('sbb-card.selected')!)).toContain('P9');
+      expect(texts(page.querySelector('app-journey-row .selected')!)).toContain('P9');
       expect(foundBlinks(animate)).toBe(0);
     });
   });
 
   describe('searching', () => {
-    it('selects the card a search jumps to and blinks its border once', async () => {
+    it('selects the Row a search jumps to and blinks its border once', async () => {
       const store = fixture.debugElement.injector.get(WorkspaceStore);
       await uploadJourney(store);
       const search = page.querySelector<HTMLInputElement>('#journey-search')!;
@@ -779,7 +959,7 @@ describe('WorkspacePage', () => {
       option.dispatchEvent(new Event('optionselected'));
       await fixture.whenStable();
 
-      expect(texts(page.querySelector('sbb-card.selected')!)).toContain('B400');
+      expect(texts(page.querySelector('app-journey-row .selected')!)).toContain('B400');
       expect(foundBlinks(animate)).toBe(1);
 
       option.dispatchEvent(new Event('optionselected'));
@@ -789,7 +969,7 @@ describe('WorkspacePage', () => {
     });
   });
 
-  /** How often the found border of a card started to blink. */
+  /** How often the found border of a Row started to blink. */
   function foundBlinks(animate: { mock: { contexts: unknown[] } }): number {
     return animate.mock.contexts.filter(
       (element) => element instanceof Element && element.classList.contains('found-ring'),

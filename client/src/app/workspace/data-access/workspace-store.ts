@@ -64,7 +64,7 @@ import { writeSferaFile, type JourneyFile } from './sfera-file';
  */
 const LINT_DELAY_MS = 150;
 
-/** The outcome of a TP_ID edit. The key of the card changes with the TP_ID. */
+/** The outcome of a TP_ID edit. The key of the Row changes with the TP_ID. */
 export type TimingPointIdResult =
   | { readonly ok: true; readonly key: string }
   | { readonly ok: false; readonly refusal: TimingPointIdRefusal };
@@ -324,8 +324,8 @@ export class WorkspaceStore {
   }
 
   /**
-   * Changes the TP_ID of the Service Point's TimingPoint and of the constraint of its card. The
-   * card gets a new key, which the result carries. A refused edit changes nothing. Undefined when
+   * Changes the TP_ID of the Service Point's TimingPoint and of the constraint of its Row. The
+   * Row gets a new key, which the result carries. A refused edit changes nothing. Undefined when
    * no Service Point has the key.
    */
   setTimingPointId(key: string, timingPointId: string): TimingPointIdResult | undefined {

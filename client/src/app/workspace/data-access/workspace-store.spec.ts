@@ -210,7 +210,7 @@ describe('WorkspaceStore', () => {
   });
 
   describe('duplicates in one SegmentProfile', () => {
-    it('shows one card for two TimingPoints with one TP_ID, the first in document order', async () => {
+    it('shows one Row for two TimingPoints with one TP_ID, the first in document order', async () => {
       await upload([
         JP,
         new File(
@@ -237,7 +237,7 @@ describe('WorkspaceStore', () => {
       expect(bachtal[0]).toMatchObject({ key: 'tp:SP_LONG/Bachtal', location: 120000 });
     });
 
-    it('shows one card for two Signals with one physical signal id, the first in document order', async () => {
+    it('shows one Row for two Signals with one physical signal id, the first in document order', async () => {
       await upload([
         JP,
         new File(
@@ -253,7 +253,7 @@ describe('WorkspaceStore', () => {
       expect(store.journeyPoints().map((point) => point.key)).not.toContain('sig:SP_LONG/S3');
     });
 
-    it('gives two Signals without a physical signal id their own cards, keyed by position', async () => {
+    it('gives two Signals without a physical signal id their own Rows, keyed by position', async () => {
       await upload([
         JP,
         new File(
@@ -1448,7 +1448,7 @@ describe('WorkspaceStore', () => {
   describe('changing a TP_ID', () => {
     beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
 
-    it('changes the TimingPoint and the constraint of its card, and leaves the same TP_ID in another SegmentProfile', async () => {
+    it('changes the TimingPoint and the constraint of its Row, and leaves the same TP_ID in another SegmentProfile', async () => {
       expect(store.setTimingPointId('tp:SP_SHORT/Bachtal', ' Bachtal Sued ')).toEqual({
         ok: true,
         key: 'tp:SP_SHORT/Bachtal Sued',

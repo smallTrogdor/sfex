@@ -47,12 +47,12 @@ export function indexJourney(files: JourneyFiles): IndexedJourneyPoint[] {
     .sort((a, b) => compareJourneyOrder(a.point, b.point));
 }
 
-/** The key of the Service Point card: the SP_ID and the TP_ID, which is unique per SegmentProfile. */
+/** The key of the Service Point Row: the SP_ID and the TP_ID, which is unique per SegmentProfile. */
 export function servicePointKey(segmentProfileId: string, timingPointId: string): string {
   return `tp:${segmentProfileId}/${timingPointId}`;
 }
 
-/** The key of the Signal card: the SP_ID and the physical signal id. */
+/** The key of the Signal Row: the SP_ID and the physical signal id. */
 export function signalKey(segmentProfileId: string, physicalSignalId: string): string {
   return `sig:${segmentProfileId}/${physicalSignalId}`;
 }

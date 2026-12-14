@@ -227,7 +227,7 @@ export const de: Messages = {
       'Die Fahrordnung hat kein hochgeladenes SegmentProfile, in das sich etwas einfügen lässt.',
     place: 'In der Fahrordnungsansicht platzieren',
     placeHint:
-      'Ziehe die gestrichelte Karte, oder fokussiere sie und drücke die Pfeiltasten nach oben ' +
+      'Ziehe die gestrichelte Zeile, oder fokussiere sie und drücke die Pfeiltasten nach oben ' +
       'und nach unten. Enter fügt sie ein, Escape bricht ab.',
     abort: 'Abbrechen',
     editHint:
@@ -241,6 +241,7 @@ export const de: Messages = {
     newKind: (kind) => (kind === 'servicePoint' ? 'Neuer Betriebspunkt' : 'Neues Signal'),
     editing: (kind, label) => `${KINDS[kind]}: ${label}`,
     noSignalName: '(keine Signalbezeichnung)',
+    noSignalFunction: '(keine Funktion)',
     unnamedServicePoint: 'Unbenannter Betriebspunkt',
     deleteQuestion: (kind, label) => `${KINDS[kind]} ${label} löschen?`,
     deleted: (kind, label) => `${KINDS[kind]} ${label} gelöscht`,

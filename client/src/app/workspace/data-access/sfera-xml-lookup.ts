@@ -38,7 +38,7 @@ export function lookUpJourney(files: JourneyFiles): SegmentNodes[] {
       }
       const points = children(firstChild(segmentProfile, 'SP_Points'));
       const timingPoints = points.filter((point) => point.localName === 'TimingPoint');
-      // A second TimingPoint, constraint or Signal with the same id gets no card. Lint reports it.
+      // A second TimingPoint, constraint or Signal with the same id gets no Row. Lint reports it.
       const servicePoints = firstPerId(
         children(reference, 'TimingPointConstraints'),
         constrainedTimingPointId,

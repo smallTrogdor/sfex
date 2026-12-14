@@ -29,7 +29,7 @@ import { putIn, takeOut } from './xml-edit';
 
 /**
  * Moves a JourneyPoint to position `toIndex` of the Journey view, counted after the move. It
- * joins the SegmentProfile of the card above it, or of the card below it at the top.
+ * joins the SegmentProfile of the Row above it, or of the Row below it at the top.
  *
  * Inside one SegmentProfile the drag is a replacement: the dragged JourneyPoint takes the location
  * slot it was dropped into and the JourneyPoints between its old and new slot shift one slot, so
