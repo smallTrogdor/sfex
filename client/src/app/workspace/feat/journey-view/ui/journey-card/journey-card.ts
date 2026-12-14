@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { SbbChipLabel } from '@sbb-esta/lyne-angular/chip-label';
+import { prototypeVariant } from '../../../../../shared/util';
 import type { JourneyPoint } from '../../../../domain';
 import { injectMessages } from '../../../../util';
 
@@ -126,9 +127,10 @@ const FOUND_BLINK: Keyframe[] = [
       font-weight: bold;
       line-height: 2rem;
     }
-    .abbreviation {
-      font-weight: normal;
-      color: var(--sbb-color-4);
+    .abbreviation,
+    .signal-name.inline {
+      font-weight: 300;
+      color: color-mix(in srgb, var(--sbb-color-4) 75%, var(--sbb-background-color-1));
     }
     .abbreviation::before {
       content: ' · ';
@@ -144,6 +146,12 @@ const FOUND_BLINK: Keyframe[] = [
     }
     .signal-name {
       padding-inline-end: 4rem;
+    }
+    /* Variant B: the Signal name follows the SignalFunctions, as the abbreviation follows a name. */
+    .signal-name.inline {
+      padding-inline: 2.5rem 0;
+      font-size: 1.25rem;
+      font-style: normal;
     }
   `,
   template: `
@@ -181,11 +189,14 @@ const FOUND_BLINK: Keyframe[] = [
         </span>
         <span></span>
       } @else {
-        <span class="main" [class.empty]="!functions()">{{
-          functions() || '(no SignalFunction)'
-        }}</span>
+        <span class="main">
+          <span [class.empty]="!functions()">{{ functions() || '(no SignalFunction)' }}</span>
+          @if (variant() === 'B' && r.signalName) {
+            <span class="signal-name inline">{{ r.signalName }}</span>
+          }
+        </span>
         <span></span>
-        <span class="signal-name">{{ r.signalName }}</span>
+        <span class="signal-name">{{ variant() === 'B' ? '' : r.signalName }}</span>
       }
     </div>
     <span #foundRing class="found-ring" aria-hidden="true"></span>
@@ -201,6 +212,8 @@ export class JourneyCard {
   readonly deleteCard = output();
 
   protected readonly m = injectMessages();
+  /** PROTOTYPE: the variant from `?variant=`. B shows the Signal name on the left. */
+  protected readonly variant = prototypeVariant;
   private readonly foundRing = viewChild.required<ElementRef<HTMLElement>>('foundRing');
 
   constructor() {

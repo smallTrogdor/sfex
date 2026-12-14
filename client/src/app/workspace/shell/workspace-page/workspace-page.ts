@@ -7,6 +7,7 @@ import {
   SbbIconSidebarContent,
 } from '@sbb-esta/lyne-angular/icon-sidebar';
 import { LanguageSelect } from '../../../shared/ui/language-select';
+import { PrototypeSwitcher } from '../../../shared/ui/prototype-switcher';
 import { LanguageStore } from '../../../shared/util';
 import { WorkspaceStore } from '../../data-access';
 import { FileExplorer } from '../../feat/file-explorer';
@@ -28,6 +29,7 @@ type View = 'files' | 'journey' | 'review';
     JourneyReview,
     JourneyView,
     LanguageSelect,
+    PrototypeSwitcher,
     SbbHeader,
     SbbIconSidebar,
     SbbIconSidebarButton,
@@ -57,6 +59,10 @@ export class WorkspacePage {
   protected readonly view = signal<View>('files');
 
   /** PROTOTYPE: `?prototype=cards` loads a sample Journey and opens the Journey view. */
+  protected readonly cardVariants = [
+    { key: 'A', name: 'Signal name on the right' },
+    { key: 'B', name: 'Signal name on the left' },
+  ];
   private readonly store = inject(WorkspaceStore);
 
   constructor() {
