@@ -108,6 +108,8 @@ sbb-sidebar {
 // and that break is the Segment boundary.
 .card-list.segment-view > .side-line {
   grid-column: 1;
+  // PROTOTYPE: the rows touch, so the line itself stops short and leaves the break.
+  margin-block: 6px;
   border-right: 2px solid var(--sbb-color-brown);
   // A long label must not stretch the rows of its cards.
   contain: size;

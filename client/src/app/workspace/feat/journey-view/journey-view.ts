@@ -180,22 +180,6 @@ export class JourneyView {
     () => this.journeyPoints().length - this.servicePointCount(),
   );
 
-  /** PROTOTYPE: the first and the last JourneyPoint of each SegmentProfile, by key. */
-  protected readonly segmentEdges = computed(() => {
-    const points = this.journeyPoints();
-    const starts = new Set<string>();
-    const ends = new Set<string>();
-    points.forEach((point, index) => {
-      if (point.segmentIndex !== points[index - 1]?.segmentIndex) {
-        starts.add(point.key);
-      }
-      if (point.segmentIndex !== points[index + 1]?.segmentIndex) {
-        ends.add(point.key);
-      }
-    });
-    return { starts, ends };
-  });
-
   protected readonly listEntries = computed(() => {
     const entries: ListEntry[] = this.journeyPoints().map((point) => ({ key: point.key, point }));
     if (this.adding()?.step === 'place') {

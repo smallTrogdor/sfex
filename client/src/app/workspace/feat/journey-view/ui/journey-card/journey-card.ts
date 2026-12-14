@@ -86,11 +86,10 @@ const FOUND_BLINK: Keyframe[] = [
       line-height: 1.1;
       font-variant-numeric: tabular-nums;
     }
-    /* The route line runs through every row and breaks at a Segment boundary. */
+    /* The route line runs through every row. */
     .route {
       align-self: stretch;
       position: relative;
-      --gap: 9px;
     }
     .row.servicePoint .route {
       margin-bottom: -0.5rem;
@@ -101,12 +100,6 @@ const FOUND_BLINK: Keyframe[] = [
       inset: 0 auto -1px calc(50% - 1px);
       width: 2px;
       background: var(--sbb-color-1);
-    }
-    .route.segment-start::before {
-      top: var(--gap);
-    }
-    .route.segment-end::before {
-      bottom: var(--gap);
     }
     .circle {
       position: absolute;
@@ -170,12 +163,7 @@ const FOUND_BLINK: Keyframe[] = [
           <span>{{ value }}</span>
         }
       </span>
-      <span
-        class="route"
-        [class.segment-start]="segmentStart()"
-        [class.segment-end]="segmentEnd()"
-        aria-hidden="true"
-      >
+      <span class="route" aria-hidden="true">
         @if (r.kind === 'servicePoint' && r.stopSkipPass && r.stopSkipPass !== 'Passing_Point') {
           <span class="circle" [class]="r.stopSkipPass"></span>
         }
@@ -209,9 +197,6 @@ export class JourneyCard {
   readonly selected = input(false);
   /** The search result the user jumped to. Its border blinks when it becomes found. */
   readonly found = input(false);
-  /** The first and the last row of a SegmentProfile. The route line stops short of that edge. */
-  readonly segmentStart = input(false);
-  readonly segmentEnd = input(false);
   readonly selectCard = output();
   /** The user pressed the Delete key on the focused card. */
   readonly deleteCard = output();
