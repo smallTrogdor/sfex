@@ -51,7 +51,7 @@
           <p class="empty">{{ m().journeyView.empty }}</p>
         }
         <ol
-          class="card-list"
+          class="row-list"
           [class.segment-view]="segmentView()"
           [attr.aria-label]="m().journeyView.list"
           cdkDropList
@@ -59,59 +59,62 @@
           (cdkDropListDropped)="drop($event)"
           (cdkDropListSorted)="hoverGap.set($event.currentIndex)"
         >
-          @for (row of listRows(); track row.key) {
-            @if (row.kind === 'card') {
-              @let point = row.point;
+          @for (item of listItems(); track item.key) {
+            @if (item.kind === 'row') {
+              @let point = item.point;
               <li
-                [id]="cardId(point.key)"
+                [id]="rowId(point.key)"
                 cdkDrag
                 [cdkDragData]="point.key"
                 [cdkDragStartDelay]="dragStartDelay"
                 [cdkDragDisabled]="!!adding()"
               >
-                <div class="placeholder" *cdkDragPlaceholder></div>
-                <app-journey-card
+                <div class="placeholder" [class]="point.kind" *cdkDragPlaceholder></div>
+                <app-journey-row
                   [journeyPoint]="point"
                   [selected]="point.key === selectedKey()"
                   [found]="point.key === foundKey()"
-                  (selectCard)="select(point.key)"
-                  (deleteCard)="requestDelete(point.key)"
+                  (selectRow)="select(point.key)"
+                  (deleteRow)="requestDelete(point.key)"
                 />
               </li>
-            } @else if (row.kind === 'sideLine') {
+            } @else if (item.kind === 'rangeLine') {
               <li
-                class="side-line"
-                [style.grid-row]="row.start + ' / ' + row.end"
-                [title]="boundaryTitle(row.boundary)"
+                class="range-line"
+                [style.grid-row]="item.start + ' / ' + item.end"
+                [title]="boundaryTitle(item.boundary)"
               >
                 <span
-                  class="side-line-label"
+                  class="range-line-label"
                   role="group"
                   tabindex="0"
-                  [attr.aria-label]="m().journeyView.segmentBoundary(row.boundary.segmentProfileId)"
+                  [attr.aria-label]="
+                    m().journeyView.segmentBoundary(item.boundary.segmentProfileId)
+                  "
                 >
-                  @if (row.boundary.length; as length) {
+                  @if (item.boundary.length; as length) {
                     <strong>{{ length }} m</strong>
                   }
-                  @if (row.boundary.name; as name) {
+                  @if (item.boundary.name; as name) {
                     <span>{{ name }}</span>
                   }
-                  <span class="segment-profile-id">{{ row.boundary.segmentProfileId }}</span>
+                  <span class="segment-profile-id">{{ item.boundary.segmentProfileId }}</span>
                 </span>
               </li>
-            } @else if (row.kind === 'withoutCards') {
+            } @else if (item.kind === 'withoutRows') {
               <li
-                class="without-cards"
-                [class.unresolved]="!row.boundary.resolved"
+                class="without-rows"
+                [class.unresolved]="!item.boundary.resolved"
                 tabindex="0"
-                [attr.aria-label]="m().journeyView.segmentBoundary(row.boundary.segmentProfileId)"
+                [attr.aria-label]="m().journeyView.segmentBoundary(item.boundary.segmentProfileId)"
               >
-                <strong>{{ row.boundary.segmentProfileId }}</strong>
-                @if (row.boundary.resolved) {
-                  @if (row.boundary.name; as name) {
+                <span class="journey-pearl-chain" aria-hidden="true"></span>
+                <strong>{{ item.boundary.segmentProfileId }}</strong>
+                @if (item.boundary.resolved) {
+                  @if (item.boundary.name; as name) {
                     <span>{{ name }}</span>
                   }
-                  @if (row.boundary.length; as length) {
+                  @if (item.boundary.length; as length) {
                     <span>{{ length }} m</span>
                   }
                   <span>{{ m().journeyView.noJourneyPoints }}</span>
@@ -121,7 +124,7 @@
               </li>
             } @else {
               <li
-                #ghostCard
+                #ghostRow
                 class="ghost"
                 cdkDrag
                 tabindex="0"

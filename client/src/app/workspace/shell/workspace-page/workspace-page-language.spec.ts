@@ -29,6 +29,10 @@ const SEGMENT_PROFILE = `<?xml version="1.0" encoding="UTF-8"?>
       <SignalFunction>advance</SignalFunction>
       <SignalPhysicalCharacteristics visualIdentifier="A400"/>
     </Signal>
+    <Signal>
+      <Signal_ID signal_ID_Physical="S2" location="600"/>
+      <SignalPhysicalCharacteristics visualIdentifier="B600"/>
+    </Signal>
   </SP_Points>
   <SP_Areas>
     <TAF_TAP_Location TAF_TAP_location_abbreviation="AW">
@@ -91,6 +95,18 @@ describe('WorkspacePage language', () => {
     await fixture.whenStable();
   }
 
+  /** What each Row of the Journey view says: its texts in document order, with single spaces. */
+  function rowTexts(): string[] {
+    return Array.from(page.querySelectorAll('app-journey-row'), (row) => {
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      const texts: string[] = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        texts.push(node.textContent ?? '');
+      }
+      return texts.join(' ').replace(/\s+/g, ' ').trim();
+    });
+  }
+
   it('offers the four languages in the header, each under its own name', async () => {
     await start();
 
@@ -148,26 +164,43 @@ describe('WorkspacePage language', () => {
     expect(viewLabels()).toContain('Vista dell’orario di marcia');
   });
 
-  it('shows the terms of das_client on a card, and a Signal function without one as in the file', async () => {
+  it('shows the terms of das_client on a Row, and a Signal function without one as in the file', async () => {
     await start();
     await uploadJourney();
 
     await choose('Deutsch');
 
-    const cards = Array.from(page.querySelectorAll('app-journey-card'));
-    expect(cards[0].querySelector('.detail')?.textContent).toBe('AW · Durchfahrt');
-    expect(
-      Array.from(cards[1].querySelectorAll('sbb-chip-label'), (chip) => chip.textContent?.trim()),
-    ).toEqual(['Einfahrsignal', 'advance']);
+    expect(rowTexts()).toEqual([
+      'Alpwil bearbeiten Alpwil AW Durchfahrt',
+      'A400 bearbeiten Einfahrsignal / advance A400',
+      'B600 bearbeiten (keine Funktion) B600',
+    ]);
     expect(page.querySelector('app-journey-view .count')?.textContent).toBe(
-      '1 Betriebspunkt · 1 Signal',
+      '1 Betriebspunkt · 2 Signale',
     );
+  });
+
+  it('says in every language that a Signal has no function', async () => {
+    await start();
+    await uploadJourney();
+    const note = () => rowTexts()[2];
+
+    expect(note()).toBe('Edit B600 (no function) B600');
+
+    await choose('Deutsch');
+    expect(note()).toBe('B600 bearbeiten (keine Funktion) B600');
+
+    await choose('Français');
+    expect(note()).toBe('Modifier B600 (sans fonction) B600');
+
+    await choose('Italiano');
+    expect(note()).toBe('Modifica B600 (senza funzione) B600');
   });
 
   it('shows the chips of an open Signal form in the language the user switches to', async () => {
     await start();
     await uploadJourney();
-    page.querySelectorAll<HTMLElement>('app-journey-card sbb-card-button')[1].click();
+    page.querySelectorAll<HTMLElement>('app-journey-row button')[1].click();
     await fixture.whenStable();
     const chips = () =>
       Array.from(page.querySelectorAll('app-signal-form sbb-chip'), (chip) =>
@@ -186,7 +219,6 @@ describe('WorkspacePage language', () => {
     await start();
     await uploadJourney();
 
-    const chips = page.querySelectorAll('app-journey-card sbb-chip-label');
-    expect(Array.from(chips, (chip) => chip.textContent?.trim())).toEqual(['entry', 'advance']);
+    expect(rowTexts()[1]).toBe('Edit A400 entry / advance A400');
   });
 });

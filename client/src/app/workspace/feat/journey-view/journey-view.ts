@@ -34,7 +34,7 @@ import {
 } from '../../domain';
 import { injectMessages, type Messages } from '../../util';
 import { layOutSegmentView, type ListEntry } from './segment-view-layout';
-import { JourneyCard, journeyPointLabel } from './ui/journey-card';
+import { JourneyRow, journeyPointLabel } from './ui/journey-row';
 import { JourneyPointTypePicker } from './ui/journey-point-type-picker';
 import { NewJourneyPointForm } from './ui/new-journey-point-form';
 import { ServicePointForm } from './ui/service-point-form';
@@ -42,12 +42,12 @@ import { SignalForm } from './ui/signal-form';
 
 const MAX_MATCHES = 12;
 /**
- * How long a card must be pressed before it drags, in milliseconds. A mouse drags at once. A
- * finger holds the card first, so that a swipe still scrolls the list.
+ * How long a Row must be pressed before it drags, in milliseconds. A mouse drags at once. A
+ * finger holds the Row first, so that a swipe still scrolls the list.
  */
 const DRAG_START_DELAY = { mouse: 0, touch: 400 } as const;
 
-/** The user picks a type, fills in the form, then places the ghost card in the list. */
+/** The user picks a type, fills in the form, then places the ghost row in the list. */
 type AddStep =
   | { readonly step: 'pickType' }
   | { readonly step: 'fill' | 'place'; readonly kind: JourneyPointKind };
@@ -68,8 +68,8 @@ interface RefusedLocationCode {
 const CONFIRM_DELETE = 'delete';
 
 /**
- * The Journey view: a card per JourneyPoint in journey order, a search that jumps to a card, and a
- * sidebar that edits the selected card or adds a JourneyPoint. Every change applies to the XML at
+ * The Journey view: a Row per JourneyPoint in Journey order, a search that jumps to a Row, and a
+ * sidebar that edits the selected Row or adds a JourneyPoint. Every change applies to the XML at
  * once. The Segment view is a layer on it that shows where each SegmentProfile begins and ends.
  */
 @Component({
@@ -77,7 +77,7 @@ const CONFIRM_DELETE = 'delete';
     CdkDrag,
     CdkDragPlaceholder,
     CdkDropList,
-    JourneyCard,
+    JourneyRow,
     JourneyPointTypePicker,
     NewJourneyPointForm,
     SbbAutocomplete,
@@ -108,7 +108,7 @@ export class JourneyView {
   protected readonly store = inject(WorkspaceStore);
   protected readonly m = injectMessages();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly ghostCard = viewChild<ElementRef<HTMLElement>>('ghostCard');
+  private readonly ghostRow = viewChild<ElementRef<HTMLElement>>('ghostRow');
   private readonly deleteDialog = viewChild(SbbDialog);
 
   protected readonly journeyLoaded = this.store.journeyLoaded;
@@ -116,21 +116,21 @@ export class JourneyView {
 
   protected readonly query = signal('');
   protected readonly selectedKey = signal<string | undefined>(undefined);
-  /** The card the last search jumped to. */
+  /** The Row the last search jumped to. */
   protected readonly foundKey = signal<string | undefined>(undefined);
   /** Why the last location code of the selected Service Point was refused. */
   private readonly locationCodeRefusal = signal<RefusedLocationCode | undefined>(undefined);
   private readonly timingPointIdRefusal = signal<TimingPointIdRefusal | undefined>(undefined);
-  /** Why the last drop into another SegmentProfile was refused. The card went back to its place. */
+  /** Why the last drop into another SegmentProfile was refused. The Row went back to its place. */
   private readonly moveRefusal = signal<MoveRefusal | undefined>(undefined);
 
   protected readonly adding = signal<AddStep | undefined>(undefined);
   protected readonly draft = signal<JourneyPointDraft | undefined>(undefined);
   /** Why the location code of the draft was refused when the user inserted it. */
   protected readonly addRefusal = signal<RefusedLocationCode | undefined>(undefined);
-  /** The ghost card sits in gap n, above JourneyPoint n. */
+  /** The ghost row sits in gap n, above JourneyPoint n. */
   protected readonly gap = signal(0);
-  /** The gap under the pointer while the user drags the ghost card. */
+  /** The gap under the pointer while the user drags the ghost row. */
   protected readonly hoverGap = signal<number | undefined>(undefined);
 
   /** Whether the Segment view is on. It is off again after a reload. */
@@ -187,8 +187,8 @@ export class JourneyView {
     }
     return entries;
   });
-  /** The cards and the ghost card, and with the Segment view on the Segment boundaries too. */
-  protected readonly listRows = computed(() =>
+  /** The Rows and the ghost row, and with the Segment view on the Segment boundaries too. */
+  protected readonly listItems = computed(() =>
     layOutSegmentView(this.listEntries(), this.segmentView() ? this.store.segmentBoundaries() : []),
   );
   protected readonly preview = computed(() => this.store.previewAdd(this.hoverGap() ?? this.gap()));
@@ -243,7 +243,7 @@ export class JourneyView {
   protected readonly dragStartDelay = DRAG_START_DELAY;
   protected readonly confirmDelete = CONFIRM_DELETE;
 
-  /** The whole label of a side line, for the tooltip of a label that does not fit. */
+  /** The whole label of a Range line, for the tooltip of a label that does not fit. */
   protected boundaryTitle({ length, name, segmentProfileId }: SegmentBoundary): string {
     return [length && `${length} m`, name, segmentProfileId].filter(Boolean).join(' · ');
   }
@@ -252,8 +252,8 @@ export class JourneyView {
     return journeyPointLabel(point, this.m().journeyView.noSignalName);
   }
 
-  protected cardId(key: string): string {
-    return `journey-card-${key}`;
+  protected rowId(key: string): string {
+    return `journey-row-${key}`;
   }
 
   protected select(key: string): void {
@@ -276,7 +276,7 @@ export class JourneyView {
   }
 
   /**
-   * A JourneyPoint card carries its key. The ghost card carries nothing. A refused move keeps its
+   * The Row of a JourneyPoint carries its key. The ghost row carries nothing. A refused move keeps its
    * message until the next drop.
    */
   protected drop(event: CdkDragDrop<unknown, unknown, string | undefined>): void {
@@ -295,7 +295,7 @@ export class JourneyView {
     this.locationCodeRefusal.set(refusal && { code, refusal });
   }
 
-  /** A changed TP_ID changes the key of the card, so the selection follows it. */
+  /** A changed TP_ID changes the key of the Row, so the selection follows it. */
   protected setTimingPointId(key: string, timingPointId: string): void {
     const result = this.store.setTimingPointId(key, timingPointId);
     if (result?.ok) {
@@ -330,7 +330,7 @@ export class JourneyView {
     this.hoverGap.set(undefined);
   }
 
-  /** Puts the ghost card in the middle of the cards the user currently sees. */
+  /** Puts the ghost row in the middle of the Rows the user currently sees. */
   protected placeGhost(kind: JourneyPointKind): void {
     this.gap.set(this.middleVisibleGap());
     this.adding.set({ step: 'place', kind });
@@ -355,7 +355,7 @@ export class JourneyView {
     }
   }
 
-  /** Adds the draft at the ghost card and opens the new JourneyPoint in the edit sidebar. */
+  /** Adds the draft at the ghost row and opens the new JourneyPoint in the edit sidebar. */
   protected insert(): void {
     const draft = this.draft();
     if (!draft) {
@@ -371,7 +371,7 @@ export class JourneyView {
     }
   }
 
-  /** Asks before deleting. Not available while a ghost card is being placed. */
+  /** Asks before deleting. Not available while a ghost row is being placed. */
   protected requestDelete(key: string): void {
     const point = this.journeyPoints().find((candidate) => candidate.key === key);
     const preview = this.store.previewDelete(key);
@@ -384,7 +384,7 @@ export class JourneyView {
 
   /**
    * Runs once the dialog has closed and restored focus. A confirmed delete then closes the
-   * sidebar and moves focus to the next card, or the previous one when the deleted card was last.
+   * sidebar and moves focus to the next Row, or the previous one when the deleted Row was last.
    */
   protected deleteDialogClosed(result: unknown): void {
     const pending = this.pendingDelete();
@@ -399,14 +399,14 @@ export class JourneyView {
     const next = points[Math.min(index, points.length - 1)];
     this.deleted.set(pending.point);
     if (next) {
-      this.focusCard(next.key);
+      this.focusRow(next.key);
     }
   }
 
-  private focusCard(key: string): void {
+  private focusRow(key: string): void {
     setTimeout(() =>
       this.host.nativeElement
-        .querySelector<HTMLElement>(`[id="${this.cardId(key)}"] sbb-card-button`)
+        .querySelector<HTMLElement>(`[id="${this.rowId(key)}"] button`)
         ?.focus(),
     );
   }
@@ -417,7 +417,7 @@ export class JourneyView {
     const top = Math.max(frame?.top ?? 0, 0);
     const bottom = Math.min(frame?.bottom ?? window.innerHeight, window.innerHeight);
     const visible = this.journeyPoints().flatMap((point, index) => {
-      const rect = host.querySelector(`[id="${this.cardId(point.key)}"]`)?.getBoundingClientRect();
+      const rect = host.querySelector(`[id="${this.rowId(point.key)}"]`)?.getBoundingClientRect();
       return rect && rect.bottom > top && rect.top < bottom ? [index] : [];
     });
     return visible[Math.floor(visible.length / 2)] ?? 0;
@@ -427,14 +427,14 @@ export class JourneyView {
     // Wait for the sidebar to open, which narrows the list, before scrolling.
     setTimeout(() =>
       this.host.nativeElement
-        .querySelector(`[id="${this.cardId(key)}"]`)
+        .querySelector(`[id="${this.rowId(key)}"]`)
         ?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
     );
   }
 
   private focusGhost(): void {
     setTimeout(() => {
-      const ghost = this.ghostCard()?.nativeElement;
+      const ghost = this.ghostRow()?.nativeElement;
       ghost?.focus();
       ghost?.scrollIntoView({ block: 'nearest' });
     });

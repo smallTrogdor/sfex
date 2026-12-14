@@ -147,7 +147,7 @@ export function setLocationCode(
 }
 
 /**
- * Changes the TP_ID of the Service Point's TimingPoint and of the constraint of its card to the
+ * Changes the TP_ID of the Service Point's TimingPoint and of the constraint of its Row to the
  * given complete TP_ID, and nothing else. Refuses a TP_ID that another TimingPoint of the same
  * SegmentProfile or another constraint of the same SegmentProfileReference has. The same TP_ID in
  * another SegmentProfile is another Service Point and does not count. Unmodeled content keeps the

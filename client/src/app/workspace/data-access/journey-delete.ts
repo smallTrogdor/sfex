@@ -38,7 +38,7 @@ export function previewDelete(entry: IndexedJourneyPoint): DeletePreview {
 }
 
 /**
- * Deletes a JourneyPoint. A Service Point loses the constraint of its card, its TimingPoint when
+ * Deletes a JourneyPoint. A Service Point loses the constraint of its Row, its TimingPoint when
  * no other constraint in the same SegmentProfileReference references it, and then its
  * TAF_TAP_Location when no other TimingPoint of the same SegmentProfile refers to it. Containers
  * left empty stay. The SegmentProfile then runs the removal Redistribution, which moves no

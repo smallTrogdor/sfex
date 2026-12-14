@@ -226,7 +226,7 @@ export const it: Messages = {
     noSegmentProfile: 'L’orario di marcia non ha alcun SegmentProfile caricato a cui aggiungere.',
     place: 'Posiziona nella vista dell’orario di marcia',
     placeHint:
-      'Trascina la scheda tratteggiata, oppure mettila a fuoco e premi le frecce su e giù. ' +
+      'Trascina la riga tratteggiata, oppure mettila a fuoco e premi le frecce su e giù. ' +
       'Invio la inserisce, Esc interrompe.',
     abort: 'Interrompi',
     editHint:
@@ -240,6 +240,7 @@ export const it: Messages = {
     newKind: (kind) => `Nuovo ${KINDS_IN_SENTENCE[kind]}`,
     editing: (kind, label) => `${KINDS[kind]}: ${label}`,
     noSignalName: '(senza designazione del segnale)',
+    noSignalFunction: '(senza funzione)',
     unnamedServicePoint: 'Punto d’esercizio senza nome',
     deleteQuestion: (kind, label) => `Eliminare il ${KINDS_IN_SENTENCE[kind]} ${label}?`,
     deleted: (kind, label) => `${KINDS[kind]} ${label} eliminato`,

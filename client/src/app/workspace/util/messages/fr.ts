@@ -228,7 +228,7 @@ export const fr: Messages = {
     noSegmentProfile: 'La marche n’a aucun SegmentProfile téléversé où ajouter.',
     place: 'Placer dans la vue de la marche',
     placeHint:
-      'Fais glisser la carte en pointillé, ou donne-lui le focus et appuie sur les flèches haut ' +
+      'Fais glisser la ligne en pointillé, ou donne-lui le focus et appuie sur les flèches haut ' +
       'et bas. Entrée l’insère, Échap abandonne.',
     abort: 'Abandonner',
     editHint:
@@ -242,6 +242,7 @@ export const fr: Messages = {
     newKind: (kind) => `Nouveau ${KINDS_IN_SENTENCE[kind]}`,
     editing: (kind, label) => `${KINDS[kind]} : ${label}`,
     noSignalName: '(sans désignation du signal)',
+    noSignalFunction: '(sans fonction)',
     unnamedServicePoint: 'Point d’exploitation sans nom',
     deleteQuestion: (kind, label) => `Supprimer le ${KINDS_IN_SENTENCE[kind]} ${label} ?`,
     deleted: (kind, label) => `${KINDS[kind]} ${label} supprimé`,

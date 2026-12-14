@@ -210,7 +210,7 @@ export const en = {
     noSegmentProfile: 'The Journey has no uploaded SegmentProfile to add to.',
     place: 'Place in the Journey view',
     placeHint:
-      'Drag the dashed card, or focus it and press the up and down arrow keys. Enter inserts ' +
+      'Drag the dashed row, or focus it and press the up and down arrow keys. Enter inserts ' +
       'it, Escape aborts.',
     abort: 'Abort',
     editHint:
@@ -224,6 +224,7 @@ export const en = {
     newKind: (kind: Kind) => `New ${KINDS[kind]}`,
     editing: (kind: Kind, label: string) => `${KINDS[kind]}: ${label}`,
     noSignalName: '(no Signal name)',
+    noSignalFunction: '(no function)',
     unnamedServicePoint: 'Unnamed Service Point',
     deleteQuestion: (kind: Kind, label: string) => `Delete ${KINDS[kind]} ${label}?`,
     deleted: (kind: Kind, label: string) => `Deleted ${KINDS[kind]} ${label}`,
