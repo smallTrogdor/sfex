@@ -37,6 +37,11 @@ const SEGMENT_PROFILE = `<?xml version="1.0" encoding="UTF-8"?>
       </TAF_TAP_LocationIdent>
     </TAF_TAP_Location>
   </SP_Areas>
+  <SP_ContextInformation>
+    <KilometreReferencePoint location="0"><KM_Reference kmRef="12.4"/></KilometreReferencePoint>
+    <KilometreReferencePoint location="400"><KM_Reference kmRef="12.8123"/></KilometreReferencePoint>
+    <KilometreReferencePoint location="400"><KM_Reference kmRef="30"/></KilometreReferencePoint>
+  </SP_ContextInformation>
 </SegmentProfile>
 `;
 
@@ -227,8 +232,8 @@ describe('WorkspacePage', () => {
 
     const cards = Array.from(page.querySelectorAll('app-journey-card sbb-card'), texts);
     expect(cards).toEqual([
-      ['Edit Alpwil', 'Alpwil', 'AW · Stop', '0 m'],
-      ['Edit B400', 'B400', 'block', '400 m'],
+      ['Edit Alpwil', '12.4', 'Alpwil', 'AW · Stop'],
+      ['Edit B400', '12.8', '30.0', 'B400', 'block'],
     ]);
 
     page.querySelector<HTMLElement>('app-journey-card sbb-card-button')?.click();
@@ -624,7 +629,7 @@ describe('WorkspacePage', () => {
       );
 
       expect(page.querySelector('app-journey-view sbb-dialog-title')?.textContent?.trim()).toBe(
-        'Delete Service Point Alpwil at 0 m?',
+        'Delete Service Point Alpwil?',
       );
 
       page.querySelector<HTMLElement>('app-journey-view sbb-dialog-actions sbb-button')!.click();
@@ -663,7 +668,7 @@ describe('WorkspacePage', () => {
 
       await vi.waitFor(() => expect(dialog().isOpen).toBe(true));
       expect(page.querySelector('app-journey-view sbb-dialog-title')?.textContent?.trim()).toBe(
-        'Delete Signal B400 at 400 m?',
+        'Delete Signal B400?',
       );
     });
   });
@@ -712,7 +717,7 @@ describe('WorkspacePage', () => {
       await press(ghost, 'ArrowUp');
       await press(ghost, 'ArrowDown');
 
-      expect(texts(page.querySelector('li.ghost')!)).toContain('SP_1 · 200 m');
+      expect(texts(page.querySelector('li.ghost')!)).toContain('SP_1');
 
       await press(page.querySelector<HTMLElement>('li.ghost')!, 'Enter');
 

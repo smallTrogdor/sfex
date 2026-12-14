@@ -14,7 +14,6 @@ import type { JourneyFiles } from './journey-files';
 import {
   AFTER_SP_AREAS,
   AFTER_SP_POINTS,
-  applyRedistribution,
   ensureChild,
   formatLocation,
   insertionPoint,
@@ -25,6 +24,7 @@ import {
   TIMING_POINT,
   timingPointConstraints,
 } from './journey-locations';
+import { applyRedistribution } from './journey-placement';
 import { servicePointKey, signalKey, type IndexedJourneyPoint } from './journey-projection';
 import {
   allPoints,
@@ -118,8 +118,14 @@ export function addJourneyPoint(
   }
   const segmentProfileId = place.segment.segmentProfile.getAttribute('SP_ID') ?? '';
   const at = { segment: place.segment, location: addedLocation(place) };
+  const placement = {
+    location: at.location,
+    added: { typed: draft.kilometreReference },
+  };
   if (draft.kind === 'signal') {
-    applyRedistribution(place.segment, place.others, place.redistribution, place.index);
+    applyRedistribution(place.segment, place.others, place.redistribution, place.index, [
+      placement,
+    ]);
     return { ok: true, key: signalKey(segmentProfileId, addSignal(draft, files, at, random)) };
   }
   const code = completeLocationCode(draft);
@@ -134,7 +140,7 @@ export function addJourneyPoint(
   if (conflict) {
     return { ok: false, refusal: { reason: 'locationCodeInUse', usedBy: conflict.usedBy } };
   }
-  applyRedistribution(place.segment, place.others, place.redistribution, place.index);
+  applyRedistribution(place.segment, place.others, place.redistribution, place.index, [placement]);
   return {
     ok: true,
     key: servicePointKey(segmentProfileId, addServicePoint(draft, code, files, at, random)),

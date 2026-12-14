@@ -169,6 +169,36 @@ export function locationCodes(
   ];
 }
 
+/** The KilometreReferencePoint elements of one SegmentProfile, in document order. */
+export function kilometreReferencePoints(segmentProfile: Element): Element[] {
+  return children(firstChild(segmentProfile, 'SP_ContextInformation'), 'KilometreReferencePoint');
+}
+
+/** The location of a KilometreReferencePoint, or NaN when the file states none. */
+export function referencePointLocation(point: Element): number {
+  return readNumber(point.getAttribute('location'));
+}
+
+/** The `kmRef` of a KilometreReferencePoint, or NaN when it is missing or not a number. */
+export function referencePointKilometre(point: Element): number {
+  return readNumber(firstChild(point, 'KM_Reference')?.getAttribute('kmRef'));
+}
+
+/**
+ * The KilometreReferencePoints at exactly the location, in document order. This is how das_client
+ * reads the kilometre of an element. The comparison is numeric.
+ */
+export function referencePointsAt(segmentProfile: Element, location: number): Element[] {
+  return kilometreReferencePoints(segmentProfile).filter(
+    (point) => referencePointLocation(point) === location,
+  );
+}
+
+/** A number the file states, or NaN when the text is missing, blank or not a number. */
+export function readNumber(text: string | null | undefined): number {
+  return text === null || text === undefined || text.trim() === '' ? NaN : Number(text);
+}
+
 /** The country code and primary location code of an ident or reference as one string. */
 export function locationCode(element: Element | undefined): string | undefined {
   const countryCode = childText(element, 'teltsi_CountryCodeISO');

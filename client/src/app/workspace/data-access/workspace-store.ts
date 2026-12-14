@@ -28,6 +28,7 @@ import { deleteJourneyPoint, previewDelete, type DeletePreview } from './journey
 import { zipJourney, type JourneyArchive } from './journey-archive';
 import {
   setAbbreviation,
+  setKilometreReferences,
   setLocation,
   setLocationCode,
   setName,
@@ -343,6 +344,15 @@ export class WorkspaceStore {
     return segmentProfileId === undefined
       ? undefined
       : { ok: true, key: servicePointKey(segmentProfileId, next) };
+  }
+
+  /**
+   * Replaces the Kilometre references of a JourneyPoint, which are the reference points at its
+   * location. A new value gets a reference point, a value that is gone loses it. Changes no
+   * location.
+   */
+  setKilometreReferences(key: string, values: readonly number[]): void {
+    this.edit(key, (entry) => setKilometreReferences(entry, values));
   }
 
   /** Sets the location of a JourneyPoint, in metres within its SegmentProfile. */

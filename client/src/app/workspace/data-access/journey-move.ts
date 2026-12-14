@@ -1,21 +1,20 @@
 import { redistribute, type MoveRefusal } from '../domain';
+import { detachReferences, pointElement } from './journey-kilometres';
 import {
   AFTER_SP_AREAS,
   AFTER_SP_POINTS,
-  applyRedistribution,
   ensureChild,
   insertionPoint,
   locationFloor,
   raiseLength,
-  redistributeAfterRemoval,
   segmentLength,
   SIGNAL,
   TAF_TAP_LOCATION,
   TIMING_POINT,
   timingPointConstraints,
   writeLocation,
-  writeLocations,
 } from './journey-locations';
+import { applyRedistribution, redistributeAfterRemoval, writeLocations } from './journey-placement';
 import type { IndexedJourneyPoint } from './journey-projection';
 import {
   children,
@@ -85,7 +84,7 @@ function dragWithin(
       ).locations
     : slots;
   const written = locations.filter((location, slot) => location !== order[slot].point.location);
-  writeLocations(order, locations);
+  writeLocations(segment, order, locations);
   if (written.length > 0) {
     raiseLength(segment.segmentProfile, Math.max(...written));
   }
@@ -102,6 +101,9 @@ function moveAcross(
   if (refusal) {
     return refusal;
   }
+  const references = detachReferences(entry.segment, [pointElement(entry)]).get(
+    pointElement(entry),
+  );
   const taken = elementsOf(entry).map((element) => takeOut(element));
   redistributeAfterRemoval(entry, entries);
 
@@ -111,8 +113,8 @@ function moveAcross(
     locationFloor(target),
     { kind: 'add', index },
   );
-  applyRedistribution(target, targetOthers, added, index);
   const location = added.locations[index];
+  applyRedistribution(target, targetOthers, added, index, [{ detached: references, location }]);
   writeLocation(entry, location);
   const points = ensureChild(target.segmentProfile, 'SP_Points', AFTER_SP_POINTS);
   if ('signal' in entry) {

@@ -194,7 +194,7 @@ export class JourneyView {
 
   protected readonly deleteQuestion = computed(() => {
     const pending = this.pendingDelete();
-    return pending ? `Delete ${describe(pending.point)} at ${pending.point.location} m?` : '';
+    return pending ? `Delete ${describe(pending.point)}?` : '';
   });
   protected readonly keptLocationNote = computed(() => {
     const kept = this.pendingDelete()?.preview.keptLocation;

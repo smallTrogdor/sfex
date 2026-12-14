@@ -9,6 +9,7 @@ function servicePoint(segmentProfileId: string, timingPointId: string): ServiceP
     segmentProfileId,
     location: 0,
     documentOrder: 0,
+    kilometreReferences: [],
     timingPointId,
     tafTapLocationFound: true,
   };
@@ -25,6 +26,7 @@ describe('timingPointIdOccurrences', () => {
       segmentProfileId: 'SP_A',
       location: 0,
       documentOrder: 1,
+      kilometreReferences: [],
       functions: [],
     },
     servicePoint('SP_B', 'LU'),

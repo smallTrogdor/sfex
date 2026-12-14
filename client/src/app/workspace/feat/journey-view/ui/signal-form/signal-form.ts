@@ -4,10 +4,11 @@ import { SbbChipGroup } from '@sbb-esta/lyne-angular/chip';
 import { SbbFormField, SbbHint } from '@sbb-esta/lyne-angular/form-field';
 import { SbbOption } from '@sbb-esta/lyne-angular/option';
 import { isLocation, SIGNAL_FUNCTIONS, type Signal } from '../../../../domain';
+import { KilometreReferences } from '../kilometre-references';
 
 /** The fields of a Signal. Each field emits on every change. */
 @Component({
-  imports: [SbbAutocomplete, SbbChipGroup, SbbFormField, SbbHint, SbbOption],
+  imports: [KilometreReferences, SbbAutocomplete, SbbChipGroup, SbbFormField, SbbHint, SbbOption],
   selector: 'app-signal-form',
   styles: `
     :host {
@@ -44,6 +45,11 @@ import { isLocation, SIGNAL_FUNCTIONS, type Signal } from '../../../../domain';
         }
       </sbb-autocomplete>
     </sbb-form-field>
+    <app-kilometre-references
+      inputId="signal-kilometres"
+      [values]="signal().kilometreReferences"
+      (valuesChange)="kilometreReferencesChange.emit($event)"
+    />
     <sbb-form-field size="s">
       <label for="signal-location">Location (m)</label>
       <input
@@ -53,7 +59,12 @@ import { isLocation, SIGNAL_FUNCTIONS, type Signal } from '../../../../domain';
         [value]="signal().location"
         (change)="emitLocation($event)"
       />
-      <sbb-hint>Metres from the start of the SegmentProfile.</sbb-hint>
+      <sbb-hint>
+        Metres from the start of the SegmentProfile. Orders the Journey.
+        @if (signal().kilometreReferences.length === 0) {
+          {{ signal().segmentProfileId }} has no reference point at this Signal.
+        }
+      </sbb-hint>
     </sbb-form-field>
   `,
 })
@@ -63,6 +74,7 @@ export class SignalForm {
   readonly signalNameChange = output<string>();
   readonly functionsChange = output<readonly string[]>();
   readonly locationChange = output<number>();
+  readonly kilometreReferencesChange = output<readonly number[]>();
 
   /** The values when this Signal was selected, so a stored edit never rewrites the typed name. */
   protected readonly initial = computed(() => this.signal(), { equal: (a, b) => a.key === b.key });

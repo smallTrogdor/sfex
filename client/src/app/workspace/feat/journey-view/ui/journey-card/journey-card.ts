@@ -103,11 +103,18 @@ const FOUND_BLINK: Keyframe[] = [
       justify-content: end;
       gap: 0.375rem;
     }
-    .location {
+    .kilometres {
       flex: none;
-      width: 7rem;
-      text-align: end;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      width: 4rem;
+      font-size: 0.8125rem;
+      font-weight: 300;
+      line-height: 1;
       font-variant-numeric: tabular-nums;
+      text-align: end;
+      color: var(--sbb-color-4);
     }
   `,
   template: `
@@ -117,6 +124,11 @@ const FOUND_BLINK: Keyframe[] = [
         >Edit {{ label() }}</sbb-card-button
       >
       <div class="line">
+        <span class="kilometres" [attr.aria-label]="kilometresLabel()">
+          @for (value of kilometres(); track $index) {
+            <span>{{ value }}</span>
+          }
+        </span>
         @if (r.kind === 'servicePoint') {
           <span class="marker" [class]="r.stopSkipPass ?? ''" aria-hidden="true"></span>
           <span class="title">
@@ -134,7 +146,6 @@ const FOUND_BLINK: Keyframe[] = [
             }
           </span>
         }
-        <span class="location">{{ r.location }} m</span>
       </div>
     </sbb-card>
     <span #foundRing class="found-ring" aria-hidden="true"></span>
@@ -165,6 +176,14 @@ export class JourneyCard {
   }
 
   protected readonly label = computed(() => journeyPointLabel(this.journeyPoint()));
+  /** The Kilometre references with one decimal, as das_client shows them. The file keeps more. */
+  protected readonly kilometres = computed(() =>
+    this.journeyPoint().kilometreReferences.map((value) => value.toFixed(1)),
+  );
+  protected readonly kilometresLabel = computed(() => {
+    const values = this.kilometres();
+    return values.length > 0 ? `Kilometre ${values.join(' and ')}` : null;
+  });
   protected readonly detail = computed(() => {
     const point = this.journeyPoint();
     return point.kind === 'servicePoint'

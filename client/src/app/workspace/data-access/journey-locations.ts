@@ -1,4 +1,3 @@
-import { redistribute, type Redistribution } from '../domain';
 import type { IndexedJourneyPoint } from './journey-projection';
 import {
   children,
@@ -165,59 +164,6 @@ export function placeInLocationOrder(entry: IndexedJourneyPoint): void {
     placeAmongSiblings(tafTapLocation, TAF_TAP_LOCATION);
   }
   placeAmongSiblings(constraint, timingPointConstraints(entry.segment.segmentProfile));
-}
-
-/**
- * Gives the JourneyPoints the locations, in the same order. Writes only a location that differs,
- * then moves the changed elements into location order among their siblings.
- */
-export function writeLocations(
-  entries: readonly IndexedJourneyPoint[],
-  locations: readonly number[],
-): void {
-  const moved = entries.filter((entry, index) => locations[index] !== entry.point.location);
-  moved.forEach((entry) => writeLocation(entry, locations[entries.indexOf(entry)]));
-  moved.forEach(placeInLocationOrder);
-}
-
-/**
- * Applies the Redistribution to the JourneyPoints of one SegmentProfile, given in Journey order
- * without a JourneyPoint that is being added at `added`. Writes every location that changed and
- * the SP_Length.
- */
-export function applyRedistribution(
-  segment: SegmentNodes,
-  entries: readonly IndexedJourneyPoint[],
-  { locations, length }: Redistribution,
-  added?: number,
-): void {
-  writeLocations(
-    entries,
-    locations.filter((_, index) => index !== added),
-  );
-  writeLength(segment.segmentProfile, length);
-}
-
-/**
- * Runs the removal Redistribution of the SegmentProfile once the JourneyPoint's elements have
- * left it: no other JourneyPoint moves, and SP_Length follows the last one.
- */
-export function redistributeAfterRemoval(
-  entry: IndexedJourneyPoint,
-  entries: readonly IndexedJourneyPoint[],
-): void {
-  const { segment } = entry;
-  const segmentEntries = entries.filter((candidate) => candidate.segment === segment);
-  applyRedistribution(
-    segment,
-    segmentEntries.filter((candidate) => candidate !== entry),
-    redistribute(
-      segmentEntries.map((candidate) => candidate.point.location),
-      segmentLength(segment.segmentProfile),
-      locationFloor(segment),
-      { kind: 'remove', index: segmentEntries.indexOf(entry) },
-    ),
-  );
 }
 
 /**

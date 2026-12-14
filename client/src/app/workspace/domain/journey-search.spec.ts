@@ -8,6 +8,7 @@ const ALPWIL: ServicePoint = {
   segmentProfileId: 'SP_1',
   location: 0,
   documentOrder: 0,
+  kilometreReferences: [],
   timingPointId: 'TP_AW',
   tafTapLocationFound: true,
   name: 'Alpwil',
@@ -24,6 +25,7 @@ const SIGNAL: Signal = {
   segmentProfileId: 'SP_1',
   location: 400,
   documentOrder: 1,
+  kilometreReferences: [],
   signalName: 'B400',
   functions: ['block'],
 };

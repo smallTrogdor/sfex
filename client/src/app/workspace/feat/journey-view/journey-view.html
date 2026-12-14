@@ -15,8 +15,7 @@
           <sbb-option [value]="label(point)" (optionSelected)="jumpTo(point)">
             {{ label(point) }}
             <sbb-option-hint>
-              {{ point.kind === 'servicePoint' ? 'Service Point' : 'Signal' }} ·
-              {{ point.location }} m
+              {{ point.kind === 'servicePoint' ? 'Service Point' : 'Signal' }}
             </sbb-option-hint>
           </sbb-option>
         }
@@ -131,14 +130,14 @@
               >
                 <div class="drop-line" *cdkDragPlaceholder>
                   @if (preview(); as place) {
-                    Lands in {{ place.segmentProfileId }} at {{ place.location }} m
+                    Lands in {{ place.segmentProfileId }}
                   }
                 </div>
                 <span class="grip" aria-hidden="true">⠿</span>
                 <span class="ghost-label">
                   <strong>{{ draftLabel() }}</strong>
                   @if (preview(); as place) {
-                    <small>{{ place.segmentProfileId }} · {{ place.location }} m</small>
+                    <small>{{ place.segmentProfileId }}</small>
                   }
                 </span>
                 <span class="ghost-actions">
@@ -211,7 +210,7 @@
                 <div class="place-actions">
                   <sbb-secondary-button size="m" (click)="cancelAdd()">Abort</sbb-secondary-button>
                   <sbb-button size="m" [disabled]="!draft()" (click)="insert()">
-                    Insert at {{ preview()?.location }} m
+                    Insert
                   </sbb-button>
                 </div>
               }
@@ -230,6 +229,7 @@
               (locationCodeChange)="setLocationCode(servicePoint.key, $event)"
               (stopSkipPassChange)="store.setStopSkipPass(servicePoint.key, $event)"
               (locationChange)="store.setLocation(servicePoint.key, $event)"
+              (kilometreReferencesChange)="store.setKilometreReferences(servicePoint.key, $event)"
             />
           } @else if (selectedSignal(); as signal) {
             <app-signal-form
@@ -237,6 +237,7 @@
               (signalNameChange)="store.setSignalName(signal.key, $event)"
               (functionsChange)="store.setSignalFunctions(signal.key, $event)"
               (locationChange)="store.setLocation(signal.key, $event)"
+              (kilometreReferencesChange)="store.setKilometreReferences(signal.key, $event)"
             />
           }
           <p class="hint">
