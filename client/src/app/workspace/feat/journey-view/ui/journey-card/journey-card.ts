@@ -10,7 +10,12 @@ import {
 import { SbbCard, SbbCardButton } from '@sbb-esta/lyne-angular/card';
 import { SbbChipLabel } from '@sbb-esta/lyne-angular/chip-label';
 import { SbbTitle } from '@sbb-esta/lyne-angular/title';
-import { stopSkipPassLabel, type JourneyPoint } from '../../../../domain';
+import {
+  positionText,
+  stopSkipPassLabel,
+  type JourneyPoint,
+  type KilometreVariant,
+} from '../../../../domain';
 
 /** The found border blinks once over 600 ms, stays for 300 ms, then fades out over 960 ms. */
 const FOUND_BLINK_MS = 600 + 300 + 960;
@@ -109,14 +114,56 @@ const FOUND_BLINK: Keyframe[] = [
       text-align: end;
       font-variant-numeric: tabular-nums;
     }
+    /* PROTOTYPE (#50) variant A: the kilometre takes the column the location had. */
+    .location .unit {
+      margin-right: 0.25rem;
+      font-size: 0.75rem;
+      color: var(--sbb-color-4);
+    }
+    .location.fallback {
+      font-style: italic;
+      color: var(--sbb-color-4);
+    }
+    /* PROTOTYPE (#50) variant B: the kilometre leads the card, as the km column in das_client. */
+    .km-first {
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      width: 4.5rem;
+      margin-right: 0.25rem;
+      padding-right: 0.75rem;
+      border-right: 1px solid var(--sbb-color-cloud);
+      font-weight: bold;
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+      color: var(--sbb-color-2);
+    }
+    .km-first.fallback {
+      font-weight: normal;
+      font-style: italic;
+      font-size: 0.875rem;
+      color: var(--sbb-color-4);
+    }
   `,
   template: `
     @let r = journeyPoint();
+    @let pos = position();
     <sbb-card color="milk" [class.selected]="selected()">
       <sbb-card-button (click)="selectCard.emit()" (keydown.delete)="requestDelete($event)"
         >Edit {{ label() }}</sbb-card-button
       >
       <div class="line">
+        @if (variant() === 'B') {
+          <span class="km-first" [class.fallback]="pos.kind === 'm'">
+            @if (pos.kind === 'km') {
+              @for (value of pos.values; track $index) {
+                <span>{{ value }}</span>
+              }
+            } @else {
+              <span>{{ pos.value }}</span>
+            }
+          </span>
+        }
         @if (r.kind === 'servicePoint') {
           <span class="marker" [class]="r.stopSkipPass ?? ''" aria-hidden="true"></span>
           <span class="title">
@@ -134,7 +181,15 @@ const FOUND_BLINK: Keyframe[] = [
             }
           </span>
         }
-        <span class="location">{{ r.location }} m</span>
+        @if (variant() === 'A') {
+          <span class="location" [class.fallback]="pos.kind === 'm'">
+            @if (pos.kind === 'km') {
+              <span class="unit">km</span>{{ pos.values.join(' · ') }}
+            } @else {
+              {{ pos.value }}
+            }
+          </span>
+        }
       </div>
     </sbb-card>
     <span #foundRing class="found-ring" aria-hidden="true"></span>
@@ -142,6 +197,9 @@ const FOUND_BLINK: Keyframe[] = [
 })
 export class JourneyCard {
   readonly journeyPoint = input.required<JourneyPoint>();
+  /** PROTOTYPE (#50): which of the three kilometre variants the card renders. */
+  readonly variant = input<KilometreVariant>('A');
+  protected readonly position = computed(() => positionText(this.journeyPoint(), this.variant()));
   readonly selected = input(false);
   /** The search result the user jumped to. Its border blinks when it becomes found. */
   readonly found = input(false);

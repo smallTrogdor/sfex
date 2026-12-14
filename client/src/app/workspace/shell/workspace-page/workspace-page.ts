@@ -1,4 +1,7 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { PrototypeSwitcher } from '../../../shared/ui/prototype-switcher';
+import { KILOMETRE_VARIANTS } from '../../domain';
+import { prototypeKilometreSampleFiles } from './prototype-kilometre-samples';
 import { SbbHeader } from '@sbb-esta/lyne-angular/header';
 import {
   SbbIconSidebar,
@@ -23,6 +26,7 @@ type View = 'files' | 'journey' | 'review';
     FileExplorer,
     JourneyReview,
     JourneyView,
+    PrototypeSwitcher,
     SbbHeader,
     SbbIconSidebar,
     SbbIconSidebarButton,
@@ -46,4 +50,20 @@ export class WorkspacePage {
   ];
   /** The current view. Review compares the files only while it is the current one. */
   protected readonly view = signal<View>('files');
+
+  /** PROTOTYPE (#50): `?prototype=km` loads a sample Journey with kilometre reference points. */
+  protected readonly kilometreVariants = KILOMETRE_VARIANTS;
+  private readonly store = inject(WorkspaceStore);
+
+  constructor() {
+    if (new URLSearchParams(window.location.search).get('prototype') === 'km') {
+      void this.loadPrototypeSamples();
+    }
+  }
+
+  private async loadPrototypeSamples(): Promise<void> {
+    await this.store.stageUpload(prototypeKilometreSampleFiles());
+    await this.store.confirmUpload();
+    this.view.set('journey');
+  }
 }

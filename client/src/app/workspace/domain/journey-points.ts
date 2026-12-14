@@ -6,6 +6,11 @@ export interface JourneyPosition {
   readonly location: number;
   /** Position of the element among the `SP_Points` children, to break ties. */
   readonly documentOrder: number;
+  /**
+   * PROTOTYPE (#50): the kmRef of every KilometreReferencePoint at exactly this location in the
+   * own SegmentProfile, in document order. Empty when there is none.
+   */
+  readonly kilometres?: readonly number[];
 }
 
 export interface ServicePoint extends JourneyPosition {

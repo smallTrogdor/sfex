@@ -16,7 +16,7 @@
             {{ label(point) }}
             <sbb-option-hint>
               {{ point.kind === 'servicePoint' ? 'Service Point' : 'Signal' }} ·
-              {{ point.location }} m
+              {{ position(point) }}
             </sbb-option-hint>
           </sbb-option>
         }
@@ -49,6 +49,7 @@
         }
         <ol
           class="card-list"
+          [class.axis]="variant() === 'C'"
           [class.segment-view]="segmentView()"
           aria-label="Journey view"
           cdkDropList
@@ -61,13 +62,27 @@
               @let point = row.point;
               <li
                 [id]="cardId(point.key)"
+                [class.with-axis]="variant() === 'C'"
                 cdkDrag
                 [cdkDragData]="point.key"
                 [cdkDragStartDelay]="dragStartDelay"
                 [cdkDragDisabled]="!!adding()"
               >
                 <div class="placeholder" *cdkDragPlaceholder></div>
+                @if (variant() === 'C') {
+                  @let pos = positionText(point);
+                  <span class="km-tick" [class.fallback]="pos.kind === 'm'">
+                    @if (pos.kind === 'km') {
+                      @for (value of pos.values; track $index) {
+                        <span>{{ value }}</span>
+                      }
+                    } @else {
+                      <span>{{ pos.value }}</span>
+                    }
+                  </span>
+                }
                 <app-journey-card
+                  [variant]="variant()"
                   [journeyPoint]="point"
                   [selected]="point.key === selectedKey()"
                   [found]="point.key === foundKey()"
@@ -217,6 +232,7 @@
         } @else {
           @if (selectedServicePoint(); as servicePoint) {
             <app-service-point-form
+              [variant]="variant()"
               [servicePoint]="servicePoint"
               [locationCodeError]="locationCodeError()"
               [timingPointIdError]="timingPointIdError()"
@@ -230,6 +246,7 @@
             />
           } @else if (selectedSignal(); as signal) {
             <app-signal-form
+              [variant]="variant()"
               [signal]="signal"
               (signalNameChange)="store.setSignalName(signal.key, $event)"
               (functionsChange)="store.setSignalFunctions(signal.key, $event)"

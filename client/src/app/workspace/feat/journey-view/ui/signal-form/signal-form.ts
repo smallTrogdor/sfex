@@ -3,7 +3,13 @@ import { SbbAutocomplete } from '@sbb-esta/lyne-angular/autocomplete';
 import { SbbChipGroup } from '@sbb-esta/lyne-angular/chip';
 import { SbbFormField, SbbHint } from '@sbb-esta/lyne-angular/form-field';
 import { SbbOption } from '@sbb-esta/lyne-angular/option';
-import { isLocation, SIGNAL_FUNCTIONS, type Signal } from '../../../../domain';
+import {
+  isLocation,
+  positionText,
+  SIGNAL_FUNCTIONS,
+  type KilometreVariant,
+  type Signal,
+} from '../../../../domain';
 
 /** The fields of a Signal. Each field emits on every change. */
 @Component({
@@ -17,6 +23,17 @@ import { isLocation, SIGNAL_FUNCTIONS, type Signal } from '../../../../domain';
     }
     sbb-form-field {
       width: 100%;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      align-items: start;
+    }
+    .note {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--sbb-color-4);
     }
   `,
   template: `
@@ -44,21 +61,68 @@ import { isLocation, SIGNAL_FUNCTIONS, type Signal } from '../../../../domain';
         }
       </sbb-autocomplete>
     </sbb-form-field>
-    <sbb-form-field size="s">
-      <label for="signal-location">Location (m)</label>
-      <input
-        id="signal-location"
-        type="number"
-        min="0"
-        [value]="signal().location"
-        (change)="emitLocation($event)"
-      />
-      <sbb-hint>Metres from the start of the SegmentProfile.</sbb-hint>
-    </sbb-form-field>
+    @let pos = position();
+    <div [class.pair]="variant() === 'B' && pos.kind === 'km'">
+      @if (pos.kind === 'km') {
+        <sbb-form-field size="s">
+          <label for="signal-km">Kilometre</label>
+          <input
+            id="signal-km"
+            type="number"
+            [step]="kilometreStep()"
+            [disabled]="pos.values.length > 1"
+            [value]="pos.values[0]"
+            (change)="resetKilometre($event, pos.values[0])"
+          />
+          @if (pos.values.length > 1) {
+            <sbb-hint>
+              Two lines meet here: km {{ pos.values.join(' and km ') }}. A line change is not
+              edited.
+            </sbb-hint>
+          } @else if (variant() === 'A') {
+            <sbb-hint>
+              {{ signal().location }} m from the start of {{ signal().segmentProfileId }}.
+            </sbb-hint>
+          } @else if (variant() === 'C') {
+            <sbb-hint>The kilometre reference point at this Signal.</sbb-hint>
+          }
+        </sbb-form-field>
+      }
+      @if (pos.kind === 'm' || variant() === 'B') {
+        <sbb-form-field size="s">
+          <label for="signal-location">Location (m)</label>
+          <input
+            id="signal-location"
+            type="number"
+            min="0"
+            [value]="signal().location"
+            (change)="emitLocation($event)"
+          />
+          @if (pos.kind === 'm') {
+            <sbb-hint>{{ signal().segmentProfileId }} has no kilometre reference point.</sbb-hint>
+          } @else {
+            <sbb-hint>Metres from the start of the SegmentProfile.</sbb-hint>
+          }
+        </sbb-form-field>
+      }
+    </div>
+    @if (pos.kind === 'km') {
+      <p class="note">Prototype: a typed kilometre is not written to the file yet.</p>
+    }
   `,
 })
 export class SignalForm {
   readonly signal = input.required<Signal>();
+  /** PROTOTYPE (#50): which kilometre variant the location fields follow. */
+  readonly variant = input<KilometreVariant>('A');
+  protected readonly position = computed(() => positionText(this.signal(), this.variant()));
+  protected readonly kilometreStep = computed(
+    () => ({ A: '0.001', B: '0.1', C: '0.0001' })[this.variant()],
+  );
+  /** The prototype writes no kilometre. The field shows the value from the file again. */
+  protected resetKilometre(event: Event, value: string): void {
+    (event.target as HTMLInputElement).value = value;
+  }
 
   readonly signalNameChange = output<string>();
   readonly functionsChange = output<readonly string[]>();

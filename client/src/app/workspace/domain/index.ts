@@ -1,5 +1,13 @@
 export { placeDrop, type DropTarget } from './journey-drop';
 export {
+  formatKilometre,
+  KILOMETRE_VARIANTS,
+  positionLabel,
+  positionText,
+  type KilometreVariant,
+  type PositionText,
+} from './prototype-kilometre';
+export {
   generateSignalId,
   generateTimingPointId,
   JOURNEY_POINT_KIND_LABELS,

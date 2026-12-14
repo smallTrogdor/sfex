@@ -4,7 +4,9 @@ import { SbbRadioButton } from '@sbb-esta/lyne-angular/radio-button';
 import { SbbRadioButtonGroup } from '@sbb-esta/lyne-angular/radio-button-group';
 import {
   isLocation,
+  positionText,
   STOP_SKIP_PASS,
+  type KilometreVariant,
   type LocationCode,
   type ServicePoint,
   type StopSkipPass,
@@ -33,6 +35,9 @@ import {
       margin: 0;
       font-size: 0.875rem;
       color: var(--sbb-color-4);
+    }
+    .pair.locations {
+      grid-template-columns: 1fr 1fr;
     }
   `,
   template: `
@@ -109,17 +114,52 @@ import {
         <sbb-radio-button [value]="option.value">{{ option.label }}</sbb-radio-button>
       }
     </sbb-radio-button-group>
-    <sbb-form-field size="s">
-      <label for="service-point-location">Location (m)</label>
-      <input
-        id="service-point-location"
-        type="number"
-        min="0"
-        [value]="sp.location"
-        (change)="emitLocation($event)"
-      />
-      <sbb-hint>Metres from the start of the SegmentProfile.</sbb-hint>
-    </sbb-form-field>
+    @let pos = position();
+    <div [class.pair]="variant() === 'B' && pos.kind === 'km'" [class.locations]="true">
+      @if (pos.kind === 'km') {
+        <sbb-form-field size="s">
+          <label for="service-point-km">Kilometre</label>
+          <input
+            id="service-point-km"
+            type="number"
+            [step]="kilometreStep()"
+            [disabled]="pos.values.length > 1"
+            [value]="pos.values[0]"
+            (change)="resetKilometre($event, pos.values[0])"
+          />
+          @if (pos.values.length > 1) {
+            <sbb-hint>
+              Two lines meet here: km {{ pos.values.join(' and km ') }}. A line change is not
+              edited.
+            </sbb-hint>
+          } @else if (variant() === 'A') {
+            <sbb-hint>{{ sp.location }} m from the start of {{ sp.segmentProfileId }}.</sbb-hint>
+          } @else if (variant() === 'C') {
+            <sbb-hint>The kilometre reference point at this Service Point.</sbb-hint>
+          }
+        </sbb-form-field>
+      }
+      @if (pos.kind === 'm' || variant() === 'B') {
+        <sbb-form-field size="s">
+          <label for="service-point-location">Location (m)</label>
+          <input
+            id="service-point-location"
+            type="number"
+            min="0"
+            [value]="sp.location"
+            (change)="emitLocation($event)"
+          />
+          @if (pos.kind === 'm') {
+            <sbb-hint>{{ sp.segmentProfileId }} has no kilometre reference point.</sbb-hint>
+          } @else {
+            <sbb-hint>Metres from the start of the SegmentProfile.</sbb-hint>
+          }
+        </sbb-form-field>
+      }
+    </div>
+    @if (pos.kind === 'km') {
+      <p class="note">Prototype: a typed kilometre is not written to the file yet.</p>
+    }
   `,
 })
 export class ServicePointForm {
@@ -137,6 +177,17 @@ export class ServicePointForm {
   readonly locationCodeChange = output<LocationCode>();
   readonly stopSkipPassChange = output<StopSkipPass>();
   readonly locationChange = output<number>();
+
+  /** PROTOTYPE (#50): which kilometre variant the location fields follow. */
+  readonly variant = input<KilometreVariant>('A');
+  protected readonly position = computed(() => positionText(this.servicePoint(), this.variant()));
+  protected readonly kilometreStep = computed(
+    () => ({ A: '0.001', B: '0.1', C: '0.0001' })[this.variant()],
+  );
+  /** The prototype writes no kilometre. The field shows the value from the file again. */
+  protected resetKilometre(event: Event, value: string): void {
+    (event.target as HTMLInputElement).value = value;
+  }
 
   protected readonly stopSkipPass = STOP_SKIP_PASS;
 

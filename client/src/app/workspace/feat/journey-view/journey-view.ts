@@ -22,10 +22,13 @@ import { WorkspaceStore, type DeletePreview } from '../../data-access';
 import {
   JOURNEY_POINT_KIND_LABELS,
   matchesSearch,
+  positionLabel,
+  positionText,
   timingPointIdOccurrences,
   type JourneyPoint,
   type JourneyPointDraft,
   type JourneyPointKind,
+  type KilometreVariant,
   type LocationCode,
   type LocationCodeRefusal,
   type SegmentBoundary,
@@ -33,6 +36,7 @@ import {
 } from '../../domain';
 import { layOutSegmentView, type ListEntry } from './segment-view-layout';
 import { JourneyCard, journeyPointLabel } from './ui/journey-card';
+import { prototypeVariant } from '../../../shared/util';
 import { JourneyPointTypePicker } from './ui/journey-point-type-picker';
 import { NewJourneyPointForm } from './ui/new-journey-point-form';
 import { ServicePointForm } from './ui/service-point-form';
@@ -103,6 +107,18 @@ export class JourneyView {
 
   protected readonly journeyLoaded = this.store.journeyLoaded;
   protected readonly journeyPoints = this.store.journeyPoints;
+
+  /** PROTOTYPE (#50): the kilometre variant from `?variant=`, A when unknown. */
+  protected readonly variant = computed((): KilometreVariant => {
+    const key = prototypeVariant();
+    return key === 'B' || key === 'C' ? key : 'A';
+  });
+  protected position(point: JourneyPoint): string {
+    return positionLabel(point, this.variant());
+  }
+  protected positionText(point: JourneyPoint) {
+    return positionText(point, this.variant());
+  }
 
   protected readonly query = signal('');
   protected readonly selectedKey = signal<string | undefined>(undefined);
@@ -191,7 +207,7 @@ export class JourneyView {
 
   protected readonly deleteQuestion = computed(() => {
     const pending = this.pendingDelete();
-    return pending ? `Delete ${describe(pending.point)} at ${pending.point.location} m?` : '';
+    return pending ? `Delete ${describe(pending.point)} at ${this.position(pending.point)}?` : '';
   });
   protected readonly keptLocationNote = computed(() => {
     const kept = this.pendingDelete()?.preview.keptLocation;

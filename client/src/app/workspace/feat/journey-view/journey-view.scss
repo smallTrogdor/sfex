@@ -228,6 +228,59 @@ sbb-sidebar {
   cursor: grab;
 }
 
+// PROTOTYPE (#50) variant C: a kilometre axis runs down the left of the cards. Each card has a
+// tick with its kilometre, and the cards themselves carry no position.
+.card-list.axis {
+  gap: 0;
+}
+
+.with-axis {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  column-gap: 1rem;
+  align-items: center;
+
+  > app-journey-card {
+    margin-block: 4px;
+  }
+}
+
+.km-tick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-self: stretch;
+  padding-right: 0.875rem;
+  border-right: 2px solid var(--sbb-color-4);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  color: var(--sbb-color-2);
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: -6px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--sbb-color-2);
+    transform: translateY(-50%);
+  }
+
+  &.fallback {
+    font-style: italic;
+    color: var(--sbb-color-4);
+
+    &::after {
+      background: var(--sbb-background-color-1);
+      border: 2px solid var(--sbb-color-4);
+    }
+  }
+}
+
 .drop-line {
   padding: 1rem;
   border: 2px dashed var(--sbb-color-red);

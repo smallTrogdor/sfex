@@ -87,6 +87,7 @@ function readServicePoint(
     segmentIndex,
     segmentProfileId,
     location: numberAttribute(timingPoint, 'location'),
+    kilometres: kilometresAt(segmentProfile, numberAttribute(timingPoint, 'location')),
     documentOrder: points.indexOf(timingPoint),
     timingPointId,
     tafTapLocationFound: tafTapLocation !== undefined,
@@ -112,6 +113,7 @@ function readSignal(
     segmentIndex,
     segmentProfileId,
     location: numberAttribute(id, 'location'),
+    kilometres: kilometresAt(segmentProfile, numberAttribute(id, 'location')),
     documentOrder,
     signalName:
       firstChild(signal, 'SignalPhysicalCharacteristics')?.getAttribute('visualIdentifier') ??
@@ -126,4 +128,15 @@ function readSignal(
 function numberAttribute(element: Element | undefined, name: string): number {
   const value = Number(element?.getAttribute(name));
   return Number.isFinite(value) ? value : 0;
+}
+
+/**
+ * PROTOTYPE (#50): the kmRef of every KilometreReferencePoint at exactly this location, as
+ * das_client reads it. TMS files do not sort the reference points, so all are scanned.
+ */
+function kilometresAt(segmentProfile: Element, location: number): readonly number[] {
+  return children(firstChild(segmentProfile, 'SP_ContextInformation'), 'KilometreReferencePoint')
+    .filter((point) => numberAttribute(point, 'location') === location)
+    .map((point) => Number(firstChild(point, 'KM_Reference')?.getAttribute('kmRef')))
+    .filter((km) => Number.isFinite(km));
 }
