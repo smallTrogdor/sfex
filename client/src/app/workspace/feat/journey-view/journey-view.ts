@@ -108,13 +108,14 @@ export class JourneyView {
   protected readonly journeyLoaded = this.store.journeyLoaded;
   protected readonly journeyPoints = this.store.journeyPoints;
 
-  /** PROTOTYPE (#50): the kilometre variant from `?variant=`, A when unknown. */
+  /** PROTOTYPE (#50): the kilometre variant from `?variant=`, B when unknown. */
   protected readonly variant = computed((): KilometreVariant => {
     const key = prototypeVariant();
-    return key === 'B' || key === 'C' ? key : 'A';
+    return key === 'A' || key === 'C' ? key : 'B';
   });
+  /** Variant B names no position in the dialog, the hint or the ghost card. */
   protected position(point: JourneyPoint): string {
-    return positionLabel(point, this.variant());
+    return this.variant() === 'B' ? '' : positionLabel(point, this.variant());
   }
   protected positionText(point: JourneyPoint) {
     return positionText(point, this.variant());
@@ -207,7 +208,11 @@ export class JourneyView {
 
   protected readonly deleteQuestion = computed(() => {
     const pending = this.pendingDelete();
-    return pending ? `Delete ${describe(pending.point)} at ${this.position(pending.point)}?` : '';
+    if (!pending) {
+      return '';
+    }
+    const at = this.position(pending.point);
+    return `Delete ${describe(pending.point)}${at ? ` at ${at}` : ''}?`;
   });
   protected readonly keptLocationNote = computed(() => {
     const kept = this.pendingDelete()?.preview.keptLocation;

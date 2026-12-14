@@ -8,9 +8,8 @@ export const KILOMETRE_VARIANTS: readonly {
   readonly key: KilometreVariant;
   readonly name: string;
 }[] = [
-  { key: 'A', name: 'Column swap · 3 decimals · km field with metre hint' },
-  { key: 'B', name: 'Kilometre first · 1 decimal like das_client · km and m fields' },
-  { key: 'C', name: 'Kilometre axis · decimals as in the file · km field only' },
+  // A (column swap) and C (kilometre axis) lost on 2026-12-14; B is the only variant left.
+  { key: 'B', name: 'Kilometre first · 1 decimal like das_client · chips and Location fields' },
 ];
 
 /** One kilometre as text, without the "km" word. */

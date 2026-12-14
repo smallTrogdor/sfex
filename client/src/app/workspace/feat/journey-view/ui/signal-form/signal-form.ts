@@ -1,4 +1,4 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { SbbAutocomplete } from '@sbb-esta/lyne-angular/autocomplete';
 import { SbbChipGroup } from '@sbb-esta/lyne-angular/chip';
 import { SbbFormField, SbbHint } from '@sbb-esta/lyne-angular/form-field';
@@ -62,7 +62,32 @@ import {
       </sbb-autocomplete>
     </sbb-form-field>
     @let pos = position();
-    <div [class.pair]="variant() === 'B' && pos.kind === 'km'">
+    @if (variant() === 'B') {
+      <sbb-form-field size="s">
+        <label for="signal-km-chips">Kilometre references</label>
+        <sbb-chip-group [value]="[...kilometreChips()]" (change)="setKilometreChips($event)">
+          <input id="signal-km-chips" placeholder="Add a kilometre, then Enter" />
+        </sbb-chip-group>
+        <sbb-hint>
+          On the line of {{ signal().segmentProfileId }}. das_client shows the first two.
+        </sbb-hint>
+      </sbb-form-field>
+      <sbb-form-field size="s">
+        <label for="signal-location">Location (m)</label>
+        <input
+          id="signal-location"
+          type="number"
+          min="0"
+          [value]="signal().location"
+          (change)="emitLocation($event)"
+        />
+        <sbb-hint>
+          Metres from the start of {{ signal().segmentProfileId }}. Orders the Journey.
+        </sbb-hint>
+      </sbb-form-field>
+      <p class="note">Prototype: a kilometre reference is not written to the file yet.</p>
+    } @else {
+    <div>
       @if (pos.kind === 'km') {
         <sbb-form-field size="s">
           <label for="signal-km">Kilometre</label>
@@ -88,7 +113,7 @@ import {
           }
         </sbb-form-field>
       }
-      @if (pos.kind === 'm' || variant() === 'B') {
+      @if (pos.kind === 'm') {
         <sbb-form-field size="s">
           <label for="signal-location">Location (m)</label>
           <input
@@ -98,16 +123,13 @@ import {
             [value]="signal().location"
             (change)="emitLocation($event)"
           />
-          @if (pos.kind === 'm') {
-            <sbb-hint>{{ signal().segmentProfileId }} has no kilometre reference point.</sbb-hint>
-          } @else {
-            <sbb-hint>Metres from the start of the SegmentProfile.</sbb-hint>
-          }
+          <sbb-hint>{{ signal().segmentProfileId }} has no kilometre reference point.</sbb-hint>
         </sbb-form-field>
       }
     </div>
     @if (pos.kind === 'km') {
       <p class="note">Prototype: a typed kilometre is not written to the file yet.</p>
+    }
     }
   `,
 })
@@ -122,6 +144,16 @@ export class SignalForm {
   /** The prototype writes no kilometre. The field shows the value from the file again. */
   protected resetKilometre(event: Event, value: string): void {
     (event.target as HTMLInputElement).value = value;
+  }
+  /** PROTOTYPE variant B: the kilometre references as chips, kept in the form only. */
+  protected readonly kilometreChips = linkedSignal<readonly string[]>(() =>
+    (this.signal().kilometres ?? []).map(String),
+  );
+  protected setKilometreChips(event: Event): void {
+    const value = (event.currentTarget as unknown as { value: unknown }).value;
+    if (Array.isArray(value)) {
+      this.kilometreChips.set(value.filter((item) => Number.isFinite(Number(item))));
+    }
   }
 
   readonly signalNameChange = output<string>();

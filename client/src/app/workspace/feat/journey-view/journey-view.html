@@ -15,8 +15,10 @@
           <sbb-option [value]="label(point)" (optionSelected)="jumpTo(point)">
             {{ label(point) }}
             <sbb-option-hint>
-              {{ point.kind === 'servicePoint' ? 'Service Point' : 'Signal' }} ·
-              {{ position(point) }}
+              {{ point.kind === 'servicePoint' ? 'Service Point' : 'Signal' }}
+              @if (position(point); as at) {
+                · {{ at }}
+              }
             </sbb-option-hint>
           </sbb-option>
         }
@@ -143,7 +145,10 @@
               >
                 <div class="drop-line" *cdkDragPlaceholder>
                   @if (preview(); as place) {
-                    Lands in {{ place.segmentProfileId }} at {{ place.location }} m
+                    Lands in {{ place.segmentProfileId }}
+                    @if (variant() !== 'B') {
+                      at {{ place.location }} m
+                    }
                   }
                 </div>
                 <span class="grip" aria-hidden="true">⠿</span>

@@ -129,19 +129,16 @@ const FOUND_BLINK: Keyframe[] = [
       flex: none;
       display: flex;
       flex-direction: column;
+      justify-content: center;
       width: 4.5rem;
       margin-right: 0.25rem;
       padding-right: 0.75rem;
       border-right: 1px solid var(--sbb-color-cloud);
-      font-weight: bold;
+      font-size: 0.8125rem;
+      font-weight: 300;
+      line-height: 1;
       font-variant-numeric: tabular-nums;
       text-align: end;
-      color: var(--sbb-color-2);
-    }
-    .km-first.fallback {
-      font-weight: normal;
-      font-style: italic;
-      font-size: 0.875rem;
       color: var(--sbb-color-4);
     }
   `,
@@ -154,13 +151,11 @@ const FOUND_BLINK: Keyframe[] = [
       >
       <div class="line">
         @if (variant() === 'B') {
-          <span class="km-first" [class.fallback]="pos.kind === 'm'">
+          <span class="km-first">
             @if (pos.kind === 'km') {
               @for (value of pos.values; track $index) {
                 <span>{{ value }}</span>
               }
-            } @else {
-              <span>{{ pos.value }}</span>
             }
           </span>
         }

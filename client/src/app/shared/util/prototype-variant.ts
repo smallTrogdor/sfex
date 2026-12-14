@@ -3,7 +3,7 @@
 import { signal } from '@angular/core';
 
 function readVariant(): string {
-  return new URLSearchParams(window.location.search).get('variant') ?? 'A';
+  return new URLSearchParams(window.location.search).get('variant') ?? 'B';
 }
 
 const variant = signal(readVariant());
