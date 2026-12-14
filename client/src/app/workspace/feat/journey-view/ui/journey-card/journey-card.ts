@@ -122,12 +122,11 @@ const FOUND_BLINK: Keyframe[] = [
       text-overflow: ellipsis;
     }
     .name {
-      font-size: 1.5rem;
+      font-size: 1.25rem;
       font-weight: bold;
       line-height: 2rem;
     }
     .abbreviation {
-      font-size: 0.875rem;
       font-weight: normal;
       color: var(--sbb-color-4);
     }
@@ -144,7 +143,7 @@ const FOUND_BLINK: Keyframe[] = [
       height: 2rem;
     }
     .signal-name {
-      padding-inline-end: 2rem;
+      padding-inline-end: 4rem;
     }
   `,
   template: `
