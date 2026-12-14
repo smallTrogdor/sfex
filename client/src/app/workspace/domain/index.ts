@@ -3,7 +3,7 @@ export {
   type JourneyPointChange,
   type Redistribution,
 } from './journey-redistribution';
-export type { MoveRefusal } from './journey-move';
+export type { MoveRefusal } from './move-refusal';
 export {
   generateSignalId,
   generateTimingPointId,

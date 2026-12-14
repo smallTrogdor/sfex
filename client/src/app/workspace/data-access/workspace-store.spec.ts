@@ -1682,7 +1682,7 @@ describe('WorkspaceStore', () => {
       );
     });
 
-    it('separates a tie at 0 that the dragged Signal lands in, and repairs SP_Length', async () => {
+    it('separates a tie at 0 that the dragged Signal lands in, and raises SP_Length only to the locations it writes', async () => {
       store.clear();
       await upload([JP_KALTBRUNN, SP_KALTBRUNN]);
       expect(keys()).toEqual([
@@ -1700,7 +1700,8 @@ describe('WorkspaceStore', () => {
       ]);
       expect(signal('sig:2029_24_Kaltbrunn/G825').location).toBe(4985);
       expect(signal('sig:2029_24_Kaltbrunn/B3').location).toBe(9970);
-      expect(store.segmentBoundaries()[0].length).toBe('10160.0');
+      // B3 shifts into the slot at 9970, which the file's SP_Length of 3400 did not cover.
+      expect(store.segmentBoundaries()[0].length).toBe('9970.0');
       const segmentProfile = await exported('SFERA_SP_KALTBRUNN.xml');
       expect(segmentProfile).toContain('<TimingPoint TP_ID="Kaltbrunn" location="0">');
       expect(segmentProfile).toMatch(/signal_ID_Physical="G825"[\s\S]*signal_ID_Physical="B3"/);
@@ -2135,8 +2136,8 @@ describe('WorkspaceStore', () => {
         'sig:SP_SHORT/S1',
         'tp:SP_SHORT/Bachtal',
       ]);
-      expect(servicePoint('tp:SP_LONG/Chilchberg').location).toBe(243333.3);
-      expect(signal('sig:SP_LONG/S3').location).toBe(246666.7);
+      expect(servicePoint('tp:SP_LONG/Chilchberg').location).toBe(245000);
+      expect(signal('sig:SP_LONG/S3').location).toBe(250000);
       expect(store.segmentBoundaries().map((boundary) => boundary.length)).toEqual([
         '250000',
         undefined,
@@ -2144,9 +2145,9 @@ describe('WorkspaceStore', () => {
       ]);
       const long = await exported('SFERA_SP_LONG.xml');
       expect(long).toMatch(
-        /TP_ID="Gleisdreieck" location="130000"[\s\S]*TP_ID="Chilchberg" location="243333.3"/,
+        /TP_ID="Gleisdreieck" location="130000"[\s\S]*TP_ID="Chilchberg" location="245000.0"/,
       );
-      expect(long).toContain('<Signal_ID signal_ID_Physical="S3" location="246666.7"/>');
+      expect(long).toContain('<Signal_ID signal_ID_Physical="S3" location="250000.0"/>');
       expect(await exported('SFERA_JP_TEST.xml')).toMatch(
         /TP_ID="Ghost"[\s\S]*TP_ID="Chilchberg"[\s\S]*TrainCharacteristicsRef/,
       );
@@ -2180,6 +2181,30 @@ describe('WorkspaceStore', () => {
           '    </SP_Points>',
         ].join('\n'),
       );
+    });
+
+    it('moves a Signal up, and the source SP_Length shrinks by the end gap it had', async () => {
+      store.moveJourneyPoint('sig:SP_LONG/S2', 7);
+
+      expect(store.moveJourneyPoint('sig:SP_SHORT/S2', 3)).toBeUndefined();
+
+      expect(keys()).toEqual([
+        'tp:SP_LONG/Alpwil',
+        'sig:SP_LONG/S1',
+        'tp:SP_LONG/Bachtal',
+        'sig:SP_LONG/S2',
+        'sig:SP_LONG/S3',
+        'sig:SP_SHORT/S1',
+        'tp:SP_SHORT/Bachtal',
+        'tp:SP_SHORT/Chilchberg',
+      ]);
+      expect(signal('sig:SP_LONG/S2').location).toBe(180000);
+      expect(store.segmentBoundaries()[2].length).toBe('900.0');
+      const long = await exported('SFERA_SP_LONG.xml');
+      expect(long).toMatch(
+        /signal_ID_Physical="S1"[\s\S]*signal_ID_Physical="S2" location="180000.0"[\s\S]*signal_ID_Physical="S3"/,
+      );
+      expect(await exported('SFERA_SP_SHORT.xml')).not.toContain('S2');
     });
 
     it('refuses a Service Point whose TP_ID the target already has, and changes nothing', async () => {

@@ -77,16 +77,18 @@ function add(locations: readonly number[], length: number, index: number): Redis
       }
       const first = index - above;
       const last = index + below;
-      const start = first > 0 ? { tenths: tenths[first - 1], inclusive: false } : undefined;
+      const start = first > 0 ? tenths[first - 1] : undefined;
       const end = last < count ? tenths[last] : undefined;
       const run = moved + 1;
+      // A run of several JourneyPoints may occupy an end of the Location range.
       const fromStart = start === undefined && moved > 0;
-      const positions = spread(fromStart, start?.tenths ?? 0, end ?? lengthTenths, run);
-      if (positions && fits(positions, start?.tenths, end ?? lengthTenths, fromStart)) {
+      const toEnd = end === undefined && moved > 0;
+      const positions = spread(start ?? 0, end ?? lengthTenths, run, fromStart, toEnd);
+      if (positions && fits(positions, start, end ?? lengthTenths, fromStart, toEnd)) {
         return assemble(locations, index, first, positions, length);
       }
       if (end === undefined && !growth) {
-        const base = fromStart ? -step : (start?.tenths ?? 0);
+        const base = fromStart ? -step : (start ?? 0);
         const grown = Array.from({ length: run }, (_, position) => base + (position + 1) * step);
         growth = assemble(locations, index, first, grown, fromTenths(grown[grown.length - 1]));
       }
@@ -99,33 +101,44 @@ function add(locations: readonly number[], length: number, index: number): Redis
 }
 
 /**
- * The positions of `run` JourneyPoints spread evenly between the anchors, in tenths. From the
- * start of the Location range the first one sits at 0; otherwise both anchors stay free.
+ * The positions of `run` JourneyPoints spread evenly between the anchors, in tenths. An anchor
+ * that is a JourneyPoint stays free; an end of the Location range that the run occupies is taken
+ * by its first or last JourneyPoint.
  */
-function spread(fromStart: boolean, start: number, end: number, run: number): number[] | undefined {
+function spread(
+  start: number,
+  end: number,
+  run: number,
+  fromStart: boolean,
+  toEnd: boolean,
+): number[] | undefined {
   if (end <= start) {
     return undefined;
   }
-  const gaps = fromStart ? run : run + 1;
+  const gaps = run - 1 + (fromStart ? 0 : 1) + (toEnd ? 0 : 1);
   const offset = fromStart ? 0 : 1;
   return Array.from({ length: run }, (_, position) =>
     Math.round(start + ((position + offset) * (end - start)) / gaps),
   );
 }
 
-/** Whether the positions are strictly increasing, after the start anchor and before the end. */
+/** Whether the positions are strictly increasing and inside the anchors, or on an occupied end. */
 function fits(
   positions: readonly number[],
   start: number | undefined,
   end: number,
   fromStart: boolean,
+  toEnd: boolean,
 ): boolean {
+  const first = positions[0];
+  const last = positions[positions.length - 1];
   const afterStart = fromStart
-    ? positions[0] >= 0
-    : positions[0] > (start === undefined ? -1 : Math.floor(start));
+    ? first >= 0
+    : first > (start === undefined ? -1 : Math.floor(start));
+  const beforeEnd = toEnd ? last <= Math.floor(end) : last < Math.ceil(end);
   return (
     afterStart &&
-    positions[positions.length - 1] < Math.ceil(end) &&
+    beforeEnd &&
     positions.every((position, index) => index === 0 || position > positions[index - 1])
   );
 }

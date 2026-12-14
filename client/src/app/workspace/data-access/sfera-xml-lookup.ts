@@ -66,18 +66,6 @@ export function lookUpJourney(files: JourneyFiles): SegmentNodes[] {
   return segments;
 }
 
-/** The SP_Length of each SegmentProfile by segment index, leaving out an invalid SP_Length. */
-export function segmentLengths(segments: readonly SegmentNodes[]): Map<number, number> {
-  return new Map(
-    segments
-      .map(({ segmentIndex, segmentProfile }): [number, number] => [
-        segmentIndex,
-        Number(segmentProfile.getAttribute('SP_Length') ?? NaN),
-      ])
-      .filter(([, length]) => Number.isFinite(length)),
-  );
-}
-
 /** Every child of `SP_Points` with the given name, across the Journey's SegmentProfiles. */
 export function allPoints(files: JourneyFiles, name: string): Element[] {
   return files.segmentProfiles.flatMap((document) =>
@@ -157,6 +145,28 @@ export function tafTapLocations(segmentProfile: Element): Element[] {
 /** The TimingPoint elements of one SegmentProfile, in document order. */
 export function timingPoints(segmentProfile: Element): Element[] {
   return children(firstChild(segmentProfile, 'SP_Points'), 'TimingPoint');
+}
+
+/** Every location code in one SegmentProfile, with the name of what uses it. */
+export function locationCodes(
+  segmentProfile: Element,
+): (LocationCode & { readonly usedBy: string })[] {
+  return [
+    ...tafTapLocations(segmentProfile).map((area) => {
+      const ident = firstChild(area, 'TAF_TAP_LocationIdent');
+      const code = readLocationCode(ident);
+      return {
+        ...code,
+        usedBy:
+          childText(ident, 'teltsi_PrimaryLocationName') ??
+          `${code.countryCode} ${code.primaryLocationCode}`,
+      };
+    }),
+    ...timingPoints(segmentProfile).map((timingPoint) => ({
+      ...readLocationCode(firstChild(timingPoint, 'TAF_TAP_LocationReference')),
+      usedBy: timingPoint.getAttribute('TP_ID') ?? '',
+    })),
+  ];
 }
 
 /** The country code and primary location code of an ident or reference as one string. */

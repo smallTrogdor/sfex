@@ -65,6 +65,13 @@ describe('redistribute', () => {
       });
     });
 
+    it('lets a run of several JourneyPoints occupy the SP_Length end', () => {
+      expect(redistribute([0, 900, 900], 1000, 0, { kind: 'add', index: 2 })).toEqual({
+        locations: [0, 900, 950, 1000],
+        length: 1000,
+      });
+    });
+
     it('grows the run above the change when the run below it does not fit without growing SP_Length', () => {
       expect(redistribute([0, 500, 1000, 1000], 1000, 0, { kind: 'add', index: 3 })).toEqual({
         locations: [0, 500, 666.7, 833.3, 1000],

@@ -1,30 +1,27 @@
 import { redistribute, type MoveRefusal } from '../domain';
 import {
-  AFTER_SIGNALS,
   AFTER_SP_AREAS,
   AFTER_SP_POINTS,
-  AFTER_TAF_TAP_LOCATIONS,
-  AFTER_TIMING_POINT_CONSTRAINTS,
-  AFTER_TIMING_POINTS,
   applyRedistribution,
-  areaLocation,
-  constrainedLocationIn,
   ensureChild,
   insertionPoint,
   locationFloor,
-  placeInLocationOrder,
+  raiseLength,
+  redistributeAfterRemoval,
   segmentLength,
-  signalLocation,
-  timingPointLocation,
-  writeLength,
+  SIGNAL,
+  TAF_TAP_LOCATION,
+  TIMING_POINT,
+  timingPointConstraints,
   writeLocation,
+  writeLocations,
 } from './journey-locations';
 import type { IndexedJourneyPoint } from './journey-projection';
-import { locationCodes } from './journey-add';
 import {
   children,
   constrainedTimingPointId,
   firstChild,
+  locationCodes,
   readLocationCode,
   timingPoints,
   type SegmentNodes,
@@ -62,6 +59,10 @@ export function moveJourneyPoint(
   return moveAcross(entry, entries, target, targetOthers, index);
 }
 
+/**
+ * The replacement. SP_Length stays, as client ADR 0003 decides; only a tie separation that has to
+ * put a JourneyPoint beyond SP_Length raises it to that location, as a typed location would.
+ */
 function dragWithin(
   entry: IndexedJourneyPoint,
   entries: readonly IndexedJourneyPoint[],
@@ -74,23 +75,19 @@ function dragWithin(
     .map((candidate) => candidate.point.location);
   const order = [...others];
   order.splice(index, 0, entry);
-  let locations: readonly number[] = slots;
-  let length: number | undefined;
-  if (slots[index] === slots[index - 1] || slots[index] === slots[index + 1]) {
-    const separated = redistribute(
-      slots.filter((_, slot) => slot !== index),
-      segmentLength(segment.segmentProfile),
-      locationFloor(segment, elementsOf(entry)),
-      { kind: 'add', index },
-    );
-    locations = separated.locations;
-    length = separated.length;
-  }
-  const moved = order.filter((candidate, slot) => locations[slot] !== candidate.point.location);
-  moved.forEach((candidate) => writeLocation(candidate, locations[order.indexOf(candidate)]));
-  moved.forEach(placeInLocationOrder);
-  if (length !== undefined) {
-    writeLength(segment.segmentProfile, length);
+  const tied = slots[index] === slots[index - 1] || slots[index] === slots[index + 1];
+  const locations = tied
+    ? redistribute(
+        slots.filter((_, slot) => slot !== index),
+        segmentLength(segment.segmentProfile),
+        0,
+        { kind: 'add', index },
+      ).locations
+    : slots;
+  const written = locations.filter((location, slot) => location !== order[slot].point.location);
+  writeLocations(order, locations);
+  if (written.length > 0) {
+    raiseLength(segment.segmentProfile, Math.max(...written));
   }
 }
 
@@ -105,19 +102,8 @@ function moveAcross(
   if (refusal) {
     return refusal;
   }
-  const source = entry.segment;
-  const sourceEntries = entries.filter((candidate) => candidate.segment === source);
   const taken = elementsOf(entry).map((element) => takeOut(element));
-  applyRedistribution(
-    source,
-    sourceEntries.filter((candidate) => candidate !== entry),
-    redistribute(
-      sourceEntries.map((candidate) => candidate.point.location),
-      segmentLength(source.segmentProfile),
-      locationFloor(source),
-      { kind: 'remove', index: sourceEntries.indexOf(entry) },
-    ),
-  );
+  redistributeAfterRemoval(entry, entries);
 
   const added = redistribute(
     targetOthers.map((candidate) => candidate.point.location),
@@ -130,37 +116,19 @@ function moveAcross(
   writeLocation(entry, location);
   const points = ensureChild(target.segmentProfile, 'SP_Points', AFTER_SP_POINTS);
   if ('signal' in entry) {
-    putIn(
-      points,
-      taken[0],
-      insertionPoint(points, 'Signal', signalLocation, location, AFTER_SIGNALS),
-    );
+    putIn(points, taken[0], insertionPoint(points, SIGNAL, location));
     return undefined;
   }
   const [timingPoint, constraint, tafTapLocation] = taken;
-  putIn(
-    points,
-    timingPoint,
-    insertionPoint(points, 'TimingPoint', timingPointLocation, location, AFTER_TIMING_POINTS),
-  );
+  putIn(points, timingPoint, insertionPoint(points, TIMING_POINT, location));
   if (tafTapLocation) {
     const areas = ensureChild(target.segmentProfile, 'SP_Areas', AFTER_SP_AREAS);
-    putIn(
-      areas,
-      tafTapLocation,
-      insertionPoint(areas, 'TAF_TAP_Location', areaLocation, location, AFTER_TAF_TAP_LOCATIONS),
-    );
+    putIn(areas, tafTapLocation, insertionPoint(areas, TAF_TAP_LOCATION, location));
   }
   putIn(
     target.reference,
     constraint,
-    insertionPoint(
-      target.reference,
-      'TimingPointConstraints',
-      constrainedLocationIn(target.segmentProfile),
-      location,
-      AFTER_TIMING_POINT_CONSTRAINTS,
-    ),
+    insertionPoint(target.reference, timingPointConstraints(target.segmentProfile), location),
   );
   return undefined;
 }

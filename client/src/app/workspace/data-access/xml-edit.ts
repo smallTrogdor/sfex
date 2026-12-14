@@ -68,8 +68,8 @@ export function insertTree(parent: Element, tree: XmlTree, next: Element | undef
 }
 
 /**
- * Moves an element, with its own whitespace, into `parent` before `next` or after the last child.
- * The parent may be in another document. Nothing changes when the element is already there.
+ * Moves an element among its siblings, with its own whitespace, to before `next` or after the
+ * last child. Nothing changes when the element is already there.
  */
 export function moveElement(element: Element, parent: Element, next: Element | undefined): void {
   if (element === next) {

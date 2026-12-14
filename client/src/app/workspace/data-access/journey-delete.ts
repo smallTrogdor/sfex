@@ -1,5 +1,5 @@
-import { redistribute, type LocationCode } from '../domain';
-import { applyRedistribution, locationFloor, segmentLength } from './journey-locations';
+import type { LocationCode } from '../domain';
+import { redistributeAfterRemoval } from './journey-locations';
 import type { IndexedJourneyPoint } from './journey-projection';
 import {
   children,
@@ -48,18 +48,7 @@ export function deleteJourneyPoint(
   entries: readonly IndexedJourneyPoint[],
 ): void {
   planDelete(entry).remove.forEach(removeElement);
-  const { segment } = entry;
-  const segmentEntries = entries.filter((candidate) => candidate.segment === segment);
-  applyRedistribution(
-    segment,
-    segmentEntries.filter((candidate) => candidate !== entry),
-    redistribute(
-      segmentEntries.map((candidate) => candidate.point.location),
-      segmentLength(segment.segmentProfile),
-      locationFloor(segment),
-      { kind: 'remove', index: segmentEntries.indexOf(entry) },
-    ),
-  );
+  redistributeAfterRemoval(entry, entries);
 }
 
 interface DeletePlan {

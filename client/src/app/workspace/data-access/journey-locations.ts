@@ -1,4 +1,4 @@
-import type { Redistribution } from '../domain';
+import { redistribute, type Redistribution } from '../domain';
 import type { IndexedJourneyPoint } from './journey-projection';
 import {
   children,
@@ -12,7 +12,7 @@ import { insertChild, moveElement } from './xml-edit';
 /** The attributes that put an element at a location within its SegmentProfile. */
 const LOCATION_ATTRIBUTES = ['location', 'startLocation', 'endLocation'];
 
-// The children that the XSD sequences put after the element being placed.
+// The children that the XSD sequences put after the container being added.
 export const AFTER_SP_POINTS = [
   'SP_Areas',
   'SP_Characteristics',
@@ -20,35 +20,70 @@ export const AFTER_SP_POINTS = [
   'SP_NextSP',
 ];
 export const AFTER_SP_AREAS = AFTER_SP_POINTS.slice(1);
-export const AFTER_TIMING_POINTS = [
-  'Signal',
-  'BaliseGroup',
-  'VirtualBalise',
-  'UnprotectedLevelCrossingStop',
-  'NetworkSpecificPoint',
-];
-export const AFTER_SIGNALS = AFTER_TIMING_POINTS.slice(1);
-export const AFTER_TAF_TAP_LOCATIONS = [
-  'GuardRails',
-  'BatteryChargingArea',
-  'NoAdvicePresentedToDriver',
-  'NetworkSpecificArea',
-];
-export const AFTER_TIMING_POINT_CONSTRAINTS = [
-  'TemporaryConstraints',
-  'TemporarySignalConstraints',
-  'TrainCharacteristicsRef',
-  'ChangeReason',
-  'JP_ContextInformation',
-];
+
+/**
+ * One kind of located element: its name, how to read its location, and the sibling names that
+ * the XSD sequence puts after it. The kinds place elements among their siblings in location order.
+ */
+export interface LocatedKind {
+  readonly name: string;
+  readonly locationOf: (element: Element) => number;
+  readonly later: readonly string[];
+}
+
+export const TIMING_POINT: LocatedKind = {
+  name: 'TimingPoint',
+  locationOf: (timingPoint) => Number(timingPoint.getAttribute('location') ?? NaN),
+  later: [
+    'Signal',
+    'BaliseGroup',
+    'VirtualBalise',
+    'UnprotectedLevelCrossingStop',
+    'NetworkSpecificPoint',
+  ],
+};
+
+export const SIGNAL: LocatedKind = {
+  name: 'Signal',
+  locationOf: (signal) => Number(firstChild(signal, 'Signal_ID')?.getAttribute('location') ?? NaN),
+  later: TIMING_POINT.later.slice(1),
+};
+
+export const TAF_TAP_LOCATION: LocatedKind = {
+  name: 'TAF_TAP_Location',
+  locationOf: (area) => Number(area.getAttribute('startLocation') ?? NaN),
+  later: ['GuardRails', 'BatteryChargingArea', 'NoAdvicePresentedToDriver', 'NetworkSpecificArea'],
+};
+
+/** The TimingPointConstraints of a SegmentProfileReference, located by the TimingPoint they reference. */
+export function timingPointConstraints(segmentProfile: Element): LocatedKind {
+  return {
+    name: 'TimingPointConstraints',
+    locationOf: (constraint) => {
+      const id = constrainedTimingPointId(constraint);
+      const timingPoint = timingPoints(segmentProfile).find(
+        (candidate) => candidate.getAttribute('TP_ID') === id,
+      );
+      return timingPoint ? TIMING_POINT.locationOf(timingPoint) : NaN;
+    },
+    later: [
+      'TemporaryConstraints',
+      'TemporarySignalConstraints',
+      'TrainCharacteristicsRef',
+      'ChangeReason',
+      'JP_ContextInformation',
+    ],
+  };
+}
+
+/** A location rounded to the 0.1 m that the client writes. */
+export function roundLocation(metres: number): number {
+  return Math.round(metres * 10) / 10;
+}
 
 /** A location or a length as the client writes it: rounded to 0.1 m, with one decimal. */
 export function formatLocation(metres: number): string {
-  return (Math.round(metres * 10) / 10).toFixed(1);
-}
-
-export function roundLocation(metres: number): number {
-  return Math.round(metres * 10) / 10;
+  return roundLocation(metres).toFixed(1);
 }
 
 /** The SP_Length as the file states it, or NaN. */
@@ -60,6 +95,13 @@ export function segmentLength(segmentProfile: Element): number {
 export function writeLength(segmentProfile: Element, length: number): void {
   if (segmentLength(segmentProfile) !== length) {
     segmentProfile.setAttribute('SP_Length', formatLocation(length));
+  }
+}
+
+/** Raises the SP_Length to the location when the file states a smaller one, or none. */
+export function raiseLength(segmentProfile: Element, location: number): void {
+  if (!(segmentLength(segmentProfile) >= location)) {
+    writeLength(segmentProfile, location);
   }
 }
 
@@ -114,19 +156,28 @@ export function writeLocation(entry: IndexedJourneyPoint, location: number): voi
  */
 export function placeInLocationOrder(entry: IndexedJourneyPoint): void {
   if ('signal' in entry) {
-    placeAmongSiblings(entry.signal, signalLocation, AFTER_SIGNALS);
+    placeAmongSiblings(entry.signal, SIGNAL);
     return;
   }
   const { timingPoint, tafTapLocation, constraint } = entry.nodes;
-  placeAmongSiblings(timingPoint, timingPointLocation, AFTER_TIMING_POINTS);
+  placeAmongSiblings(timingPoint, TIMING_POINT);
   if (tafTapLocation) {
-    placeAmongSiblings(tafTapLocation, areaLocation, AFTER_TAF_TAP_LOCATIONS);
+    placeAmongSiblings(tafTapLocation, TAF_TAP_LOCATION);
   }
-  placeAmongSiblings(
-    constraint,
-    constrainedLocationIn(entry.segment.segmentProfile),
-    AFTER_TIMING_POINT_CONSTRAINTS,
-  );
+  placeAmongSiblings(constraint, timingPointConstraints(entry.segment.segmentProfile));
+}
+
+/**
+ * Gives the JourneyPoints the locations, in the same order. Writes only a location that differs,
+ * then moves the changed elements into location order among their siblings.
+ */
+export function writeLocations(
+  entries: readonly IndexedJourneyPoint[],
+  locations: readonly number[],
+): void {
+  const moved = entries.filter((entry, index) => locations[index] !== entry.point.location);
+  moved.forEach((entry) => writeLocation(entry, locations[entries.indexOf(entry)]));
+  moved.forEach(placeInLocationOrder);
 }
 
 /**
@@ -140,35 +191,50 @@ export function applyRedistribution(
   { locations, length }: Redistribution,
   added?: number,
 ): void {
-  const moved = entries.filter((entry, index) => {
-    const location = locations[added !== undefined && index >= added ? index + 1 : index];
-    return location !== entry.point.location;
-  });
-  moved.forEach((entry) => {
-    const index = entries.indexOf(entry);
-    writeLocation(entry, locations[added !== undefined && index >= added ? index + 1 : index]);
-  });
-  moved.forEach(placeInLocationOrder);
+  writeLocations(
+    entries,
+    locations.filter((_, index) => index !== added),
+  );
   writeLength(segment.segmentProfile, length);
 }
 
 /**
- * The sibling to insert an element with the location before: the first sibling of the same name
- * at a greater location, or else the first sibling that the XSD sequence puts later.
+ * Runs the removal Redistribution of the SegmentProfile once the JourneyPoint's elements have
+ * left it: no other JourneyPoint moves, and SP_Length follows the last one.
+ */
+export function redistributeAfterRemoval(
+  entry: IndexedJourneyPoint,
+  entries: readonly IndexedJourneyPoint[],
+): void {
+  const { segment } = entry;
+  const segmentEntries = entries.filter((candidate) => candidate.segment === segment);
+  applyRedistribution(
+    segment,
+    segmentEntries.filter((candidate) => candidate !== entry),
+    redistribute(
+      segmentEntries.map((candidate) => candidate.point.location),
+      segmentLength(segment.segmentProfile),
+      locationFloor(segment),
+      { kind: 'remove', index: segmentEntries.indexOf(entry) },
+    ),
+  );
+}
+
+/**
+ * The sibling to insert an element of the kind with the location before: the first sibling of
+ * the kind at a greater location, or else the first sibling that the XSD sequence puts later.
  */
 export function insertionPoint(
   parent: Element,
-  name: string,
-  locationOf: (sibling: Element) => number,
+  kind: LocatedKind,
   location: number,
-  later: readonly string[],
   except?: Element,
 ): Element | undefined {
   return children(parent).find(
     (child) =>
       child !== except &&
-      ((child.localName === name && locationOf(child) > location) ||
-        later.includes(child.localName)),
+      ((child.localName === kind.name && kind.locationOf(child) > location) ||
+        kind.later.includes(child.localName)),
   );
 }
 
@@ -177,54 +243,19 @@ export function ensureChild(parent: Element, name: string, later: readonly strin
   return firstChild(parent, name) ?? insertChild(parent, name, later);
 }
 
-export function timingPointLocation(timingPoint: Element): number {
-  return Number(timingPoint.getAttribute('location') ?? NaN);
-}
-
-export function signalLocation(signal: Element): number {
-  return Number(firstChild(signal, 'Signal_ID')?.getAttribute('location') ?? NaN);
-}
-
-export function areaLocation(area: Element): number {
-  return Number(area.getAttribute('startLocation') ?? NaN);
-}
-
-/** The location of the TimingPoint in the SegmentProfile that a TimingPointConstraints references. */
-export function constrainedLocationIn(segmentProfile: Element): (constraint: Element) => number {
-  return (constraint) => {
-    const id = constrainedTimingPointId(constraint);
-    const timingPoint = timingPoints(segmentProfile).find(
-      (candidate) => candidate.getAttribute('TP_ID') === id,
-    );
-    return timingPoint ? timingPointLocation(timingPoint) : NaN;
-  };
-}
-
-function placeAmongSiblings(
-  element: Element,
-  locationOf: (sibling: Element) => number,
-  later: readonly string[],
-): void {
+function placeAmongSiblings(element: Element, kind: LocatedKind): void {
   const parent = element.parentElement;
   if (!parent) {
     return;
   }
-  const siblings = children(parent, element.localName);
-  const own = locationOf(element);
+  const siblings = children(parent, kind.name);
+  const own = kind.locationOf(element);
   const position = siblings.indexOf(element);
   const inOrder = siblings.every((sibling, index) =>
-    index < position ? !(locationOf(sibling) > own) : !(locationOf(sibling) < own),
+    index < position ? !(kind.locationOf(sibling) > own) : !(kind.locationOf(sibling) < own),
   );
   if (inOrder) {
     return;
   }
-  const next = insertionPoint(
-    parent,
-    element.localName,
-    locationOf,
-    locationOf(element),
-    later,
-    element,
-  );
-  moveElement(element, parent, next);
+  moveElement(element, parent, insertionPoint(parent, kind, own, element));
 }

@@ -7,11 +7,9 @@ import {
   type TimingPointIdRefusal,
 } from '../domain';
 import {
-  locationFloor,
   placeInLocationOrder,
+  raiseLength,
   roundLocation,
-  segmentLength,
-  writeLength,
   writeLocation,
 } from './journey-locations';
 import type { IndexedJourneyPoint } from './journey-projection';
@@ -42,11 +40,7 @@ export function setLocation(entry: IndexedJourneyPoint, location: number): void 
   const rounded = roundLocation(location);
   writeLocation(entry, rounded);
   placeInLocationOrder(entry);
-  const { segmentProfile } = entry.segment;
-  const length = segmentLength(segmentProfile);
-  if (!(length >= rounded)) {
-    writeLength(segmentProfile, Math.max(rounded, locationFloor(entry.segment)));
-  }
+  raiseLength(entry.segment.segmentProfile, rounded);
 }
 
 /** Sets the `visualIdentifier` of the Signal. A blank Signal name removes it. */

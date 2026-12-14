@@ -12,32 +12,25 @@ import {
 } from '../domain';
 import type { JourneyFiles } from './journey-files';
 import {
-  AFTER_SIGNALS,
   AFTER_SP_AREAS,
   AFTER_SP_POINTS,
-  AFTER_TAF_TAP_LOCATIONS,
-  AFTER_TIMING_POINT_CONSTRAINTS,
-  AFTER_TIMING_POINTS,
   applyRedistribution,
-  areaLocation,
-  constrainedLocationIn,
   ensureChild,
   formatLocation,
   insertionPoint,
   locationFloor,
   segmentLength,
-  signalLocation,
-  timingPointLocation,
+  SIGNAL,
+  TAF_TAP_LOCATION,
+  TIMING_POINT,
+  timingPointConstraints,
 } from './journey-locations';
 import { servicePointKey, signalKey, type IndexedJourneyPoint } from './journey-projection';
 import {
   allPoints,
-  childText,
   firstChild,
+  locationCodes,
   lookUpJourney,
-  readLocationCode,
-  tafTapLocations,
-  timingPoints,
   type SegmentNodes,
 } from './sfera-xml-lookup';
 import { insertTree, type XmlTree } from './xml-edit';
@@ -183,7 +176,7 @@ function addServicePoint(
       attributes: { TP_ID: id, location: at },
       children: [{ name: 'TAF_TAP_LocationReference', children: codeTrees }],
     },
-    insertionPoint(points, 'TimingPoint', timingPointLocation, location, AFTER_TIMING_POINTS),
+    insertionPoint(points, TIMING_POINT, location),
   );
 
   const areas = ensureChild(segment.segmentProfile, 'SP_Areas', AFTER_SP_AREAS);
@@ -207,7 +200,7 @@ function addServicePoint(
         },
       ],
     },
-    insertionPoint(areas, 'TAF_TAP_Location', areaLocation, location, AFTER_TAF_TAP_LOCATIONS),
+    insertionPoint(areas, TAF_TAP_LOCATION, location),
   );
 
   insertTree(
@@ -222,13 +215,7 @@ function addServicePoint(
         },
       ],
     },
-    insertionPoint(
-      segment.reference,
-      'TimingPointConstraints',
-      constrainedLocationIn(segment.segmentProfile),
-      location,
-      AFTER_TIMING_POINT_CONSTRAINTS,
-    ),
+    insertionPoint(segment.reference, timingPointConstraints(segment.segmentProfile), location),
   );
   return id;
 }
@@ -268,7 +255,7 @@ function addSignal(
           : []),
       ],
     },
-    insertionPoint(points, 'Signal', signalLocation, location, AFTER_SIGNALS),
+    insertionPoint(points, SIGNAL, location),
   );
   return id;
 }
@@ -283,26 +270,4 @@ function uniqueId(
     id = generate(random);
   }
   return id;
-}
-
-/** Every location code in one SegmentProfile, with the name of what uses it. */
-export function locationCodes(
-  segmentProfile: Element,
-): (LocationCode & { readonly usedBy: string })[] {
-  return [
-    ...tafTapLocations(segmentProfile).map((area) => {
-      const ident = firstChild(area, 'TAF_TAP_LocationIdent');
-      const code = readLocationCode(ident);
-      return {
-        ...code,
-        usedBy:
-          childText(ident, 'teltsi_PrimaryLocationName') ??
-          `${code.countryCode} ${code.primaryLocationCode}`,
-      };
-    }),
-    ...timingPoints(segmentProfile).map((timingPoint) => ({
-      ...readLocationCode(firstChild(timingPoint, 'TAF_TAP_LocationReference')),
-      usedBy: timingPoint.getAttribute('TP_ID') ?? '',
-    })),
-  ];
 }
