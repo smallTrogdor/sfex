@@ -8,8 +8,7 @@ import {
 } from '../domain';
 import {
   attachReferences,
-  detachReferences,
-  pointElement,
+  detachReferencesOf,
   replaceKilometreReferences,
 } from './journey-kilometres';
 import {
@@ -45,9 +44,8 @@ export function setLocation(entry: IndexedJourneyPoint, location: number): void 
     return;
   }
   const rounded = roundLocation(location);
-  const element = pointElement(entry);
   const moving = rounded !== entry.point.location;
-  const detached = moving ? detachReferences(entry.segment, [element]).get(element) : undefined;
+  const detached = moving ? detachReferencesOf(entry) : undefined;
   writeLocation(entry, rounded);
   placeInLocationOrder(entry);
   raiseLength(entry.segment.segmentProfile, rounded);

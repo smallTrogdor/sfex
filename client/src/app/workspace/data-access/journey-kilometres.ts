@@ -138,14 +138,21 @@ export function attachReferences(
       if (detached.length === 1 && value !== undefined) {
         writeKilometre(point, value);
       }
-      const container = ensureChild(
-        segmentProfile,
-        'SP_ContextInformation',
-        AFTER_SP_CONTEXT_INFORMATION,
-      );
+      const container = contextInformation(segmentProfile);
       putIn(container, nodes, insertionPoint(container, KILOMETRE_REFERENCE_POINT, location));
     }
   }
+}
+
+/** The SP_ContextInformation, created at the position the XSD sequence requires when missing. */
+function contextInformation(segmentProfile: Element): Element {
+  return ensureChild(segmentProfile, 'SP_ContextInformation', AFTER_SP_CONTEXT_INFORMATION);
+}
+
+/** Detaches the reference points of one moving JourneyPoint. */
+export function detachReferencesOf(entry: IndexedJourneyPoint): DetachedReferences | undefined {
+  const element = pointElement(entry);
+  return detachReferences(entry.segment, [element]).get(element);
 }
 
 /** Whether the JourneyPoint gets a kilometre from the anchors: it has one reference point or is new. */
@@ -173,11 +180,7 @@ function writeKilometre(point: Element, kmRef: number): void {
 
 /** Writes a new reference point, marked virtual as TMS marks the ones that are no physical board. */
 function createReferencePoint(segmentProfile: Element, location: string, kmRef: number): void {
-  const container = ensureChild(
-    segmentProfile,
-    'SP_ContextInformation',
-    AFTER_SP_CONTEXT_INFORMATION,
-  );
+  const container = contextInformation(segmentProfile);
   insertTree(
     container,
     {

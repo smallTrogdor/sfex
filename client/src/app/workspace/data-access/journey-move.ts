@@ -1,5 +1,5 @@
 import { redistribute, type MoveRefusal } from '../domain';
-import { detachReferences, pointElement } from './journey-kilometres';
+import { detachReferencesOf } from './journey-kilometres';
 import {
   AFTER_SP_AREAS,
   AFTER_SP_POINTS,
@@ -101,9 +101,7 @@ function moveAcross(
   if (refusal) {
     return refusal;
   }
-  const references = detachReferences(entry.segment, [pointElement(entry)]).get(
-    pointElement(entry),
-  );
+  const references = detachReferencesOf(entry);
   const taken = elementsOf(entry).map((element) => takeOut(element));
   redistributeAfterRemoval(entry, entries);
 
