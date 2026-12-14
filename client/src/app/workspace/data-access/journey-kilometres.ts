@@ -178,7 +178,7 @@ function writeKilometre(point: Element, kmRef: number): void {
   }
 }
 
-/** Writes a new reference point, marked virtual as TMS marks the ones that are no physical board. */
+/** Writes a new reference point. It carries no `virtualMarker` for now. */
 function createReferencePoint(segmentProfile: Element, location: string, kmRef: number): void {
   const container = contextInformation(segmentProfile);
   insertTree(
@@ -186,9 +186,7 @@ function createReferencePoint(segmentProfile: Element, location: string, kmRef: 
     {
       name: 'KilometreReferencePoint',
       attributes: { location },
-      children: [
-        { name: 'KM_Reference', attributes: { kmRef: String(kmRef), virtualMarker: 'true' } },
-      ],
+      children: [{ name: 'KM_Reference', attributes: { kmRef: String(kmRef) } }],
     },
     insertionPoint(container, KILOMETRE_REFERENCE_POINT, Number(location)),
   );

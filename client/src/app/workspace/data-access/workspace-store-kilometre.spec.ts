@@ -249,14 +249,12 @@ describe('WorkspaceStore Kilometre references', () => {
   });
 
   describe('typing a Kilometre reference', () => {
-    it('adds a reference point at the location with virtualMarker, and changes no location', async () => {
+    it('adds a reference point at the location without a virtualMarker, and changes no location', async () => {
       store.setKilometreReferences('tp:SP_KM/B', [11, 12.5]);
 
       expect(point('tp:SP_KM/B').kilometreReferences).toEqual([11, 12.5]);
       expect(point('tp:SP_KM/B').location).toBe(1000);
-      expect(await exported('SFERA_SP_SP_KM.xml')).toContain(
-        '<KM_Reference kmRef="12.5" virtualMarker="true"/>',
-      );
+      expect(await exported('SFERA_SP_SP_KM.xml')).toContain('<KM_Reference kmRef="12.5"/>');
     });
 
     it('keeps the text of a reference point whose value stays', async () => {
@@ -361,9 +359,7 @@ describe('WorkspaceStore Kilometre references', () => {
       const result = store.addJourneyPoint({ ...draft, kilometreReference: 77.25 }, 5);
 
       expect(result.ok && point(result.key).kilometreReferences).toEqual([77.25]);
-      expect(await exported('SFERA_SP_SP_OTHER.xml')).toContain(
-        'kmRef="77.25" virtualMarker="true"',
-      );
+      expect(await exported('SFERA_SP_SP_OTHER.xml')).toContain('<KM_Reference kmRef="77.25"/>');
     });
 
     it('interpolates a kilometre when the field is empty', () => {
