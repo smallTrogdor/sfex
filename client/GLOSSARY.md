@@ -9,7 +9,7 @@ Something physical at a location in the **Journey**, for now a **Service Point**
 _Avoid_: Element, row, item
 
 **Service Point**:
-A place where a train can stop or pass, defined in a **SegmentProfile** by one **TimingPoint** and the one **TAF_TAP_Location** of that **SegmentProfile** it refers to. It is a **Service Point** of the **Journey** only while the **JourneyProfile** constrains its **TimingPoint**. Every edit to a **Service Point** changes its **TimingPoint**, its **TAF_TAP_Location** and those constraints together, and nothing in another **SegmentProfile**. The two passes of a switchback station are two **Service Points** with the same TP_ID and the same location code, one per **SegmentProfile**.
+A place where a train can stop or pass, defined in a **SegmentProfile** by one **TimingPoint**, the one **TAF_TAP_Location** of that **SegmentProfile** it refers to, and the reference points of its **Kilometre reference**. It is a **Service Point** of the **Journey** only while the **JourneyProfile** constrains its **TimingPoint**. Every edit to a **Service Point** changes its **TimingPoint**, its **TAF_TAP_Location**, its reference points and those constraints together, and nothing in another **SegmentProfile**. The two passes of a switchback station are two **Service Points** with the same TP_ID and the same location code, one per **SegmentProfile**.
 _Avoid_: Station, TimingPoint or TAF_TAP_Location when meaning the whole, shared TAF_TAP_Location
 
 **Unmodeled content**:
