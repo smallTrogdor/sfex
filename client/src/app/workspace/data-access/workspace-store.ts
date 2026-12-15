@@ -42,7 +42,7 @@ import {
   type ServicePointEntry,
   type SignalEntry,
 } from './journey-edits';
-import { lastServicePointConstraint, markEndOfJourney } from './journey-end';
+import { keepEndOfJourney, servicePointOrder } from './journey-end';
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
 import { addStopType, removeStopType, setStopType } from './journey-stop-type';
 import { setTime } from './journey-times';
@@ -203,16 +203,10 @@ export class WorkspaceStore {
 
   /** Adds the draft at the gap above JourneyPoint `gap`. A refused add changes nothing. */
   addJourneyPoint(draft: JourneyPointDraft, gap: number): AddResult {
-    const copies = this.copyDocuments();
-    const files = sortJourneyFiles(copies);
-    const result = addJourneyPoint(draft, files, indexJourney(files), gap, secureRandom);
-    if (result.ok) {
-      if (draft.kind === 'servicePoint') {
-        markEndOfJourney(files);
-      }
-      this.commitEdit(copies);
-    }
-    return result;
+    return this.applyChange(
+      (files, entries) => addJourneyPoint(draft, files, entries, gap, secureRandom),
+      (result) => result.ok,
+    );
   }
 
   /**
@@ -400,13 +394,7 @@ export class WorkspaceStore {
 
   /** Sets the location of a JourneyPoint, in metres within its SegmentProfile. */
   setLocation(key: string, location: number): void {
-    this.edit(key, (entry, files) => {
-      const last = lastServicePointConstraint(files);
-      setLocation(entry, location);
-      if (lastServicePointConstraint(files) !== last) {
-        markEndOfJourney(files);
-      }
-    });
+    this.edit(key, (entry) => setLocation(entry, location));
   }
 
   /**
@@ -416,13 +404,7 @@ export class WorkspaceStore {
    * SegmentProfile was refused, and then changes nothing.
    */
   moveJourneyPoint(key: string, toIndex: number): MoveRefusal | undefined {
-    return this.edit(key, (entry, files, entries) => {
-      const refusal = moveJourneyPoint(entry, entries, toIndex);
-      if (!refusal && 'nodes' in entry) {
-        markEndOfJourney(files);
-      }
-      return refusal;
-    });
+    return this.edit(key, (entry, _files, entries) => moveJourneyPoint(entry, entries, toIndex));
   }
 
   /** Sets the Signal name. A blank one removes it. */
@@ -449,17 +431,12 @@ export class WorkspaceStore {
    * TimingPoint of the same SegmentProfile still refers to stays. An unknown key changes nothing.
    */
   deleteJourneyPoint(key: string): void {
-    this.edit(key, (entry, files, entries) => {
-      deleteJourneyPoint(entry, entries);
-      if ('nodes' in entry) {
-        markEndOfJourney(files);
-      }
-    });
+    this.edit(key, (entry, _files, entries) => deleteJourneyPoint(entry, entries));
   }
 
   /**
-   * Runs an edit on copies of the documents and stores the copies, unless the edit returns a
-   * refusal. Earlier sets of documents never change. Does nothing when no JourneyPoint has the key.
+   * Runs an edit of the JourneyPoint with the key, unless the edit returns a refusal. Does nothing
+   * when no JourneyPoint has the key.
    */
   private edit<R>(
     key: string,
@@ -469,18 +446,34 @@ export class WorkspaceStore {
       entries: readonly IndexedJourneyPoint[],
     ) => R | undefined,
   ): R | undefined {
+    const outcome = this.applyChange(
+      (files, entries) => {
+        const entry = entries.find((candidate) => candidate.point.key === key);
+        return entry && { refusal: change(entry, files, entries) };
+      },
+      (result) => result !== undefined && result.refusal === undefined,
+    );
+    return outcome?.refusal;
+  }
+
+  /**
+   * Runs a change on copies of the documents. When `accepted` takes its result, the last Service
+   * Point keeps `End_of_Journey` and the copies are stored. Earlier sets of documents never change.
+   */
+  private applyChange<R>(
+    change: (files: JourneyFiles, entries: readonly IndexedJourneyPoint[]) => R,
+    accepted: (result: R) => boolean,
+  ): R {
     const copies = this.copyDocuments();
     const files = sortJourneyFiles(copies);
     const entries = indexJourney(files);
-    const entry = entries.find((candidate) => candidate.point.key === key);
-    if (!entry) {
-      return undefined;
-    }
-    const refusal = change(entry, files, entries);
-    if (refusal === undefined) {
+    const before = servicePointOrder(entries);
+    const result = change(files, entries);
+    if (accepted(result)) {
+      keepEndOfJourney(files, before);
       this.commitEdit(copies);
     }
-    return refusal;
+    return result;
   }
 
   /** Stores the edited documents, and lints them once no other edit follows within the delay. */
