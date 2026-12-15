@@ -188,7 +188,11 @@ describe('WorkspaceStore times and Stop types', () => {
     });
 
     it('changes the activity and writes mandatoryStop and plannedStop as true or false', () => {
-      store.setStopType(GLEISDREIECK, { activity: '0002', mandatoryStop: false, plannedStop: true });
+      store.setStopType(GLEISDREIECK, {
+        activity: '0002',
+        mandatoryStop: false,
+        plannedStop: true,
+      });
 
       expect(servicePoint(GLEISDREIECK).stopType).toEqual({
         activity: '0002',

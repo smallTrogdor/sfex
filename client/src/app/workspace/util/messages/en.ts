@@ -27,6 +27,45 @@ export const en = {
     stopSkipPass: { Stopping_Point: 'Stop', Skipped_Stopping_Point: 'Skip', Passing_Point: 'Pass' },
     /** By `SignalFunction` value of the XSD. A value without an entry shows as it is in the file. */
     signalFunctions: {} as Readonly<Partial<Record<string, string>>>,
+    /** The four times of a Service Point, by the field of the domain. */
+    times: {
+      arrival: 'Arrival time',
+      plannedArrival: 'Planned arrival time',
+      departure: 'Departure time',
+      plannedDeparture: 'Planned departure time',
+    },
+    /** By `teltsi_TrainActivityType` code, in our own wording. A code without one shows as it is. */
+    stopActivities: {
+      '0001': 'Commercial stop',
+      '0002': 'Operational stop',
+      '0003': 'Service stop',
+      '0004': 'System change stop',
+      '0005': 'Reversing stop',
+      '0006': 'Reversing with a change of driving cab',
+      '0007': 'Locomotive runs round the train',
+      '0008': 'Technical check of coaches or wagons',
+      '0009': 'Change of gauge',
+      '0010': 'Attach an engine or unit',
+      '0011': 'Detach an engine or unit',
+      '0012': 'Change of engine',
+      '0013': 'Attach coaches or wagons',
+      '0014': 'Detach coaches or wagons',
+      '0015': 'Attach and detach coaches or wagons',
+      '0016': 'Join trains',
+      '0017': 'Split the train',
+      '0018': 'Park the vehicle',
+      '0019': 'Mail or parcel service',
+      '0020': 'Shunting',
+      '0021': 'Shunting service',
+      '0022': 'Service at the final destination',
+      '0023': 'Driver change',
+      '0024': 'Driver break',
+      '0025': 'Crew change',
+      '0026': 'Customs and passports',
+      '0027': 'Other reason for the stop',
+      '0028': 'Boarding only',
+      '0029': 'Alighting only',
+    } as Readonly<Partial<Record<string, string>>>,
   },
 
   shell: {
@@ -213,16 +252,15 @@ export const en = {
       'Drag the dashed row, or focus it and press the up and down arrow keys. Enter inserts ' +
       'it, Escape aborts.',
     abort: 'Abort',
-    editHint:
-      'Changes apply as you type. The TP_ID, the location code and the location apply on Enter ' +
-      'or when you leave the field.',
-    deleteKind: (kind: Kind) => `Delete ${KINDS[kind]}`,
     cannotBeUndone: 'This cannot be undone.',
     delete: 'Delete',
+    tabs: 'Parts of the Service Point',
+    tabBasic: 'Basic',
+    tabType: 'Type',
+    tabTimes: 'Times',
 
     addJourneyPoint: 'Add a JourneyPoint',
     newKind: (kind: Kind) => `New ${KINDS[kind]}`,
-    editing: (kind: Kind, label: string) => `${KINDS[kind]}: ${label}`,
     noSignalName: '(no Signal name)',
     noSignalFunction: '(no function)',
     unnamedServicePoint: 'Unnamed Service Point',
@@ -283,6 +321,28 @@ export const en = {
       `${segmentProfileId} has no reference point at this Service Point.`,
     noReferencePointAtSignal: (segmentProfileId: string) =>
       `${segmentProfileId} has no reference point at this Signal.`,
+  },
+
+  timesForm: {
+    writtenInUtc: 'Times are written in UTC',
+    date: 'Date',
+    timeOfDay: 'Time',
+    clear: (term: string) => `Clear the ${term}`,
+    needsDeparture: 'Needs a Departure time.',
+  },
+
+  stopTypeForm: {
+    stopType: 'Stop type',
+    add: 'Add',
+    remove: 'Remove',
+    onlyStop: 'Only a stop has a Stop type.',
+    activity: 'Activity',
+    activityHint: 'Type a code or a word.',
+    mandatoryStop: 'Mandatory stop',
+    plannedStop: 'Planned stop',
+    notStated: 'Not stated',
+    yes: 'Yes',
+    no: 'No',
   },
 };
 

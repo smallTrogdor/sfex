@@ -919,7 +919,9 @@ describe('WorkspacePage', () => {
       expect(store.journeyPoints().map((point) => point.location)).toEqual([0, 200, 400]);
       expect(store.journeyPoints()[1]).toMatchObject({ kind: 'signal', signalName: 'P9' });
       expect(page.querySelector('li.ghost')).toBeNull();
-      expect(page.querySelector('sbb-sidebar-title')?.textContent).toBe('Signal: P9');
+      // The title is the Signal name in bold, and the kind below it.
+      const title = page.querySelectorAll('sbb-sidebar-title app-journey-point-title span');
+      expect(Array.from(title, (span) => span.textContent)).toEqual(['P9', 'Signal']);
     });
 
     it('offers no delete while a ghost row is being placed', async () => {

@@ -1,4 +1,9 @@
-import { NEW_STOP_ACTIVITY, type ServicePointTimes, type StopType, type TimeField } from '../domain';
+import {
+  NEW_STOP_ACTIVITY,
+  type ServicePointTimes,
+  type StopType,
+  type TimeField,
+} from '../domain';
 import { children, childText, firstChild } from './sfera-xml-lookup';
 import { insertChild, insertTree, removeElement } from './xml-edit';
 
@@ -147,7 +152,5 @@ function readBoolean(text: string | null): boolean | undefined {
 
 /** The object without the properties that are undefined, so that it compares by what it states. */
 function withoutUndefined<T extends object>(value: T): T {
-  return Object.fromEntries(
-    Object.entries(value).filter(([, entry]) => entry !== undefined),
-  ) as T;
+  return Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)) as T;
 }

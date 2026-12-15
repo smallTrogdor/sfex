@@ -21,7 +21,9 @@ import {
 } from '@sbb-esta/lyne-angular/sidebar';
 import { WorkspaceStore, type DeletePreview } from '../../data-access';
 import {
+  defaultTimeDate,
   matchesSearch,
+  readLocalTime,
   timingPointIdOccurrences,
   type JourneyPoint,
   type JourneyPointDraft,
@@ -32,13 +34,17 @@ import {
   type SegmentBoundary,
   type TimingPointIdRefusal,
 } from '../../domain';
-import { injectMessages, type Messages } from '../../util';
+import { browserTimeZone, injectMessages, type Messages } from '../../util';
 import { layOutSegmentView, type ListEntry } from './segment-view-layout';
 import { JourneyRow, journeyPointLabel } from './ui/journey-row';
+import { JourneyPointTitle } from './ui/journey-point-title';
 import { JourneyPointTypePicker } from './ui/journey-point-type-picker';
 import { NewJourneyPointForm } from './ui/new-journey-point-form';
 import { ServicePointForm } from './ui/service-point-form';
+import { SidebarTabs, type SidebarTab } from './ui/sidebar-tabs';
 import { SignalForm } from './ui/signal-form';
+import { StopTypeForm } from './ui/stop-type-form';
+import { TimesForm } from './ui/times-form';
 
 const MAX_MATCHES = 12;
 /**
@@ -67,6 +73,11 @@ interface RefusedLocationCode {
 /** The result of the dialog button that confirms a delete. */
 const CONFIRM_DELETE = 'delete';
 
+/** The tabs of a Service Point's sidebar, in order. */
+const SIDEBAR_TABS = ['basic', 'type', 'times'] as const;
+
+type ServicePointTab = (typeof SIDEBAR_TABS)[number];
+
 /**
  * The Journey view: a Row per JourneyPoint in Journey order, a search that jumps to a Row, and a
  * sidebar that edits the selected Row or adds a JourneyPoint. Every change applies to the XML at
@@ -78,6 +89,7 @@ const CONFIRM_DELETE = 'delete';
     CdkDragPlaceholder,
     CdkDropList,
     JourneyRow,
+    JourneyPointTitle,
     JourneyPointTypePicker,
     NewJourneyPointForm,
     SbbAutocomplete,
@@ -98,7 +110,10 @@ const CONFIRM_DELETE = 'delete';
     SbbSidebarContent,
     SbbSidebarTitle,
     ServicePointForm,
+    SidebarTabs,
     SignalForm,
+    StopTypeForm,
+    TimesForm,
   ],
   selector: 'app-journey-view',
   styleUrl: './journey-view.scss',
@@ -151,14 +166,36 @@ export class JourneyView {
     const point = this.selected();
     return point?.kind === 'signal' ? point : undefined;
   });
-  protected readonly title = computed(() => {
+  /** The title of the add flow. A selected JourneyPoint has its label and its kind instead. */
+  protected readonly addTitle = computed(() => {
     const add = this.adding();
     const m = this.m().journeyView;
-    if (add) {
-      return add.step === 'pickType' ? m.addJourneyPoint : m.newKind(add.kind);
+    if (!add) {
+      return '';
     }
+    return add.step === 'pickType' ? m.addJourneyPoint : m.newKind(add.kind);
+  });
+  /** The tab of a Service Point's sidebar. It stays when the user selects another Service Point. */
+  protected readonly sidebarTab = signal<ServicePointTab>('basic');
+  protected readonly sidebarTabs = computed((): SidebarTab[] => {
+    const m = this.m().journeyView;
+    const labels = { basic: m.tabBasic, type: m.tabType, times: m.tabTimes };
+    return SIDEBAR_TABS.map((key) => ({ key, label: labels[key] }));
+  });
+  /** The Delete button shows for a Signal, and for a Service Point on the Basic tab only. */
+  protected readonly deletable = computed(() => {
     const point = this.selected();
-    return point ? m.editing(point.kind, this.label(point)) : '';
+    return point?.kind === 'signal' || this.sidebarTab() === 'basic' ? point : undefined;
+  });
+  /** The date a new time of the selected Service Point starts on. */
+  protected readonly defaultTimeDate = computed(() => {
+    const servicePoint = this.selectedServicePoint();
+    const timeZone = browserTimeZone();
+    return (
+      (servicePoint && defaultTimeDate(this.journeyPoints(), servicePoint.key, timeZone)) ??
+      readLocalTime(new Date().toISOString(), timeZone)?.date ??
+      ''
+    );
   });
   /** How often the TP_ID of the selected Service Point occurs in the Journey. */
   protected readonly timingPointIdCount = computed(() => {
@@ -254,6 +291,13 @@ export class JourneyView {
 
   protected rowId(key: string): string {
     return `journey-row-${key}`;
+  }
+
+  protected selectTab(key: string): void {
+    const tab = SIDEBAR_TABS.find((candidate) => candidate === key);
+    if (tab) {
+      this.sidebarTab.set(tab);
+    }
   }
 
   protected select(key: string): void {

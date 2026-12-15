@@ -8,8 +8,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { SbbChipLabel } from '@sbb-esta/lyne-angular/chip-label';
-import type { JourneyPoint } from '../../../../domain';
-import { injectMessages } from '../../../../util';
+import { formatRowTime, timeDifference, type JourneyPoint } from '../../../../domain';
+import { browserTimeZone, injectMessages } from '../../../../util';
 
 /** The found border blinks once over 600 ms, stays for 300 ms, then fades out over 960 ms. */
 const FOUND_BLINK_MS = 600 + 300 + 960;
@@ -23,8 +23,8 @@ const FOUND_BLINK: Keyframe[] = [
 
 /**
  * The Row of one JourneyPoint in the Journey view, after a row of the das_client journey table.
- * Its columns are the Kilometre reference, the Journey pearl chain, the main text, the stop, skip
- * or pass chip, and the Signal name. A Service Point Row is 64 px high, a Signal Row 44 px.
+ * Its columns are the Kilometre reference, the times, the Journey pearl chain, the main text, the
+ * stop, skip or pass chip, and the Signal name. A Service Point Row is 64 px high, a Signal Row 44 px.
  */
 @Component({
   imports: [SbbChipLabel],
@@ -40,7 +40,7 @@ const FOUND_BLINK: Keyframe[] = [
       box-sizing: border-box;
       display: grid;
       // The chip and the Signal name share the last track. A Row has one of them at most.
-      grid-template-columns: 4rem 3rem minmax(0, 1fr) auto;
+      grid-template-columns: 4rem 8.5rem 3rem minmax(0, 1fr) auto;
       align-items: center;
       column-gap: 0.75rem;
       height: 44px;
@@ -99,6 +99,37 @@ const FOUND_BLINK: Keyframe[] = [
       font-variant-numeric: tabular-nums;
       text-align: end;
       color: var(--sbb-color-4);
+    }
+    // The Arrival time is on the first line and the Departure time on the second, also when one
+    // of them is missing. The difference chip sits right of its time.
+    .times {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 3.25rem;
+      grid-template-rows: 1.25rem 1.25rem;
+      gap: 0.375rem;
+      font-size: 1rem;
+      line-height: 1.25rem;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .time {
+      text-align: end;
+    }
+    // A time that the file states only as planned.
+    .time.planned-only {
+      font-weight: 300;
+      color: color-mix(in srgb, var(--sbb-color-4) 75%, var(--sbb-background-color-1));
+    }
+    // The chip has the page background and a border, so a hovered or selected Row keeps it readable.
+    .difference {
+      justify-self: start;
+      align-self: center;
+      padding-inline: 0.25rem;
+      border: 1px solid color-mix(in srgb, var(--sbb-color-4) 45%, transparent);
+      border-radius: 0.25rem;
+      background: var(--sbb-background-color-1);
+      font-size: 0.75rem;
+      line-height: 1rem;
     }
     // The line covers the 1 px line under the Row too, so the Journey pearl chain has no break.
     .journey-pearl-chain {
@@ -170,6 +201,21 @@ const FOUND_BLINK: Keyframe[] = [
           <span>{{ value }}</span>
         }
       </span>
+      <span class="times">
+        @for (line of timeLines(); track line.field) {
+          <span
+            class="time"
+            [class.planned-only]="line.plannedOnly"
+            [attr.aria-label]="line.label"
+            >{{ line.text }}</span
+          >
+          <span>
+            @if (line.difference; as difference) {
+              <span class="difference">{{ difference }}</span>
+            }
+          </span>
+        }
+      </span>
       <span class="journey-pearl-chain" aria-hidden="true">
         @if (stopCircle(); as circle) {
           <span class="stop-circle" [class.skipped]="circle === 'skipped'"></span>
@@ -233,6 +279,36 @@ export class JourneyRow {
     const values = this.kilometres();
     return values.length > 0 ? this.m().journeyView.kilometres(values) : null;
   });
+  /**
+   * The two lines of the times column of a Service Point: the Arrival time, then the Departure
+   * time. A line shows the time, or the planned time when the file has no time. A Signal has none.
+   */
+  protected readonly timeLines = computed(() => {
+    const point = this.journeyPoint();
+    if (point.kind !== 'servicePoint') {
+      return [];
+    }
+    const terms = this.m().terms.times;
+    const lines = [
+      { field: 'arrival', plannedField: 'plannedArrival' },
+      { field: 'departure', plannedField: 'plannedDeparture' },
+    ] as const;
+    return lines.map(({ field, plannedField }) => {
+      const time = point.times[field];
+      const planned = point.times[plannedField];
+      const plannedOnly = time === undefined && planned !== undefined;
+      const shown = time ?? planned;
+      const text = shown === undefined ? '' : formatRowTime(shown, this.timeZone);
+      return {
+        field,
+        text,
+        plannedOnly,
+        label: text ? `${terms[plannedOnly ? plannedField : field]} ${text}` : null,
+        difference: timeDifference(time, planned),
+      };
+    });
+  });
+  private readonly timeZone = browserTimeZone();
   /** The circle on the Journey pearl chain: where the train stops, or skips a stop. */
   protected readonly stopCircle = computed(() => {
     const point = this.journeyPoint();
