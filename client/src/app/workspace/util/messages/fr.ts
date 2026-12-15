@@ -248,7 +248,7 @@ export const fr: Messages = {
     searchPlaceholder: 'Nom, abréviation, code d’emplacement, TP_ID ou désignation du signal',
     add: 'Ajouter',
     settings: 'Réglages de la vue de la marche',
-    timeDifferences: 'Écarts par rapport aux heures prévues',
+    plannedTimeDeviations: 'Afficher les écarts par rapport aux heures prévues',
     count: (servicePoints, signals) =>
       `${counted(servicePoints, 'point d’exploitation', 'points d’exploitation')} · ${counted(signals, 'signal', 'signaux')}`,
     segments: 'Segments',

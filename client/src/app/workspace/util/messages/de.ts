@@ -246,7 +246,7 @@ export const de: Messages = {
     searchPlaceholder: 'Name, Abkürzung, Ortscode, TP_ID oder Signalbezeichnung',
     add: 'Hinzufügen',
     settings: 'Einstellungen der Fahrordnungsansicht',
-    timeDifferences: 'Abweichungen von den geplanten Zeiten',
+    plannedTimeDeviations: 'Abweichungen von geplanten Zeiten anzeigen',
     count: (servicePoints, signals) =>
       `${counted(servicePoints, 'Betriebspunkt', 'Betriebspunkte')} · ${counted(signals, 'Signal', 'Signale')}`,
     segments: 'Segmente',

@@ -32,7 +32,7 @@
     </sbb-secondary-button>
     <sbb-secondary-button
       size="s"
-      icon-name="gears-small"
+      icon-name="controls-medium"
       [attr.aria-label]="m().journeyView.settings"
       [attr.title]="m().journeyView.settings"
       [sbbMenu]="settingsMenu"
@@ -44,7 +44,7 @@
         [iconName]="showTimeDifferences() ? 'tick-small' : ''"
         (click)="showTimeDifferences.set(!showTimeDifferences())"
       >
-        {{ m().journeyView.timeDifferences }}
+        {{ m().journeyView.plannedTimeDeviations }}
       </sbb-menu-button>
     </sbb-menu>
     <p class="count">{{ m().journeyView.count(servicePointCount(), signalCount()) }}</p>

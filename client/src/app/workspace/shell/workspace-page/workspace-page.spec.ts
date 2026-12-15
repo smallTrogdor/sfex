@@ -986,7 +986,7 @@ describe('WorkspacePage', () => {
 
     function differencesSetting(): HTMLElement {
       const item = Array.from(page.querySelectorAll<HTMLElement>('sbb-menu-button')).find(
-        (button) => button.textContent?.trim() === 'Differences from planned times',
+        (button) => button.textContent?.trim() === 'Display Planned Time Deviations',
       );
       if (!item) {
         throw new Error('No setting for the differences from planned times');
