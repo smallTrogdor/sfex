@@ -9,6 +9,8 @@ import {
   type MoveRefusal,
   type NewJourneyFiles,
   type StopSkipPass,
+  type StopType,
+  type TimeField,
   type TimingPointIdRefusal,
 } from '../domain';
 import {
@@ -39,7 +41,9 @@ import {
   type ServicePointEntry,
   type SignalEntry,
 } from './journey-edits';
+import { lastServicePointConstraint, markEndOfJourney } from './journey-end';
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
+import { addStopType, removeStopType, setStopType, setTime } from './journey-times';
 import { moveJourneyPoint } from './journey-move';
 import {
   addToJourney,
@@ -201,6 +205,9 @@ export class WorkspaceStore {
     const files = sortJourneyFiles(copies);
     const result = addJourneyPoint(draft, files, indexJourney(files), gap, secureRandom);
     if (result.ok) {
+      if (draft.kind === 'servicePoint') {
+        markEndOfJourney(files);
+      }
       this.commitEdit(copies);
     }
     return result;
@@ -310,9 +317,39 @@ export class WorkspaceStore {
     this.editServicePoint(key, (entry) => setAbbreviation(entry, abbreviation));
   }
 
-  /** Sets stop, skip or pass on the JourneyProfile constraint of this Service Point. */
+  /**
+   * Sets stop, skip or pass on the JourneyProfile constraint of this Service Point. Only a stop has
+   * a Stop type, so a skip or a pass loses every `StopType` in the same edit. The times stay.
+   */
   setStopSkipPass(key: string, value: StopSkipPass): void {
-    this.editServicePoint(key, (entry) => setStopSkipPass(entry, value));
+    this.editServicePoint(key, (entry) => {
+      setStopSkipPass(entry, value);
+      if (value !== 'Stopping_Point') {
+        removeStopType(entry.nodes.constraint, 'all');
+      }
+    });
+  }
+
+  /** Gives a stop without a Stop type a commercial stop. Does nothing on a skip or a pass. */
+  addStopType(key: string): void {
+    this.editServicePoint(key, (entry) => addStopType(entry.nodes.constraint));
+  }
+
+  /** Changes the Stop type of a stop. Does nothing on a Service Point without one. */
+  setStopType(key: string, stopType: StopType): void {
+    this.editServicePoint(key, (entry) => setStopType(entry.nodes.constraint, stopType));
+  }
+
+  removeStopType(key: string): void {
+    this.editServicePoint(key, (entry) => removeStopType(entry.nodes.constraint, 'first'));
+  }
+
+  /**
+   * Sets one of the four times of the Service Point to the UTC text, or clears it when undefined.
+   * No other time changes.
+   */
+  setTime(key: string, field: TimeField, value: string | undefined): void {
+    this.editServicePoint(key, (entry) => setTime(entry.nodes.constraint, field, value));
   }
 
   /**
@@ -357,7 +394,13 @@ export class WorkspaceStore {
 
   /** Sets the location of a JourneyPoint, in metres within its SegmentProfile. */
   setLocation(key: string, location: number): void {
-    this.edit(key, (entry) => setLocation(entry, location));
+    this.edit(key, (entry, files) => {
+      const last = lastServicePointConstraint(files);
+      setLocation(entry, location);
+      if (lastServicePointConstraint(files) !== last) {
+        markEndOfJourney(files);
+      }
+    });
   }
 
   /**
@@ -367,7 +410,13 @@ export class WorkspaceStore {
    * SegmentProfile was refused, and then changes nothing.
    */
   moveJourneyPoint(key: string, toIndex: number): MoveRefusal | undefined {
-    return this.edit(key, (entry, _files, entries) => moveJourneyPoint(entry, entries, toIndex));
+    return this.edit(key, (entry, files, entries) => {
+      const refusal = moveJourneyPoint(entry, entries, toIndex);
+      if (!refusal && 'nodes' in entry) {
+        markEndOfJourney(files);
+      }
+      return refusal;
+    });
   }
 
   /** Sets the Signal name. A blank one removes it. */
@@ -394,7 +443,12 @@ export class WorkspaceStore {
    * TimingPoint of the same SegmentProfile still refers to stays. An unknown key changes nothing.
    */
   deleteJourneyPoint(key: string): void {
-    this.edit(key, (entry, _files, entries) => deleteJourneyPoint(entry, entries));
+    this.edit(key, (entry, files, entries) => {
+      deleteJourneyPoint(entry, entries);
+      if ('nodes' in entry) {
+        markEndOfJourney(files);
+      }
+    });
   }
 
   /**

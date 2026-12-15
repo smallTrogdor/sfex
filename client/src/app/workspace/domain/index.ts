@@ -67,3 +67,15 @@ export {
   type LocationCodeRefusal,
 } from './location-code';
 export { journeyFileIdentity } from './journey-file-identity';
+export {
+  formatRowTime,
+  parseTimeOfDay,
+  readLocalTime,
+  timeDifference,
+  writeTime,
+  type LocalTime,
+  type ServicePointTimes,
+  type TimeField,
+} from './service-point-times';
+export { defaultTimeDate } from './default-time-date';
+export { NEW_STOP_ACTIVITY, STOP_ACTIVITIES, type StopType } from './stop-type';

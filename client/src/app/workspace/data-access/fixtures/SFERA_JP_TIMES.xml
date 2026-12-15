@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic JourneyProfile with times and Stop types for the workspace store tests. Its marks of
+     the end of the Journey are wrong on purpose: Gleisdreieck has one, the last Service Point has none. -->
+<JourneyProfile xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" JP_Status="Valid" JP_Version="1">
+    <TrainIdentification>
+        <OTN_ID>
+            <teltsi_Company>1285</teltsi_Company>
+            <teltsi_OperationalTrainNumber>9902</teltsi_OperationalTrainNumber>
+            <teltsi_StartDate>2026-12-03</teltsi_StartDate>
+        </OTN_ID>
+    </TrainIdentification>
+
+    <SegmentProfileReference SP_ID="SP_LONG" SP_VersionMajor="1" SP_VersionMinor="0"
+                             SP_Direction="Nominal">
+        <SP_Zone>
+            <IM_ID>1285</IM_ID>
+        </SP_Zone>
+
+        <TimingPointConstraints TP_StopSkipPass="Stopping_Point">
+            <TimingPointReference>
+                <TP_ID_Reference TP_ID="Alpwil"/>
+            </TimingPointReference>
+            <StoppingPointInformation>
+                <StopType mandatoryStop="true" plannedStop="0">
+                    <teltsi_TrainActivityType>0001</teltsi_TrainActivityType>
+                </StopType>
+                <StopType>
+                    <teltsi_TrainActivityType>0028</teltsi_TrainActivityType>
+                </StopType>
+            </StoppingPointInformation>
+            <StoppingPointDepartureDetails departureTime="2026-12-03T08:01:00Z" plannedDepartureTime="2026-12-03T08:00:00Z" leaveASAP="true"/>
+        </TimingPointConstraints>
+
+        <TimingPointConstraints TP_StopSkipPass="Passing_Point" TP_latestArrivalTime="2026-12-03T08:30:02Z" TP_PlannedLatestArrivalTime="2026-12-03T08:30:00Z">
+            <TimingPointReference>
+                <TP_ID_Reference TP_ID="Bachtal"/>
+            </TimingPointReference>
+        </TimingPointConstraints>
+
+        <TimingPointConstraints TP_StopSkipPass="Stopping_Point" TP_PlannedLatestArrivalTime="2026-12-03T08:40:00Z" TP_Information="End_of_Journey">
+            <TimingPointReference>
+                <TP_ID_Reference TP_ID="Gleisdreieck"/>
+            </TimingPointReference>
+            <StoppingPointInformation openingDoorSide="right">
+                <StopType>
+                    <teltsi_TrainActivityType>CZ01</teltsi_TrainActivityType>
+                </StopType>
+            </StoppingPointInformation>
+        </TimingPointConstraints>
+    </SegmentProfileReference>
+
+    <SegmentProfileReference SP_ID="SP_SHORT" SP_VersionMajor="1" SP_VersionMinor="0" SP_Direction="Nominal">
+        <SP_Zone>
+            <IM_ID>1285</IM_ID>
+        </SP_Zone>
+
+        <TimingPointConstraints TP_StopSkipPass="Skipped_Stopping_Point" TP_latestArrivalTime="at noon" TP_Information="None">
+            <TimingPointReference>
+                <TP_ID_Reference TP_ID="Bachtal"/>
+            </TimingPointReference>
+        </TimingPointConstraints>
+
+        <TimingPointConstraints TP_StopSkipPass="Stopping_Point" TP_latestArrivalTime="2026-12-03T09:00:00Z">
+            <TimingPointReference>
+                <TP_ID_Reference TP_ID="Chilchberg"/>
+            </TimingPointReference>
+            <TimingPointConstraints_NSPs>
+                <NSP_GroupName>testData</NSP_GroupName>
+            </TimingPointConstraints_NSPs>
+        </TimingPointConstraints>
+    </SegmentProfileReference>
+</JourneyProfile>

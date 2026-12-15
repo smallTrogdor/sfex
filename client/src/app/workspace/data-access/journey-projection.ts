@@ -6,6 +6,7 @@ import {
   type Signal,
 } from '../domain';
 import type { JourneyFiles } from './journey-files';
+import { readStopType, readTimes } from './journey-times';
 import {
   children,
   childText,
@@ -102,6 +103,8 @@ function readServicePoint(
     countryCode: childText(reference, 'teltsi_CountryCodeISO'),
     primaryLocationCode: childText(reference, 'teltsi_LocationPrimaryCode'),
     stopSkipPass: constraint.getAttribute('TP_StopSkipPass') ?? undefined,
+    times: readTimes(constraint),
+    stopType: readStopType(constraint),
   };
 }
 

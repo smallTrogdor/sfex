@@ -1,3 +1,6 @@
+import type { ServicePointTimes } from './service-point-times';
+import type { StopType } from './stop-type';
+
 /** Where a JourneyPoint sits in the Journey. */
 export interface JourneyPosition {
   /** Position of the SegmentProfileReference in the JourneyProfile. */
@@ -28,6 +31,9 @@ export interface ServicePoint extends JourneyPosition {
   readonly primaryLocationCode?: string;
   /** The `TP_StopSkipPass` of the JourneyProfile constraint. */
   readonly stopSkipPass?: string;
+  /** The four times of the JourneyProfile constraint, as the file holds them. */
+  readonly times: ServicePointTimes;
+  readonly stopType?: StopType;
 }
 
 export interface Signal extends JourneyPosition {
