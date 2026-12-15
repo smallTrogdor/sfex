@@ -9,8 +9,11 @@ import { SbbOption } from '@sbb-esta/lyne-angular/option';
 import { SbbRadioButton } from '@sbb-esta/lyne-angular/radio-button';
 import { SbbRadioButtonGroup } from '@sbb-esta/lyne-angular/radio-button-group';
 import { prototypeVariant } from '../../../../../shared/util';
+import { injectMessages } from '../../../../util';
 import {
   ACTIVITIES,
+  STOP_SKIP_PASS,
+  type StopSkipPass,
   activityLabel,
   formatDate,
   formatTime,
@@ -90,13 +93,6 @@ type TriState = 'unset' | 'true' | 'false';
     }
     // B: one strip under the Row.
     :host(.strip) {
-      flex-direction: row;
-      flex-wrap: wrap;
-      align-items: end;
-      gap: 0.75rem 1.5rem;
-      padding: 0.75rem 1rem 0.75rem calc(8.5rem + var(--times-width, 10.5rem));
-      border-bottom: 1px solid var(--sbb-background-color-4);
-      background: var(--sbb-background-color-2);
       font-size: 0.875rem;
     }
     .cell {
@@ -151,6 +147,7 @@ type TriState = 'unset' | 'true' | 'false';
   host: { '[class.strip]': "variant() === 'B'" },
   template: `
     @let sp = servicePoint();
+    @if (part() === 'times') {
     @switch (variant()) {
       @case ('A') {
         <p class="note">Shown in your time zone, {{ zone }}. The file keeps UTC.</p>
@@ -215,7 +212,6 @@ type TriState = 'unset' | 'true' | 'false';
             </span>
           </label>
         }
-        <span class="separator"></span>
       }
       @default {
         @for (item of fields; track item.field) {
@@ -256,9 +252,19 @@ type TriState = 'unset' | 'true' | 'false';
       }
     }
 
-    @if (variant() !== 'B') {
-      <h4>Stop type</h4>
-    }
+    } @else {
+    <sbb-radio-button-group
+      orientation="horizontal"
+      size="s"
+      aria-label="Stop, skip or pass"
+      [value]="sp.stopSkipPass ?? null"
+      (change)="stopSkipPassChange.emit(stopSkipPassValue($event))"
+    >
+      @for (option of stopSkipPass; track option) {
+        <sbb-radio-button [value]="option">{{ m().terms.stopSkipPass[option] }}</sbb-radio-button>
+      }
+    </sbb-radio-button-group>
+    <h4>Stop type</h4>
     @if (sp.stopSkipPass !== 'Stopping_Point') {
       <p class="note">Only a stop has a Stop type.</p>
     } @else if (!sp.stopType) {
@@ -354,6 +360,7 @@ type TriState = 'unset' | 'true' | 'false';
         </sbb-secondary-button>
       </div>
     }
+    }
   `,
 })
 export class PrototypeTimesForm {
@@ -361,10 +368,20 @@ export class PrototypeTimesForm {
   /** The date a new time starts with, as `YYYY-MM-DD`. */
   readonly defaultDate = input.required<string>();
 
+  /** Which tab of the sidebar this is. */
+  readonly part = input<'times' | 'type'>('times');
+
+  readonly stopSkipPassChange = output<StopSkipPass>();
   readonly timeChange = output<TimeChange>();
   readonly stopTypeChange = output<StopType | undefined>();
 
   protected readonly variant = prototypeVariant;
+  protected readonly m = injectMessages();
+  protected readonly stopSkipPass = STOP_SKIP_PASS;
+
+  protected stopSkipPassValue(event: Event): StopSkipPass {
+    return (event.target as HTMLInputElement).value as StopSkipPass;
+  }
   protected readonly fields = TIME_FIELDS;
   protected readonly zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   protected readonly flags = [

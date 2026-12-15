@@ -104,6 +104,7 @@ import { KilometreReferences } from '../kilometre-references';
         }
       </sbb-form-field>
     </div>
+    @if (!basicOnly()) {
     <sbb-radio-button-group
       orientation="horizontal"
       size="s"
@@ -115,6 +116,7 @@ import { KilometreReferences } from '../kilometre-references';
         <sbb-radio-button [value]="option">{{ m().terms.stopSkipPass[option] }}</sbb-radio-button>
       }
     </sbb-radio-button-group>
+    }
     <app-kilometre-references
       inputId="service-point-kilometres"
       [values]="sp.kilometreReferences"
@@ -140,6 +142,8 @@ import { KilometreReferences } from '../kilometre-references';
 })
 export class ServicePointForm {
   readonly servicePoint = input.required<ServicePoint>();
+  /** PROTOTYPE (#142): the Basic tab has no stop, skip or pass. */
+  readonly basicOnly = input(false);
   /** Why the last location code was refused. */
   readonly locationCodeError = input<string>();
   /** Why the last TP_ID was refused. */

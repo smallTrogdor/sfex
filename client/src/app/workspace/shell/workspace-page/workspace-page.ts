@@ -61,9 +61,9 @@ export class WorkspacePage {
   protected readonly prototype =
     new URLSearchParams(window.location.search).get('prototype') === 'times';
   protected readonly variants = [
-    { key: 'A', name: 'edit in a sidebar tab' },
-    { key: 'B', name: 'edit under the Row' },
-    { key: 'C', name: 'edit in one sidebar form' },
+    { key: 'A', name: 'one date and time input, activity as a select' },
+    { key: 'B', name: 'typed time with a day stepper, compact selects' },
+    { key: 'C', name: 'date input and time input, activity as autocomplete' },
   ];
   private readonly store = inject(WorkspaceStore);
 

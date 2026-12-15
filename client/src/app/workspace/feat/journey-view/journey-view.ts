@@ -120,7 +120,12 @@ export class JourneyView {
 
   // PROTOTYPE (#142).
   protected readonly variant = prototypeVariant;
-  protected readonly sidebarTab = signal<'point' | 'times'>('point');
+  protected readonly sidebarTab = signal<'basic' | 'type' | 'times'>('basic');
+  protected readonly sidebarTabs = [
+    { key: 'basic', label: 'Basic' },
+    { key: 'type', label: 'Type' },
+    { key: 'times', label: 'Times' },
+  ] as const;
   /** The width of the times column, left of the Journey pearl chain. */
   protected readonly timesWidth = computed(
     () => '8.5rem',

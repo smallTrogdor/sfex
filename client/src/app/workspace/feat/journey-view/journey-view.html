@@ -79,17 +79,6 @@
                   [timeContext]="timeContexts().get(point.key)"
                   (deleteRow)="requestDelete(point.key)"
                 />
-                @if (
-                  variant() === 'B' && point.kind === 'servicePoint' && point.key === selectedKey()
-                ) {
-                  <app-prototype-times-form
-                    [servicePoint]="point"
-                    [defaultDate]="defaultDate(point.key)"
-                    (mousedown)="$event.stopPropagation()"
-                    (timeChange)="store.setTime(point.key, $event.field, $event.value)"
-                    (stopTypeChange)="store.setStopType(point.key, $event)"
-                  />
-                }
               </li>
             } @else if (item.kind === 'rangeLine') {
               <li
@@ -233,57 +222,43 @@
             }
           </div>
         } @else {
-          @if (variant() === 'A' && selectedServicePoint()) {
-            <div class="sidebar-tabs" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                [attr.aria-selected]="sidebarTab() === 'point'"
-                (click)="sidebarTab.set('point')"
-              >
-                Service Point
-              </button>
-              <button
-                type="button"
-                role="tab"
-                [attr.aria-selected]="sidebarTab() === 'times'"
-                (click)="sidebarTab.set('times')"
-              >
-                Times and Stop type
-              </button>
-            </div>
-          }
           @if (selectedServicePoint(); as servicePoint) {
-            @if (variant() === 'A' && sidebarTab() === 'times') {
-              <app-prototype-times-form
+            <div class="sidebar-tabs" role="tablist">
+              @for (tab of sidebarTabs; track tab.key) {
+                <button
+                  type="button"
+                  role="tab"
+                  [attr.aria-selected]="sidebarTab() === tab.key"
+                  (click)="sidebarTab.set(tab.key)"
+                >
+                  {{ tab.label }}
+                </button>
+              }
+            </div>
+            @if (sidebarTab() === 'basic') {
+              <app-service-point-form
+                [basicOnly]="true"
                 [servicePoint]="servicePoint"
-                [defaultDate]="defaultDate(servicePoint.key)"
-                (timeChange)="store.setTime(servicePoint.key, $event.field, $event.value)"
-                (stopTypeChange)="store.setStopType(servicePoint.key, $event)"
+                [locationCodeError]="locationCodeError()"
+                [timingPointIdError]="timingPointIdError()"
+                [timingPointIdCount]="timingPointIdCount()"
+                (timingPointIdChange)="setTimingPointId(servicePoint.key, $event)"
+                (nameChange)="store.setServicePointName(servicePoint.key, $event)"
+                (abbreviationChange)="store.setServicePointAbbreviation(servicePoint.key, $event)"
+                (locationCodeChange)="setLocationCode(servicePoint.key, $event)"
+                (stopSkipPassChange)="store.setStopSkipPass(servicePoint.key, $event)"
+                (locationChange)="store.setLocation(servicePoint.key, $event)"
+                (kilometreReferencesChange)="store.setKilometreReferences(servicePoint.key, $event)"
               />
             } @else {
-            <app-service-point-form
-              [servicePoint]="servicePoint"
-              [locationCodeError]="locationCodeError()"
-              [timingPointIdError]="timingPointIdError()"
-              [timingPointIdCount]="timingPointIdCount()"
-              (timingPointIdChange)="setTimingPointId(servicePoint.key, $event)"
-              (nameChange)="store.setServicePointName(servicePoint.key, $event)"
-              (abbreviationChange)="store.setServicePointAbbreviation(servicePoint.key, $event)"
-              (locationCodeChange)="setLocationCode(servicePoint.key, $event)"
-              (stopSkipPassChange)="store.setStopSkipPass(servicePoint.key, $event)"
-              (locationChange)="store.setLocation(servicePoint.key, $event)"
-              (kilometreReferencesChange)="store.setKilometreReferences(servicePoint.key, $event)"
-            />
-            @if (variant() === 'C') {
-              <h3 class="sidebar-section">Times and Stop type</h3>
               <app-prototype-times-form
                 [servicePoint]="servicePoint"
+                [part]="sidebarTab() === 'type' ? 'type' : 'times'"
                 [defaultDate]="defaultDate(servicePoint.key)"
                 (timeChange)="store.setTime(servicePoint.key, $event.field, $event.value)"
                 (stopTypeChange)="store.setStopType(servicePoint.key, $event)"
+                (stopSkipPassChange)="store.setStopSkipPass(servicePoint.key, $event)"
               />
-            }
             }
           } @else if (selectedSignal(); as signal) {
             <app-signal-form
