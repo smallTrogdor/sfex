@@ -984,33 +984,36 @@ describe('WorkspacePage', () => {
       );
     }
 
-    function differencesSetting(): HTMLElement {
-      const item = Array.from(page.querySelectorAll<HTMLElement>('sbb-menu-button')).find(
-        (button) => button.textContent?.trim() === 'Display Planned Time Deviations',
-      );
-      if (!item) {
+    /** The toggle check of the settings menu. */
+    function differencesSetting(): HTMLElement & { checked: boolean } {
+      const toggle = Array.from(
+        page.querySelectorAll<HTMLElement & { checked: boolean }>('sbb-menu sbb-toggle-check'),
+      ).find((element) => element.textContent?.trim() === 'Display Planned Time Deviations');
+      if (!toggle) {
         throw new Error('No setting for the differences from planned times');
       }
-      return item;
+      return toggle;
     }
 
     it('shows the differences from planned times at first', () => {
       expect(differences()).toEqual(['+0:30']);
-      expect(differencesSetting().getAttribute('aria-checked')).toBe('true');
+      expect(differencesSetting().checked).toBe(true);
     });
 
     it('hides and shows the differences with the setting beside the Add button', async () => {
       const settings = page.querySelector<HTMLElement>(
         '[aria-label="Settings of the Journey view"]',
       );
-      expect(settings?.previousElementSibling?.textContent?.trim()).toBe('Add');
+      const buttons = Array.from(page.querySelectorAll('.toolbar sbb-secondary-button'));
+      expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Add', '']);
+      expect(buttons[1]).toBe(settings);
 
       settings!.click();
       differencesSetting().click();
       await fixture.whenStable();
 
       expect(differences()).toEqual([]);
-      expect(differencesSetting().getAttribute('aria-checked')).toBe('false');
+      expect(differencesSetting().checked).toBe(false);
       // The time stays. Its hour depends on the time zone of the browser.
       expect(page.querySelector('app-journey-row .time')?.textContent?.trim()).toMatch(
         /^\d\d:00:3$/,

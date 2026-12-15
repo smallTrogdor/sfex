@@ -30,23 +30,10 @@
     >
       {{ m().journeyView.add }}
     </sbb-secondary-button>
-    <sbb-secondary-button
-      size="s"
-      icon-name="controls-small"
-      [attr.aria-label]="m().journeyView.settings"
-      [attr.title]="m().journeyView.settings"
-      [sbbMenu]="settingsMenu"
+    <app-view-settings
+      [showTimeDifferences]="showTimeDifferences()"
+      (showTimeDifferencesChange)="showTimeDifferences.set($event)"
     />
-    <sbb-menu #settingsMenu="sbbMenu">
-      <sbb-menu-button
-        role="menuitemcheckbox"
-        [attr.aria-checked]="showTimeDifferences()"
-        [iconName]="showTimeDifferences() ? 'tick-small' : ''"
-        (click)="showTimeDifferences.set(!showTimeDifferences())"
-      >
-        {{ m().journeyView.plannedTimeDeviations }}
-      </sbb-menu-button>
-    </sbb-menu>
     <p class="count">{{ m().journeyView.count(servicePointCount(), signalCount()) }}</p>
   </div>
   @if (moveError(); as error) {

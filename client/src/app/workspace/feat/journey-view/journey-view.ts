@@ -11,7 +11,6 @@ import {
 } from '@sbb-esta/lyne-angular/dialog';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
 import { SbbIcon } from '@sbb-esta/lyne-angular/icon';
-import { SbbMenu, SbbMenuButton, SbbMenuTrigger } from '@sbb-esta/lyne-angular/menu';
 import { SbbOption, SbbOptionHint } from '@sbb-esta/lyne-angular/option';
 import {
   SbbSidebar,
@@ -46,6 +45,7 @@ import { SidebarTabs, type SidebarTab } from './ui/sidebar-tabs';
 import { SignalForm } from './ui/signal-form';
 import { StopTypeForm } from './ui/stop-type-form';
 import { TimesForm } from './ui/times-form';
+import { ViewSettings } from './ui/view-settings';
 
 const MAX_MATCHES = 12;
 /**
@@ -102,9 +102,6 @@ type ServicePointTab = (typeof SIDEBAR_TABS)[number];
     SbbDialogTitle,
     SbbFormField,
     SbbIcon,
-    SbbMenu,
-    SbbMenuButton,
-    SbbMenuTrigger,
     SbbOption,
     SbbOptionHint,
     SbbSecondaryButton,
@@ -118,6 +115,7 @@ type ServicePointTab = (typeof SIDEBAR_TABS)[number];
     SignalForm,
     StopTypeForm,
     TimesForm,
+    ViewSettings,
   ],
   selector: 'app-journey-view',
   styleUrl: './journey-view.scss',
