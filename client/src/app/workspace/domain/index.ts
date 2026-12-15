@@ -68,6 +68,7 @@ export {
 } from './location-code';
 export { journeyFileIdentity } from './journey-file-identity';
 export {
+  canSetTime,
   formatRowTime,
   parseTimeOfDay,
   readLocalTime,
@@ -78,4 +79,4 @@ export {
   type TimeField,
 } from './service-point-times';
 export { defaultTimeDate } from './default-time-date';
-export { NEW_STOP_ACTIVITY, STOP_ACTIVITIES, type StopType } from './stop-type';
+export { canHaveStopType, NEW_STOP_ACTIVITY, STOP_ACTIVITIES, type StopType } from './stop-type';

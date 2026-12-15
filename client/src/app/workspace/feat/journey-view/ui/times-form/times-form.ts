@@ -4,6 +4,7 @@ import { SbbDateInput } from '@sbb-esta/lyne-angular/date-input';
 import { SbbDatepicker, SbbDatepickerToggle } from '@sbb-esta/lyne-angular/datepicker';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
 import {
+  canSetTime,
   parseTimeOfDay,
   readLocalTime,
   writeTime,
@@ -74,9 +75,9 @@ const FIELDS: readonly TimeField[] = ['plannedArrival', 'arrival', 'plannedDepar
     }
   `,
   template: `
-    @let m = this.m().timesForm;
-    @let terms = this.m().terms.times;
-    <p class="utc-note">{{ m.writtenInUtc }}</p>
+    @let form = m().timesForm;
+    @let terms = m().terms.times;
+    <p class="utc-note">{{ form.writtenInUtc }}</p>
     @for (field of fields; track field) {
       @let utc = servicePoint().times[field];
       @let locked = isLocked(field);
@@ -86,7 +87,7 @@ const FIELDS: readonly TimeField[] = ['plannedArrival', 'arrival', 'plannedDepar
           <small class="utc">{{ utc }}</small>
         </p>
         <sbb-form-field size="s">
-          <label [for]="'time-date-' + field">{{ m.date }}</label>
+          <label [for]="'time-date-' + field">{{ form.date }}</label>
           <sbb-date-input
             [id]="'time-date-' + field"
             [disabled]="locked"
@@ -97,7 +98,7 @@ const FIELDS: readonly TimeField[] = ['plannedArrival', 'arrival', 'plannedDepar
           <sbb-datepicker />
         </sbb-form-field>
         <sbb-form-field size="s">
-          <label [for]="'time-of-day-' + field">{{ m.timeOfDay }}</label>
+          <label [for]="'time-of-day-' + field">{{ form.timeOfDay }}</label>
           <input
             [id]="'time-of-day-' + field"
             placeholder="HH:mm:ss"
@@ -109,12 +110,12 @@ const FIELDS: readonly TimeField[] = ['plannedArrival', 'arrival', 'plannedDepar
         </sbb-form-field>
         <sbb-mini-button
           icon-name="cross-small"
-          [attr.aria-label]="m.clear(terms[field])"
+          [attr.aria-label]="form.clear(terms[field])"
           [disabled]="locked || utc === undefined"
           (click)="clear(field)"
         />
         @if (locked) {
-          <p class="note">{{ m.needsDeparture }}</p>
+          <p class="note">{{ form.needsDeparture }}</p>
         }
       </div>
     }
@@ -147,9 +148,9 @@ export class TimesForm {
     >;
   });
 
-  /** The XSD allows a Planned departure time only beside a Departure time. */
+  /** A Planned departure time stays locked while the Service Point has no Departure time. */
   protected isLocked(field: TimeField): boolean {
-    return field === 'plannedDeparture' && this.servicePoint().times.departure === undefined;
+    return !canSetTime(this.servicePoint().times, field);
   }
 
   /** The time of day as `HH:mm:ss`. Text that is no date and time shows as the file holds it. */

@@ -1,8 +1,8 @@
 import { Component, ElementRef, inject, input, output } from '@angular/core';
 
 /** One tab: its key and its label. */
-export interface SidebarTab<K extends string = string> {
-  readonly key: K;
+export interface SidebarTab {
+  readonly key: string;
   readonly label: string;
 }
 

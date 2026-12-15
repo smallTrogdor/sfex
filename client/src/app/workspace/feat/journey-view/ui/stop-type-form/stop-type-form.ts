@@ -6,6 +6,7 @@ import { SbbOption } from '@sbb-esta/lyne-angular/option';
 import { SbbRadioButton } from '@sbb-esta/lyne-angular/radio-button';
 import { SbbRadioButtonGroup } from '@sbb-esta/lyne-angular/radio-button-group';
 import {
+  canHaveStopType,
   STOP_ACTIVITIES,
   STOP_SKIP_PASS,
   type ServicePoint,
@@ -69,39 +70,37 @@ const STATED: readonly Stated[] = ['unset', 'true', 'false'];
   `,
   template: `
     @let sp = servicePoint();
-    @let m = this.m().stopTypeForm;
+    @let form = m().stopTypeForm;
     <sbb-radio-button-group
       orientation="horizontal"
       size="s"
-      [attr.aria-label]="this.m().journeyPointForm.stopSkipPass"
+      [attr.aria-label]="m().journeyPointForm.stopSkipPass"
       [value]="sp.stopSkipPass ?? null"
       (change)="stopSkipPassChange.emit(value($event))"
     >
       @for (option of stopSkipPass; track option) {
-        <sbb-radio-button [value]="option">{{
-          this.m().terms.stopSkipPass[option]
-        }}</sbb-radio-button>
+        <sbb-radio-button [value]="option">{{ m().terms.stopSkipPass[option] }}</sbb-radio-button>
       }
     </sbb-radio-button-group>
     <div class="heading">
-      <h3>{{ m.stopType }}</h3>
-      @if (sp.stopSkipPass === 'Stopping_Point') {
+      <h3>{{ form.stopType }}</h3>
+      @if (stopTypeAllowed()) {
         @if (sp.stopType) {
           <sbb-secondary-button size="s" icon-name="trash-small" (click)="removeStopType.emit()">
-            {{ m.remove }}
+            {{ form.remove }}
           </sbb-secondary-button>
         } @else {
           <sbb-secondary-button size="s" icon-name="plus-small" (click)="addStopType.emit()">
-            {{ m.add }}
+            {{ form.add }}
           </sbb-secondary-button>
         }
       }
     </div>
-    @if (sp.stopSkipPass !== 'Stopping_Point') {
-      <p class="note">{{ m.onlyStop }}</p>
+    @if (!stopTypeAllowed()) {
+      <p class="note">{{ form.onlyStop }}</p>
     } @else if (sp.stopType; as stopType) {
       <sbb-form-field size="s">
-        <label for="stop-type-activity">{{ m.activity }}</label>
+        <label for="stop-type-activity">{{ form.activity }}</label>
         <input
           id="stop-type-activity"
           [value]="activityText()(stopType.activity)"
@@ -115,11 +114,11 @@ const STATED: readonly Stated[] = ['unset', 'true', 'false'];
             </sbb-option>
           }
         </sbb-autocomplete>
-        <sbb-hint>{{ m.activityHint }}</sbb-hint>
+        <sbb-hint>{{ form.activityHint }}</sbb-hint>
       </sbb-form-field>
       @for (flag of flags; track flag) {
         <div class="flag">
-          <span [id]="'stop-type-' + flag">{{ m[flag] }}</span>
+          <span [id]="'stop-type-' + flag">{{ form[flag] }}</span>
           <sbb-radio-button-group
             orientation="horizontal"
             size="s"
@@ -148,6 +147,10 @@ export class StopTypeForm {
   protected readonly stopSkipPass = STOP_SKIP_PASS;
   protected readonly flags = FLAGS;
   protected readonly statedOptions = STATED;
+
+  protected readonly stopTypeAllowed = computed(() =>
+    canHaveStopType(this.servicePoint().stopSkipPass),
+  );
 
   /** What the user typed into the activity field. Another Service Point starts without it. */
   protected readonly query = linkedSignal({

@@ -1,4 +1,6 @@
 import {
+  canHaveStopType,
+  canSetTime,
   NEW_STOP_ACTIVITY,
   type ServicePointTimes,
   type StopType,
@@ -25,7 +27,7 @@ export function readTimes(constraint: Element): ServicePointTimes {
 
 /** The first `StopType` of the constraint. A second or later one is Unmodeled content. */
 export function readStopType(constraint: Element): StopType | undefined {
-  const stopType = firstChild(firstChild(constraint, INFORMATION), 'StopType');
+  const stopType = firstStopType(constraint);
   return (
     stopType &&
     withoutUndefined({
@@ -49,12 +51,16 @@ const ARRIVAL_ATTRIBUTES = {
  * and a Planned departure time needs a Departure time.
  */
 export function setTime(constraint: Element, field: TimeField, value: string | undefined): void {
+  if (!canSetTime(readTimes(constraint), field)) {
+    return;
+  }
   if (field === 'arrival' || field === 'plannedArrival') {
     setOrRemove(constraint, ARRIVAL_ATTRIBUTES[field], value);
     return;
   }
   const details = firstChild(constraint, DEPARTURE);
   if (field === 'plannedDeparture') {
+    // canSetTime has made sure that the element exists.
     if (details) {
       setOrRemove(details, 'plannedDepartureTime', value);
     }
@@ -71,14 +77,14 @@ export function setTime(constraint: Element, field: TimeField, value: string | u
  * NSPs when it is missing. Does nothing on a skip or a pass, or on a stop that has a Stop type.
  */
 export function addStopType(constraint: Element): void {
-  const information = firstChild(constraint, INFORMATION);
-  if (
-    constraint.getAttribute('TP_StopSkipPass') !== 'Stopping_Point' ||
-    firstChild(information, 'StopType')
-  ) {
+  if (!canHaveStopType(constraint.getAttribute('TP_StopSkipPass') ?? undefined)) {
     return;
   }
-  const parent = information ?? insertChild(constraint, INFORMATION, [DEPARTURE, NSPS]);
+  if (firstStopType(constraint)) {
+    return;
+  }
+  const parent =
+    firstChild(constraint, INFORMATION) ?? insertChild(constraint, INFORMATION, [DEPARTURE, NSPS]);
   insertTree(
     parent,
     { name: 'StopType', children: [{ name: ACTIVITY, text: NEW_STOP_ACTIVITY }] },
@@ -92,7 +98,7 @@ export function addStopType(constraint: Element): void {
  * the constraint has no Stop type.
  */
 export function setStopType(constraint: Element, value: StopType): void {
-  const stopType = firstChild(firstChild(constraint, INFORMATION), 'StopType');
+  const stopType = firstStopType(constraint);
   const current = stopType && readStopType(constraint);
   if (!stopType || !current) {
     return;
@@ -125,6 +131,11 @@ export function removeStopType(constraint: Element, which: 'first' | 'all'): voi
   if (information.childElementCount === 0 && information.attributes.length === 0) {
     removeElement(information);
   }
+}
+
+/** The first `StopType` of the constraint, which holds its Stop type. */
+function firstStopType(constraint: Element): Element | undefined {
+  return firstChild(firstChild(constraint, INFORMATION), 'StopType');
 }
 
 /** Sets the attribute, or removes it when the value is undefined. */

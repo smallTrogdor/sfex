@@ -1,6 +1,7 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { importSourceFile } from 'sfex-lint';
 import {
+  canHaveStopType,
   completeTimingPointId,
   sortUploadPreview,
   type JourneyPointDraft,
@@ -324,7 +325,7 @@ export class WorkspaceStore {
   setStopSkipPass(key: string, value: StopSkipPass): void {
     this.editServicePoint(key, (entry) => {
       setStopSkipPass(entry, value);
-      if (value !== 'Stopping_Point') {
+      if (!canHaveStopType(value)) {
         removeStopType(entry.nodes.constraint, 'all');
       }
     });
@@ -340,6 +341,10 @@ export class WorkspaceStore {
     this.editServicePoint(key, (entry) => setStopType(entry.nodes.constraint, stopType));
   }
 
+  /**
+   * Removes the Stop type, which is the first `StopType`. `StoppingPointInformation` goes with it
+   * once it holds nothing else.
+   */
   removeStopType(key: string): void {
     this.editServicePoint(key, (entry) => removeStopType(entry.nodes.constraint, 'first'));
   }

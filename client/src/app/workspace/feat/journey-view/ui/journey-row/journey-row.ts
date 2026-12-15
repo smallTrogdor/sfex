@@ -115,9 +115,8 @@ const FOUND_BLINK: Keyframe[] = [
     .time {
       text-align: end;
     }
-    // A time that the file states only as planned.
+    // A time that the file states only as planned. It keeps the size and weight of a time.
     .time.planned-only {
-      font-weight: 300;
       color: color-mix(in srgb, var(--sbb-color-4) 75%, var(--sbb-background-color-1));
     }
     // The chip has the page background and a border, so a hovered or selected Row keeps it readable.

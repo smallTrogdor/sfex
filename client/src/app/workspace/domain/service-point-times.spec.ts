@@ -1,4 +1,5 @@
 import {
+  canSetTime,
   formatRowTime,
   parseTimeOfDay,
   readLocalTime,
@@ -55,6 +56,19 @@ describe('writeTime', () => {
 
     expect(local).toEqual({ date: '2026-10-25', timeOfDay: '02:59:59' });
     expect(local && writeTime(local, ZURICH)).toBe('2026-10-25T00:59:59Z');
+  });
+});
+
+describe('canSetTime', () => {
+  it('allows a Planned departure time only beside a Departure time', () => {
+    expect(canSetTime({}, 'plannedDeparture')).toBe(false);
+    expect(canSetTime({ departure: '2026-12-04T10:00:00Z' }, 'plannedDeparture')).toBe(true);
+  });
+
+  it('allows the other three times on any Service Point', () => {
+    expect(canSetTime({}, 'arrival')).toBe(true);
+    expect(canSetTime({}, 'plannedArrival')).toBe(true);
+    expect(canSetTime({}, 'departure')).toBe(true);
   });
 });
 

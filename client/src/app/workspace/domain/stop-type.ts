@@ -19,5 +19,10 @@ export const STOP_ACTIVITIES = Array.from({ length: 29 }, (_, index) =>
   String(index + 1).padStart(4, '0'),
 );
 
+/** Whether a Service Point with this `TP_StopSkipPass` can have a Stop type: only a stop can. */
+export function canHaveStopType(stopSkipPass: string | undefined): boolean {
+  return stopSkipPass === 'Stopping_Point';
+}
+
 /** The activity of a new Stop type: a commercial stop. */
 export const NEW_STOP_ACTIVITY = '0001';

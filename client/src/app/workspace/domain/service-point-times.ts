@@ -16,6 +16,15 @@ export interface ServicePointTimes {
 /** One of the four times of a Service Point. */
 export type TimeField = keyof ServicePointTimes;
 
+/**
+ * Whether the time can be set on a Service Point with these times. The XSD requires
+ * `departureTime` on `StoppingPointDepartureDetails`, so a Planned departure time needs a
+ * Departure time. The other three can always be set.
+ */
+export function canSetTime(times: ServicePointTimes, field: TimeField): boolean {
+  return field !== 'plannedDeparture' || times.departure !== undefined;
+}
+
 /** A date and a time of day in one time zone: `YYYY-MM-DD` and `HH:mm:ss`. */
 export interface LocalTime {
   readonly date: string;
