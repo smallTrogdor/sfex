@@ -4,7 +4,10 @@
 import { Component, computed, input, output } from '@angular/core';
 import { SbbAutocomplete } from '@sbb-esta/lyne-angular/autocomplete';
 import { SbbMiniButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
+import { SbbDateInput } from '@sbb-esta/lyne-angular/date-input';
+import { SbbDatepicker, SbbDatepickerToggle } from '@sbb-esta/lyne-angular/datepicker';
 import { SbbFormField, SbbHint } from '@sbb-esta/lyne-angular/form-field';
+import { SbbTimeInput } from '@sbb-esta/lyne-angular/time-input';
 import { SbbOption } from '@sbb-esta/lyne-angular/option';
 import { SbbRadioButton } from '@sbb-esta/lyne-angular/radio-button';
 import { SbbRadioButtonGroup } from '@sbb-esta/lyne-angular/radio-button-group';
@@ -36,7 +39,11 @@ type TriState = 'unset' | 'true' | 'false';
 @Component({
   imports: [
     SbbAutocomplete,
+    SbbDateInput,
+    SbbDatepicker,
+    SbbDatepickerToggle,
     SbbFormField,
+    SbbTimeInput,
     SbbHint,
     SbbMiniButton,
     SbbOption,
@@ -53,6 +60,11 @@ type TriState = 'unset' | 'true' | 'false';
     }
     sbb-form-field {
       width: 100%;
+      min-width: 0;
+    }
+    .lyne sbb-form-field {
+      --sbb-form-field-min-width: 0;
+      --sbb-form-field-padding-inline: 0.5rem;
     }
     h4 {
       margin: 0.5rem 0 0;
@@ -74,6 +86,13 @@ type TriState = 'unset' | 'true' | 'false';
       grid-template-columns: 1fr 1fr auto;
       gap: 0.5rem;
       align-items: start;
+    }
+    .lyne {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 4.75rem 4.25rem 1.5rem;
+      justify-items: stretch;
+      gap: 0.5rem;
+      align-items: center;
     }
     .caption {
       grid-column: 1 / -1;
@@ -148,110 +167,55 @@ type TriState = 'unset' | 'true' | 'false';
   template: `
     @let sp = servicePoint();
     @if (part() === 'times') {
-    @switch (variant()) {
-      @case ('A') {
-        <p class="note">Shown in your time zone, {{ zone }}. The file keeps UTC.</p>
-        @for (item of fields; track item.field) {
-          <div class="field">
-            <sbb-form-field size="s">
-              <label [for]="'time-' + item.field">{{ item.label }}</label>
-              <input
-                [id]="'time-' + item.field"
-                type="datetime-local"
-                step="1"
-                [disabled]="blocked(item.field)"
-                [value]="dateTime(sp.times[item.field])"
-                (change)="setDateTime(item.field, $event)"
-              />
-              @if (sp.times[item.field]; as utc) {
-                <sbb-hint>In the file: {{ utc }}</sbb-hint>
-              } @else if (blocked(item.field)) {
-                <sbb-hint>Needs a Departure time.</sbb-hint>
-              }
-            </sbb-form-field>
-            <sbb-mini-button
-              icon-name="cross-small"
-              [attr.aria-label]="'Clear ' + item.label"
-              [disabled]="!sp.times[item.field]"
-              (click)="clear(item.field)"
+      <p class="note">Shown in your time zone, {{ zone }}. The file keeps UTC.</p>
+      @for (item of fields; track item.field) {
+        @let utc = sp.times[item.field];
+        <div class="lyne">
+          <p class="caption">
+            {{ item.label }}
+            @if (utc) {
+              <small>{{ utc }}</small>
+            } @else if (blocked(item.field)) {
+              <small>Needs a Departure time.</small>
+            }
+          </p>
+          <sbb-form-field size="s">
+            <label>Date</label>
+            <sbb-date-input
+              [disabled]="blocked(item.field)"
+              [valueAsDate]="dates()[item.field]"
+              (change)="setLyneDate(item.field, $event)"
             />
-          </div>
-        }
-      }
-      @case ('B') {
-        @for (item of fields; track item.field) {
-          <label class="cell">
-            <span>{{ item.label }}</span>
-            <span class="inputs">
-              <input
-                class="time"
-                placeholder="hh:mm:ss"
-                [disabled]="blocked(item.field)"
-                [value]="time(sp.times[item.field])"
-                (change)="setTime(item.field, $event)"
-              />
-              <button
-                type="button"
-                class="plain"
-                aria-label="One day earlier"
-                [disabled]="!sp.times[item.field]"
-                (click)="shiftDay(item.field, -1)"
-              >
-                −
-              </button>
-              <span class="day">{{ day(sp.times[item.field]) }}</span>
-              <button
-                type="button"
-                class="plain"
-                aria-label="One day later"
-                [disabled]="!sp.times[item.field]"
-                (click)="shiftDay(item.field, 1)"
-              >
-                +
-              </button>
-            </span>
-          </label>
-        }
-      }
-      @default {
-        @for (item of fields; track item.field) {
-          <div class="split">
-            <p class="caption">
-              {{ item.label }}
-              @if (sp.times[item.field]; as utc) {
-                <small>{{ utc }}</small>
-              }
-            </p>
-            <sbb-form-field size="s" borderless>
-              <input
-                type="date"
-                [attr.aria-label]="item.label + ', date'"
-                [disabled]="blocked(item.field)"
-                [value]="date(sp.times[item.field])"
-                (change)="setDate(item.field, $event)"
-              />
-            </sbb-form-field>
-            <sbb-form-field size="s" borderless>
-              <input
-                type="time"
-                step="1"
-                [attr.aria-label]="item.label + ', time'"
-                [disabled]="blocked(item.field)"
-                [value]="time(sp.times[item.field])"
-                (change)="setTime(item.field, $event)"
-              />
-            </sbb-form-field>
-            <sbb-mini-button
-              icon-name="cross-small"
-              [attr.aria-label]="'Clear ' + item.label"
-              [disabled]="!sp.times[item.field]"
-              (click)="clear(item.field)"
+            <sbb-datepicker-toggle />
+            <sbb-datepicker />
+          </sbb-form-field>
+          <sbb-form-field size="s">
+            <label>Time</label>
+            <sbb-time-input
+              [disabled]="blocked(item.field)"
+              [valueAsDate]="dates()[item.field]"
+              (change)="setLyneTime(item.field, $event)"
             />
-          </div>
-        }
+          </sbb-form-field>
+          <sbb-form-field size="s">
+            <label>Sec.</label>
+            <input
+              type="number"
+              min="0"
+              max="59"
+              [disabled]="!utc"
+              [value]="seconds(utc)"
+              (change)="setSeconds(item.field, $event)"
+            />
+          </sbb-form-field>
+          <sbb-mini-button
+            icon-name="cross-small"
+            [attr.aria-label]="'Clear ' + item.label"
+            [disabled]="!utc"
+            (click)="clear(item.field)"
+          />
+        </div>
       }
-    }
-
     } @else {
     <sbb-radio-button-group
       orientation="horizontal"
@@ -425,6 +389,71 @@ export class PrototypeTimesForm {
 
   protected day(utc: string | undefined): string {
     return utc ? formatDate(localDate(utc)).replace(/ \d{4}$/, '') : '';
+  }
+
+  /** One Date per time, the same object until the Service Point changes, so typing is not reset. */
+  protected readonly dates = computed(() => {
+    const times = this.servicePoint().times;
+    return {
+      arrival: this.local(times.arrival),
+      plannedArrival: this.local(times.plannedArrival),
+      departure: this.local(times.departure),
+      plannedDeparture: this.local(times.plannedDeparture),
+    };
+  });
+
+  /** The time as a Date, which the lyne inputs show in the browser's time zone. */
+  protected local(utc: string | undefined): Date | null {
+    return utc ? new Date(utc) : null;
+  }
+
+  protected seconds(utc: string | undefined): string {
+    return utc ? String(new Date(utc).getSeconds()) : '';
+  }
+
+  /** A new date keeps the time of day. A time without a date before starts at midnight. */
+  protected setLyneDate(field: TimeField, event: Event): void {
+    const picked = (event.target as unknown as { valueAsDate: Date | null }).valueAsDate;
+    if (!picked) {
+      return;
+    }
+    const next = this.local(this.servicePoint().times[field]) ?? new Date(picked);
+    if (!this.servicePoint().times[field]) {
+      next.setHours(0, 0, 0, 0);
+    }
+    next.setFullYear(picked.getFullYear(), picked.getMonth(), picked.getDate());
+    this.write(field, next);
+  }
+
+  /** The lyne time input knows hours and minutes. The seconds stay as they are. */
+  protected setLyneTime(field: TimeField, event: Event): void {
+    const target = event.target as unknown as { valueAsDate: Date | null; value: string };
+    const picked = target.valueAsDate;
+    if (!picked) {
+      if (!target.value.trim()) {
+        this.clear(field);
+      }
+      return;
+    }
+    const next =
+      this.local(this.servicePoint().times[field]) ?? new Date(`${this.defaultDate()}T00:00:00`);
+    next.setHours(picked.getHours(), picked.getMinutes());
+    this.write(field, next);
+  }
+
+  protected setSeconds(field: TimeField, event: Event): void {
+    const next = this.local(this.servicePoint().times[field]);
+    const seconds = Number(this.value(event));
+    if (next && Number.isInteger(seconds) && seconds >= 0 && seconds < 60) {
+      next.setSeconds(seconds);
+      this.write(field, next);
+    }
+  }
+
+  private write(field: TimeField, date: Date): void {
+    if (!Number.isNaN(date.getTime())) {
+      this.timeChange.emit({ field, value: `${date.toISOString().slice(0, 19)}Z` });
+    }
   }
 
   protected clear(field: TimeField): void {
