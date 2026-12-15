@@ -87,6 +87,10 @@ _Avoid_: Operational departure time, calculated departure time
 The **Departure time** as first planned, which the **JourneyProfile** can state only beside a **Departure time**.
 _Avoid_: Scheduled departure time, timetable time
 
+**Stop type**:
+The reason for a stop, which the **JourneyProfile** can state for a **TimingPoint** where the train stops. It names one activity, such as a commercial stop, and can say whether the stop is mandatory and whether it is planned. A **TimingPoint** that the train passes or skips has no Stop type.
+_Avoid_: Stop reason, activity type, stop details
+
 **TAF_TAP_Location**:
 A named railway location in a **SegmentProfile**, identified by a country code and a primary location code. The code is unique within its **SegmentProfile**. A place that the **Journey** passes more than once has one TAF_TAP_Location in each **SegmentProfile** that passes it, and these are separate elements with the same code.
 _Avoid_: Station, operating point, shared location
