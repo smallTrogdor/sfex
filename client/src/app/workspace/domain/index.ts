@@ -70,12 +70,15 @@ export { journeyFileIdentity } from './journey-file-identity';
 export {
   canSetTime,
   formatRowTime,
+  instantOf,
+  localTimeAt,
   parseTimeOfDay,
   readLocalTime,
+  readStatedTime,
   timeDifference,
-  writeTime,
   type LocalTime,
   type ServicePointTimes,
+  type StatedTime,
   type TimeField,
 } from './service-point-times';
 export { defaultTimeDate } from './default-time-date';

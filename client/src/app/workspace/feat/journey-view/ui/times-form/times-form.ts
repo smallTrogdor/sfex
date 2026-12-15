@@ -5,18 +5,19 @@ import { SbbDatepicker, SbbDatepickerToggle } from '@sbb-esta/lyne-angular/datep
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
 import {
   canSetTime,
+  instantOf,
+  localTimeAt,
   parseTimeOfDay,
   readLocalTime,
-  writeTime,
   type ServicePoint,
   type TimeField,
 } from '../../../../domain';
 import { browserTimeZone, injectMessages } from '../../../../util';
 
-/** A time the user set, as the UTC text for the file, or undefined to clear it. */
+/** A time the user set, as an instant, or undefined to clear it. */
 export interface TimeChange {
   readonly field: TimeField;
-  readonly value: string | undefined;
+  readonly instant: number | undefined;
 }
 
 /** The four times in the order of the Times tab. */
@@ -79,12 +80,12 @@ const FIELDS: readonly TimeField[] = ['plannedArrival', 'arrival', 'plannedDepar
     @let terms = m().terms.times;
     <p class="utc-note">{{ form.writtenInUtc }}</p>
     @for (field of fields; track field) {
-      @let utc = servicePoint().times[field];
+      @let time = servicePoint().times[field];
       @let locked = isLocked(field);
       <div class="time" role="group" [attr.aria-labelledby]="'time-term-' + field">
         <p class="caption">
           <span [id]="'time-term-' + field">{{ terms[field] }}</span>
-          <small class="utc">{{ utc }}</small>
+          <small class="utc">{{ time?.text }}</small>
         </p>
         <sbb-form-field size="s">
           <label [for]="'time-date-' + field">{{ form.date }}</label>
@@ -111,7 +112,7 @@ const FIELDS: readonly TimeField[] = ['plannedArrival', 'arrival', 'plannedDepar
         <sbb-mini-button
           icon-name="cross-small"
           [attr.aria-label]="form.clear(terms[field])"
-          [disabled]="locked || utc === undefined"
+          [disabled]="locked || time === undefined"
           (click)="clear(field)"
         />
         @if (locked) {
@@ -155,8 +156,8 @@ export class TimesForm {
 
   /** The time of day as `HH:mm:ss`. Text that is no date and time shows as the file holds it. */
   protected timeOfDay(field: TimeField): string {
-    const utc = this.servicePoint().times[field];
-    return readLocalTime(utc, this.timeZone)?.timeOfDay ?? utc ?? '';
+    const time = this.servicePoint().times[field];
+    return readLocalTime(time, this.timeZone)?.timeOfDay ?? time?.text ?? '';
   }
 
   /** A new date keeps the time of day. A time that had no date and time starts at midnight. */
@@ -167,13 +168,12 @@ export class TimesForm {
       target.valueAsDate = this.dates()[field];
       return;
     }
-    const date = [picked.getFullYear(), picked.getMonth() + 1, picked.getDate()]
-      .map((part, index) => String(part).padStart(index === 0 ? 4 : 2, '0'))
-      .join('-');
+    // The date input gives midnight of the picked date in the browser's time zone.
+    const { date } = localTimeAt(picked.getTime(), this.timeZone);
     const current = readLocalTime(this.servicePoint().times[field], this.timeZone);
     this.emit(
       field,
-      writeTime({ date, timeOfDay: current?.timeOfDay ?? '00:00:00' }, this.timeZone),
+      instantOf({ date, timeOfDay: current?.timeOfDay ?? '00:00:00' }, this.timeZone),
     );
   }
 
@@ -194,16 +194,19 @@ export class TimesForm {
     }
     const current = readLocalTime(this.servicePoint().times[field], this.timeZone);
     const date = current?.date ?? this.defaultDate();
-    this.emit(field, writeTime({ date, timeOfDay }, this.timeZone));
+    this.emit(field, instantOf({ date, timeOfDay }, this.timeZone));
   }
 
   protected clear(field: TimeField): void {
     this.emit(field, undefined);
   }
 
-  private emit(field: TimeField, value: string | undefined): void {
-    if (value !== this.servicePoint().times[field]) {
-      this.timeChange.emit({ field, value });
+  /** Emits only a change. A file value that is no date and time counts as changed by any edit. */
+  private emit(field: TimeField, instant: number | undefined): void {
+    const current = this.servicePoint().times[field];
+    const unchanged = instant === undefined ? current === undefined : current?.instant === instant;
+    if (!unchanged) {
+      this.timeChange.emit({ field, instant });
     }
   }
 }

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import timesJourneyProfile from './fixtures/SFERA_JP_TIMES.xml' with { loader: 'text' };
 import longSegment from './fixtures/SFERA_SP_LONG.xml' with { loader: 'text' };
 import shortSegment from './fixtures/SFERA_SP_SHORT.xml' with { loader: 'text' };
-import type { ServicePoint } from '../domain';
+import type { ServicePoint, StatedTime } from '../domain';
 import { WorkspaceStore } from './workspace-store';
 
 const JP = new File([timesJourneyProfile], 'SFERA_JP_TIMES.xml');
@@ -14,6 +14,11 @@ const BACHTAL = 'tp:SP_LONG/Bachtal';
 const GLEISDREIECK = 'tp:SP_LONG/Gleisdreieck';
 const BACHTAL_SHORT = 'tp:SP_SHORT/Bachtal';
 const CHILCHBERG = 'tp:SP_SHORT/Chilchberg';
+
+/** A time of the file that is a date and time, as the store projects it. */
+function utc(text: string): StatedTime {
+  return { text, instant: Date.parse(text) };
+}
 
 describe('WorkspaceStore times and Stop types', () => {
   let store: WorkspaceStore;
@@ -54,17 +59,17 @@ describe('WorkspaceStore times and Stop types', () => {
   describe('reading', () => {
     it('reads the four times of each Service Point as the file holds them', () => {
       expect(servicePoint(ALPWIL).times).toEqual({
-        departure: '2026-12-03T08:01:00Z',
-        plannedDeparture: '2026-12-03T08:00:00Z',
+        departure: utc('2026-12-03T08:01:00Z'),
+        plannedDeparture: utc('2026-12-03T08:00:00Z'),
       });
       expect(servicePoint(BACHTAL).times).toEqual({
-        arrival: '2026-12-03T08:30:02Z',
-        plannedArrival: '2026-12-03T08:30:00Z',
+        arrival: utc('2026-12-03T08:30:02Z'),
+        plannedArrival: utc('2026-12-03T08:30:00Z'),
       });
       expect(servicePoint(GLEISDREIECK).times).toEqual({
-        plannedArrival: '2026-12-03T08:40:00Z',
+        plannedArrival: utc('2026-12-03T08:40:00Z'),
       });
-      expect(servicePoint(BACHTAL_SHORT).times).toEqual({ arrival: 'at noon' });
+      expect(servicePoint(BACHTAL_SHORT).times).toEqual({ arrival: { text: 'at noon' } });
     });
 
     it('reads the first StopType as the Stop type, with whether it is mandatory and planned', () => {
@@ -80,11 +85,11 @@ describe('WorkspaceStore times and Stop types', () => {
 
   describe('editing the arrival', () => {
     it('sets an Arrival time and leaves the Planned arrival time alone', () => {
-      store.setTime(BACHTAL, 'arrival', '2026-12-03T08:31:00Z');
+      store.setTime(BACHTAL, 'arrival', Date.parse('2026-12-03T08:31:00Z'));
 
       expect(servicePoint(BACHTAL).times).toEqual({
-        arrival: '2026-12-03T08:31:00Z',
-        plannedArrival: '2026-12-03T08:30:00Z',
+        arrival: utc('2026-12-03T08:31:00Z'),
+        plannedArrival: utc('2026-12-03T08:30:00Z'),
       });
       expect(constraint('SP_LONG', 'Bachtal')).toContain(
         'TP_latestArrivalTime="2026-12-03T08:31:00Z" TP_PlannedLatestArrivalTime="2026-12-03T08:30:00Z"',
@@ -92,35 +97,35 @@ describe('WorkspaceStore times and Stop types', () => {
     });
 
     it('adds a Planned arrival time to a Service Point without one', () => {
-      store.setTime(CHILCHBERG, 'plannedArrival', '2026-12-03T08:59:00Z');
+      store.setTime(CHILCHBERG, 'plannedArrival', Date.parse('2026-12-03T08:59:00Z'));
 
       expect(servicePoint(CHILCHBERG).times).toEqual({
-        arrival: '2026-12-03T09:00:00Z',
-        plannedArrival: '2026-12-03T08:59:00Z',
+        arrival: utc('2026-12-03T09:00:00Z'),
+        plannedArrival: utc('2026-12-03T08:59:00Z'),
       });
     });
 
     it('clears a time by removing its attribute', () => {
       store.setTime(BACHTAL, 'plannedArrival', undefined);
 
-      expect(servicePoint(BACHTAL).times).toEqual({ arrival: '2026-12-03T08:30:02Z' });
+      expect(servicePoint(BACHTAL).times).toEqual({ arrival: utc('2026-12-03T08:30:02Z') });
       expect(constraint('SP_LONG', 'Bachtal')).not.toContain('TP_PlannedLatestArrivalTime');
     });
 
     it('sets a time on a pass and on a skip too', () => {
-      store.setTime(BACHTAL_SHORT, 'arrival', '2026-12-03T08:50:00Z');
+      store.setTime(BACHTAL_SHORT, 'arrival', Date.parse('2026-12-03T08:50:00Z'));
 
-      expect(servicePoint(BACHTAL_SHORT).times).toEqual({ arrival: '2026-12-03T08:50:00Z' });
+      expect(servicePoint(BACHTAL_SHORT).times).toEqual({ arrival: utc('2026-12-03T08:50:00Z') });
     });
   });
 
   describe('editing the departure', () => {
     it('changes a Departure time and leaves the Planned departure time alone', () => {
-      store.setTime(ALPWIL, 'departure', '2026-12-03T08:02:30Z');
+      store.setTime(ALPWIL, 'departure', Date.parse('2026-12-03T08:02:30Z'));
 
       expect(servicePoint(ALPWIL).times).toEqual({
-        departure: '2026-12-03T08:02:30Z',
-        plannedDeparture: '2026-12-03T08:00:00Z',
+        departure: utc('2026-12-03T08:02:30Z'),
+        plannedDeparture: utc('2026-12-03T08:00:00Z'),
       });
       expect(constraint('SP_LONG', 'Alpwil')).toContain(
         '<StoppingPointDepartureDetails departureTime="2026-12-03T08:02:30Z" plannedDepartureTime="2026-12-03T08:00:00Z" leaveASAP="true"/>',
@@ -128,16 +133,16 @@ describe('WorkspaceStore times and Stop types', () => {
     });
 
     it('creates StoppingPointDepartureDetails before TimingPointConstraints_NSPs', () => {
-      store.setTime(CHILCHBERG, 'departure', '2026-12-03T09:02:00Z');
+      store.setTime(CHILCHBERG, 'departure', Date.parse('2026-12-03T09:02:00Z'));
 
-      expect(servicePoint(CHILCHBERG).times.departure).toBe('2026-12-03T09:02:00Z');
+      expect(servicePoint(CHILCHBERG).times.departure).toEqual(utc('2026-12-03T09:02:00Z'));
       expect(constraint('SP_SHORT', 'Chilchberg')).toMatch(
         /<\/TimingPointReference>\s*<StoppingPointDepartureDetails departureTime="2026-12-03T09:02:00Z"\/>\s*<TimingPointConstraints_NSPs>/,
       );
     });
 
     it('creates StoppingPointDepartureDetails after StoppingPointInformation', () => {
-      store.setTime(GLEISDREIECK, 'departure', '2026-12-03T08:42:00Z');
+      store.setTime(GLEISDREIECK, 'departure', Date.parse('2026-12-03T08:42:00Z'));
 
       expect(constraint('SP_LONG', 'Gleisdreieck')).toMatch(
         /<\/StoppingPointInformation>\s*<StoppingPointDepartureDetails departureTime="2026-12-03T08:42:00Z"\/>\s*<\/TimingPointConstraints>/,
@@ -154,13 +159,13 @@ describe('WorkspaceStore times and Stop types', () => {
     it('clears the Planned departure time on its own', () => {
       store.setTime(ALPWIL, 'plannedDeparture', undefined);
 
-      expect(servicePoint(ALPWIL).times).toEqual({ departure: '2026-12-03T08:01:00Z' });
+      expect(servicePoint(ALPWIL).times).toEqual({ departure: utc('2026-12-03T08:01:00Z') });
     });
 
     it('sets no Planned departure time while the Service Point has no Departure time', () => {
       const before = journeyProfile();
 
-      store.setTime(CHILCHBERG, 'plannedDeparture', '2026-12-03T09:01:00Z');
+      store.setTime(CHILCHBERG, 'plannedDeparture', Date.parse('2026-12-03T09:01:00Z'));
 
       expect(journeyProfile()).toBe(before);
       expect(servicePoint(CHILCHBERG).times.plannedDeparture).toBeUndefined();
@@ -169,7 +174,7 @@ describe('WorkspaceStore times and Stop types', () => {
 
   describe('editing the Stop type', () => {
     it('adds a commercial stop, with StoppingPointInformation before the departure and the NSPs', () => {
-      store.setTime(CHILCHBERG, 'departure', '2026-12-03T09:02:00Z');
+      store.setTime(CHILCHBERG, 'departure', Date.parse('2026-12-03T09:02:00Z'));
 
       store.addStopType(CHILCHBERG);
 
@@ -247,8 +252,8 @@ describe('WorkspaceStore times and Stop types', () => {
 
       expect(servicePoint(ALPWIL).stopType).toBeUndefined();
       expect(servicePoint(ALPWIL).times).toEqual({
-        departure: '2026-12-03T08:01:00Z',
-        plannedDeparture: '2026-12-03T08:00:00Z',
+        departure: utc('2026-12-03T08:01:00Z'),
+        plannedDeparture: utc('2026-12-03T08:00:00Z'),
       });
       expect(constraint('SP_LONG', 'Alpwil')).not.toContain('StopType');
       expect(constraint('SP_LONG', 'Alpwil')).not.toContain('StoppingPointInformation');
@@ -287,7 +292,7 @@ describe('WorkspaceStore times and Stop types', () => {
     });
 
     it('leaves the mark alone at an edit that adds, removes or moves no Service Point', () => {
-      store.setTime(CHILCHBERG, 'arrival', '2026-12-03T09:01:00Z');
+      store.setTime(CHILCHBERG, 'arrival', Date.parse('2026-12-03T09:01:00Z'));
       store.setServicePointName(ALPWIL, 'Alpwil Nord');
 
       expect(marks()).toEqual([undefined, undefined, 'End_of_Journey', 'None', undefined]);

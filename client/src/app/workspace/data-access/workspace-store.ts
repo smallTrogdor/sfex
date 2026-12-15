@@ -351,11 +351,11 @@ export class WorkspaceStore {
   }
 
   /**
-   * Sets one of the four times of the Service Point to the UTC text, or clears it when undefined.
-   * No other time changes.
+   * Sets one of the four times of the Service Point to the instant, in milliseconds since 1970 UTC,
+   * or clears it when undefined. No other time changes.
    */
-  setTime(key: string, field: TimeField, value: string | undefined): void {
-    this.editServicePoint(key, (entry) => setTime(entry.nodes.constraint, field, value));
+  setTime(key: string, field: TimeField, instant: number | undefined): void {
+    this.editServicePoint(key, (entry) => setTime(entry.nodes.constraint, field, instant));
   }
 
   /**

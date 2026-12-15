@@ -1,9 +1,14 @@
 import { defaultTimeDate } from './default-time-date';
 import type { JourneyPoint, ServicePoint } from './journey-points';
-import type { ServicePointTimes } from './service-point-times';
+import type { ServicePointTimes, StatedTime } from './service-point-times';
 
 /** The tests fix the time zone, so that they pass on any machine. Zurich is UTC+1 in winter. */
 const ZURICH = 'Europe/Zurich';
+
+/** A time of the file that is a date and time. */
+function utc(text: string): StatedTime {
+  return { text, instant: Date.parse(text) };
+}
 
 function servicePoint(key: string, times: ServicePointTimes): ServicePoint {
   return {
@@ -34,8 +39,11 @@ const signal: JourneyPoint = {
 describe('defaultTimeDate', () => {
   // 23:30 UTC on 3 December is already 4 December in Zurich.
   const points: JourneyPoint[] = [
-    servicePoint('A', { plannedArrival: '2026-12-02T08:00:00Z' }),
-    servicePoint('B', { arrival: '2026-12-03T09:00:00Z', departure: '2026-12-03T23:30:00Z' }),
+    servicePoint('A', { plannedArrival: utc('2026-12-02T08:00:00Z') }),
+    servicePoint('B', {
+      arrival: utc('2026-12-03T09:00:00Z'),
+      departure: utc('2026-12-03T23:30:00Z'),
+    }),
     servicePoint('C', {}),
     signal,
     servicePoint('D', {}),

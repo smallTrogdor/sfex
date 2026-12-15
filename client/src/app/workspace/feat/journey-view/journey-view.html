@@ -279,7 +279,7 @@
                   <app-times-form
                     [servicePoint]="servicePoint"
                     [defaultDate]="defaultTimeDate()"
-                    (timeChange)="store.setTime(servicePoint.key, $event.field, $event.value)"
+                    (timeChange)="store.setTime(servicePoint.key, $event.field, $event.instant)"
                   />
                 }
               }

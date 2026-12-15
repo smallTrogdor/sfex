@@ -22,8 +22,8 @@ import {
 import { WorkspaceStore, type DeletePreview } from '../../data-access';
 import {
   defaultTimeDate,
+  localTimeAt,
   matchesSearch,
-  readLocalTime,
   timingPointIdOccurrences,
   type JourneyPoint,
   type JourneyPointDraft,
@@ -197,8 +197,7 @@ export class JourneyView {
     const timeZone = browserTimeZone();
     return (
       (servicePoint && defaultTimeDate(this.journeyPoints(), servicePoint.key, timeZone)) ??
-      readLocalTime(new Date().toISOString(), timeZone)?.date ??
-      ''
+      localTimeAt(Date.now(), timeZone).date
     );
   });
   /** How often the TP_ID of the selected Service Point occurs in the Journey. */

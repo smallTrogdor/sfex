@@ -15,6 +15,7 @@ import type {
   JourneyPoint,
   ServicePoint,
   Signal,
+  StatedTime,
 } from '../domain';
 import type { AddResult } from './journey-add';
 import type { LintResult } from './review';
@@ -34,6 +35,11 @@ const MESSAGE = new File([unsupportedRoot], 'unsupported-root.xml');
  * JourneyProfile constrains the TimingPoint Ghost, which SP_LONG does not have, and references
  * SP_MISSING.
  */
+/** A time of the file that is a date and time, as the store projects it. */
+function utc(text: string): StatedTime {
+  return { text, instant: Date.parse(text) };
+}
+
 const FIXTURE_RULE_IDS = ['timing-point-constraints-match', 'segment-profile-reference-match'];
 
 describe('WorkspaceStore', () => {
@@ -112,7 +118,7 @@ describe('WorkspaceStore', () => {
           countryCode: 'CH',
           primaryLocationCode: '00001',
           stopSkipPass: 'Stopping_Point',
-          times: { arrival: '2026-12-03T08:00:00Z', departure: '2026-12-03T08:01:00Z' },
+          times: { arrival: utc('2026-12-03T08:00:00Z'), departure: utc('2026-12-03T08:01:00Z') },
         },
         {
           kind: 'signal',
