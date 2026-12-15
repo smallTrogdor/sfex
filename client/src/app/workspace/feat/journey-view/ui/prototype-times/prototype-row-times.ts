@@ -1,7 +1,8 @@
-// PROTOTYPE (#142): the times of a Service Point in its Row, in three variants. Throwaway.
+// PROTOTYPE (#142): the times of a Service Point in its Row, in three variants. Every variant
+// stacks the arrival on top of the departure. Throwaway.
 import { Component, computed, input } from '@angular/core';
 import { prototypeVariant } from '../../../../../shared/util';
-import { activityLabel, delta, formatTime, type ServicePoint } from '../../../../domain';
+import { delta, formatTime, type ServicePoint } from '../../../../domain';
 
 /** What the Journey view knows about the date of a Row. */
 export interface TimeContext {
@@ -19,84 +20,65 @@ export interface TimeContext {
     :host {
       display: block;
       font-variant-numeric: tabular-nums;
-      line-height: 1.2;
+      line-height: 1.25rem;
       white-space: nowrap;
     }
     .dim {
       font-weight: 300;
       color: color-mix(in srgb, var(--sbb-color-4) 75%, var(--sbb-background-color-1));
     }
-    // A: arrival and departure on one line, the planned time before each when it differs.
-    .a {
+    // The first line is the arrival and the second the departure, also when one is missing.
+    .stack {
       display: grid;
-      grid-template-columns: 4rem 5rem 4rem 5rem;
-      column-gap: 0.25rem;
-      align-items: baseline;
-      width: 18.75rem;
+      grid-template-rows: 1.25rem 1.25rem;
+      justify-content: end;
+      column-gap: 0.5rem;
       font-size: 1rem;
       text-align: end;
     }
-    .a .departure {
+    .departure {
       font-weight: bold;
+    }
+    // A: the planned time beside the time, only when it differs.
+    .a {
+      grid-template-columns: 4rem 5rem;
     }
     .a .planned {
       font-size: 0.8125rem;
     }
-    // B: one column per time, under a header.
+    // B: a planned column and a time column under a header, the planned time always shown.
     .b {
-      display: grid;
-      grid-template-columns: repeat(4, 5.5rem);
-      width: 22rem;
-      font-size: 1rem;
-      text-align: end;
+      grid-template-columns: 5.5rem 5.5rem;
+      column-gap: 0;
     }
     .b .differs {
-      font-weight: bold;
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
     }
-    .b sup {
-      font-size: 0.6875rem;
-      color: var(--sbb-color-4);
-    }
-    // C: one line, minutes large, seconds small, and how far the time is from the planned one.
+    // C: no planned time, small seconds, and how far the time is from the planned one.
     .c {
-      display: flex;
-      flex-direction: column;
-      align-items: end;
-      font-size: 1.0625rem;
-    }
-    .c .top {
-      font-size: 0.75rem;
-    }
-    .c .line {
-      display: flex;
-      align-items: baseline;
-      gap: 0.75rem;
+      grid-template-columns: 5rem 3.25rem;
+      column-gap: 0.25rem;
     }
     .c small {
       font-size: 0.75rem;
-    }
-    .c .label {
-      padding-inline-end: 0.25rem;
-      font-size: 0.6875rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      font-weight: 300;
     }
     .c .delta {
-      margin-inline-start: 0.25rem;
+      justify-self: start;
+      align-self: center;
       padding: 0 0.25rem;
       border-radius: 0.25rem;
       background: var(--sbb-background-color-4);
       font-size: 0.75rem;
-    }
-    .c .departure {
-      font-weight: bold;
+      line-height: 1rem;
     }
   `,
   template: `
     @let t = servicePoint().times;
     @switch (variant()) {
       @case ('A') {
-        <div class="a">
+        <div class="stack a">
           <span class="planned dim">{{ plannedBeside(t.arrival, t.plannedArrival) }}</span>
           <span>{{ time(t.arrival) }}</span>
           <span class="planned dim">{{ plannedBeside(t.departure, t.plannedDeparture) }}</span>
@@ -104,31 +86,23 @@ export interface TimeContext {
         </div>
       }
       @case ('B') {
-        <div class="b">
+        <div class="stack b">
           <span class="dim">{{ time(t.plannedArrival) }}</span>
           <span [class.differs]="differs(t.arrival, t.plannedArrival)">{{ time(t.arrival) }}</span>
           <span class="dim">{{ time(t.plannedDeparture) }}</span>
-          <span [class.differs]="differs(t.departure, t.plannedDeparture)">
-            {{ time(t.departure) }}
-          </span>
+          <span class="departure" [class.differs]="differs(t.departure, t.plannedDeparture)">{{
+            time(t.departure)
+          }}</span>
         </div>
       }
       @default {
-        <div class="c">
-          <span class="top dim">
-            {{ stopTypeText() }}
-          </span>
-          <span class="line">
-            @for (part of single(); track part.label) {
-              <span [class.departure]="part.departure">
-                <span class="label dim">{{ part.label }}</span
-                >{{ part.minutes }}<small class="dim">{{ part.seconds }}</small>
-                @if (part.delta) {
-                  <span class="delta">{{ part.delta }}</span>
-                }
-              </span>
-            }
-          </span>
+        <div class="stack c">
+          @for (part of single(); track part.departure) {
+            <span [class.departure]="part.departure" [class.dim]="part.plannedOnly"
+              >{{ part.minutes }}<small>{{ part.seconds }}</small></span
+            >
+            <span [class.delta]="part.delta">{{ part.delta }}</span>
+          }
         </div>
       }
     }
@@ -140,35 +114,22 @@ export class PrototypeRowTimes {
 
   protected readonly variant = prototypeVariant;
 
-  protected readonly stopTypeText = computed(() => {
-    const stopType = this.servicePoint().stopType;
-    if (!stopType) {
-      return '';
-    }
-    const optional = stopType.mandatoryStop === false ? ' · optional' : '';
-    return `${activityLabel(stopType.activity) ?? stopType.activity}${optional}`;
-  });
-
-  /** C shows the plain time, or the planned one when the file has no plain time. */
+  /** C shows the time, or in grey the planned one when the file has no time. */
   protected readonly single = computed(() => {
     const t = this.servicePoint().times;
     const pairs = [
-      { label: 'arr', plain: t.arrival, planned: t.plannedArrival },
-      { label: 'dep', plain: t.departure, planned: t.plannedDeparture },
+      { departure: false, plain: t.arrival, planned: t.plannedArrival },
+      { departure: true, plain: t.departure, planned: t.plannedDeparture },
     ];
-    return pairs.flatMap(({ label, plain, planned }) => {
+    return pairs.map(({ departure, plain, planned }) => {
       const shown = plain ?? planned;
-      return shown
-        ? [
-            {
-              label: plain ? label : `${label} planned`,
-              departure: label === 'dep',
-              minutes: formatTime(shown, false),
-              seconds: `:${formatTime(shown).slice(-2)}`,
-              delta: delta(plain, planned),
-            },
-          ]
-        : [];
+      return {
+        departure,
+        plannedOnly: !plain && !!planned,
+        minutes: shown ? formatTime(shown, false) : '',
+        seconds: shown ? `:${formatTime(shown).slice(-2)}` : '',
+        delta: delta(plain, planned),
+      };
     });
   });
 
@@ -180,7 +141,7 @@ export class PrototypeRowTimes {
     return !!plain && !!planned && plain !== planned;
   }
 
-  /** A shows the planned time only when it says something the plain time does not. */
+  /** A shows the planned time only when it says something the time does not. */
   protected plannedBeside(plain: string | undefined, planned: string | undefined): string {
     return planned && planned !== plain ? formatTime(planned) : '';
   }

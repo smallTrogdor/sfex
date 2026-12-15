@@ -61,9 +61,9 @@ export class WorkspacePage {
   protected readonly prototype =
     new URLSearchParams(window.location.search).get('prototype') === 'times';
   protected readonly variants = [
-    { key: 'A', name: 'one line, planned only when it differs, edit in a sidebar tab' },
-    { key: 'B', name: 'four columns, edit under the Row' },
-    { key: 'C', name: 'one line with the difference, edit in one sidebar form' },
+    { key: 'A', name: 'planned beside the time when it differs, edit in a sidebar tab' },
+    { key: 'B', name: 'planned column under a header, edit under the Row' },
+    { key: 'C', name: 'difference chip and small seconds, edit in one sidebar form' },
   ];
   private readonly store = inject(WorkspaceStore);
 

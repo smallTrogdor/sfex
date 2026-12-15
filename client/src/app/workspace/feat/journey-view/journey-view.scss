@@ -307,7 +307,7 @@ li[id] ~ .without-rows:has(~ li[id]) {
   top: -1rem;
   z-index: 2;
   display: grid;
-  grid-template-columns: 4.75rem repeat(4, 5.5rem);
+  grid-template-columns: 4.75rem repeat(2, 5.5rem);
   column-gap: 0;
   padding: 0.5rem 0.25rem 0.25rem;
 
