@@ -16,6 +16,7 @@ const ALPWIL: ServicePoint = {
   countryCode: 'CH',
   primaryLocationCode: '10001',
   stopSkipPass: 'Stopping_Point',
+  times: {},
 };
 
 const SIGNAL: Signal = {

@@ -12,6 +12,7 @@ function servicePoint(segmentProfileId: string, timingPointId: string): ServiceP
     kilometreReferences: [],
     timingPointId,
     tafTapLocationFound: true,
+    times: {},
   };
 }
 

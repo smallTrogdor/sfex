@@ -919,7 +919,9 @@ describe('WorkspacePage', () => {
       expect(store.journeyPoints().map((point) => point.location)).toEqual([0, 200, 400]);
       expect(store.journeyPoints()[1]).toMatchObject({ kind: 'signal', signalName: 'P9' });
       expect(page.querySelector('li.ghost')).toBeNull();
-      expect(page.querySelector('sbb-sidebar-title')?.textContent).toBe('Signal: P9');
+      // The title is the Signal name in bold, and the kind below it.
+      const title = page.querySelectorAll('sbb-sidebar-title app-journey-point-title span');
+      expect(Array.from(title, (span) => span.textContent)).toEqual(['P9', 'Signal']);
     });
 
     it('offers no delete while a ghost row is being placed', async () => {
@@ -955,6 +957,72 @@ describe('WorkspacePage', () => {
 
       expect(texts(page.querySelector('app-journey-row .selected')!)).toContain('P9');
       expect(foundBlinks(animate)).toBe(0);
+    });
+  });
+
+  describe('the settings of the Journey view', () => {
+    beforeEach(async () => {
+      const store = fixture.debugElement.injector.get(WorkspaceStore);
+      // Alpwil arrives 30 seconds after its Planned arrival time.
+      const timed = JOURNEY_PROFILE.replace(
+        '<TimingPointConstraints TP_StopSkipPass="Stopping_Point">',
+        '<TimingPointConstraints TP_StopSkipPass="Stopping_Point" ' +
+          'TP_latestArrivalTime="2026-12-04T10:00:30Z" TP_PlannedLatestArrivalTime="2026-12-04T10:00:00Z">',
+      );
+      await store.stageUpload([
+        new File([timed], 'SFERA_JP.xml'),
+        new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
+      ]);
+      await store.confirmUpload();
+      await fixture.whenStable();
+      await open('Journey view');
+    });
+
+    function differences(): string[] {
+      return Array.from(page.querySelectorAll('app-journey-row .difference'), (chip) =>
+        chip.textContent!.trim(),
+      );
+    }
+
+    /** The toggle check of the settings menu. */
+    function differencesSetting(): HTMLElement & { checked: boolean } {
+      const toggle = Array.from(
+        page.querySelectorAll<HTMLElement & { checked: boolean }>('sbb-menu sbb-toggle-check'),
+      ).find((element) => element.textContent?.trim() === 'Display Planned Time Deviations');
+      if (!toggle) {
+        throw new Error('No setting for the differences from planned times');
+      }
+      return toggle;
+    }
+
+    it('shows the differences from planned times at first', () => {
+      expect(differences()).toEqual(['+0:30']);
+      expect(differencesSetting().checked).toBe(true);
+    });
+
+    it('hides and shows the differences with the setting beside the Add button', async () => {
+      const settings = page.querySelector<HTMLElement>(
+        '[aria-label="Settings of the Journey view"]',
+      );
+      const buttons = Array.from(page.querySelectorAll('.toolbar sbb-secondary-button'));
+      expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Add', '']);
+      expect(buttons[1]).toBe(settings);
+
+      settings!.click();
+      differencesSetting().click();
+      await fixture.whenStable();
+
+      expect(differences()).toEqual([]);
+      expect(differencesSetting().checked).toBe(false);
+      // The time stays. Its hour depends on the time zone of the browser.
+      expect(page.querySelector('app-journey-row .time')?.textContent?.trim()).toMatch(
+        /^\d\d:00:3$/,
+      );
+
+      differencesSetting().click();
+      await fixture.whenStable();
+
+      expect(differences()).toEqual(['+0:30']);
     });
   });
 

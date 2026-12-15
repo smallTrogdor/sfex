@@ -22,7 +22,6 @@
 .search {
   flex: 1 1 30rem;
 }
-
 // The count takes a row of its own, under the Add button.
 .count {
   flex-basis: 100%;
@@ -169,20 +168,20 @@ sbb-sidebar {
 }
 
 // The Journey pearl chain has no break at a placeholder between two Rows. The line sits where a
-// Row has it, after the Kilometre column, and the text of such a placeholder starts where the main
-// text of a Row starts.
+// Row has it, after the Kilometre column and the times column, and the text of such a placeholder
+// starts where the main text of a Row starts.
 .without-rows > .journey-pearl-chain {
   display: none;
   position: absolute;
   inset-block: 0;
-  left: calc(4rem + 0.75rem + 1.5rem - 1px);
+  left: calc(4rem + 8.5rem + 2 * 0.75rem + 1.5rem - 1px);
   width: 2px;
   background: var(--sbb-color-1);
 }
 
 // Only the Rows have an id.
 li[id] ~ .without-rows:has(~ li[id]) {
-  padding-inline-start: calc(4rem + 3rem + 2 * 0.75rem);
+  padding-inline-start: calc(4rem + 8.5rem + 3rem + 3 * 0.75rem);
 
   > .journey-pearl-chain {
     display: block;

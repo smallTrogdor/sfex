@@ -15,6 +15,7 @@ import type {
   JourneyPoint,
   ServicePoint,
   Signal,
+  StatedTime,
 } from '../domain';
 import type { AddResult } from './journey-add';
 import type { LintResult } from './review';
@@ -34,6 +35,11 @@ const MESSAGE = new File([unsupportedRoot], 'unsupported-root.xml');
  * JourneyProfile constrains the TimingPoint Ghost, which SP_LONG does not have, and references
  * SP_MISSING.
  */
+/** A time of the file that is a date and time, as the store projects it. */
+function utc(text: string): StatedTime {
+  return { text, instant: Date.parse(text) };
+}
+
 const FIXTURE_RULE_IDS = ['timing-point-constraints-match', 'segment-profile-reference-match'];
 
 describe('WorkspaceStore', () => {
@@ -112,6 +118,7 @@ describe('WorkspaceStore', () => {
           countryCode: 'CH',
           primaryLocationCode: '00001',
           stopSkipPass: 'Stopping_Point',
+          times: { arrival: utc('2026-12-03T08:00:00Z'), departure: utc('2026-12-03T08:01:00Z') },
         },
         {
           kind: 'signal',
@@ -139,6 +146,7 @@ describe('WorkspaceStore', () => {
           countryCode: 'CH',
           primaryLocationCode: '00002',
           stopSkipPass: 'Passing_Point',
+          times: {},
         },
         {
           kind: 'signal',
@@ -188,6 +196,7 @@ describe('WorkspaceStore', () => {
           countryCode: 'CH',
           primaryLocationCode: '00002',
           stopSkipPass: 'Skipped_Stopping_Point',
+          times: {},
         },
         {
           kind: 'servicePoint',
@@ -204,6 +213,7 @@ describe('WorkspaceStore', () => {
           countryCode: 'CH',
           primaryLocationCode: '00099',
           stopSkipPass: 'Stopping_Point',
+          times: {},
         },
       ]);
     });
@@ -1974,7 +1984,8 @@ describe('WorkspaceStore', () => {
       expect(await exported('JP.xml')).toContain(
         [
           '    <SegmentProfileReference SP_ID="SP_EMPTY" SP_VersionMajor="1" SP_VersionMinor="0">',
-          '        <TimingPointConstraints TP_StopSkipPass="Passing_Point">',
+          // The only Service Point is the last one of the Journey.
+          '        <TimingPointConstraints TP_StopSkipPass="Passing_Point" TP_Information="End_of_Journey">',
         ].join('\n'),
       );
     });
@@ -2501,7 +2512,8 @@ describe('WorkspaceStore', () => {
           '            <IM_ID>1285</IM_ID>',
           '        </SP_Zone>',
           '',
-          '        <TimingPointConstraints TP_StopSkipPass="Stopping_Point">',
+          // Chilchberg is the last Service Point of the Journey.
+          '        <TimingPointConstraints TP_StopSkipPass="Stopping_Point" TP_Information="End_of_Journey">',
           '            <TimingPointReference>',
           '                <TP_ID_Reference TP_ID="Chilchberg"/>',
         ].join('\n'),

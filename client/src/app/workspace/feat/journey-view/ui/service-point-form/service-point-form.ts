@@ -1,27 +1,14 @@
 import { Component, computed, input, linkedSignal, output } from '@angular/core';
 import { SbbError, SbbFormField, SbbHint } from '@sbb-esta/lyne-angular/form-field';
-import { SbbRadioButton } from '@sbb-esta/lyne-angular/radio-button';
-import { SbbRadioButtonGroup } from '@sbb-esta/lyne-angular/radio-button-group';
-import {
-  isLocation,
-  STOP_SKIP_PASS,
-  type LocationCode,
-  type ServicePoint,
-  type StopSkipPass,
-} from '../../../../domain';
+import { isLocation, type LocationCode, type ServicePoint } from '../../../../domain';
 import { injectMessages } from '../../../../util';
 import { KilometreReferences } from '../kilometre-references';
 
-/** The fields of a Service Point. Each field emits on every change. */
+/**
+ * The Basic tab of a Service Point: its identity and where it is. Each field emits on every change.
+ */
 @Component({
-  imports: [
-    KilometreReferences,
-    SbbError,
-    SbbFormField,
-    SbbHint,
-    SbbRadioButton,
-    SbbRadioButtonGroup,
-  ],
+  imports: [KilometreReferences, SbbError, SbbFormField, SbbHint],
   selector: 'app-service-point-form',
   styles: `
     :host {
@@ -104,17 +91,6 @@ import { KilometreReferences } from '../kilometre-references';
         }
       </sbb-form-field>
     </div>
-    <sbb-radio-button-group
-      orientation="horizontal"
-      size="s"
-      [attr.aria-label]="m().journeyPointForm.stopSkipPass"
-      [value]="sp.stopSkipPass ?? null"
-      (change)="stopSkipPassChange.emit(value($event))"
-    >
-      @for (option of stopSkipPass; track option) {
-        <sbb-radio-button [value]="option">{{ m().terms.stopSkipPass[option] }}</sbb-radio-button>
-      }
-    </sbb-radio-button-group>
     <app-kilometre-references
       inputId="service-point-kilometres"
       [values]="sp.kilometreReferences"
@@ -151,12 +127,10 @@ export class ServicePointForm {
   readonly nameChange = output<string>();
   readonly abbreviationChange = output<string>();
   readonly locationCodeChange = output<LocationCode>();
-  readonly stopSkipPassChange = output<StopSkipPass>();
   readonly locationChange = output<number>();
   readonly kilometreReferencesChange = output<readonly number[]>();
 
   protected readonly m = injectMessages();
-  protected readonly stopSkipPass = STOP_SKIP_PASS;
 
   /**
    * The values when this Service Point was selected. The text fields bind to these, not to the

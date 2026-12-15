@@ -1,6 +1,7 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { importSourceFile } from 'sfex-lint';
 import {
+  canHaveStopType,
   completeTimingPointId,
   sortUploadPreview,
   type JourneyPointDraft,
@@ -9,6 +10,8 @@ import {
   type MoveRefusal,
   type NewJourneyFiles,
   type StopSkipPass,
+  type StopType,
+  type TimeField,
   type TimingPointIdRefusal,
 } from '../domain';
 import {
@@ -39,7 +42,10 @@ import {
   type ServicePointEntry,
   type SignalEntry,
 } from './journey-edits';
+import { keepEndOfJourney, servicePointOrder } from './journey-end';
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
+import { addStopType, removeStopType, setStopType } from './journey-stop-type';
+import { setTime } from './journey-times';
 import { moveJourneyPoint } from './journey-move';
 import {
   addToJourney,
@@ -197,13 +203,10 @@ export class WorkspaceStore {
 
   /** Adds the draft at the gap above JourneyPoint `gap`. A refused add changes nothing. */
   addJourneyPoint(draft: JourneyPointDraft, gap: number): AddResult {
-    const copies = this.copyDocuments();
-    const files = sortJourneyFiles(copies);
-    const result = addJourneyPoint(draft, files, indexJourney(files), gap, secureRandom);
-    if (result.ok) {
-      this.commitEdit(copies);
-    }
-    return result;
+    return this.applyChange(
+      (files, entries) => addJourneyPoint(draft, files, entries, gap, secureRandom),
+      (result) => result.ok,
+    );
   }
 
   /**
@@ -310,9 +313,43 @@ export class WorkspaceStore {
     this.editServicePoint(key, (entry) => setAbbreviation(entry, abbreviation));
   }
 
-  /** Sets stop, skip or pass on the JourneyProfile constraint of this Service Point. */
+  /**
+   * Sets stop, skip or pass on the JourneyProfile constraint of this Service Point. Only a stop has
+   * a Stop type, so a skip or a pass loses every `StopType` in the same edit. The times stay.
+   */
   setStopSkipPass(key: string, value: StopSkipPass): void {
-    this.editServicePoint(key, (entry) => setStopSkipPass(entry, value));
+    this.editServicePoint(key, (entry) => {
+      setStopSkipPass(entry, value);
+      if (!canHaveStopType(value)) {
+        removeStopType(entry.nodes.constraint, 'all');
+      }
+    });
+  }
+
+  /** Gives a stop without a Stop type a commercial stop. Does nothing on a skip or a pass. */
+  addStopType(key: string): void {
+    this.editServicePoint(key, (entry) => addStopType(entry.nodes.constraint));
+  }
+
+  /** Changes the Stop type of a stop. Does nothing on a Service Point without one. */
+  setStopType(key: string, stopType: StopType): void {
+    this.editServicePoint(key, (entry) => setStopType(entry.nodes.constraint, stopType));
+  }
+
+  /**
+   * Removes the Stop type, which is the first `StopType`. `StoppingPointInformation` goes with it
+   * once it holds nothing else.
+   */
+  removeStopType(key: string): void {
+    this.editServicePoint(key, (entry) => removeStopType(entry.nodes.constraint, 'first'));
+  }
+
+  /**
+   * Sets one of the four times of the Service Point to the instant, in milliseconds since 1970 UTC,
+   * or clears it when undefined. No other time changes.
+   */
+  setTime(key: string, field: TimeField, instant: number | undefined): void {
+    this.editServicePoint(key, (entry) => setTime(entry.nodes.constraint, field, instant));
   }
 
   /**
@@ -398,8 +435,8 @@ export class WorkspaceStore {
   }
 
   /**
-   * Runs an edit on copies of the documents and stores the copies, unless the edit returns a
-   * refusal. Earlier sets of documents never change. Does nothing when no JourneyPoint has the key.
+   * Runs an edit of the JourneyPoint with the key, unless the edit returns a refusal. Does nothing
+   * when no JourneyPoint has the key.
    */
   private edit<R>(
     key: string,
@@ -409,18 +446,34 @@ export class WorkspaceStore {
       entries: readonly IndexedJourneyPoint[],
     ) => R | undefined,
   ): R | undefined {
+    const outcome = this.applyChange(
+      (files, entries) => {
+        const entry = entries.find((candidate) => candidate.point.key === key);
+        return entry && { refusal: change(entry, files, entries) };
+      },
+      (result) => result !== undefined && result.refusal === undefined,
+    );
+    return outcome?.refusal;
+  }
+
+  /**
+   * Runs a change on copies of the documents. When `accepted` takes its result, the last Service
+   * Point keeps `End_of_Journey` and the copies are stored. Earlier sets of documents never change.
+   */
+  private applyChange<R>(
+    change: (files: JourneyFiles, entries: readonly IndexedJourneyPoint[]) => R,
+    accepted: (result: R) => boolean,
+  ): R {
     const copies = this.copyDocuments();
     const files = sortJourneyFiles(copies);
     const entries = indexJourney(files);
-    const entry = entries.find((candidate) => candidate.point.key === key);
-    if (!entry) {
-      return undefined;
-    }
-    const refusal = change(entry, files, entries);
-    if (refusal === undefined) {
+    const before = servicePointOrder(entries);
+    const result = change(files, entries);
+    if (accepted(result)) {
+      keepEndOfJourney(files, before);
       this.commitEdit(copies);
     }
-    return refusal;
+    return result;
   }
 
   /** Stores the edited documents, and lints them once no other edit follows within the delay. */
