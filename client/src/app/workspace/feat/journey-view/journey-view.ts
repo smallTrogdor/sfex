@@ -11,6 +11,7 @@ import {
 } from '@sbb-esta/lyne-angular/dialog';
 import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
 import { SbbIcon } from '@sbb-esta/lyne-angular/icon';
+import { SbbMenu, SbbMenuButton, SbbMenuTrigger } from '@sbb-esta/lyne-angular/menu';
 import { SbbOption, SbbOptionHint } from '@sbb-esta/lyne-angular/option';
 import {
   SbbSidebar,
@@ -101,6 +102,9 @@ type ServicePointTab = (typeof SIDEBAR_TABS)[number];
     SbbDialogTitle,
     SbbFormField,
     SbbIcon,
+    SbbMenu,
+    SbbMenuButton,
+    SbbMenuTrigger,
     SbbOption,
     SbbOptionHint,
     SbbSecondaryButton,
@@ -150,6 +154,8 @@ export class JourneyView {
 
   /** Whether the Segment view is on. It is off again after a reload. */
   protected readonly segmentView = signal(false);
+  /** Whether the Rows show the differences from planned times. They do again after a reload. */
+  protected readonly showTimeDifferences = signal(true);
 
   protected readonly pendingDelete = signal<PendingDelete | undefined>(undefined);
   /** The JourneyPoint the user deleted last. The polite live region announces it. */

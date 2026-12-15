@@ -232,6 +232,8 @@ export const en = {
     search: 'Search Service Points and Signals',
     searchPlaceholder: 'Name, abbreviation, location code, TP_ID or Signal name',
     add: 'Add',
+    settings: 'Settings of the Journey view',
+    timeDifferences: 'Differences from planned times',
     count: (servicePoints: number, signals: number) =>
       `${servicePoints} Service Points · ${signals} Signals`,
     segments: 'Segments',

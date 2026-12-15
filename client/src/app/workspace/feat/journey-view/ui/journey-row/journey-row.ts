@@ -209,7 +209,7 @@ const FOUND_BLINK: Keyframe[] = [
             >{{ line.text }}</span
           >
           <span>
-            @if (line.difference; as difference) {
+            @if (showTimeDifferences() && line.difference; as difference) {
               <span class="difference">{{ difference }}</span>
             }
           </span>
@@ -247,6 +247,8 @@ export class JourneyRow {
   readonly selected = input(false);
   /** The search result the user jumped to. Its border blinks when it becomes found. */
   readonly found = input(false);
+  /** Whether a time has a chip with its difference from the planned time. */
+  readonly showTimeDifferences = input(true);
   readonly selectRow = output();
   /** The user pressed the Delete key on the focused Row. */
   readonly deleteRow = output();

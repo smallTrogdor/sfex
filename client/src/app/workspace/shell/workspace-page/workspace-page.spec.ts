@@ -960,6 +960,69 @@ describe('WorkspacePage', () => {
     });
   });
 
+  describe('the settings of the Journey view', () => {
+    beforeEach(async () => {
+      const store = fixture.debugElement.injector.get(WorkspaceStore);
+      // Alpwil arrives 30 seconds after its Planned arrival time.
+      const timed = JOURNEY_PROFILE.replace(
+        '<TimingPointConstraints TP_StopSkipPass="Stopping_Point">',
+        '<TimingPointConstraints TP_StopSkipPass="Stopping_Point" ' +
+          'TP_latestArrivalTime="2026-12-04T10:00:30Z" TP_PlannedLatestArrivalTime="2026-12-04T10:00:00Z">',
+      );
+      await store.stageUpload([
+        new File([timed], 'SFERA_JP.xml'),
+        new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
+      ]);
+      await store.confirmUpload();
+      await fixture.whenStable();
+      await open('Journey view');
+    });
+
+    function differences(): string[] {
+      return Array.from(page.querySelectorAll('app-journey-row .difference'), (chip) =>
+        chip.textContent!.trim(),
+      );
+    }
+
+    function differencesSetting(): HTMLElement {
+      const item = Array.from(page.querySelectorAll<HTMLElement>('sbb-menu-button')).find(
+        (button) => button.textContent?.trim() === 'Differences from planned times',
+      );
+      if (!item) {
+        throw new Error('No setting for the differences from planned times');
+      }
+      return item;
+    }
+
+    it('shows the differences from planned times at first', () => {
+      expect(differences()).toEqual(['+0:30']);
+      expect(differencesSetting().getAttribute('aria-checked')).toBe('true');
+    });
+
+    it('hides and shows the differences with the setting beside the Add button', async () => {
+      const settings = page.querySelector<HTMLElement>(
+        '[aria-label="Settings of the Journey view"]',
+      );
+      expect(settings?.previousElementSibling?.textContent?.trim()).toBe('Add');
+
+      settings!.click();
+      differencesSetting().click();
+      await fixture.whenStable();
+
+      expect(differences()).toEqual([]);
+      expect(differencesSetting().getAttribute('aria-checked')).toBe('false');
+      // The time stays. Its hour depends on the time zone of the browser.
+      expect(page.querySelector('app-journey-row .time')?.textContent?.trim()).toMatch(
+        /^\d\d:00:3$/,
+      );
+
+      differencesSetting().click();
+      await fixture.whenStable();
+
+      expect(differences()).toEqual(['+0:30']);
+    });
+  });
+
   describe('searching', () => {
     it('selects the Row a search jumps to and blinks its border once', async () => {
       const store = fixture.debugElement.injector.get(WorkspaceStore);

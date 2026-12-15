@@ -30,6 +30,23 @@
     >
       {{ m().journeyView.add }}
     </sbb-secondary-button>
+    <sbb-secondary-button
+      size="s"
+      icon-name="gears-small"
+      [attr.aria-label]="m().journeyView.settings"
+      [attr.title]="m().journeyView.settings"
+      [sbbMenu]="settingsMenu"
+    />
+    <sbb-menu #settingsMenu="sbbMenu">
+      <sbb-menu-button
+        role="menuitemcheckbox"
+        [attr.aria-checked]="showTimeDifferences()"
+        [iconName]="showTimeDifferences() ? 'tick-small' : ''"
+        (click)="showTimeDifferences.set(!showTimeDifferences())"
+      >
+        {{ m().journeyView.timeDifferences }}
+      </sbb-menu-button>
+    </sbb-menu>
     <p class="count">{{ m().journeyView.count(servicePointCount(), signalCount()) }}</p>
   </div>
   @if (moveError(); as error) {
@@ -74,6 +91,7 @@
                   [journeyPoint]="point"
                   [selected]="point.key === selectedKey()"
                   [found]="point.key === foundKey()"
+                  [showTimeDifferences]="showTimeDifferences()"
                   (selectRow)="select(point.key)"
                   (deleteRow)="requestDelete(point.key)"
                 />
