@@ -12,9 +12,16 @@ import { injectMessages } from '../../../../util';
     :host {
       display: contents;
     }
+    // Wider than a Lyne menu by default, so that the label fits in every language. French is the
+    // longest.
+    sbb-menu {
+      --sbb-menu-max-width: 26rem;
+    }
     // The menu is dark, so its toggle check takes light text and the padding of a menu entry.
+    // Its label is a step smaller than that of a small toggle check.
     sbb-toggle-check {
       --sbb-toggle-check-color: var(--sbb-menu-color, var(--sbb-color-white));
+      --sbb-toggle-check-font-size: var(--sbb-text-font-size-xs);
       display: block;
       padding: 0.75rem 1rem;
       white-space: nowrap;
