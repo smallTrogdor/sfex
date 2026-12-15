@@ -235,20 +235,14 @@
           </div>
         } @else {
           @if (selectedServicePoint(); as servicePoint) {
-            <app-sidebar-tabs
-              panelId="sidebar-tab-panel"
-              [tabs]="sidebarTabs()"
-              [selected]="sidebarTab()"
-              [label]="m().journeyView.tabs"
-              (selectedChange)="selectTab($event)"
-            />
-            <div
-              id="sidebar-tab-panel"
-              role="tabpanel"
-              [attr.aria-labelledby]="'sidebar-tab-' + sidebarTab()"
+            <sbb-tab-group
+              size="s"
+              [initialSelectedIndex]="sidebarTabIndex()"
+              (tabChange)="selectTab($event)"
             >
-              @switch (sidebarTab()) {
-                @case ('basic') {
+              <sbb-tab-label>{{ m().journeyView.tabBasic }}</sbb-tab-label>
+              <sbb-tab>
+                <ng-template sbbTabContent>
                   <app-service-point-form
                     [servicePoint]="servicePoint"
                     [locationCodeError]="locationCodeError()"
@@ -265,8 +259,11 @@
                       store.setKilometreReferences(servicePoint.key, $event)
                     "
                   />
-                }
-                @case ('type') {
+                </ng-template>
+              </sbb-tab>
+              <sbb-tab-label>{{ m().journeyView.tabType }}</sbb-tab-label>
+              <sbb-tab>
+                <ng-template sbbTabContent>
                   <app-stop-type-form
                     [servicePoint]="servicePoint"
                     (stopSkipPassChange)="store.setStopSkipPass(servicePoint.key, $event)"
@@ -274,16 +271,19 @@
                     (stopTypeChange)="store.setStopType(servicePoint.key, $event)"
                     (removeStopType)="store.removeStopType(servicePoint.key)"
                   />
-                }
-                @case ('times') {
+                </ng-template>
+              </sbb-tab>
+              <sbb-tab-label>{{ m().journeyView.tabTimes }}</sbb-tab-label>
+              <sbb-tab>
+                <ng-template sbbTabContent>
                   <app-times-form
                     [servicePoint]="servicePoint"
                     [defaultDate]="defaultTimeDate()"
                     (timeChange)="store.setTime(servicePoint.key, $event.field, $event.instant)"
                   />
-                }
-              }
-            </div>
+                </ng-template>
+              </sbb-tab>
+            </sbb-tab-group>
           } @else if (selectedSignal(); as signal) {
             <app-signal-form
               [signal]="signal"

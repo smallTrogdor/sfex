@@ -270,7 +270,6 @@ export const it: Messages = {
     abort: 'Interrompi',
     cannotBeUndone: 'Non si può annullare.',
     delete: 'Elimina',
-    tabs: 'Parti del punto d’esercizio',
     tabBasic: 'Base',
     tabType: 'Tipo',
     tabTimes: 'Orari',

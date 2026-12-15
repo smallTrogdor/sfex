@@ -272,7 +272,6 @@ export const fr: Messages = {
     abort: 'Abandonner',
     cannotBeUndone: 'Cette action est irréversible.',
     delete: 'Supprimer',
-    tabs: 'Parties du point d’exploitation',
     tabBasic: 'Base',
     tabType: 'Type',
     tabTimes: 'Heures',

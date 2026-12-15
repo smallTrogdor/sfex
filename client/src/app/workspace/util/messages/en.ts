@@ -256,7 +256,6 @@ export const en = {
     abort: 'Abort',
     cannotBeUndone: 'This cannot be undone.',
     delete: 'Delete',
-    tabs: 'Parts of the Service Point',
     tabBasic: 'Basic',
     tabType: 'Type',
     tabTimes: 'Times',

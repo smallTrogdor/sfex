@@ -271,7 +271,6 @@ export const de: Messages = {
     abort: 'Abbrechen',
     cannotBeUndone: 'Das lässt sich nicht rückgängig machen.',
     delete: 'Löschen',
-    tabs: 'Teile des Betriebspunkts',
     tabBasic: 'Grunddaten',
     tabType: 'Typ',
     tabTimes: 'Zeiten',

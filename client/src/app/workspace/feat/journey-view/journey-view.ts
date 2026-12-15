@@ -19,6 +19,7 @@ import {
   SbbSidebarContent,
   SbbSidebarTitle,
 } from '@sbb-esta/lyne-angular/sidebar';
+import { SbbTab, SbbTabContent, SbbTabGroup, SbbTabLabel } from '@sbb-esta/lyne-angular/tabs';
 import { WorkspaceStore, type DeletePreview } from '../../data-access';
 import {
   defaultTimeDate,
@@ -41,7 +42,6 @@ import { JourneyPointTitle } from './ui/journey-point-title';
 import { JourneyPointTypePicker } from './ui/journey-point-type-picker';
 import { NewJourneyPointForm } from './ui/new-journey-point-form';
 import { ServicePointForm } from './ui/service-point-form';
-import { SidebarTabs, type SidebarTab } from './ui/sidebar-tabs';
 import { SignalForm } from './ui/signal-form';
 import { StopTypeForm } from './ui/stop-type-form';
 import { TimesForm } from './ui/times-form';
@@ -110,8 +110,11 @@ type ServicePointTab = (typeof SIDEBAR_TABS)[number];
     SbbSidebarContainer,
     SbbSidebarContent,
     SbbSidebarTitle,
+    SbbTab,
+    SbbTabContent,
+    SbbTabGroup,
+    SbbTabLabel,
     ServicePointForm,
-    SidebarTabs,
     SignalForm,
     StopTypeForm,
     TimesForm,
@@ -181,11 +184,8 @@ export class JourneyView {
   });
   /** The tab of a Service Point's sidebar. It stays when the user selects another Service Point. */
   protected readonly sidebarTab = signal<ServicePointTab>('basic');
-  protected readonly sidebarTabs = computed((): SidebarTab[] => {
-    const m = this.m().journeyView;
-    const labels = { basic: m.tabBasic, type: m.tabType, times: m.tabTimes };
-    return SIDEBAR_TABS.map((key) => ({ key, label: labels[key] }));
-  });
+  /** The tab the tab group opens with, when the user selects a Service Point after a Signal. */
+  protected readonly sidebarTabIndex = computed(() => SIDEBAR_TABS.indexOf(this.sidebarTab()));
   /** The Delete button shows for a Signal, and for a Service Point on the Basic tab only. */
   protected readonly deletable = computed(() => {
     const point = this.selected();
@@ -296,8 +296,9 @@ export class JourneyView {
     return `journey-row-${key}`;
   }
 
-  protected selectTab(key: string): void {
-    const tab = SIDEBAR_TABS.find((candidate) => candidate === key);
+  /** The tab change event of Lyne carries the index of the tab the user chose. */
+  protected selectTab(event: Event): void {
+    const tab = SIDEBAR_TABS[(event as Event & { activeIndex: number }).activeIndex];
     if (tab) {
       this.sidebarTab.set(tab);
     }
