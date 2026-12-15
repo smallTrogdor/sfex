@@ -355,3 +355,18 @@ li[id] ~ .without-rows:has(~ li[id]) {
   border-top: 1px solid var(--sbb-background-color-4);
   font-size: 1rem;
 }
+
+.sidebar-name,
+.sidebar-kind {
+  display: block;
+}
+
+.sidebar-name {
+  font-weight: bold;
+}
+
+.sidebar-kind {
+  font-size: 0.875rem;
+  font-weight: 300;
+  color: var(--sbb-color-4);
+}

@@ -174,7 +174,14 @@
         [opened]="!!selected() || !!adding()"
         (openedChange)="!$event && close()"
       >
-        <sbb-sidebar-title>{{ title() }}</sbb-sidebar-title>
+        <sbb-sidebar-title>
+          @if (!adding() && selected(); as point) {
+            <span class="sidebar-name">{{ label(point) }}</span>
+            <span class="sidebar-kind">{{ m().terms.journeyPointKinds[point.kind] }}</span>
+          } @else {
+            {{ title() }}
+          }
+        </sbb-sidebar-title>
         <sbb-sidebar-close-button />
         @if (adding(); as add) {
           <div class="add">

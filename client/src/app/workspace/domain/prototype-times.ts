@@ -83,16 +83,15 @@ export function formatTime(utc: string | undefined, seconds = true): string {
 }
 
 /**
- * The time of day for a Row, in the browser's time zone: `hh:mm:s`, rounded to the nearest ten
- * seconds, so 11:29:08 shows as `11:29:1` and 11:29:56 as `11:30:0`.
+ * The time of day for a Row, in the browser's time zone: `hh:mm:s`, cut off after the tens of the
+ * seconds as das_client does, so 11:29:08 shows as `11:29:0` and 11:29:56 as `11:29:5`.
  */
 export function formatRowTime(utc: string | undefined): string {
   const date = parse(utc);
   if (!date) {
     return utc ?? '';
   }
-  const rounded = new Date(Math.round(date.getTime() / 10_000) * 10_000);
-  return formatTime(rounded.toISOString()).slice(0, 7);
+  return formatTime(utc).slice(0, 7);
 }
 
 /** The date in the browser's time zone as `YYYY-MM-DD`. */

@@ -99,6 +99,8 @@ type TriState = 'unset' | 'true' | 'false';
       font-size: 0.875rem;
     }
     .caption {
+      grid-column: 1 / -1;
+      padding-inline-end: 2rem;
       display: flex;
       justify-content: space-between;
       align-items: baseline;
@@ -110,8 +112,17 @@ type TriState = 'unset' | 'true' | 'false';
       font-variant-numeric: tabular-nums;
     }
     .utc-note {
-      margin: -0.5rem 0 -0.5rem;
+      margin: -0.5rem 2rem -0.5rem 0;
       text-align: end;
+    }
+    .stop-type-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 2.5rem;
+    }
+    .stop-type-title h4 {
+      margin: 0;
     }
     .tri {
       display: flex;
@@ -225,16 +236,27 @@ type TriState = 'unset' | 'true' | 'false';
         <sbb-radio-button [value]="option">{{ m().terms.stopSkipPass[option] }}</sbb-radio-button>
       }
     </sbb-radio-button-group>
-    <h4>Stop type</h4>
+    <div class="stop-type-title">
+      <h4>Stop type</h4>
+      @if (sp.stopSkipPass === 'Stopping_Point') {
+        @if (sp.stopType) {
+          <sbb-secondary-button
+            size="s"
+            icon-name="trash-small"
+            (click)="stopTypeChange.emit(undefined)"
+          >
+            Remove
+          </sbb-secondary-button>
+        } @else {
+          <sbb-secondary-button size="s" icon-name="plus-small" (click)="addStopType()">
+            Add
+          </sbb-secondary-button>
+        }
+      }
+    </div>
     @if (sp.stopSkipPass !== 'Stopping_Point') {
       <p class="note">Only a stop has a Stop type.</p>
-    } @else if (!sp.stopType) {
-      <div>
-        <sbb-secondary-button size="s" icon-name="plus-small" (click)="addStopType()">
-          Add Stop type
-        </sbb-secondary-button>
-      </div>
-    } @else {
+    } @else if (sp.stopType) {
       @let stopType = sp.stopType;
       @switch (variant()) {
         @case ('C') {
@@ -315,11 +337,6 @@ type TriState = 'unset' | 'true' | 'false';
           </div>
         }
       }
-      <div>
-        <sbb-secondary-button size="s" icon-name="trash-small" (click)="stopTypeChange.emit(undefined)">
-          Remove Stop type
-        </sbb-secondary-button>
-      </div>
     }
     }
   `,
