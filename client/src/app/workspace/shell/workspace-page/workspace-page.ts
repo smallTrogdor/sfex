@@ -7,6 +7,7 @@ import {
   SbbIconSidebarContent,
 } from '@sbb-esta/lyne-angular/icon-sidebar';
 import { LanguageSelect } from '../../../shared/ui/language-select';
+import { PrototypeSwitcher } from '../../../shared/ui/prototype-switcher';
 import { LanguageStore } from '../../../shared/util';
 import { WorkspaceStore } from '../../data-access';
 import { FileExplorer } from '../../feat/file-explorer';
@@ -27,6 +28,7 @@ type View = 'files' | 'journey' | 'review';
     JourneyReview,
     JourneyView,
     LanguageSelect,
+    PrototypeSwitcher,
     SbbHeader,
     SbbIconSidebar,
     SbbIconSidebarButton,
@@ -54,4 +56,30 @@ export class WorkspacePage {
   });
   /** The current view. Review compares the files only while it is the current one. */
   protected readonly view = signal<View>('files');
+
+  /** PROTOTYPE (#142): `?prototype=times` loads the TMS VAD sample and opens the Journey view. */
+  protected readonly prototype =
+    new URLSearchParams(window.location.search).get('prototype') === 'times';
+  protected readonly variants = [
+    { key: 'A', name: 'das_client column, edit in a sidebar tab' },
+    { key: 'B', name: 'four columns, edit under the Row' },
+    { key: 'C', name: 'one line with the difference, edit in one sidebar form' },
+  ];
+  private readonly store = inject(WorkspaceStore);
+
+  constructor() {
+    if (this.prototype) {
+      void this.loadPrototypeSamples();
+    }
+  }
+
+  private async loadPrototypeSamples(): Promise<void> {
+    const texts = (await (await fetch('prototype-times.json')).json()) as Record<string, string>;
+    const files = Object.entries(texts).map(
+      ([name, text]) => new File([text], name, { type: 'application/xml' }),
+    );
+    await this.store.stageUpload(files);
+    await this.store.confirmUpload();
+    this.view.set('journey');
+  }
 }

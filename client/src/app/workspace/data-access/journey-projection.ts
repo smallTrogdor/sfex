@@ -18,6 +18,7 @@ import {
   type SegmentNodes,
   type ServicePointNodes,
 } from './sfera-xml-lookup';
+import { readStopType, readTimes } from './prototype-times-edits';
 
 /** A JourneyPoint with the nodes it was read from. Edits change these nodes. */
 export type IndexedJourneyPoint =
@@ -102,6 +103,8 @@ function readServicePoint(
     countryCode: childText(reference, 'teltsi_CountryCodeISO'),
     primaryLocationCode: childText(reference, 'teltsi_LocationPrimaryCode'),
     stopSkipPass: constraint.getAttribute('TP_StopSkipPass') ?? undefined,
+    times: readTimes(constraint),
+    stopType: readStopType(constraint),
   };
 }
 

@@ -40,6 +40,8 @@ import {
   type SignalEntry,
 } from './journey-edits';
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
+import { removeStopType, setStopType, setTime } from './prototype-times-edits';
+import type { StopType, TimeField } from '../domain';
 import { moveJourneyPoint } from './journey-move';
 import {
   addToJourney,
@@ -312,7 +314,23 @@ export class WorkspaceStore {
 
   /** Sets stop, skip or pass on the JourneyProfile constraint of this Service Point. */
   setStopSkipPass(key: string, value: StopSkipPass): void {
-    this.editServicePoint(key, (entry) => setStopSkipPass(entry, value));
+    this.editServicePoint(key, (entry) => {
+      setStopSkipPass(entry, value);
+      // PROTOTYPE (#142): only a stop has a Stop type.
+      if (value !== 'Stopping_Point') {
+        removeStopType(entry.nodes.constraint);
+      }
+    });
+  }
+
+  /** PROTOTYPE (#142): sets one of the four times, or clears it when the value is undefined. */
+  setTime(key: string, field: TimeField, value: string | undefined): void {
+    this.editServicePoint(key, (entry) => setTime(entry.nodes.constraint, field, value));
+  }
+
+  /** PROTOTYPE (#142): sets the Stop type, or removes it when the value is undefined. */
+  setStopType(key: string, value: StopType | undefined): void {
+    this.editServicePoint(key, (entry) => setStopType(entry.nodes.constraint, value));
   }
 
   /**

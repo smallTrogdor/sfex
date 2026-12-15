@@ -8,7 +8,13 @@ export interface JourneyPosition {
   readonly documentOrder: number;
 }
 
+import type { ServicePointTimes, StopType } from './prototype-times';
+
 export interface ServicePoint extends JourneyPosition {
+  /** PROTOTYPE (#142). */
+  readonly times: ServicePointTimes;
+  /** PROTOTYPE (#142): the first StopType of the constraint. */
+  readonly stopType?: StopType;
   readonly kind: 'servicePoint';
   readonly key: string;
   readonly segmentProfileId: string;

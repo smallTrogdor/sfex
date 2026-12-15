@@ -16,6 +16,7 @@ export {
 } from './journey-add';
 export { diffLines, foldContext, type DiffLine, type DiffRow } from './line-diff';
 export { compareJourneyOrder } from './journey-order';
+export * from './prototype-times';
 export type { JourneyPosition, JourneyPoint, ServicePoint, Signal } from './journey-points';
 export { JOURNEY_FILE_ROOTS, type JourneyFileRoot } from './journey-file-root';
 export {

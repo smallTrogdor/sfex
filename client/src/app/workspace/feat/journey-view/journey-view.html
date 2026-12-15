@@ -50,6 +50,15 @@
         @if (listEntries().length === 0) {
           <p class="empty">{{ m().journeyView.empty }}</p>
         }
+        @if (variant() === 'B') {
+          <div class="times-header">
+            <span class="times-date">{{ firstDate() }}</span>
+            <span>Arr. planned</span>
+            <span>Arrival</span>
+            <span>Dep. planned</span>
+            <span>Departure</span>
+          </div>
+        }
         <ol
           class="row-list"
           [class.segment-view]="segmentView()"
@@ -75,8 +84,20 @@
                   [selected]="point.key === selectedKey()"
                   [found]="point.key === foundKey()"
                   (selectRow)="select(point.key)"
+                  [timeContext]="timeContexts().get(point.key)"
                   (deleteRow)="requestDelete(point.key)"
                 />
+                @if (
+                  variant() === 'B' && point.kind === 'servicePoint' && point.key === selectedKey()
+                ) {
+                  <app-prototype-times-form
+                    [servicePoint]="point"
+                    [defaultDate]="defaultDate(point.key)"
+                    (mousedown)="$event.stopPropagation()"
+                    (timeChange)="store.setTime(point.key, $event.field, $event.value)"
+                    (stopTypeChange)="store.setStopType(point.key, $event)"
+                  />
+                }
               </li>
             } @else if (item.kind === 'rangeLine') {
               <li
@@ -220,7 +241,35 @@
             }
           </div>
         } @else {
+          @if (variant() === 'A' && selectedServicePoint()) {
+            <div class="sidebar-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                [attr.aria-selected]="sidebarTab() === 'point'"
+                (click)="sidebarTab.set('point')"
+              >
+                Service Point
+              </button>
+              <button
+                type="button"
+                role="tab"
+                [attr.aria-selected]="sidebarTab() === 'times'"
+                (click)="sidebarTab.set('times')"
+              >
+                Times and Stop type
+              </button>
+            </div>
+          }
           @if (selectedServicePoint(); as servicePoint) {
+            @if (variant() === 'A' && sidebarTab() === 'times') {
+              <app-prototype-times-form
+                [servicePoint]="servicePoint"
+                [defaultDate]="defaultDate(servicePoint.key)"
+                (timeChange)="store.setTime(servicePoint.key, $event.field, $event.value)"
+                (stopTypeChange)="store.setStopType(servicePoint.key, $event)"
+              />
+            } @else {
             <app-service-point-form
               [servicePoint]="servicePoint"
               [locationCodeError]="locationCodeError()"
@@ -234,6 +283,16 @@
               (locationChange)="store.setLocation(servicePoint.key, $event)"
               (kilometreReferencesChange)="store.setKilometreReferences(servicePoint.key, $event)"
             />
+            @if (variant() === 'C') {
+              <h3 class="sidebar-section">Times and Stop type</h3>
+              <app-prototype-times-form
+                [servicePoint]="servicePoint"
+                [defaultDate]="defaultDate(servicePoint.key)"
+                (timeChange)="store.setTime(servicePoint.key, $event.field, $event.value)"
+                (stopTypeChange)="store.setStopType(servicePoint.key, $event)"
+              />
+            }
+            }
           } @else if (selectedSignal(); as signal) {
             <app-signal-form
               [signal]="signal"

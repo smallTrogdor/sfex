@@ -10,6 +10,7 @@ import {
 import { SbbChipLabel } from '@sbb-esta/lyne-angular/chip-label';
 import type { JourneyPoint } from '../../../../domain';
 import { injectMessages } from '../../../../util';
+import { PrototypeRowTimes, type TimeContext } from '../prototype-times';
 
 /** The found border blinks once over 600 ms, stays for 300 ms, then fades out over 960 ms. */
 const FOUND_BLINK_MS = 600 + 300 + 960;
@@ -27,7 +28,7 @@ const FOUND_BLINK: Keyframe[] = [
  * or pass chip, and the Signal name. A Service Point Row is 64 px high, a Signal Row 44 px.
  */
 @Component({
-  imports: [SbbChipLabel],
+  imports: [PrototypeRowTimes, SbbChipLabel],
   selector: 'app-journey-row',
   styles: `
     :host {
@@ -40,7 +41,7 @@ const FOUND_BLINK: Keyframe[] = [
       box-sizing: border-box;
       display: grid;
       // The chip and the Signal name share the last track. A Row has one of them at most.
-      grid-template-columns: 4rem 3rem minmax(0, 1fr) auto;
+      grid-template-columns: 4rem 3rem minmax(0, 1fr) auto auto;
       align-items: center;
       column-gap: 0.75rem;
       height: 44px;
@@ -156,6 +157,8 @@ const FOUND_BLINK: Keyframe[] = [
     }
     // The Signal name ends 7 rem before the right edge of the Row: 6 rem and the padding of the Row.
     .signal-name {
+      grid-column: 4 / -1;
+      justify-self: end;
       margin-inline-end: 6rem;
     }
   `,
@@ -187,6 +190,7 @@ const FOUND_BLINK: Keyframe[] = [
             <sbb-chip-label size="xxs" color="white">{{ instruction }}</sbb-chip-label>
           }
         </span>
+        <app-prototype-row-times [servicePoint]="point" [context]="timeContext()" />
       } @else {
         <span class="main" [class.no-function]="!functions()">{{
           functions() || m().journeyView.noSignalFunction
@@ -200,6 +204,8 @@ const FOUND_BLINK: Keyframe[] = [
 export class JourneyRow {
   readonly journeyPoint = input.required<JourneyPoint>();
   readonly selected = input(false);
+  /** PROTOTYPE (#142). */
+  readonly timeContext = input<TimeContext>();
   /** The search result the user jumped to. Its border blinks when it becomes found. */
   readonly found = input(false);
   readonly selectRow = output();

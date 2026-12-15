@@ -39,6 +39,9 @@ import { JourneyPointTypePicker } from './ui/journey-point-type-picker';
 import { NewJourneyPointForm } from './ui/new-journey-point-form';
 import { ServicePointForm } from './ui/service-point-form';
 import { SignalForm } from './ui/signal-form';
+import { PrototypeTimesForm, type TimeContext } from './ui/prototype-times';
+import { prototypeVariant } from '../../../shared/util';
+import { dayOffset, firstTime, formatDate, localDate } from '../../domain';
 
 const MAX_MATCHES = 12;
 /**
@@ -80,6 +83,7 @@ const CONFIRM_DELETE = 'delete';
     JourneyRow,
     JourneyPointTypePicker,
     NewJourneyPointForm,
+    PrototypeTimesForm,
     SbbAutocomplete,
     SbbButton,
     SbbDialog,
@@ -113,6 +117,42 @@ export class JourneyView {
 
   protected readonly journeyLoaded = this.store.journeyLoaded;
   protected readonly journeyPoints = this.store.journeyPoints;
+
+  // PROTOTYPE (#142).
+  protected readonly variant = prototypeVariant;
+  protected readonly sidebarTab = signal<'point' | 'times'>('point');
+  /** Per Service Point: its date where the date changes, and its days after the first date. */
+  protected readonly timeContexts = computed(() => {
+    const contexts = new Map<string, TimeContext>();
+    let first: string | undefined;
+    let previous: string | undefined;
+    for (const point of this.journeyPoints()) {
+      if (point.kind !== 'servicePoint') {
+        continue;
+      }
+      const date = localDate(firstTime(point.times));
+      first ??= date;
+      contexts.set(point.key, {
+        dateChange: date && date !== previous ? formatDate(date) : undefined,
+        dayOffset: dayOffset(first, date),
+        defaultDate: date ?? previous ?? localDate(new Date().toISOString()) ?? '',
+      });
+      previous = date ?? previous;
+    }
+    return contexts;
+  });
+  protected readonly firstDate = computed(() => {
+    for (const context of this.timeContexts().values()) {
+      if (context.dateChange) {
+        return context.dateChange;
+      }
+    }
+    return '';
+  });
+
+  protected defaultDate(key: string): string {
+    return this.timeContexts().get(key)?.defaultDate ?? '';
+  }
 
   protected readonly query = signal('');
   protected readonly selectedKey = signal<string | undefined>(undefined);
