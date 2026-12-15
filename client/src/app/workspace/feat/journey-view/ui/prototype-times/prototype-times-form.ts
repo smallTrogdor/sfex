@@ -11,7 +11,6 @@ import { SbbTimeInput } from '@sbb-esta/lyne-angular/time-input';
 import { SbbOption } from '@sbb-esta/lyne-angular/option';
 import { SbbRadioButton } from '@sbb-esta/lyne-angular/radio-button';
 import { SbbRadioButtonGroup } from '@sbb-esta/lyne-angular/radio-button-group';
-import { prototypeVariant } from '../../../../../shared/util';
 import { injectMessages } from '../../../../util';
 import {
   ACTIVITIES,
@@ -89,7 +88,7 @@ type TriState = 'unset' | 'true' | 'false';
     }
     .lyne {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 4.75rem 4.25rem 1.5rem;
+      grid-template-columns: minmax(0, 1fr) 7rem 1.5rem;
       justify-items: stretch;
       gap: 0.5rem;
       align-items: center;
@@ -99,10 +98,20 @@ type TriState = 'unset' | 'true' | 'false';
       margin: 0 0 -0.25rem;
       font-size: 0.875rem;
     }
-    .caption small {
-      padding-inline-start: 0.5rem;
+    .caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .caption small,
+    .utc-note {
+      font-size: 0.6875rem;
       color: var(--sbb-color-4);
       font-variant-numeric: tabular-nums;
+    }
+    .utc-note {
+      margin: -0.5rem 0 -0.5rem;
+      text-align: end;
     }
     .tri {
       display: flex;
@@ -167,17 +176,13 @@ type TriState = 'unset' | 'true' | 'false';
   template: `
     @let sp = servicePoint();
     @if (part() === 'times') {
-      <p class="note">Shown in your time zone, {{ zone }}. The file keeps UTC.</p>
+      <p class="utc-note">Times are written in UTC</p>
       @for (item of fields; track item.field) {
         @let utc = sp.times[item.field];
         <div class="lyne">
           <p class="caption">
-            {{ item.label }}
-            @if (utc) {
-              <small>{{ utc }}</small>
-            } @else if (blocked(item.field)) {
-              <small>Needs a Departure time.</small>
-            }
+            <span>{{ item.label }}</span>
+            <small>{{ utc }}</small>
           </p>
           <sbb-form-field size="s">
             <label>Date</label>
@@ -190,22 +195,14 @@ type TriState = 'unset' | 'true' | 'false';
             <sbb-datepicker />
           </sbb-form-field>
           <sbb-form-field size="s">
-            <label>Time</label>
-            <sbb-time-input
-              [disabled]="blocked(item.field)"
-              [valueAsDate]="dates()[item.field]"
-              (change)="setLyneTime(item.field, $event)"
-            />
-          </sbb-form-field>
-          <sbb-form-field size="s">
-            <label>Sec.</label>
+            <label [for]="'time-' + item.field">Time</label>
             <input
-              type="number"
-              min="0"
-              max="59"
-              [disabled]="!utc"
-              [value]="seconds(utc)"
-              (change)="setSeconds(item.field, $event)"
+              [id]="'time-' + item.field"
+              placeholder="HH:mm:ss"
+              inputmode="numeric"
+              [disabled]="blocked(item.field)"
+              [value]="time(utc)"
+              (change)="setTime(item.field, $event)"
             />
           </sbb-form-field>
           <sbb-mini-button
@@ -339,7 +336,7 @@ export class PrototypeTimesForm {
   readonly timeChange = output<TimeChange>();
   readonly stopTypeChange = output<StopType | undefined>();
 
-  protected readonly variant = prototypeVariant;
+  protected readonly variant = (): string => 'C';
   protected readonly m = injectMessages();
   protected readonly stopSkipPass = STOP_SKIP_PASS;
 

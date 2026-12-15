@@ -60,11 +60,7 @@ export class WorkspacePage {
   /** PROTOTYPE (#142): `?prototype=times` loads the TMS VAD sample and opens the Journey view. */
   protected readonly prototype =
     new URLSearchParams(window.location.search).get('prototype') === 'times';
-  protected readonly variants = [
-    { key: 'A', name: 'activity as a select' },
-    { key: 'B', name: 'activity and yes or no as compact selects' },
-    { key: 'C', name: 'activity as autocomplete' },
-  ];
+  protected readonly variants = [{ key: 'A', name: 'times and Stop type' }];
   private readonly store = inject(WorkspaceStore);
 
   constructor() {

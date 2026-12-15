@@ -121,6 +121,11 @@ export class JourneyView {
   // PROTOTYPE (#142).
   protected readonly variant = prototypeVariant;
   protected readonly sidebarTab = signal<'basic' | 'type' | 'times'>('basic');
+  /** The Delete button shows for a Signal, and for a Service Point on the Basic tab only. */
+  protected readonly deletable = computed(() => {
+    const point = this.selected();
+    return point?.kind === 'signal' || this.sidebarTab() === 'basic' ? point : undefined;
+  });
   protected readonly sidebarTabs = [
     { key: 'basic', label: 'Basic' },
     { key: 'type', label: 'Type' },

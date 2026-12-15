@@ -269,15 +269,14 @@
               (kilometreReferencesChange)="store.setKilometreReferences(signal.key, $event)"
             />
           }
-          <p class="hint">{{ m().journeyView.editHint }}</p>
-          @if (selected(); as point) {
+          @if (deletable(); as point) {
             <sbb-secondary-button
               size="m"
               icon-name="trash-small"
               class="delete"
               (click)="requestDelete(point.key)"
             >
-              {{ m().journeyView.deleteKind(point.kind) }}
+              {{ m().journeyView.delete }}
             </sbb-secondary-button>
           }
         }
