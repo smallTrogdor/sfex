@@ -71,6 +71,26 @@ A reference to **TrainCharacteristics** associated with a **SegmentProfileRefere
 **TimingPoint**:
 A point in a **SegmentProfile**, at a location within it, that a **JourneyProfile** can attach times and stop or pass instructions to. Its TP_ID identifies it within its **SegmentProfile**, so two TimingPoints of one **SegmentProfile** never share a TP_ID. TimingPoints in different **SegmentProfiles** can share one, as at a switchback. Each TimingPoint refers to one **TAF_TAP_Location** of its own **SegmentProfile**, and no other TimingPoint of that **SegmentProfile** refers to the same one.
 
+**Arrival time**:
+The latest time at which the train arrives at a **TimingPoint**, as the **JourneyProfile** states it for that **TimingPoint**. It is a date and a time of day in UTC.
+_Avoid_: Operational arrival time, calculated arrival time, latest arrival time
+
+**Planned arrival time**:
+The **Arrival time** as first planned, which the **JourneyProfile** can state beside the **Arrival time**. It informs the driver and takes no part in calculations.
+_Avoid_: Scheduled arrival time, timetable time
+
+**Departure time**:
+The time at which the train departs from a **TimingPoint**, as the **JourneyProfile** states it for that **TimingPoint**. It is a date and a time of day in UTC.
+_Avoid_: Operational departure time, calculated departure time
+
+**Planned departure time**:
+The **Departure time** as first planned, which the **JourneyProfile** can state only beside a **Departure time**.
+_Avoid_: Scheduled departure time, timetable time
+
+**Stop type**:
+The reason for a stop, which the **JourneyProfile** can state for a **TimingPoint** where the train stops. It names one activity, such as a commercial stop, and can say whether the stop is mandatory and whether it is planned. A **TimingPoint** that the train passes or skips has no Stop type.
+_Avoid_: Stop reason, activity type, stop details
+
 **TAF_TAP_Location**:
 A named railway location in a **SegmentProfile**, identified by a country code and a primary location code. The code is unique within its **SegmentProfile**. A place that the **Journey** passes more than once has one TAF_TAP_Location in each **SegmentProfile** that passes it, and these are separate elements with the same code.
 _Avoid_: Station, operating point, shared location
