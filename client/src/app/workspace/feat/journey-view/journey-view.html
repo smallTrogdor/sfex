@@ -51,8 +51,8 @@
           <p class="empty">{{ m().journeyView.empty }}</p>
         }
         @if (variant() === 'B') {
-          <div class="times-header">
-            <span class="times-date">{{ firstDate() }}</span>
+          <div class="times-header" [style.--times-width]="timesWidth()">
+            <span></span>
             <span>Arr. planned</span>
             <span>Arrival</span>
             <span>Dep. planned</span>
@@ -61,6 +61,7 @@
         }
         <ol
           class="row-list"
+          [style.--times-width]="timesWidth()"
           [class.segment-view]="segmentView()"
           [attr.aria-label]="m().journeyView.list"
           cdkDropList

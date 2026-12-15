@@ -175,14 +175,14 @@ sbb-sidebar {
   display: none;
   position: absolute;
   inset-block: 0;
-  left: calc(4rem + 0.75rem + 1.5rem - 1px);
+  left: calc(4rem + 0.75rem + var(--times-width, 10.5rem) + 0.75rem + 1.5rem - 1px);
   width: 2px;
   background: var(--sbb-color-1);
 }
 
 // Only the Rows have an id.
 li[id] ~ .without-rows:has(~ li[id]) {
-  padding-inline-start: calc(4rem + 3rem + 2 * 0.75rem);
+  padding-inline-start: calc(4rem + var(--times-width, 10.5rem) + 3rem + 3 * 0.75rem);
 
   > .journey-pearl-chain {
     display: block;
@@ -307,8 +307,13 @@ li[id] ~ .without-rows:has(~ li[id]) {
   top: -1rem;
   z-index: 2;
   display: grid;
-  grid-template-columns: 1fr repeat(4, 5.5rem);
-  padding: 0.5rem 1.25rem 0.25rem;
+  grid-template-columns: 4.75rem repeat(4, 5.5rem);
+  column-gap: 0;
+  padding: 0.5rem 0.25rem 0.25rem;
+
+  > :first-child {
+    margin-inline-end: 0.75rem;
+  }
   border-bottom: 1px solid var(--sbb-background-color-4);
   background: var(--sbb-background-color-1);
   font-size: 0.75rem;

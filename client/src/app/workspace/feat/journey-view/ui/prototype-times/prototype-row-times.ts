@@ -62,7 +62,6 @@ export interface TimeContext {
       display: flex;
       flex-direction: column;
       align-items: end;
-      min-width: 12rem;
       font-size: 1.0625rem;
     }
     .c .top {
@@ -111,19 +110,12 @@ export interface TimeContext {
           <span class="dim">{{ time(t.plannedDeparture) }}</span>
           <span [class.differs]="differs(t.departure, t.plannedDeparture)">
             {{ time(t.departure) }}
-            @if (context()?.dayOffset; as days) {
-              <sup>+{{ days }}</sup>
-            }
           </span>
         </div>
       }
       @default {
         <div class="c">
           <span class="top dim">
-            {{ context()?.dateChange }}
-            @if (context()?.dateChange && stopTypeText()) {
-              ·
-            }
             {{ stopTypeText() }}
           </span>
           <span class="line">

@@ -94,7 +94,7 @@ type TriState = 'unset' | 'true' | 'false';
       flex-wrap: wrap;
       align-items: end;
       gap: 0.75rem 1.5rem;
-      padding: 0.75rem 1rem 0.75rem 7.75rem;
+      padding: 0.75rem 1rem 0.75rem calc(8.5rem + var(--times-width, 10.5rem));
       border-bottom: 1px solid var(--sbb-background-color-4);
       background: var(--sbb-background-color-2);
       font-size: 0.875rem;

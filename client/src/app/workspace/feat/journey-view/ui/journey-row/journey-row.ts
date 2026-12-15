@@ -41,7 +41,7 @@ const FOUND_BLINK: Keyframe[] = [
       box-sizing: border-box;
       display: grid;
       // The chip and the Signal name share the last track. A Row has one of them at most.
-      grid-template-columns: 4rem 3rem minmax(0, 1fr) auto auto;
+      grid-template-columns: 4rem var(--times-width, 10.5rem) 3rem minmax(0, 1fr) auto;
       align-items: center;
       column-gap: 0.75rem;
       height: 44px;
@@ -157,8 +157,6 @@ const FOUND_BLINK: Keyframe[] = [
     }
     // The Signal name ends 7 rem before the right edge of the Row: 6 rem and the padding of the Row.
     .signal-name {
-      grid-column: 4 / -1;
-      justify-self: end;
       margin-inline-end: 6rem;
     }
   `,
@@ -173,6 +171,11 @@ const FOUND_BLINK: Keyframe[] = [
           <span>{{ value }}</span>
         }
       </span>
+      @if (point.kind === 'servicePoint') {
+        <app-prototype-row-times [servicePoint]="point" />
+      } @else {
+        <span></span>
+      }
       <span class="journey-pearl-chain" aria-hidden="true">
         @if (stopCircle(); as circle) {
           <span class="stop-circle" [class.skipped]="circle === 'skipped'"></span>
@@ -190,7 +193,6 @@ const FOUND_BLINK: Keyframe[] = [
             <sbb-chip-label size="xxs" color="white">{{ instruction }}</sbb-chip-label>
           }
         </span>
-        <app-prototype-row-times [servicePoint]="point" [context]="timeContext()" />
       } @else {
         <span class="main" [class.no-function]="!functions()">{{
           functions() || m().journeyView.noSignalFunction
