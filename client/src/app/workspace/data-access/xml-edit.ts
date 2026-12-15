@@ -18,6 +18,15 @@ export function setOrRemoveAttribute(element: Element, name: string, value: stri
   }
 }
 
+/** Sets an attribute to the value as it is, or removes it when the value is undefined. */
+export function setOrRemoveValue(element: Element, name: string, value: string | undefined): void {
+  if (value === undefined) {
+    element.removeAttribute(name);
+  } else {
+    element.setAttribute(name, value);
+  }
+}
+
 /** Creates an empty child element and inserts it before the first child named in `before`. */
 export function insertChild(parent: Element, name: string, before: readonly string[]): Element {
   return insertTree(

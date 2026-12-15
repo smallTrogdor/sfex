@@ -44,7 +44,8 @@ import {
 } from './journey-edits';
 import { lastServicePointConstraint, markEndOfJourney } from './journey-end';
 import { sortJourneyFiles, type JourneyFiles } from './journey-files';
-import { addStopType, removeStopType, setStopType, setTime } from './journey-times';
+import { addStopType, removeStopType, setStopType } from './journey-stop-type';
+import { setTime } from './journey-times';
 import { moveJourneyPoint } from './journey-move';
 import {
   addToJourney,

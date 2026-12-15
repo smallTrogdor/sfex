@@ -6,7 +6,8 @@ import {
   type Signal,
 } from '../domain';
 import type { JourneyFiles } from './journey-files';
-import { readStopType, readTimes } from './journey-times';
+import { readStopType } from './journey-stop-type';
+import { readTimes } from './journey-times';
 import {
   children,
   childText,
