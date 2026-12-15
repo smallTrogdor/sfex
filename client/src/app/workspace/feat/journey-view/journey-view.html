@@ -50,13 +50,6 @@
         @if (listEntries().length === 0) {
           <p class="empty">{{ m().journeyView.empty }}</p>
         }
-        @if (variant() === 'B') {
-          <div class="times-header" [style.--times-width]="timesWidth()">
-            <span></span>
-            <span>Planned</span>
-            <span>Arr. / Dep.</span>
-          </div>
-        }
         <ol
           class="row-list"
           [style.--times-width]="timesWidth()"

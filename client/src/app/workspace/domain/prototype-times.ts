@@ -82,6 +82,19 @@ export function formatTime(utc: string | undefined, seconds = true): string {
   return seconds ? `${text}:${two(date.getSeconds())}` : text;
 }
 
+/**
+ * The time of day for a Row, in the browser's time zone: `hh:mm:s`, rounded to the nearest ten
+ * seconds, so 11:29:08 shows as `11:29:1` and 11:29:56 as `11:30:0`.
+ */
+export function formatRowTime(utc: string | undefined): string {
+  const date = parse(utc);
+  if (!date) {
+    return utc ?? '';
+  }
+  const rounded = new Date(Math.round(date.getTime() / 10_000) * 10_000);
+  return formatTime(rounded.toISOString()).slice(0, 7);
+}
+
 /** The date in the browser's time zone as `YYYY-MM-DD`. */
 export function localDate(utc: string | undefined): string | undefined {
   const date = parse(utc);
