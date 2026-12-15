@@ -123,7 +123,7 @@ export class JourneyView {
   protected readonly sidebarTab = signal<'point' | 'times'>('point');
   /** The width of the times column, left of the Journey pearl chain. */
   protected readonly timesWidth = computed(
-    () => ({ A: '10.5rem', B: '22rem' })[this.variant()] ?? '19rem',
+    () => ({ A: '18.75rem', B: '22rem' })[this.variant()] ?? '19rem',
   );
   /** Per Service Point: its date where the date changes, and its days after the first date. */
   protected readonly timeContexts = computed(() => {

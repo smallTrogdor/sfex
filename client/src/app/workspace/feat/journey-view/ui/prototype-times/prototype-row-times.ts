@@ -26,12 +26,13 @@ export interface TimeContext {
       font-weight: 300;
       color: color-mix(in srgb, var(--sbb-color-4) 75%, var(--sbb-background-color-1));
     }
-    // A: the das_client column, arrival above departure, the planned time beside it when it differs.
+    // A: arrival and departure on one line, the planned time before each when it differs.
     .a {
       display: grid;
-      grid-template-columns: 5rem 5rem;
-      column-gap: 0.5rem;
-      width: 10.5rem;
+      grid-template-columns: 4rem 5rem 4rem 5rem;
+      column-gap: 0.25rem;
+      align-items: baseline;
+      width: 18.75rem;
       font-size: 1rem;
       text-align: end;
     }
@@ -40,7 +41,6 @@ export interface TimeContext {
     }
     .a .planned {
       font-size: 0.8125rem;
-      align-self: center;
     }
     // B: one column per time, under a header.
     .b {
