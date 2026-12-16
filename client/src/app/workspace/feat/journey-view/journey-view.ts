@@ -1,5 +1,8 @@
 import { CdkDrag, CdkDragPlaceholder, CdkDropList, type CdkDragDrop } from '@angular/cdk/drag-drop';
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, output, signal, viewChild } from '@angular/core';
+import { PrototypeTcPanel } from '../prototype-train-characteristics';
+import type { TcEdit } from '../prototype-train-characteristics/fields';
+import type { TrainCharacteristicsRange } from '../../data-access';
 import { SbbAutocomplete } from '@sbb-esta/lyne-angular/autocomplete';
 import { SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
 import {
@@ -86,6 +89,7 @@ type ServicePointTab = (typeof SIDEBAR_TABS)[number];
  */
 @Component({
   imports: [
+    PrototypeTcPanel,
     CdkDrag,
     CdkDragPlaceholder,
     CdkDropList,
@@ -152,6 +156,70 @@ export class JourneyView {
   protected readonly gap = signal(0);
   /** The gap under the pointer while the user drags the ghost row. */
   protected readonly hoverGap = signal<number | undefined>(undefined);
+
+  // PROTOTYPE (TC view) -------------------------------------------------------------------------
+  /** Whether the Train Characteristics view is on. */
+  protected readonly tcView = signal(new URLSearchParams(window.location.search).get('tc') === 'on');
+  /** The key of the Train Characteristics range whose Range line the user selected. */
+  protected readonly selectedTcKey = signal<string | undefined>(undefined);
+  readonly tcUpload = output<void>();
+  readonly tcCreate = output<TrainCharacteristicsRange>();
+  protected readonly selectedTcRange = computed(() =>
+    this.store.trainCharacteristicsRanges().find((range) => range.key === this.selectedTcKey()),
+  );
+  protected readonly selectedTc = computed(() =>
+    this.store.trainCharacteristics().find((tc) => tc.fileName === this.selectedTcRange()?.fileName),
+  );
+  protected readonly otherTcLines = computed(() => {
+    const range = this.selectedTcRange();
+    return range?.fileName === undefined
+      ? 0
+      : this.store.trainCharacteristicsRanges().filter((other) => other.fileName === range.fileName).length - 1;
+  });
+  /**
+   * The Range lines of the Train Characteristics view, in grid rows of the list. Rows that no
+   * range covers get no line.
+   */
+  protected readonly tcLines = computed(() => {
+    if (!this.tcView()) {
+      return [];
+    }
+    const ranges = this.store.trainCharacteristicsRanges();
+    const lines: { key: string; range: TrainCharacteristicsRange; start: number; end: number }[] = [];
+    let gridRow = 1;
+    let lastSegment = 0;
+    for (const item of this.listItems()) {
+      if (item.kind === 'rangeLine') {
+        continue;
+      }
+      const segment =
+        item.kind === 'row'
+          ? item.point.segmentIndex
+          : item.kind === 'withoutRows'
+            ? item.boundary.segmentIndex
+            : lastSegment;
+      lastSegment = segment;
+      const range = ranges.find((r) => r.startSegment <= segment && segment < r.endSegment);
+      const last = lines.at(-1);
+      if (range && last?.range.key === range.key && last.end === gridRow) {
+        last.end = gridRow + 1;
+      } else if (range) {
+        lines.push({ key: range.key + '-' + gridRow, range, start: gridRow, end: gridRow + 1 });
+      }
+      gridRow += 1;
+    }
+    return lines;
+  });
+
+  protected selectTc(key: string): void {
+    this.cancelAdd();
+    this.selectedKey.set(undefined);
+    this.selectedTcKey.set(key);
+  }
+
+  protected editTc({ fileName, field, value }: TcEdit): void {
+    this.store.setTrainCharacteristicsField(fileName, field, value);
+  }
 
   /** Whether the Segment view is on. It is off again after a reload. */
   protected readonly segmentView = signal(false);
@@ -314,6 +382,7 @@ export class JourneyView {
       this.foundKey.set(undefined);
     }
     this.selectedKey.set(key);
+    this.selectedTcKey.set(undefined);
   }
 
   protected jumpTo(point: JourneyPoint): void {
@@ -356,6 +425,7 @@ export class JourneyView {
   }
 
   protected close(): void {
+    this.selectedTcKey.set(undefined);
     this.selectedKey.set(undefined);
     this.foundKey.set(undefined);
     this.locationCodeRefusal.set(undefined);
@@ -364,6 +434,7 @@ export class JourneyView {
   }
 
   protected openAdd(): void {
+    this.selectedTcKey.set(undefined);
     this.selectedKey.set(undefined);
     this.foundKey.set(undefined);
     this.draft.set(undefined);

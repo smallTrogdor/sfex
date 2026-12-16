@@ -58,15 +58,15 @@ sbb-sidebar {
   list-style: none;
 }
 
-// The Segment view adds a margin column for the Range lines. The Rows keep their grid rows.
-.row-list.segment-view {
+// PROTOTYPE (TC view): the Range views add margin columns for their Range lines, the Train
+// Characteristics view outside, the Segment view inside. A column without lines has no width.
+.row-list.range-grid {
   display: grid;
-  grid-template-columns: 1.5rem minmax(0, 1fr);
-  column-gap: 0.75rem;
+  grid-template-columns: auto auto minmax(0, 1fr);
 
   > li,
   > .cdk-drag-placeholder {
-    grid-column: 2;
+    grid-column: 3;
   }
 }
 
@@ -103,8 +103,10 @@ sbb-sidebar {
 
 // One Range line beside the Rows of a SegmentProfile. The Rows touch, so the line stops 6 px short
 // of its first and of its last Row. The 12 px break between two lines is the Segment boundary.
-.row-list.segment-view > .range-line {
-  grid-column: 1;
+.row-list.range-grid > .range-line {
+  grid-column: 2;
+  width: 1.5rem;
+  margin-inline-end: 0.75rem;
   margin-block: 6px;
   border-right: 2px solid var(--sbb-color-brown);
   // A long label must not stretch the grid rows of its Rows.
@@ -298,4 +300,70 @@ li[id] ~ .without-rows:has(~ li[id]) {
 
 .delete {
   margin-top: 2rem;
+}
+
+// PROTOTYPE (TC view) ----------------------------------------------------------------------------
+.tc-tab {
+  position: absolute;
+  z-index: 1;
+  top: 7.5rem;
+  left: 0;
+  padding: 0.5rem 0.125rem;
+  border: 0;
+  border-radius: 0 0.375rem 0.375rem 0;
+  background: color-mix(in srgb, var(--sbb-color-violet) 12%, var(--sbb-background-color-1));
+  color: var(--sbb-color-violet);
+  font: inherit;
+  font-size: 0.6875rem;
+  writing-mode: vertical-rl;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    background: var(--sbb-color-violet);
+    color: var(--sbb-background-color-1);
+  }
+}
+
+.row-list.range-grid > .tc-line {
+  grid-column: 1;
+  width: 1.5rem;
+  margin-block: 6px;
+  margin-inline-end: 0.5rem;
+  border-right: 3px solid var(--sbb-color-violet);
+  contain: size;
+  cursor: pointer;
+
+  &:hover,
+  &.selected {
+    background: color-mix(in srgb, var(--sbb-color-violet) 10%, transparent);
+  }
+
+  &.unresolved {
+    border-right-style: dashed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--sbb-color-2);
+    outline-offset: 2px;
+  }
+}
+
+.tc-line-label {
+  position: sticky;
+  top: 0;
+  display: block;
+  max-height: 100%;
+  overflow: hidden;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--sbb-color-violet);
+  writing-mode: vertical-rl;
+
+  small {
+    margin-block-start: 0.5rem;
+    font-size: 0.6875rem;
+    color: var(--sbb-color-4);
+  }
 }

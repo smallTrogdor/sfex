@@ -391,5 +391,11 @@ export const fr: Messages = {
     createInfoLabel: 'À propos d’un nouveau TrainCharacteristics',
     createInfo: 'Crée un TrainCharacteristics vide avec un nouveau TC_ID. Tu remplis ses valeurs ici ensuite.',
     create: 'Créer',
+    sharedNote: '{n} autre ligne de plage renvoie à ce TrainCharacteristics. Une modification ici la change aussi.',
+    sharedNotePlural: '{n} autres lignes de plage renvoient à ce TrainCharacteristics. Une modification ici les change aussi.',
+    notInJourney: 'Absent de la marche',
+    notInJourneyText: 'Le JourneyProfile renvoie à ce TrainCharacteristics, mais la marche n’a pas de fichier pour lui. Téléverse-le, ou crée-le avec ce TC_ID et cette version.',
+    upload: 'Téléverser',
+    tcViewTab: 'Caractéristiques du train',
   },
 };

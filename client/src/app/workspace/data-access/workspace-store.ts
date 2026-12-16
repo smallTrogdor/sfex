@@ -63,6 +63,7 @@ import {
 } from './journey-projection';
 import {
   readTrainCharacteristics,
+  readTrainCharacteristicsRanges,
   setRuId,
   setTrainFeature,
   type TrainFeature,
@@ -164,6 +165,10 @@ export class WorkspaceStore {
   readonly journeyLoaded = computed(() => this.documents().length > 0);
   /** PROTOTYPE (TC tab): the TrainCharacteristics of the Journey, by file name. */
   readonly trainCharacteristics = computed(() => readTrainCharacteristics(this.documents()));
+  /** PROTOTYPE (TC view): the ranges of the Train Characteristics view, in JourneyProfile order. */
+  readonly trainCharacteristicsRanges = computed(() =>
+    readTrainCharacteristicsRanges(this.documents()),
+  );
 
   /** PROTOTYPE (TC tab): sets one TC_Features attribute, or `TC_RU_ID` with `ruId`. */
   setTrainCharacteristicsField(fileName: string, field: TrainFeature | 'ruId', value: string): void {

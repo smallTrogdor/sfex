@@ -373,6 +373,12 @@ export const en = {
     createInfoLabel: 'About a new TrainCharacteristics',
     createInfo: 'Creates an empty TrainCharacteristics with a new TC_ID. You fill in its values here afterwards.',
     create: 'Create',
+    sharedNote: '{n} other Range line refers to this TrainCharacteristics. An edit here changes it too.',
+    sharedNotePlural: '{n} other Range lines refer to this TrainCharacteristics. An edit here changes them too.',
+    notInJourney: 'Not in the Journey',
+    notInJourneyText: 'The JourneyProfile refers to this TrainCharacteristics, but the Journey has no file for it. Upload it, or create it with this TC_ID and version.',
+    upload: 'Upload',
+    tcViewTab: 'Train Characteristics',
   },
 };
 

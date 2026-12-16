@@ -390,5 +390,11 @@ export const de: Messages = {
     createInfoLabel: 'Über neue TrainCharacteristics',
     createInfo: 'Erstellt leere TrainCharacteristics mit einer neuen TC_ID. Ihre Werte füllst du danach hier aus.',
     create: 'Erstellen',
+    sharedNote: '{n} weitere Bereichslinie verweist auf diese TrainCharacteristics. Eine Änderung hier ändert auch sie.',
+    sharedNotePlural: '{n} weitere Bereichslinien verweisen auf diese TrainCharacteristics. Eine Änderung hier ändert auch sie.',
+    notInJourney: 'Nicht in der Fahrordnung',
+    notInJourneyText: 'Das JourneyProfile verweist auf diese TrainCharacteristics, aber die Fahrordnung hat keine Datei dafür. Lade sie hoch oder erstelle sie mit dieser TC_ID und Version.',
+    upload: 'Hochladen',
+    tcViewTab: 'Zugeigenschaften',
   },
 };

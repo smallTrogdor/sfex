@@ -66,3 +66,75 @@ export function setRuId(document: JourneyFile, value: string): void {
     ruId.textContent = value.trim();
   }
 }
+
+/**
+ * One range of the Train Characteristics view: from the SegmentProfileReference whose
+ * TrainCharacteristicsRef names a TrainCharacteristics other than the one before, to the next such
+ * reference or the end of the Journey.
+ */
+export interface TrainCharacteristicsRange {
+  readonly key: string;
+  /** The JourneyProfile index of the SegmentProfileReference it starts at. */
+  readonly startSegment: number;
+  /** The index it ends before. */
+  readonly endSegment: number;
+  readonly id: string;
+  readonly versionMajor: string;
+  readonly versionMinor: string | undefined;
+  readonly ruId: string;
+  /** The file name of the TrainCharacteristics it refers to. Undefined while unresolved. */
+  readonly fileName: string | undefined;
+}
+
+export function readTrainCharacteristicsRanges(
+  documents: readonly JourneyFile[],
+): TrainCharacteristicsRange[] {
+  const journeyProfile = documents.find((document) => document.root === 'JourneyProfile');
+  if (!journeyProfile) {
+    return [];
+  }
+  const files = readTrainCharacteristics(documents);
+  const references = Array.from(journeyProfile.xml.documentElement.children).filter(
+    (child) => child.localName === 'SegmentProfileReference',
+  );
+  const ranges: Omit<TrainCharacteristicsRange, 'endSegment'>[] = [];
+  references.forEach((reference, index) => {
+    const ref = Array.from(reference.children).find(
+      (child) => child.localName === 'TrainCharacteristicsRef',
+    );
+    if (!ref) {
+      return;
+    }
+    const id = ref.getAttribute('TC_ID') ?? '';
+    const versionMajor = ref.getAttribute('TC_VersionMajor') ?? '';
+    const versionMinor = ref.getAttribute('TC_VersionMinor') ?? undefined;
+    const last = ranges.at(-1);
+    if (
+      last &&
+      last.id === id &&
+      last.versionMajor === versionMajor &&
+      last.versionMinor === versionMinor
+    ) {
+      return;
+    }
+    const file = files.find(
+      (tc) =>
+        tc.id === id &&
+        tc.versionMajor === versionMajor &&
+        (versionMinor === undefined || (tc.versionMinor ?? '0') === versionMinor),
+    );
+    ranges.push({
+      key: `tc-range-${index}`,
+      startSegment: index,
+      id,
+      versionMajor,
+      versionMinor,
+      ruId: ref.getElementsByTagName('TC_RU_ID')[0]?.textContent ?? '',
+      fileName: file?.fileName,
+    });
+  });
+  return ranges.map((range, index) => ({
+    ...range,
+    endSegment: ranges[index + 1]?.startSegment ?? references.length,
+  }));
+}

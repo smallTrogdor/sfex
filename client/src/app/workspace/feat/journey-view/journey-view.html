@@ -49,6 +49,14 @@
     >
       {{ m().journeyView.segments }}
     </button>
+    <button
+      type="button"
+      class="tc-tab"
+      [attr.aria-pressed]="tcView()"
+      (click)="tcView.set(!tcView())"
+    >
+      {{ m().prototypeTc.tcViewTab }}
+    </button>
     <sbb-sidebar-container>
       <sbb-sidebar-content>
         @if (listEntries().length === 0) {
@@ -57,6 +65,7 @@
         <ol
           class="row-list"
           [class.segment-view]="segmentView()"
+          [class.range-grid]="segmentView() || tcView()"
           [attr.aria-label]="m().journeyView.list"
           cdkDropList
           cdkDropListLockAxis="y"
@@ -167,6 +176,25 @@
               </li>
             }
           }
+          @for (line of tcLines(); track line.key) {
+            <li
+              class="tc-line"
+              [class.unresolved]="!line.range.fileName"
+              [class.selected]="line.range.key === selectedTcKey()"
+              [style.grid-row]="line.start + ' / ' + line.end"
+              [title]="line.range.id"
+              tabindex="0"
+              (click)="selectTc(line.range.key)"
+              (keydown.enter)="selectTc(line.range.key)"
+            >
+              <span class="tc-line-label">
+                <strong>{{ line.range.id }}</strong>
+                @if (!line.range.fileName) {
+                  <small>{{ m().prototypeTc.notInJourney }}</small>
+                }
+              </span>
+            </li>
+          }
         </ol>
       </sbb-sidebar-content>
 
@@ -174,10 +202,12 @@
         position="end"
         mode="side"
         color="milk"
-        [opened]="!!selected() || !!adding()"
+        [opened]="!!selected() || !!adding() || !!selectedTcRange()"
         (openedChange)="!$event && close()"
       >
-        @if (!adding() && selected(); as point) {
+        @if (selectedTcRange()) {
+          <sbb-sidebar-title>{{ m().prototypeTc.tc }}</sbb-sidebar-title>
+        } @else if (!adding() && selected(); as point) {
           <sbb-sidebar-title>
             <app-journey-point-title
               [label]="label(point)"
@@ -188,7 +218,16 @@
           <sbb-sidebar-title>{{ addTitle() }}</sbb-sidebar-title>
         }
         <sbb-sidebar-close-button />
-        @if (adding(); as add) {
+        @if (selectedTcRange(); as range) {
+          <app-prototype-tc-panel
+            [range]="range"
+            [tc]="selectedTc()"
+            [otherLines]="otherTcLines()"
+            (edit)="editTc($event)"
+            (upload)="tcUpload.emit()"
+            (create)="tcCreate.emit($event)"
+          />
+        } @else if (adding(); as add) {
           <div class="add">
             @if (add.step === 'pickType') {
               <app-journey-point-type-picker (pick)="adding.set({ step: 'fill', kind: $event })" />

@@ -1,5 +1,4 @@
 @if (prototype) {
-  <app-prototype-switcher [variants]="variants" />
   <div class="prototype-scenarios">
     scenario
     @for (s of scenarios; track s) {
@@ -55,38 +54,10 @@
             </sbb-button>
           </div>
         } @else {
-          <sbb-tab-group
-            class="journey-tabs"
-            size="l"
-            [attr.aria-label]="m().prototypeTc.tabsLabel"
-            [initialSelectedIndex]="tab()"
-            (tabChange)="tab.set($event.activeIndex)"
-          >
-            <sbb-tab-label icon-name="route-circle-start-small">{{ m().prototypeTc.journey }}</sbb-tab-label>
-            <sbb-tab>
-              <app-journey-view />
-            </sbb-tab>
-            <sbb-tab-label icon-name="train-small">{{ m().prototypeTc.tc }}</sbb-tab-label>
-            <sbb-tab>
-              @if (store.trainCharacteristics().length === 0) {
-                <app-prototype-tc-empty
-                  (upload)="explorer().prototypePick()"
-                  (create)="explorer().prototypeCreateTrainCharacteristics()"
-                  (dropped)="explorer().prototypeStage($event)"
-                />
-              } @else if (variant() === 'B') {
-                <app-prototype-tc-variant-b
-                  [trainCharacteristics]="store.trainCharacteristics()"
-                  (edit)="editTc($event)"
-                />
-              } @else {
-                <app-prototype-tc-variant-a
-                  [trainCharacteristics]="store.trainCharacteristics()"
-                  (edit)="editTc($event)"
-                />
-              }
-            </sbb-tab>
-          </sbb-tab-group>
+          <app-journey-view
+            (tcUpload)="explorer().prototypePick()"
+            (tcCreate)="createTc($event)"
+          />
         }
       </section>
       <section class="view" [attr.aria-label]="m().shell.review" [hidden]="view() !== 'review'">

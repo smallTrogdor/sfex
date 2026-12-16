@@ -388,5 +388,11 @@ export const it: Messages = {
     createInfoLabel: 'Su un nuovo TrainCharacteristics',
     createInfo: 'Crea un TrainCharacteristics vuoto con un nuovo TC_ID. Ne compili poi i valori qui.',
     create: 'Crea',
+    sharedNote: '{n} altra linea di intervallo si riferisce a questo TrainCharacteristics. Una modifica qui cambia anche quella.',
+    sharedNotePlural: '{n} altre linee di intervallo si riferiscono a questo TrainCharacteristics. Una modifica qui cambia anche quelle.',
+    notInJourney: 'Non nell’orario di marcia',
+    notInJourneyText: 'Il JourneyProfile si riferisce a questo TrainCharacteristics, ma l’orario di marcia non ha un file per esso. Caricalo, o crealo con questo TC_ID e questa versione.',
+    upload: 'Carica',
+    tcViewTab: 'Caratteristiche del treno',
   },
 };
