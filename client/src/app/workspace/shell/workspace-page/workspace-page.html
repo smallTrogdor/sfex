@@ -1,3 +1,12 @@
+@if (prototype) {
+  <app-prototype-switcher [variants]="variants" />
+  <div class="prototype-scenarios">
+    scenario
+    @for (s of scenarios; track s) {
+      <button type="button" [class.current]="s === scenario" (click)="setScenario(s)">{{ s }}</button>
+    }
+  </div>
+}
 <sbb-header expanded>
   <img class="logo" src="logo.svg" alt="" width="32" height="32" />
   <h1 class="sbb-header-info"><strong>Sfera Explorer</strong></h1>
@@ -27,7 +36,7 @@
       <section
         class="view"
         [attr.aria-label]="m().shell.fileExplorer"
-        [hidden]="view() !== 'files'"
+        [class.offstage]="view() !== 'files'"
       >
         <app-file-explorer />
       </section>
@@ -36,7 +45,49 @@
         [attr.aria-label]="m().shell.journeyView"
         [hidden]="view() !== 'journey'"
       >
-        <app-journey-view />
+        @if (!store.journeyLoaded()) {
+          <div class="no-journey">
+            <sbb-icon name="route-circle-start-large" class="no-journey-icon" />
+            <h2>{{ m().prototypeTc.noJourneyTitle }}</h2>
+            <p>{{ m().prototypeTc.noJourneyText }}</p>
+            <sbb-button size="m" icon-name="document-text-small" (click)="view.set('files')">
+              {{ m().prototypeTc.goToFiles }}
+            </sbb-button>
+          </div>
+        } @else {
+          <sbb-tab-group
+            class="journey-tabs"
+            size="l"
+            [attr.aria-label]="m().prototypeTc.tabsLabel"
+            [initialSelectedIndex]="tab()"
+            (tabChange)="tab.set($event.activeIndex)"
+          >
+            <sbb-tab-label icon-name="route-circle-start-small">{{ m().prototypeTc.journey }}</sbb-tab-label>
+            <sbb-tab>
+              <app-journey-view />
+            </sbb-tab>
+            <sbb-tab-label icon-name="train-small">{{ m().prototypeTc.tc }}</sbb-tab-label>
+            <sbb-tab>
+              @if (store.trainCharacteristics().length === 0) {
+                <app-prototype-tc-empty
+                  (upload)="explorer().prototypePick()"
+                  (create)="explorer().prototypeCreateTrainCharacteristics()"
+                  (dropped)="explorer().prototypeStage($event)"
+                />
+              } @else if (variant() === 'B') {
+                <app-prototype-tc-variant-b
+                  [trainCharacteristics]="store.trainCharacteristics()"
+                  (edit)="editTc($event)"
+                />
+              } @else {
+                <app-prototype-tc-variant-a
+                  [trainCharacteristics]="store.trainCharacteristics()"
+                  (edit)="editTc($event)"
+                />
+              }
+            </sbb-tab>
+          </sbb-tab-group>
+        }
       </section>
       <section class="view" [attr.aria-label]="m().shell.review" [hidden]="view() !== 'review'">
         <app-journey-review [active]="view() === 'review'" />

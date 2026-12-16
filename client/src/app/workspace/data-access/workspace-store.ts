@@ -61,6 +61,12 @@ import {
   servicePointKey,
   type IndexedJourneyPoint,
 } from './journey-projection';
+import {
+  readTrainCharacteristics,
+  setRuId,
+  setTrainFeature,
+  type TrainFeature,
+} from './prototype-train-characteristics';
 import { lintTexts, type JourneyLint, type LintResult, type ReviewFile } from './review';
 import { writeSferaFile, type JourneyFile } from './sfera-file';
 
@@ -156,6 +162,23 @@ export class WorkspaceStore {
   /** The `IM_ID` and the `TC_RU_ID` that the Add Journey files form starts with. */
   readonly suggestedCompanyIds = computed(() => suggestCompanyIds(this.documents()));
   readonly journeyLoaded = computed(() => this.documents().length > 0);
+  /** PROTOTYPE (TC tab): the TrainCharacteristics of the Journey, by file name. */
+  readonly trainCharacteristics = computed(() => readTrainCharacteristics(this.documents()));
+
+  /** PROTOTYPE (TC tab): sets one TC_Features attribute, or `TC_RU_ID` with `ruId`. */
+  setTrainCharacteristicsField(fileName: string, field: TrainFeature | 'ruId', value: string): void {
+    const copies = this.copyDocuments();
+    const document = copies.find((candidate) => candidate.fileName === fileName);
+    if (!document) {
+      return;
+    }
+    if (field === 'ruId') {
+      setRuId(document, value);
+    } else {
+      setTrainFeature(document, field, value);
+    }
+    this.commitEdit(copies);
+  }
   /**
    * Every Journey file in the Journey's order, auxiliary files included, with whether it differs
    * from its Baseline.

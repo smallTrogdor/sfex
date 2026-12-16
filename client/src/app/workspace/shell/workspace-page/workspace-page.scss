@@ -47,3 +47,86 @@ main {
 .view[hidden] {
   display: none;
 }
+
+// PROTOTYPE (TC tab) --------------------------------------------------------------------------
+// The File explorer stays rendered off stage while another view is current, so its upload and
+// create dialogs can open over the Train Characteristics tab.
+.view.offstage {
+  position: absolute;
+  inset: 0;
+  height: 0;
+  overflow: visible;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.view.offstage ::ng-deep sbb-dialog {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.no-journey {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 60vh;
+  text-align: center;
+}
+
+.no-journey-icon {
+  width: 3rem;
+  height: 3rem;
+  color: var(--sbb-color-4);
+}
+
+.no-journey h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.no-journey p {
+  max-width: 30rem;
+  margin: 0 0 0.5rem;
+  color: var(--sbb-color-4);
+}
+
+.journey-tabs {
+  display: block;
+}
+
+.prototype-scenarios {
+  position: fixed;
+  z-index: 1000;
+  bottom: 4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: #1a1a1a;
+  color: #fff;
+  font: 0.75rem/1.25 ui-monospace, Menlo, monospace;
+}
+
+.prototype-scenarios button {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.125rem 0.5rem;
+  background: #444;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.prototype-scenarios button.current {
+  background: #ffd54f;
+  color: #1a1a1a;
+}
+
+.journey-tabs sbb-tab {
+  padding-top: 1.25rem;
+}

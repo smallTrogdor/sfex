@@ -239,6 +239,18 @@ export class FileExplorer {
     this.uploadSettled = false;
   }
 
+  // PROTOTYPE (TC tab): the Train Characteristics tab starts the same upload and create flows.
+  private readonly picker = viewChild.required<ElementRef<HTMLInputElement>>('picker');
+  prototypePick(): void {
+    this.picker().nativeElement.click();
+  }
+  prototypeStage(files: File[]): void {
+    this.stage(files);
+  }
+  prototypeCreateTrainCharacteristics(): void {
+    this.openAdd({ ...NOTHING_PRESET, trainCharacteristics: true });
+  }
+
   protected openAdd(preset: AddJourneyFilesPreset): void {
     this.refusal.set(undefined);
     this.addingToEmpty.set(this.files().length === 0);

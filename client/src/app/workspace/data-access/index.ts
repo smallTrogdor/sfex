@@ -4,3 +4,5 @@ export type { DeletePreview } from './journey-delete';
 export type { AddRefusal, AddResult } from './journey-add';
 export type { ReviewFile } from './review';
 export { WorkspaceStore, type TimingPointIdResult } from './workspace-store';
+export type { TrainCharacteristicsView, TrainFeature } from './prototype-train-characteristics';
+export { TRAIN_FEATURES } from './prototype-train-characteristics';
