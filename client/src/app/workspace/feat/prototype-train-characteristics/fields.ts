@@ -62,7 +62,7 @@ const F: Readonly<Record<string, TcFieldSpec>> = {
     label: { en: 'Wagons', de: 'Wagen', fr: 'Voitures et wagons', it: 'Carri e carrozze' } },
   positionOfLastPantograph: { key: 'positionOfLastPantograph', unit: 'm', type: DOUBLE,
     label: { en: 'Position of the last pantograph', de: 'Position des letzten Stromabnehmers', fr: 'Position du dernier pantographe', it: 'Posizione dell’ultimo pantografo' } },
-  brakingReactionTime: { key: 'brakingReactionTime', unit: 's', type: { kind: 'duration' },
+  brakingReactionTime: { key: 'brakingReactionTime', type: { kind: 'duration' },
     label: { en: 'Braking reaction time', de: 'Bremsansprechzeit', fr: 'Temps de réponse du frein', it: 'Tempo di risposta del freno' } },
   comfortableBraking: { key: 'comfortableBraking', unit: 'm/s²', type: DOUBLE,
     label: { en: 'Comfortable braking', de: 'Komfortbremsung', fr: 'Freinage confortable', it: 'Frenatura confortevole' } },
@@ -74,7 +74,7 @@ const F: Readonly<Record<string, TcFieldSpec>> = {
     label: { en: 'Comfortable acceleration', de: 'Komfortbeschleunigung', fr: 'Accélération confortable', it: 'Accelerazione confortevole' } },
   tractionReactionTime: { key: 'tractionReactionTime', unit: 's', type: USHORT,
     label: { en: 'Traction reaction time', de: 'Zugkraftansprechzeit', fr: 'Temps de réponse de la traction', it: 'Tempo di risposta della trazione' } },
-  departureProcedureDuration: { key: 'departureProcedureDuration', unit: 's', type: { kind: 'duration' },
+  departureProcedureDuration: { key: 'departureProcedureDuration', type: { kind: 'duration' },
     label: { en: 'Departure procedure', de: 'Dauer der Abfahrprozedur', fr: 'Durée de la procédure de départ', it: 'Durata della procedura di partenza' } },
   rotatingMassFactor: { key: 'rotatingMassFactor', type: DOUBLE,
     label: { en: 'Rotating mass factor', de: 'Massenfaktor', fr: 'Facteur de masses tournantes', it: 'Fattore delle masse rotanti' } },
@@ -125,12 +125,60 @@ export const TC_TABS: readonly { readonly tab: 'train' | 'general'; readonly sec
   },
 ];
 
-/** A duration of whole or decimal seconds, as `PT12S` or `PT1.5S`. */
+/** Seconds from an XSD duration such as `PT1H30M` or `PT0.8S`. Undefined when it has years, months or days. */
+export function durationSeconds(iso: string): number | undefined {
+  const match = /^PT(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?$/.exec(iso);
+  if (!match || iso === 'PT') return undefined;
+  return Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0);
+}
+
+/** `1 h 30 min 5 s`, leaving out the parts that are zero. */
+export function formatDuration(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const min = Math.floor((seconds % 3600) / 60);
+  const s = Math.round((seconds % 60) * 1000) / 1000;
+  const parts = [h && `${h} h`, min && `${min} min`, s && `${s} s`].filter(Boolean);
+  return parts.length ? parts.join(' ') : '0 s';
+}
+
+/**
+ * Seconds from what the user typed: `45`, `45 s`, `2 min 30 s`, `1 h 15 min`, `1.5 h`, `1:30` (minutes
+ * and seconds) or `1:30:00` (hours, minutes and seconds). A comma works as decimal point.
+ */
+export function parseDuration(input: string): number | undefined {
+  const text = input.trim().toLowerCase().replace(/,/g, '.');
+  const clock = /^(\d+):([0-5]?\d)(?::([0-5]?\d(?:\.\d+)?))?$/.exec(text);
+  if (clock) {
+    return clock[3] === undefined
+      ? Number(clock[1]) * 60 + Number(clock[2])
+      : Number(clock[1]) * 3600 + Number(clock[2]) * 60 + Number(clock[3]);
+  }
+  if (/^\d+(?:\.\d+)?$/.test(text)) return Number(text);
+  const unit = /(\d+(?:\.\d+)?)\s*(h|std|min|m|s|sek|sec)\b/g;
+  let total = 0;
+  let consumed = '';
+  for (const [whole, value, name] of text.matchAll(unit)) {
+    total += Number(value) * (name === 'h' || name === 'std' ? 3600 : name === 'min' || name === 'm' ? 60 : 1);
+    consumed += whole;
+  }
+  return consumed.replace(/\s/g, '') === text.replace(/\s/g, '') && consumed ? total : undefined;
+}
+
+/** `PT1H15M`, leaving out the parts that are zero. */
+export function isoDuration(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const min = Math.floor((seconds % 3600) / 60);
+  const s = Math.round((seconds % 60) * 1000) / 1000;
+  const text = `${h ? `${h}H` : ''}${min ? `${min}M` : ''}${s ? `${s}S` : ''}`;
+  return `PT${text || '0S'}`;
+}
+
+/** The text a field shows for its stored value. A duration shows in hours, minutes and seconds. */
 export function fieldValue(tc: TrainCharacteristicsView, spec: TcFieldSpec): string | undefined {
   const raw = spec.key === 'ruId' ? tc.ruId || undefined : tc.features[spec.key];
   if (raw !== undefined && spec.type.kind === 'duration') {
-    const match = /^PT(?:(\d+)M)?(\d+(?:\.\d+)?)?S?$/.exec(raw);
-    return match ? String(Number(match[1] ?? 0) * 60 + Number(match[2] ?? 0)) : raw;
+    const seconds = durationSeconds(raw);
+    return seconds === undefined ? raw : formatDuration(seconds);
   }
   return raw;
 }
@@ -139,7 +187,7 @@ export function fieldValue(tc: TrainCharacteristicsView, spec: TcFieldSpec): str
 export function parseField(
   spec: TcFieldSpec,
   input: string,
-): { readonly value: string } | { readonly error: 'integer' | 'number' | 'range' | 'length' } {
+): { readonly value: string } | { readonly error: 'integer' | 'number' | 'range' | 'length' | 'duration' } {
   const value = input.trim();
   if (value === '') {
     return { value };
@@ -157,8 +205,8 @@ export function parseField(
       return { value };
     }
     case 'duration': {
-      const n = Number(value);
-      return Number.isFinite(n) && n >= 0 ? { value: `PT${value}S` } : { error: 'number' };
+      const seconds = parseDuration(value);
+      return seconds === undefined ? { error: 'duration' } : { value: isoDuration(seconds) };
     }
     case 'text':
       return type.maxLength !== undefined && value.length > type.maxLength ? { error: 'length' } : { value };

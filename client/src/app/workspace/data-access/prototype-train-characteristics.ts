@@ -146,11 +146,11 @@ export function readTrainCharacteristicsRanges(
 }
 
 /** The text of a new TrainCharacteristics with an empty TC_Features. */
-export function newTrainCharacteristicsText(id: string, ruId: string): string {
+export function newTrainCharacteristicsText(id: string, ruId: string, major = '0', minor: string | undefined = '0'): string {
   const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   return (
     '<?xml version="1.0"?>\n' +
-    `<TrainCharacteristics TC_ID="${escape(id)}" TC_VersionMajor="0" TC_VersionMinor="0">\n` +
+    `<TrainCharacteristics TC_ID="${escape(id)}" TC_VersionMajor="${escape(major)}"${minor === undefined ? '' : ` TC_VersionMinor="${escape(minor)}"`}>\n` +
     `  <TC_RU_ID>${escape(ruId)}</TC_RU_ID>\n` +
     '  <TC_Features/>\n' +
     '</TrainCharacteristics>\n'

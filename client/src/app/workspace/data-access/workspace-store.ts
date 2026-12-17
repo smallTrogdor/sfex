@@ -176,13 +176,18 @@ export class WorkspaceStore {
    * PROTOTYPE (TC view): creates a TrainCharacteristics. With `segmentIndex`, a TrainCharacteristicsRef
    * on that SegmentProfileReference refers to it.
    */
-  createTrainCharacteristics(id: string, ruId: string, segmentIndex?: number): void {
+  createTrainCharacteristics(
+    id: string,
+    ruId: string,
+    segmentIndex?: number,
+    version: { readonly major: string; readonly minor?: string } = { major: '0', minor: '0' },
+  ): void {
     const copies = this.copyDocuments();
-    const fileName = `TC_${id.replace(/[^A-Za-z0-9_-]/g, '-')}_v0.0.xml`;
+    const fileName = `TC_${id.replace(/[^A-Za-z0-9_-]/g, '-')}_v${version.major}.${version.minor ?? '0'}.xml`;
     const file = parseJourneyFile(
       fileName,
       'TrainCharacteristics',
-      new TextEncoder().encode(newTrainCharacteristicsText(id, ruId)),
+      new TextEncoder().encode(newTrainCharacteristicsText(id, ruId, version.major, version.minor)),
     );
     if (!file) {
       return;

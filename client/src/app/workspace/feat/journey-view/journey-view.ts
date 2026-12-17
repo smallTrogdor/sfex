@@ -197,7 +197,10 @@ export class JourneyView {
       this.store.createTrainCharacteristics(id, this.store.suggestedCompanyIds().ruId || '0085', range.startSegment);
       this.selectedTcKey.set(`tc-range-${range.startSegment}`);
     } else {
-      this.store.createTrainCharacteristics(range.id, range.ruId || '0085');
+      this.store.createTrainCharacteristics(range.id, range.ruId || '0085', undefined, {
+        major: range.versionMajor,
+        minor: range.versionMinor,
+      });
     }
   }
 
