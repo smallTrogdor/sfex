@@ -344,7 +344,7 @@ li[id] ~ .without-rows:has(~ li[id]) {
 .row-list.range-grid > .tc-line {
   position: relative;
   grid-column: 1;
-  width: 1.25rem;
+  width: 1.5rem;
   margin-block: 6px;
   margin-inline-end: 0.125rem;
   contain: size;
@@ -390,7 +390,8 @@ li[id] ~ .without-rows:has(~ li[id]) {
   display: block;
   max-height: 100%;
   overflow: hidden;
-  padding-inline-end: 8px;
+  // Vertical text: the gap to the bar is on the physical right, wide enough for the 5 px hover bar.
+  padding-right: 9px;
   font-size: 0.75rem;
   font-weight: normal;
   line-height: 1.25rem;
