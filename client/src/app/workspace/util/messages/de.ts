@@ -383,6 +383,7 @@ export const de: Messages = {
     upload: 'Hochladen',
     create: 'Erstellen',
     notSet: 'Nicht gesetzt',
+    addValue: 'Wert hinzufügen',
     durationHint: 'Zum Beispiel 45 s, 2 min 30 s oder 1 h 15 min.',
     tabs: {
       train: 'Zug',

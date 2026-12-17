@@ -14,14 +14,22 @@
   }
 }
 
-// The tab on the left edge of the list that switches the Segment view.
-.segments-tab {
+// The tabs on the left edge of the list that switch the Range views, one right under the other.
+.range-view-tabs {
   position: absolute;
   z-index: 1;
   top: 1.25rem;
   left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+// The tab that switches the Segment view.
+.segments-tab {
   padding: 0.5rem 0.125rem;
-  border: 0;
+  border: 1px solid transparent;
+  border-left: 0;
   border-radius: 0 0.375rem 0.375rem 0;
   background: color-mix(in srgb, var(--sbb-color-brown) 12%, var(--sbb-background-color-1));
   color: var(--sbb-color-brown);
@@ -139,10 +147,6 @@ li[id] ~ .without-rows:has(~ li[id]) {
 // The tab below the Segments tab that switches the Train Characteristics view. While the
 // JourneyProfile has no TrainCharacteristicsRef, it is hollow and dashed.
 .train-characteristics-tab {
-  position: absolute;
-  z-index: 1;
-  top: 7.5rem;
-  left: 0;
   padding: 0.5rem 0.125rem;
   border: 1px solid transparent;
   border-left: 0;

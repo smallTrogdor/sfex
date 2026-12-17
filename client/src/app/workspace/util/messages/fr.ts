@@ -384,6 +384,7 @@ export const fr: Messages = {
     upload: 'Téléverser',
     create: 'Créer',
     notSet: 'Non défini',
+    addValue: 'Ajouter une valeur',
     durationHint: 'Par exemple 45 s, 2 min 30 s ou 1 h 15 min.',
     tabs: {
       train: 'Train',

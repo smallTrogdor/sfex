@@ -70,6 +70,8 @@ The terms Train Characteristics view and TrainCharacteristics boundary are in th
 113. As a test-team member, I want the `TC_ID` and the version at the top of the sidebar, read-only and without a warning, so that I see which file I edit and nothing invites me to change its identity.
 114. As a test-team member, I want a small note on how many segments refer to this TrainCharacteristics, so that I know an edit reaches every one of them.
 115. As a test-team member, I want the values in two tabs, Train and General, so that each tab stays short.
+     - 115a. As a test-team member, I want only the fields that have a value to show, and the `TC_RU_ID` always, so that a TrainCharacteristics with four values shows four fields.
+     - 115b. As a test-team member, I want a plus beside each section subtitle that adds one of the section's other fields from a menu, with the cursor in it, so that I can set a value the file lacks.
 116. As a test-team member, I want the Train tab to group its fields under the subtitles Basics, Brakes, Traction and Resistance, so that I find a value by topic.
 117. As a test-team member, I want Basics to hold the train category, the name shown to the driver, the train length, the train weight, the maximum speed, the rolling stock, the engines, the wagons and the position of the last pantograph, so that the values I change most come first.
 118. As a test-team member, I want Brakes to hold the braked weight percentage, the braking reaction time, the comfortable braking, the maximum regenerative force and the maximum regenerative power, so that every braking value is in one place.
@@ -227,16 +229,17 @@ This came from the prototype, which tested these inputs:
 
 ### Flap
 
-- The flap sits below the "Segments" flap on the left edge of the Journey view, in autumn. It is filled while the view is on, and light while it is off.
+- The flap sits right below the "Segments" flap on the left edge of the Journey view, without a gap and as wide, in autumn. It is filled while the view is on, and light while it is off.
 - While the JourneyProfile has no TrainCharacteristicsRef, the flap has a dashed autumn border and no fill, on or off. A click then switches the view on and opens the sidebar of the uncovered range. Otherwise a click switches the view on or off.
 
 ### Sidebar
 
 - The Journey view's existing sidebar shows the Train Characteristics content when a Range line is selected. A Row selection, a Range line selection and the add flow exclude each other.
-- The identity box at the top has an autumn left border and a light autumn background. It shows `TC_ID` and the version, and below them in small text one of these:
+- The identity box at the top has a thin grey border and no colour. It shows the `TC_ID` and the version side by side in regular size, each with its label in small text below it on the left, and below them in small text one of these:
   - "Train Characteristics referenced in n segments", where n counts the SegmentProfileReferences that all ranges of this TrainCharacteristics cover. With n = 1 it reads "1 segment".
   - "No matching file in the Journey." on a hollow line.
 - The tabs use the small Lyne tab group and keep their selection across Range lines.
+- A field shows when its attribute is set. The `TC_RU_ID` always shows. Each section subtitle has a plus that opens a Lyne menu of the section's hidden fields. A field added from the menu, or emptied by the user, stays while the same TrainCharacteristics is open, so that it does not vanish while the user types.
 
 ### No Journey loaded
 

@@ -366,6 +366,7 @@ export const en = {
     upload: 'Upload',
     create: 'Create',
     notSet: 'Not set',
+    addValue: 'Add a value',
     durationHint: 'For example 45 s, 2 min 30 s or 1 h 15 min.',
     tabs: {
       train: 'Train',

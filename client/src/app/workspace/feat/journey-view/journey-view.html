@@ -48,23 +48,25 @@
   }
 
   <div class="frame">
-    <button
-      type="button"
-      class="segments-tab"
-      [attr.aria-pressed]="segmentView()"
-      (click)="segmentView.set(!segmentView())"
-    >
-      {{ m().journeyView.segments }}
-    </button>
-    <button
-      type="button"
-      class="train-characteristics-tab"
-      [class.hollow]="noTrainCharacteristicsRef()"
-      [attr.aria-pressed]="trainCharacteristicsView()"
-      (click)="toggleTrainCharacteristicsView()"
-    >
-      {{ m().trainCharacteristics.flap }}
-    </button>
+    <div class="range-view-tabs">
+      <button
+        type="button"
+        class="segments-tab"
+        [attr.aria-pressed]="segmentView()"
+        (click)="segmentView.set(!segmentView())"
+      >
+        {{ m().journeyView.segments }}
+      </button>
+      <button
+        type="button"
+        class="train-characteristics-tab"
+        [class.hollow]="noTrainCharacteristicsRef()"
+        [attr.aria-pressed]="trainCharacteristicsView()"
+        (click)="toggleTrainCharacteristicsView()"
+      >
+        {{ m().trainCharacteristics.flap }}
+      </button>
+    </div>
     <sbb-sidebar-container>
       <sbb-sidebar-content>
         @if (listEntries().length === 0) {
