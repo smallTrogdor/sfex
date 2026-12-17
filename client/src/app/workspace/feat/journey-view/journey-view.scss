@@ -105,10 +105,10 @@ sbb-sidebar {
 // of its first and of its last Row. The 12 px break between two lines is the Segment boundary.
 .row-list.range-grid > .range-line {
   grid-column: 2;
-  width: 1.5rem;
+  width: 1.25rem;
   margin-inline-end: 0.75rem;
   margin-block: 6px;
-  border-right: 2px solid var(--sbb-color-brown);
+  border-right: 1px solid var(--sbb-color-brown);
   // A long label must not stretch the grid rows of its Rows.
   contain: size;
 }
@@ -303,43 +303,76 @@ li[id] ~ .without-rows:has(~ li[id]) {
 }
 
 // PROTOTYPE (TC view) ----------------------------------------------------------------------------
+:host {
+  --tc-color: var(--sbb-color-autumn);
+}
+
 .tc-tab {
   position: absolute;
   z-index: 1;
   top: 7.5rem;
   left: 0;
   padding: 0.5rem 0.125rem;
-  border: 0;
+  border: 1px solid transparent;
+  border-left: 0;
   border-radius: 0 0.375rem 0.375rem 0;
-  background: color-mix(in srgb, var(--sbb-color-violet) 12%, var(--sbb-background-color-1));
-  color: var(--sbb-color-violet);
+  background: color-mix(in srgb, var(--tc-color) 12%, var(--sbb-background-color-1));
+  color: var(--tc-color);
   font: inherit;
   font-size: 0.6875rem;
   writing-mode: vertical-rl;
   cursor: pointer;
 
   &[aria-pressed='true'] {
-    background: var(--sbb-color-violet);
+    background: var(--tc-color);
     color: var(--sbb-background-color-1);
+  }
+
+  // No TrainCharacteristicsRef in the Journey: the flap is hollow and dashed.
+  &.empty,
+  &.empty[aria-pressed='true'] {
+    border-color: var(--tc-color);
+    border-style: dashed;
+    background: var(--sbb-background-color-1);
+    color: var(--tc-color);
   }
 }
 
+// A filled bar for a TrainCharacteristics of the Journey, a hollow bar for one that is missing,
+// a dashed hollow bar where none applies. The whole column takes the click.
 .row-list.range-grid > .tc-line {
+  position: relative;
   grid-column: 1;
-  width: 1.5rem;
+  width: 1.25rem;
   margin-block: 6px;
-  margin-inline-end: 0.5rem;
-  border-right: 3px solid var(--sbb-color-violet);
+  margin-inline-end: 0.125rem;
   contain: size;
   cursor: pointer;
 
-  &:hover,
-  &.selected {
-    background: color-mix(in srgb, var(--sbb-color-violet) 10%, transparent);
+  &::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    width: 4px;
+    box-sizing: border-box;
+    border: 1px solid var(--tc-color);
+    border-radius: 2px;
+    background: var(--tc-color);
   }
 
-  &.unresolved {
-    border-right-style: dashed;
+  &.unresolved::after {
+    background: transparent;
+  }
+
+  &.uncovered::after {
+    background: transparent;
+    border-style: dashed;
+  }
+
+  &:hover,
+  &.selected {
+    background: color-mix(in srgb, var(--tc-color) 10%, transparent);
   }
 
   &:focus-visible {
@@ -354,11 +387,12 @@ li[id] ~ .without-rows:has(~ li[id]) {
   display: block;
   max-height: 100%;
   overflow: hidden;
+  padding-inline-end: 6px;
   font-size: 0.75rem;
   line-height: 1.25rem;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--sbb-color-violet);
+  color: var(--tc-color);
   writing-mode: vertical-rl;
 
   small {

@@ -10,7 +10,8 @@ import {
 } from '@sbb-esta/lyne-angular/icon-sidebar';
 import { LanguageSelect } from '../../../shared/ui/language-select';
 import { LanguageStore } from '../../../shared/util';
-import { WorkspaceStore, type TrainCharacteristicsRange } from '../../data-access';
+import { WorkspaceStore } from '../../data-access';
+import { PrototypeSwitcher } from '../../../shared/ui/prototype-switcher';
 import { FileExplorer } from '../../feat/file-explorer';
 import { JourneyReview } from '../../feat/journey-review';
 import { JourneyView } from '../../feat/journey-view';
@@ -29,6 +30,7 @@ type View = 'files' | 'journey' | 'review';
     JourneyReview,
     JourneyView,
     LanguageSelect,
+    PrototypeSwitcher,
     SbbButton,
     SbbHeader,
     SbbIcon,
@@ -67,6 +69,10 @@ export class WorkspacePage {
   protected readonly prototype = this.params.get('prototype') === 'tc';
   /** `&scenario=`, see loadPrototypeSamples. */
   protected readonly scenario = this.params.get('scenario') ?? 'one';
+  protected readonly variants = [
+    { key: 'A', name: 'one tab per topic' },
+    { key: 'B', name: 'Basic and Advanced' },
+  ];
   protected readonly scenarios = ['one', 'late', 'shared', 'unresolved', 'none', 'nojourney'];
 
   constructor() {
@@ -85,15 +91,6 @@ export class WorkspacePage {
     window.location.href = url.toString();
   }
 
-  /** Creates the missing TrainCharacteristics of an unresolved range with its TC_ID. */
-  protected createTc(range: TrainCharacteristicsRange): void {
-    this.store.createJourneyFiles({
-      trainCharacteristicsId: range.id,
-      segmentProfiles: [],
-      imId: '',
-      ruId: range.ruId || '0085',
-    });
-  }
 
   /**
    * one: the TMS VAD sample, one ref on the first SegmentProfileReference.

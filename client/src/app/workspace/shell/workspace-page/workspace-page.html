@@ -1,4 +1,5 @@
 @if (prototype) {
+  <app-prototype-switcher [variants]="variants" />
   <div class="prototype-scenarios">
     scenario
     @for (s of scenarios; track s) {
@@ -56,7 +57,6 @@
         } @else {
           <app-journey-view
             (tcUpload)="explorer().prototypePick()"
-            (tcCreate)="createTc($event)"
           />
         }
       </section>

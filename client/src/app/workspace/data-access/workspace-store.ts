@@ -64,12 +64,14 @@ import {
 import {
   readTrainCharacteristics,
   readTrainCharacteristicsRanges,
+  newTrainCharacteristicsText,
+  referTrainCharacteristics,
   setRuId,
   setTrainFeature,
   type TrainFeature,
 } from './prototype-train-characteristics';
 import { lintTexts, type JourneyLint, type LintResult, type ReviewFile } from './review';
-import { writeSferaFile, type JourneyFile } from './sfera-file';
+import { parseJourneyFile, writeSferaFile, type JourneyFile } from './sfera-file';
 
 /**
  * How long lint waits after an edit. Each edit within this time starts the wait again, so a user
@@ -169,6 +171,41 @@ export class WorkspaceStore {
   readonly trainCharacteristicsRanges = computed(() =>
     readTrainCharacteristicsRanges(this.documents()),
   );
+
+  /**
+   * PROTOTYPE (TC view): creates a TrainCharacteristics. With `segmentIndex`, a TrainCharacteristicsRef
+   * on that SegmentProfileReference refers to it.
+   */
+  createTrainCharacteristics(id: string, ruId: string, segmentIndex?: number): void {
+    const copies = this.copyDocuments();
+    const fileName = `TC_${id.replace(/[^A-Za-z0-9_-]/g, '-')}_v0.0.xml`;
+    const file = parseJourneyFile(
+      fileName,
+      'TrainCharacteristics',
+      new TextEncoder().encode(newTrainCharacteristicsText(id, ruId)),
+    );
+    if (!file) {
+      return;
+    }
+    copies.push(file);
+    const journeyProfile = copies.find((document) => document.root === 'JourneyProfile');
+    if (journeyProfile && segmentIndex !== undefined) {
+      referTrainCharacteristics(journeyProfile, segmentIndex, { id, versionMajor: '0', versionMinor: '0', ruId });
+    }
+    this.baselines.update((baselines) => new Map(baselines).set(fileName, ''));
+    this.commitEdit(copies);
+  }
+
+  /** PROTOTYPE (TC view): refers the SegmentProfileReference to an existing TrainCharacteristics. */
+  referTrainCharacteristics(fileName: string, segmentIndex: number): void {
+    const tc = this.trainCharacteristics().find((candidate) => candidate.fileName === fileName);
+    const copies = this.copyDocuments();
+    const journeyProfile = copies.find((document) => document.root === 'JourneyProfile');
+    if (tc && journeyProfile) {
+      referTrainCharacteristics(journeyProfile, segmentIndex, tc);
+      this.commitEdit(copies);
+    }
+  }
 
   /** PROTOTYPE (TC tab): sets one TC_Features attribute, or `TC_RU_ID` with `ruId`. */
   setTrainCharacteristicsField(fileName: string, field: TrainFeature | 'ruId', value: string): void {

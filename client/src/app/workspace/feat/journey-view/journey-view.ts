@@ -1,5 +1,6 @@
 import { CdkDrag, CdkDragPlaceholder, CdkDropList, type CdkDragDrop } from '@angular/cdk/drag-drop';
-import { Component, computed, ElementRef, inject, output, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, output, signal, untracked, viewChild } from '@angular/core';
+import { generateTrainCharacteristicsId } from '../../domain';
 import { PrototypeTcPanel } from '../prototype-train-characteristics';
 import type { TcEdit } from '../prototype-train-characteristics/fields';
 import type { TrainCharacteristicsRange } from '../../data-access';
@@ -163,7 +164,55 @@ export class JourneyView {
   /** The key of the Train Characteristics range whose Range line the user selected. */
   protected readonly selectedTcKey = signal<string | undefined>(undefined);
   readonly tcUpload = output<void>();
-  readonly tcCreate = output<TrainCharacteristicsRange>();
+  /** Whether the Journey has no TrainCharacteristicsRef at all. The flap is hollow then. */
+  protected readonly tcEmpty = computed(() =>
+    this.store.trainCharacteristicsRanges().every((range) => range.uncovered),
+  );
+  protected readonly segmentCount = computed(() => this.store.segmentBoundaries().length);
+  /** The SegmentProfileReference that a TrainCharacteristics uploaded from the sidebar applies from. */
+  private pendingUpload: { segment: number; before: ReadonlySet<string> } | undefined;
+
+  protected clickTcTab(): void {
+    if (this.tcEmpty()) {
+      this.tcView.set(true);
+      const uncovered = this.store.trainCharacteristicsRanges()[0];
+      if (uncovered) {
+        this.selectTc(uncovered.key);
+      }
+    } else {
+      this.tcView.set(!this.tcView());
+    }
+  }
+
+  protected uploadTc(range: TrainCharacteristicsRange): void {
+    this.pendingUpload = range.uncovered
+      ? { segment: range.startSegment, before: new Set(this.store.trainCharacteristics().map((tc) => tc.fileName)) }
+      : undefined;
+    this.tcUpload.emit();
+  }
+
+  protected createTc(range: TrainCharacteristicsRange): void {
+    if (range.uncovered) {
+      const id = generateTrainCharacteristicsId(Math.random);
+      this.store.createTrainCharacteristics(id, this.store.suggestedCompanyIds().ruId || '0085', range.startSegment);
+      this.selectedTcKey.set(`tc-range-${range.startSegment}`);
+    } else {
+      this.store.createTrainCharacteristics(range.id, range.ruId || '0085');
+    }
+  }
+
+  private readonly referUploaded = effect(() => {
+    const files = this.store.trainCharacteristics();
+    untracked(() => {
+      const pending = this.pendingUpload;
+      const added = pending && files.find((tc) => !pending.before.has(tc.fileName));
+      if (pending && added) {
+        this.pendingUpload = undefined;
+        this.store.referTrainCharacteristics(added.fileName, pending.segment);
+        this.selectedTcKey.set(`tc-range-${pending.segment}`);
+      }
+    });
+  });
   protected readonly selectedTcRange = computed(() =>
     this.store.trainCharacteristicsRanges().find((range) => range.key === this.selectedTcKey()),
   );

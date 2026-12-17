@@ -3,18 +3,7 @@
 import type { JourneyFile } from './sfera-file';
 
 /** The TC_Features attributes that TMS VAD and das_client both use. */
-export type TrainFeature =
-  | 'trainCategoryCode'
-  | 'trainLength'
-  | 'trainMaxSpeed'
-  | 'brakedWeightPercentage';
-
-export const TRAIN_FEATURES: readonly TrainFeature[] = [
-  'trainCategoryCode',
-  'trainLength',
-  'trainMaxSpeed',
-  'brakedWeightPercentage',
-];
+export type TrainFeature = string;
 
 export interface TrainCharacteristicsView {
   readonly fileName: string;
@@ -22,7 +11,7 @@ export interface TrainCharacteristicsView {
   readonly versionMajor: string;
   readonly versionMinor: string | undefined;
   readonly ruId: string;
-  readonly features: Readonly<Record<TrainFeature, string | undefined>>;
+  readonly features: Readonly<Record<string, string | undefined>>;
 }
 
 export function readTrainCharacteristics(
@@ -40,8 +29,8 @@ export function readTrainCharacteristics(
         versionMinor: root.getAttribute('TC_VersionMinor') ?? undefined,
         ruId: root.getElementsByTagName('TC_RU_ID')[0]?.textContent ?? '',
         features: Object.fromEntries(
-          TRAIN_FEATURES.map((name) => [name, features?.getAttribute(name) ?? undefined]),
-        ) as Record<TrainFeature, string | undefined>,
+          Array.from(features?.attributes ?? []).map((attribute) => [attribute.name, attribute.value]),
+        ),
       };
     })
     .sort((a, b) => a.fileName.localeCompare(b.fileName));
@@ -84,6 +73,8 @@ export interface TrainCharacteristicsRange {
   readonly ruId: string;
   /** The file name of the TrainCharacteristics it refers to. Undefined while unresolved. */
   readonly fileName: string | undefined;
+  /** Whether no TrainCharacteristicsRef covers these SegmentProfileReferences. */
+  readonly uncovered?: boolean;
 }
 
 export function readTrainCharacteristicsRanges(
@@ -133,8 +124,64 @@ export function readTrainCharacteristicsRanges(
       fileName: file?.fileName,
     });
   });
-  return ranges.map((range, index) => ({
+  const covered = ranges.map((range, index) => ({
     ...range,
     endSegment: ranges[index + 1]?.startSegment ?? references.length,
   }));
+  const firstStart = covered[0]?.startSegment ?? references.length;
+  if (firstStart > 0) {
+    covered.unshift({
+      key: 'tc-uncovered',
+      startSegment: 0,
+      endSegment: firstStart,
+      id: '',
+      versionMajor: '',
+      versionMinor: undefined,
+      ruId: '',
+      fileName: undefined,
+      uncovered: true,
+    });
+  }
+  return covered;
+}
+
+/** The text of a new TrainCharacteristics with an empty TC_Features. */
+export function newTrainCharacteristicsText(id: string, ruId: string): string {
+  const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  return (
+    '<?xml version="1.0"?>\n' +
+    `<TrainCharacteristics TC_ID="${escape(id)}" TC_VersionMajor="0" TC_VersionMinor="0">\n` +
+    `  <TC_RU_ID>${escape(ruId)}</TC_RU_ID>\n` +
+    '  <TC_Features/>\n' +
+    '</TrainCharacteristics>\n'
+  );
+}
+
+/** Puts a TrainCharacteristicsRef on the SegmentProfileReference, in XSD order. */
+export function referTrainCharacteristics(
+  journeyProfile: JourneyFile,
+  segmentIndex: number,
+  tc: { readonly id: string; readonly versionMajor: string; readonly versionMinor?: string; readonly ruId: string },
+): void {
+  const xml = journeyProfile.xml;
+  const reference = Array.from(xml.documentElement.children).filter(
+    (child) => child.localName === 'SegmentProfileReference',
+  )[segmentIndex];
+  if (!reference) {
+    return;
+  }
+  const ref = xml.createElementNS(reference.namespaceURI, 'TrainCharacteristicsRef');
+  ref.setAttribute('TC_ID', tc.id);
+  ref.setAttribute('TC_VersionMajor', tc.versionMajor);
+  if (tc.versionMinor !== undefined) {
+    ref.setAttribute('TC_VersionMinor', tc.versionMinor);
+  }
+  ref.setAttribute('location', '0');
+  const ruId = xml.createElementNS(reference.namespaceURI, 'TC_RU_ID');
+  ruId.textContent = tc.ruId;
+  ref.appendChild(ruId);
+  const before = Array.from(reference.children).find(
+    (child) => child.localName === 'ChangeReason' || child.localName === 'JP_ContextInformation',
+  );
+  reference.insertBefore(ref, before ?? null);
 }

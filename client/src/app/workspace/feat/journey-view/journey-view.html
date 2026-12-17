@@ -52,8 +52,9 @@
     <button
       type="button"
       class="tc-tab"
+      [class.empty]="tcEmpty()"
       [attr.aria-pressed]="tcView()"
-      (click)="tcView.set(!tcView())"
+      (click)="clickTcTab()"
     >
       {{ m().prototypeTc.tcViewTab }}
     </button>
@@ -179,7 +180,8 @@
           @for (line of tcLines(); track line.key) {
             <li
               class="tc-line"
-              [class.unresolved]="!line.range.fileName"
+              [class.unresolved]="!line.range.uncovered && !line.range.fileName"
+              [class.uncovered]="line.range.uncovered"
               [class.selected]="line.range.key === selectedTcKey()"
               [style.grid-row]="line.start + ' / ' + line.end"
               [title]="line.range.id"
@@ -188,9 +190,13 @@
               (keydown.enter)="selectTc(line.range.key)"
             >
               <span class="tc-line-label">
-                <strong>{{ line.range.id }}</strong>
-                @if (!line.range.fileName) {
-                  <small>{{ m().prototypeTc.notInJourney }}</small>
+                @if (line.range.uncovered) {
+                  <small>{{ m().prototypeTc.tc }}</small>
+                } @else {
+                  <strong>{{ line.range.id }}</strong>
+                  @if (!line.range.fileName) {
+                    <small>{{ m().prototypeTc.notInJourney }}</small>
+                  }
                 }
               </span>
             </li>
@@ -223,9 +229,10 @@
             [range]="range"
             [tc]="selectedTc()"
             [otherLines]="otherTcLines()"
+            [segmentCount]="segmentCount()"
             (edit)="editTc($event)"
-            (upload)="tcUpload.emit()"
-            (create)="tcCreate.emit($event)"
+            (upload)="uploadTc($event)"
+            (create)="createTc($event)"
           />
         } @else if (adding(); as add) {
           <div class="add">
