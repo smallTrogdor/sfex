@@ -219,6 +219,14 @@ export class JourneyView {
   protected readonly selectedTc = computed(() =>
     this.store.trainCharacteristics().find((tc) => tc.fileName === this.selectedTcRange()?.fileName),
   );
+  /** How many SegmentProfileReferences the ranges of the selected TrainCharacteristics cover. */
+  protected readonly tcSegmentsReferring = computed(() => {
+    const fileName = this.selectedTcRange()?.fileName;
+    return this.store
+      .trainCharacteristicsRanges()
+      .filter((range) => fileName !== undefined && range.fileName === fileName)
+      .reduce((sum, range) => sum + range.endSegment - range.startSegment, 0);
+  });
   protected readonly otherTcLines = computed(() => {
     const range = this.selectedTcRange();
     return range?.fileName === undefined

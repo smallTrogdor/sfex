@@ -190,13 +190,8 @@
               (keydown.enter)="selectTc(line.range.key)"
             >
               <span class="tc-line-label">
-                @if (line.range.uncovered) {
-                  <small>{{ m().prototypeTc.tc }}</small>
-                } @else {
-                  <strong>{{ line.range.id }}</strong>
-                  @if (!line.range.fileName) {
-                    <small>{{ m().prototypeTc.notInJourney }}</small>
-                  }
+                @if (!line.range.uncovered) {
+                  {{ line.range.id }}
                 }
               </span>
             </li>
@@ -228,7 +223,7 @@
           <app-prototype-tc-panel
             [range]="range"
             [tc]="selectedTc()"
-            [otherLines]="otherTcLines()"
+            [segmentsReferring]="tcSegmentsReferring()"
             [segmentCount]="segmentCount()"
             (edit)="editTc($event)"
             (upload)="uploadTc($event)"

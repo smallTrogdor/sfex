@@ -24,13 +24,13 @@ export interface TcFieldSpec {
   readonly basic?: boolean;
 }
 
-export type TcGroup = 'train' | 'braking' | 'driving' | 'resistance' | 'etcs';
+export type TcGroup = 'basics' | 'braking' | 'driving' | 'resistance' | 'etcs';
 
-export const GROUP_LABELS: Readonly<Record<TcGroup | 'basic' | 'advanced', Labels>> = {
-  basic: { en: 'Basic', de: 'Basis', fr: 'Base', it: 'Base' },
-  advanced: { en: 'Advanced', de: 'Erweitert', fr: 'Avancé', it: 'Avanzate' },
+export const GROUP_LABELS: Readonly<Record<TcGroup | 'train' | 'general', Labels>> = {
   train: { en: 'Train', de: 'Zug', fr: 'Train', it: 'Treno' },
-  braking: { en: 'Braking', de: 'Bremsen', fr: 'Freinage', it: 'Frenatura' },
+  general: { en: 'General', de: 'Allgemein', fr: 'Général', it: 'Generale' },
+  basics: { en: 'Basics', de: 'Grunddaten', fr: 'Données de base', it: 'Dati di base' },
+  braking: { en: 'Brakes', de: 'Bremsen', fr: 'Freins', it: 'Freni' },
   driving: { en: 'Traction', de: 'Traktion', fr: 'Traction', it: 'Trazione' },
   resistance: { en: 'Resistance', de: 'Widerstand', fr: 'Résistance', it: 'Resistenza' },
   etcs: { en: 'ETCS', de: 'ETCS', fr: 'ETCS', it: 'ETCS' },
@@ -100,21 +100,30 @@ const F: Readonly<Record<string, TcFieldSpec>> = {
     label: { en: 'Axle load category', de: 'Achslastkategorie', fr: 'Catégorie de charge à l’essieu', it: 'Categoria di carico per asse' } },
 };
 
-/** Variant A: one tab per topic. */
-export const TABS_BY_TOPIC: readonly { readonly group: TcGroup; readonly fields: readonly TcFieldSpec[] }[] = [
-  { group: 'train', fields: ['trainCategoryCode', 'ruId', 'trainLength', 'trainWeight', 'trainMaxSpeed', 'displayName', 'rollingStockType', 'engines', 'wagons', 'positionOfLastPantograph'].map((k) => F[k]) },
-  { group: 'braking', fields: ['brakedWeightPercentage', 'brakingReactionTime', 'comfortableBraking', 'maximumRegenerativeForce', 'maximumRegenerativeBraking'].map((k) => F[k]) },
-  { group: 'driving', fields: ['comfortableAcceleration', 'tractionReactionTime', 'departureProcedureDuration', 'rotatingMassFactor'].map((k) => F[k]) },
-  { group: 'resistance', fields: ['rolloutCoefficientA', 'rolloutCoefficientB', 'rolloutCoefficientC', 'trp_ae', 'trp_be', 'trp_aw', 'trp_bw'].map((k) => F[k]) },
-  { group: 'etcs', fields: ['NC_Train', 'NC_CDTrain', 'axleLoadCategory'].map((k) => F[k]) },
-];
+export interface TcSection {
+  readonly group?: TcGroup;
+  readonly fields: readonly TcFieldSpec[];
+}
 
-/** Variant B: what das_client uses first, the rest under headings in a second tab. */
-export const BASIC_FIELDS: readonly TcFieldSpec[] = ['trainCategoryCode', 'trainLength', 'trainMaxSpeed', 'brakedWeightPercentage', 'ruId'].map((k) => F[k]);
-export const ADVANCED_SECTIONS = TABS_BY_TOPIC.map(({ group, fields }) => ({
-  group,
-  fields: fields.filter((field) => !field.basic),
-}));
+/** The two tabs of the sidebar, each with sections under a subtitle. */
+export const TC_TABS: readonly { readonly tab: 'train' | 'general'; readonly sections: readonly TcSection[] }[] = [
+  {
+    tab: 'train',
+    sections: [
+      { group: 'basics', fields: ['trainCategoryCode', 'displayName', 'trainLength', 'trainWeight', 'trainMaxSpeed', 'rollingStockType', 'engines', 'wagons', 'positionOfLastPantograph'].map((k) => F[k]) },
+      { group: 'braking', fields: ['brakedWeightPercentage', 'brakingReactionTime', 'comfortableBraking', 'maximumRegenerativeForce', 'maximumRegenerativeBraking'].map((k) => F[k]) },
+      { group: 'driving', fields: ['comfortableAcceleration', 'tractionReactionTime', 'departureProcedureDuration', 'rotatingMassFactor'].map((k) => F[k]) },
+      { group: 'resistance', fields: ['rolloutCoefficientA', 'rolloutCoefficientB', 'rolloutCoefficientC', 'trp_ae', 'trp_be', 'trp_aw', 'trp_bw'].map((k) => F[k]) },
+    ],
+  },
+  {
+    tab: 'general',
+    sections: [
+      { fields: [F['ruId']] },
+      { group: 'etcs', fields: ['NC_Train', 'NC_CDTrain', 'axleLoadCategory'].map((k) => F[k]) },
+    ],
+  },
+];
 
 /** A duration of whole or decimal seconds, as `PT12S` or `PT1.5S`. */
 export function fieldValue(tc: TrainCharacteristicsView, spec: TcFieldSpec): string | undefined {

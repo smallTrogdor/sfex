@@ -1,21 +1,12 @@
-// PROTOTYPE (TC view): the sidebar of one Range line of the Train Characteristics view. Variant A
-// has one tab per topic, variant B a Basic tab with what das_client uses and an Advanced tab with
-// the rest under headings. Throwaway.
+// PROTOTYPE (TC view): the sidebar of one Range line of the Train Characteristics view: a Train
+// tab with sections under subtitles and a General tab. Throwaway.
 import { Component, computed, inject, input, output } from '@angular/core';
 import { SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
 import { SbbTab, SbbTabContent, SbbTabGroup, SbbTabLabel } from '@sbb-esta/lyne-angular/tabs';
-import { LanguageStore, prototypeVariant } from '../../../shared/util';
+import { LanguageStore } from '../../../shared/util';
 import type { TrainCharacteristicsRange, TrainCharacteristicsView } from '../../data-access';
 import { injectMessages } from '../../util';
-import {
-  ADVANCED_SECTIONS,
-  BASIC_FIELDS,
-  fieldValue,
-  GROUP_LABELS,
-  TABS_BY_TOPIC,
-  type TcEdit,
-  type TcFieldSpec,
-} from './fields';
+import { fieldValue, GROUP_LABELS, TC_TABS, type TcEdit, type TcFieldSpec } from './fields';
 import { PrototypeTcField } from './tc-field';
 
 const UNCOVERED = {
@@ -118,34 +109,22 @@ const UNCOVERED = {
           <dd>{{ version() }}</dd>
         </dl>
         @if (tc()) {
-          <p class="small">{{ m().prototypeTc.readOnly }}</p>
+          <p class="small">{{ sharedNote() }}</p>
         } @else {
-          <span class="missing">{{ m().prototypeTc.notInJourney }}</span>
           <p class="small">{{ m().prototypeTc.notInJourneyText }}</p>
         }
       </div>
       @if (tc(); as tc) {
-        @if (otherLines() > 0) {
-          <p class="shared">{{ sharedNote() }}</p>
-        }
-        @if (variant() === 'B') {
-          <sbb-tab-group size="s">
-            <sbb-tab-label>{{ GROUP_LABELS.basic[lang()] }}</sbb-tab-label>
+        <sbb-tab-group size="s">
+          @for (tab of tabs; track tab.tab) {
+            <sbb-tab-label>{{ GROUP_LABELS[tab.tab][lang()] }}</sbb-tab-label>
             <sbb-tab>
               <ng-template sbbTabContent>
                 <div class="fields">
-                  @for (spec of basic; track spec.key) {
-                    <app-prototype-tc-field [spec]="spec" [owner]="tc.fileName" [value]="value(tc, spec)" (valueChange)="emit(tc.fileName, spec, $event)" />
-                  }
-                </div>
-              </ng-template>
-            </sbb-tab>
-            <sbb-tab-label>{{ GROUP_LABELS.advanced[lang()] }}</sbb-tab-label>
-            <sbb-tab>
-              <ng-template sbbTabContent>
-                <div class="fields">
-                  @for (section of advanced; track section.group) {
-                    <h4>{{ GROUP_LABELS[section.group][lang()] }}</h4>
+                  @for (section of tab.sections; track $index) {
+                    @if (section.group; as group) {
+                      <h4>{{ GROUP_LABELS[group][lang()] }}</h4>
+                    }
                     @for (spec of section.fields; track spec.key) {
                       <app-prototype-tc-field [spec]="spec" [owner]="tc.fileName" [value]="value(tc, spec)" (valueChange)="emit(tc.fileName, spec, $event)" />
                     }
@@ -153,23 +132,8 @@ const UNCOVERED = {
                 </div>
               </ng-template>
             </sbb-tab>
-          </sbb-tab-group>
-        } @else {
-          <sbb-tab-group size="s">
-            @for (tab of topics; track tab.group) {
-              <sbb-tab-label>{{ GROUP_LABELS[tab.group][lang()] }}</sbb-tab-label>
-              <sbb-tab>
-                <ng-template sbbTabContent>
-                  <div class="fields">
-                    @for (spec of tab.fields; track spec.key) {
-                      <app-prototype-tc-field [spec]="spec" [owner]="tc.fileName" [value]="value(tc, spec)" (valueChange)="emit(tc.fileName, spec, $event)" />
-                    }
-                  </div>
-                </ng-template>
-              </sbb-tab>
-            }
-          </sbb-tab-group>
-        }
+          }
+        </sbb-tab-group>
       } @else {
         <div class="actions">
           <sbb-secondary-button size="s" icon-name="upload-small" (click)="upload.emit(r)">
@@ -186,8 +150,8 @@ const UNCOVERED = {
 export class PrototypeTcPanel {
   readonly range = input.required<TrainCharacteristicsRange>();
   readonly tc = input<TrainCharacteristicsView>();
-  /** How many other Range lines refer to the same TrainCharacteristics. */
-  readonly otherLines = input(0);
+  /** How many SegmentProfileReferences the ranges of this TrainCharacteristics cover. */
+  readonly segmentsReferring = input(0);
   /** How many SegmentProfileReferences the JourneyProfile has. */
   readonly segmentCount = input(0);
   readonly edit = output<TcEdit>();
@@ -195,11 +159,8 @@ export class PrototypeTcPanel {
   readonly create = output<TrainCharacteristicsRange>();
   protected readonly m = injectMessages();
   protected readonly lang = inject(LanguageStore).language;
-  protected readonly variant = prototypeVariant;
   protected readonly GROUP_LABELS = GROUP_LABELS;
-  protected readonly topics = TABS_BY_TOPIC;
-  protected readonly basic = BASIC_FIELDS;
-  protected readonly advanced = ADVANCED_SECTIONS;
+  protected readonly tabs = TC_TABS;
   protected readonly value = fieldValue;
   protected readonly uncovered = computed(() => UNCOVERED[this.lang()]);
   protected readonly version = computed(() => {
@@ -210,7 +171,7 @@ export class PrototypeTcPanel {
     return minor === undefined ? major : `${major}.${minor}`;
   });
   protected readonly sharedNote = computed(() => {
-    const n = this.otherLines();
+    const n = this.segmentsReferring();
     const text = n === 1 ? this.m().prototypeTc.sharedNote : this.m().prototypeTc.sharedNotePlural;
     return text.replace('{n}', String(n));
   });

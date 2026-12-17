@@ -339,7 +339,8 @@ li[id] ~ .without-rows:has(~ li[id]) {
 }
 
 // A filled bar for a TrainCharacteristics of the Journey, a hollow bar for one that is missing,
-// a dashed hollow bar where none applies. The whole column takes the click.
+// a dashed hollow bar where none applies. The whole column takes the click, and the bar widens
+// under the pointer.
 .row-list.range-grid > .tc-line {
   position: relative;
   grid-column: 1;
@@ -354,25 +355,27 @@ li[id] ~ .without-rows:has(~ li[id]) {
     position: absolute;
     inset-block: 0;
     right: 0;
-    width: 4px;
+    width: 2px;
     box-sizing: border-box;
     border: 1px solid var(--tc-color);
     border-radius: 2px;
     background: var(--tc-color);
+    transition: width 120ms ease-out;
   }
 
-  &.unresolved::after {
+  &.unresolved::after,
+  &.uncovered::after {
+    width: 3px;
     background: transparent;
   }
 
   &.uncovered::after {
-    background: transparent;
     border-style: dashed;
   }
 
-  &:hover,
-  &.selected {
-    background: color-mix(in srgb, var(--tc-color) 10%, transparent);
+  &:hover::after,
+  &.selected::after {
+    width: 5px;
   }
 
   &:focus-visible {
@@ -387,8 +390,9 @@ li[id] ~ .without-rows:has(~ li[id]) {
   display: block;
   max-height: 100%;
   overflow: hidden;
-  padding-inline-end: 6px;
+  padding-inline-end: 8px;
   font-size: 0.75rem;
+  font-weight: normal;
   line-height: 1.25rem;
   white-space: nowrap;
   text-overflow: ellipsis;
