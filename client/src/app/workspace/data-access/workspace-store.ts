@@ -1,6 +1,9 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { importSourceFile } from 'sfex-lint';
 import {
+  generateTrainCharacteristicsId,
+  NEW_PROFILE_VERSION,
+  sameTrainCharacteristics,
   canHaveStopType,
   completeTimingPointId,
   sortUploadPreview,
@@ -13,6 +16,9 @@ import {
   type StopType,
   type TimeField,
   type TimingPointIdRefusal,
+  type TrainCharacteristics,
+  type TrainCharacteristicsField,
+  type TrainCharacteristicsRange,
 } from '../domain';
 import {
   addedLocation,
@@ -61,6 +67,13 @@ import {
   servicePointKey,
   type IndexedJourneyPoint,
 } from './journey-projection';
+import {
+  addTrainCharacteristicsFile,
+  addTrainCharacteristicsRef,
+  readTrainCharacteristics,
+  readTrainCharacteristicsRanges,
+  setTrainCharacteristicsValue,
+} from './journey-train-characteristics';
 import { lintTexts, type JourneyLint, type LintResult, type ReviewFile } from './review';
 import { writeSferaFile, type JourneyFile } from './sfera-file';
 
@@ -115,6 +128,11 @@ export class WorkspaceStore {
       new Map(this.documents().map((document) => [document.fileName, writeSferaFile(document)])),
   );
   private uploadCount = 0;
+  /**
+   * The SegmentProfileReference that a TrainCharacteristics of the next confirmed upload applies
+   * from. Undefined unless the user uploads from an uncovered range.
+   */
+  private trainCharacteristicsUploadStart: number | undefined;
   /** Counts the changes of the documents. Lint keeps a result only for the latest revision. */
   private readonly revision = signal(0);
   /** The revision that the latest finished lint run checked, and its result unless it failed. */
@@ -156,6 +174,12 @@ export class WorkspaceStore {
   /** The `IM_ID` and the `TC_RU_ID` that the Add Journey files form starts with. */
   readonly suggestedCompanyIds = computed(() => suggestCompanyIds(this.documents()));
   readonly journeyLoaded = computed(() => this.documents().length > 0);
+  /** The TrainCharacteristics of the Journey, by file name. */
+  readonly trainCharacteristics = computed(() => readTrainCharacteristics(this.documents()));
+  /** The ranges of the Train Characteristics view, in JourneyProfile order. */
+  readonly trainCharacteristicsRanges = computed(() =>
+    readTrainCharacteristicsRanges(this.documents()),
+  );
   /**
    * Every Journey file in the Journey's order, auxiliary files included, with whether it differs
    * from its Baseline.
@@ -231,6 +255,7 @@ export class WorkspaceStore {
 
   /** Drops the staged upload, and an upload that is still being read. The Journey stays as it is. */
   discardUpload(): void {
+    this.trainCharacteristicsUploadStart = undefined;
     this.uploadCount += 1;
     this.stagedUpload.set(undefined);
   }
@@ -242,13 +267,19 @@ export class WorkspaceStore {
    */
   async confirmUpload(): Promise<void> {
     const result = this.stagedResult();
+    const uploadStart = this.trainCharacteristicsUploadStart;
+    this.trainCharacteristicsUploadStart = undefined;
     this.stagedUpload.set(undefined);
     if (!result || result.preview.every((row) => row.effect === 'skipped')) {
       return;
     }
+    const before = this.trainCharacteristics();
     this.baselines.set(result.journey.baselines);
     this.importLog.set(result.log);
     this.setDocuments(result.journey.documents);
+    if (uploadStart !== undefined) {
+      this.referUploadedTrainCharacteristics(before, uploadStart);
+    }
     clearTimeout(this.lintTimer);
     await this.lintNow();
   }
@@ -271,6 +302,73 @@ export class WorkspaceStore {
     clearTimeout(this.lintTimer);
     void this.lintNow();
     return { ok: true };
+  }
+
+  /**
+   * Remembers the uncovered range that the user uploads a TrainCharacteristics for. When the next
+   * confirmed upload brings a TrainCharacteristics that was not in the Journey, a
+   * TrainCharacteristicsRef on the first SegmentProfileReference of the range refers to it. A
+   * discarded upload forgets the range. Other ranges need no ref, so they are not remembered.
+   */
+  awaitTrainCharacteristicsUpload(range: TrainCharacteristicsRange): void {
+    this.trainCharacteristicsUploadStart = range.kind === 'uncovered' ? range.start : undefined;
+  }
+
+  /**
+   * Creates the TrainCharacteristics of the range, with an empty Baseline and an empty
+   * `TC_Features`. A missing one gets the identity the ref asks for. For an uncovered range it
+   * gets a new `TC_ID`, and a TrainCharacteristicsRef on the first SegmentProfileReference of the
+   * range refers to it. Its `TC_RU_ID` is the ref's, or the one the Add Journey files form
+   * suggests.
+   */
+  createTrainCharacteristics(range: TrainCharacteristicsRange): void {
+    const copies = this.copyDocuments();
+    const baselines = new Map(this.baselines());
+    const suggestedRuId = this.suggestedCompanyIds().ruId;
+    if (range.kind === 'referenced') {
+      if (range.fileName !== undefined) {
+        return;
+      }
+      addTrainCharacteristicsFile(copies, baselines, {
+        ...range.ref,
+        ruId: range.ref.ruId || suggestedRuId,
+      });
+    } else {
+      const journeyProfile = sortJourneyFiles(copies).journeyProfile;
+      // A JourneyProfile without SegmentProfileReferences has nowhere to refer from.
+      if (!journeyProfile || range.start >= range.end) {
+        return;
+      }
+      const identity = {
+        id: generateTrainCharacteristicsId(secureRandom),
+        versionMajor: NEW_PROFILE_VERSION,
+        versionMinor: NEW_PROFILE_VERSION,
+        ruId: suggestedRuId,
+      };
+      addTrainCharacteristicsFile(copies, baselines, identity);
+      addTrainCharacteristicsRef(journeyProfile, range.start, identity);
+    }
+    this.baselines.set(baselines);
+    this.commitEdit(copies);
+  }
+
+  /**
+   * Sets a value of the TrainCharacteristics in the file: a `TC_Features` attribute, removed when
+   * the value is empty, or the `TC_RU_ID`. The caller has checked the value against its type.
+   */
+  setTrainCharacteristicsValue(
+    fileName: string,
+    field: TrainCharacteristicsField,
+    value: string,
+  ): void {
+    const copies = this.copyDocuments();
+    const document = copies.find(
+      (candidate) => candidate.fileName === fileName && candidate.root === 'TrainCharacteristics',
+    );
+    if (document) {
+      setTrainCharacteristicsValue(document, field, value);
+      this.commitEdit(copies);
+    }
   }
 
   /** Removes every Journey file, Baseline and edit, and the staged upload. */
@@ -474,6 +572,25 @@ export class WorkspaceStore {
       this.commitEdit(copies);
     }
     return result;
+  }
+
+  /**
+   * Refers to the first TrainCharacteristics by file name that the upload brought, from the
+   * SegmentProfileReference at the index. Nothing happens when it brought none.
+   */
+  private referUploadedTrainCharacteristics(
+    before: readonly TrainCharacteristics[],
+    segmentIndex: number,
+  ): void {
+    const added = this.trainCharacteristics().find(
+      (candidate) => !before.some((old) => sameTrainCharacteristics(old, candidate)),
+    );
+    const copies = this.copyDocuments();
+    const journeyProfile = sortJourneyFiles(copies).journeyProfile;
+    if (added && journeyProfile) {
+      addTrainCharacteristicsRef(journeyProfile, segmentIndex, added);
+      this.setDocuments(copies);
+    }
   }
 
   /** Stores the edited documents, and lints them once no other edit follows within the delay. */

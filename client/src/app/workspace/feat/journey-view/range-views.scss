@@ -1,0 +1,229 @@
+// The Segment view and the Train Characteristics view: the margin columns of their Range lines,
+// their tabs on the left edge, and the placeholders of SegmentProfiles without Rows.
+
+// The Range views add margin columns for their Range lines: the Train Characteristics view outside,
+// the Segment view inside, next to the Rows. A column without lines has no width. The Rows keep
+// their grid rows.
+.row-list.range-views {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+
+  > li,
+  > .cdk-drag-placeholder {
+    grid-column: 3;
+  }
+}
+
+// The tab on the left edge of the list that switches the Segment view.
+.segments-tab {
+  position: absolute;
+  z-index: 1;
+  top: 1.25rem;
+  left: 0;
+  padding: 0.5rem 0.125rem;
+  border: 0;
+  border-radius: 0 0.375rem 0.375rem 0;
+  background: color-mix(in srgb, var(--sbb-color-brown) 12%, var(--sbb-background-color-1));
+  color: var(--sbb-color-brown);
+  font: inherit;
+  font-size: 0.6875rem;
+  writing-mode: vertical-rl;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    background: var(--sbb-color-brown);
+    color: var(--sbb-background-color-1);
+  }
+}
+
+.segments-tab,
+.train-characteristics-tab,
+.range-line-label,
+.train-characteristics-line,
+.without-rows {
+  &:focus-visible {
+    outline: 2px solid var(--sbb-color-2);
+    outline-offset: 2px;
+  }
+}
+
+// One Range line beside the Rows of a SegmentProfile. The Rows touch, so the line stops 6 px short
+// of its first and of its last Row. The 12 px break between two lines is the Segment boundary.
+.row-list.range-views > .range-line {
+  grid-column: 2;
+  width: 1.25rem;
+  margin-inline-end: 0.75rem;
+  margin-block: 6px;
+  border-right: 1px solid var(--sbb-color-brown);
+  // A long label must not stretch the grid rows of its Rows.
+  contain: size;
+}
+
+// The label runs along the line and stays at the top of the list while its Rows scroll.
+.range-line-label {
+  position: sticky;
+  top: 0;
+  display: block;
+  max-height: 100%;
+  overflow: hidden;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--sbb-color-4);
+  writing-mode: vertical-rl;
+
+  strong {
+    color: var(--sbb-color-2);
+  }
+
+  > * + *::before {
+    content: ' · ';
+    font-weight: normal;
+    color: var(--sbb-color-4);
+  }
+}
+
+.segment-profile-id {
+  color: color-mix(in srgb, var(--sbb-color-4) 70%, var(--sbb-background-color-1));
+}
+
+// A SegmentProfile without Rows has no Range line. Its placeholder has a dashed mark towards the
+// margin column.
+.without-rows {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding-block: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  color: var(--sbb-color-4);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -0.75rem;
+    width: 0.5rem;
+    border-top: 2px dashed var(--sbb-color-brown);
+  }
+
+  &.unresolved span {
+    font-style: italic;
+  }
+}
+
+// The Journey pearl chain has no break at a placeholder between two Rows. The line sits where a
+// Row has it, after the Kilometre column and the times column, and the text of such a placeholder
+// starts where the main text of a Row starts.
+.without-rows > .journey-pearl-chain {
+  display: none;
+  position: absolute;
+  inset-block: 0;
+  left: calc(4rem + 8.5rem + 2 * 0.75rem + 1.5rem - 1px);
+  width: 2px;
+  background: var(--sbb-color-1);
+}
+
+// Only the Rows have an id.
+li[id] ~ .without-rows:has(~ li[id]) {
+  padding-inline-start: calc(4rem + 8.5rem + 3rem + 3 * 0.75rem);
+
+  > .journey-pearl-chain {
+    display: block;
+  }
+}
+
+// The tab below the Segments tab that switches the Train Characteristics view. While the
+// JourneyProfile has no TrainCharacteristicsRef, it is hollow and dashed.
+.train-characteristics-tab {
+  position: absolute;
+  z-index: 1;
+  top: 7.5rem;
+  left: 0;
+  padding: 0.5rem 0.125rem;
+  border: 1px solid transparent;
+  border-left: 0;
+  border-radius: 0 0.375rem 0.375rem 0;
+  background: color-mix(in srgb, var(--sbb-color-autumn) 12%, var(--sbb-background-color-1));
+  color: var(--sbb-color-autumn);
+  font: inherit;
+  font-size: 0.6875rem;
+  writing-mode: vertical-rl;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    background: var(--sbb-color-autumn);
+    color: var(--sbb-background-color-1);
+  }
+
+  &.hollow,
+  &.hollow[aria-pressed='true'] {
+    border-color: var(--sbb-color-autumn);
+    border-style: dashed;
+    background: var(--sbb-background-color-1);
+    color: var(--sbb-color-autumn);
+  }
+}
+
+// One Range line of the Train Characteristics view: a filled bar for a TrainCharacteristics of the
+// Journey, a hollow bar for one the Journey lacks, a dashed hollow bar where none applies. The whole
+// column cell takes the click, and the bar widens under the pointer and while its sidebar is open.
+.row-list.range-views > .train-characteristics-line {
+  position: relative;
+  grid-column: 1;
+  // The label line of 1.25rem and its 9 px gap fit, so the widened bar never reaches the label.
+  width: calc(1.25rem + 9px);
+  margin-block: 6px;
+  margin-inline-end: 2px;
+  // A long label must not stretch the grid rows of its Rows.
+  contain: size;
+  cursor: pointer;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    width: 2px;
+    box-sizing: border-box;
+    border: 1px solid var(--sbb-color-autumn);
+    border-radius: 2px;
+    background: var(--sbb-color-autumn);
+    transition: width 120ms ease-out;
+  }
+
+  &.hollow::after,
+  &.dashed::after {
+    width: 3px;
+    background: transparent;
+  }
+
+  &.dashed::after {
+    border-style: dashed;
+  }
+
+  &:hover::after,
+  &.selected::after {
+    width: 5px;
+  }
+}
+
+// The label runs along the line and stays at the top of the list while its Rows scroll. In
+// vertical text the gap to the bar is on the physical right, wide enough for the 5 px bar.
+.train-characteristics-label {
+  position: sticky;
+  top: 0;
+  display: block;
+  max-height: 100%;
+  overflow: hidden;
+  padding-right: 9px;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--sbb-color-autumn);
+  writing-mode: vertical-rl;
+}

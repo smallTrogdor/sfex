@@ -5,6 +5,7 @@
   hidden
   [attr.aria-label]="m().fileExplorer.filesToUpload"
   (change)="takeFromPicker(picker)"
+  (cancel)="pickerCancelled()"
 />
 
 @if (files().length === 0) {

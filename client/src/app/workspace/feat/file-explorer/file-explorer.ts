@@ -88,6 +88,7 @@ export class FileExplorer {
   protected readonly m = injectMessages();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly uploadDialog = viewChild.required<SbbDialog>('uploadDialog');
+  private readonly picker = viewChild.required<ElementRef<HTMLInputElement>>('picker');
   private readonly addDialog = viewChild.required<SbbDialog>('addDialog');
   private readonly body = viewChild<ElementRef<HTMLElement>>('body');
 
@@ -185,9 +186,28 @@ export class FileExplorer {
   /** Tells the styles where the body starts in the page, so that it ends at the lower edge of the window. */
   protected measureBody(): void {
     const body = this.body()?.nativeElement;
-    if (body && body.offsetParent !== null) {
+    // The File explorer stays rendered but invisible while another view is current.
+    if (body?.checkVisibility({ visibilityProperty: true })) {
       const top = body.getBoundingClientRect().top + window.scrollY;
       body.style.setProperty('--body-top', `${top}px`);
+    }
+  }
+
+  /**
+   * Opens the file picker, as the Upload button does. The Journey view uploads a
+   * TrainCharacteristics with it, and the Upload preview opens over the Journey view.
+   */
+  pickFiles(): void {
+    this.picker().nativeElement.click();
+  }
+
+  /**
+   * A picker closed without files ends an upload that the Journey view started. An upload that is
+   * already staged keeps its preview.
+   */
+  protected pickerCancelled(): void {
+    if (!this.uploadPreview()) {
+      this.store.discardUpload();
     }
   }
 

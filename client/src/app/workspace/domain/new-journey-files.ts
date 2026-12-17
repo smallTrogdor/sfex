@@ -1,3 +1,4 @@
+import type { TrainCharacteristicsRef } from './train-characteristics';
 import type { JourneyFileRoot } from './journey-file-root';
 import { versionKey } from './profile-version';
 import { randomCharacters } from './random-id';
@@ -196,19 +197,34 @@ export function buildNewJourneyFiles(
     });
   }
   if (request.trainCharacteristicsId !== undefined) {
-    const id = request.trainCharacteristicsId;
-    files.push({
-      fileName: profileFileName(id, NEW_PROFILE_VERSION, NEW_PROFILE_VERSION),
-      root: 'TrainCharacteristics',
-      content: write([
-        `<TrainCharacteristics${attribute('TC_ID', id)}${attribute('TC_VersionMajor', NEW_PROFILE_VERSION)}${attribute('TC_VersionMinor', NEW_PROFILE_VERSION)}>`,
-        `${INDENT}<TC_RU_ID>${escape(request.ruId.trim())}</TC_RU_ID>`,
-        `${INDENT}<TC_Features/>`,
-        '</TrainCharacteristics>',
-      ]),
-    });
+    files.push(
+      newTrainCharacteristicsFile({
+        id: request.trainCharacteristicsId,
+        versionMajor: NEW_PROFILE_VERSION,
+        versionMinor: NEW_PROFILE_VERSION,
+        ruId: request.ruId,
+      }),
+    );
   }
   return files;
+}
+
+/**
+ * A TrainCharacteristics with the given identity and `TC_RU_ID` and an empty `TC_Features`, named
+ * as the Add Journey files form names one.
+ */
+export function newTrainCharacteristicsFile(identity: TrainCharacteristicsRef): NewJourneyFile {
+  const { id, versionMajor, versionMinor, ruId } = identity;
+  return {
+    fileName: profileFileName(id, versionMajor, versionMinor),
+    root: 'TrainCharacteristics',
+    content: write([
+      `<TrainCharacteristics${attribute('TC_ID', id)}${attribute('TC_VersionMajor', versionMajor)}${versionMinor === undefined ? '' : attribute('TC_VersionMinor', versionMinor)}>`,
+      `${INDENT}<TC_RU_ID>${escape(ruId.trim())}</TC_RU_ID>`,
+      `${INDENT}<TC_Features/>`,
+      '</TrainCharacteristics>',
+    ]),
+  };
 }
 
 /**

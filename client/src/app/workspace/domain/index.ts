@@ -33,6 +33,7 @@ export {
   isCompleteNewJourneyFiles,
   NEW_PROFILE_VERSION,
   newJourneyFileNames,
+  newTrainCharacteristicsFile,
   refuseNewJourneyFiles,
   type CreateRefusal,
   type ExistingSegmentProfile,
@@ -83,3 +84,21 @@ export {
 } from './service-point-times';
 export { defaultTimeDate } from './default-time-date';
 export { canHaveStopType, NEW_STOP_ACTIVITY, STOP_ACTIVITIES, type StopType } from './stop-type';
+export {
+  formatDuration,
+  parseTrainCharacteristicsValue,
+  sameTrainCharacteristics,
+  TRAIN_CHARACTERISTICS_TABS,
+  TRAIN_FEATURES,
+  trainCharacteristicsRanges,
+  type TrainCharacteristics,
+  type TrainCharacteristicsField,
+  type TrainCharacteristicsFieldSpec,
+  type TrainCharacteristicsFieldType,
+  type TrainCharacteristicsRange,
+  type TrainCharacteristicsRef,
+  type TrainCharacteristicsSection,
+  type TrainCharacteristicsTab,
+  type TrainCharacteristicsValueRefusal,
+  type TrainFeature,
+} from './train-characteristics';

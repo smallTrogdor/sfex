@@ -1,5 +1,12 @@
 @if (!journeyLoaded()) {
-  <p class="empty">{{ m().common.noJourneyLoaded }}</p>
+  <div class="no-journey">
+    <sbb-icon name="route-circle-start-large" class="no-journey-icon" aria-hidden="true" />
+    <h2>{{ m().journeyView.noJourneyTitle }}</h2>
+    <p>{{ m().journeyView.noJourneyText }}</p>
+    <sbb-button size="m" icon-name="document-text-small" (click)="openFileExplorer.emit()">
+      {{ m().journeyView.openFileExplorer }}
+    </sbb-button>
+  </div>
 } @else {
   <div class="toolbar">
     <sbb-form-field class="search" size="s">
@@ -49,6 +56,15 @@
     >
       {{ m().journeyView.segments }}
     </button>
+    <button
+      type="button"
+      class="train-characteristics-tab"
+      [class.hollow]="noTrainCharacteristicsRef()"
+      [attr.aria-pressed]="trainCharacteristicsView()"
+      (click)="toggleTrainCharacteristicsView()"
+    >
+      {{ m().trainCharacteristics.flap }}
+    </button>
     <sbb-sidebar-container>
       <sbb-sidebar-content>
         @if (listEntries().length === 0) {
@@ -56,7 +72,7 @@
         }
         <ol
           class="row-list"
-          [class.segment-view]="segmentView()"
+          [class.range-views]="segmentView() || trainCharacteristicsView()"
           [attr.aria-label]="m().journeyView.list"
           cdkDropList
           cdkDropListLockAxis="y"
@@ -167,6 +183,29 @@
               </li>
             }
           }
+          @for (line of trainCharacteristicsLines(); track line.key) {
+            @let range = line.range;
+            <li
+              class="train-characteristics-line"
+              [class.hollow]="range.kind === 'referenced' && !range.fileName"
+              [class.dashed]="range.kind === 'uncovered'"
+              [class.selected]="range === selectedRange()"
+              [style.grid-row]="line.start + ' / ' + line.end"
+              [title]="range.kind === 'referenced' ? range.ref.id : ''"
+              role="button"
+              tabindex="0"
+              [attr.aria-label]="trainCharacteristicsLineLabel(range)"
+              [attr.aria-pressed]="range === selectedRange()"
+              (click)="selectRange(range)"
+              (keydown.enter)="selectRange(range)"
+            >
+              @if (range.kind === 'referenced') {
+                <span class="train-characteristics-label" aria-hidden="true">
+                  {{ range.ref.id }}
+                </span>
+              }
+            </li>
+          }
         </ol>
       </sbb-sidebar-content>
 
@@ -174,10 +213,12 @@
         position="end"
         mode="side"
         color="milk"
-        [opened]="!!selected() || !!adding()"
+        [opened]="!!selected() || !!adding() || !!selectedRange()"
         (openedChange)="!$event && close()"
       >
-        @if (!adding() && selected(); as point) {
+        @if (selectedRange()) {
+          <sbb-sidebar-title>{{ m().trainCharacteristics.title }}</sbb-sidebar-title>
+        } @else if (!adding() && selected(); as point) {
           <sbb-sidebar-title>
             <app-journey-point-title
               [label]="label(point)"
@@ -188,7 +229,19 @@
           <sbb-sidebar-title>{{ addTitle() }}</sbb-sidebar-title>
         }
         <sbb-sidebar-close-button />
-        @if (adding(); as add) {
+        @if (selectedRange(); as range) {
+          <app-train-characteristics-panel
+            [range]="range"
+            [trainCharacteristics]="selectedTrainCharacteristics()"
+            [segmentsReferring]="segmentsReferring()"
+            [segmentCount]="segmentCount()"
+            [tab]="trainCharacteristicsTab()"
+            (tabChange)="trainCharacteristicsTab.set($event)"
+            (edit)="editTrainCharacteristics($event)"
+            (upload)="uploadTrainCharacteristics(range)"
+            (create)="createTrainCharacteristics(range)"
+          />
+        } @else if (adding(); as add) {
           <div class="add">
             @if (add.step === 'pickType') {
               <app-journey-point-type-picker (pick)="adding.set({ step: 'fill', kind: $event })" />
