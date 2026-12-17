@@ -27,7 +27,7 @@
       <section
         class="view"
         [attr.aria-label]="m().shell.fileExplorer"
-        [hidden]="view() !== 'files'"
+        [class.offstage]="view() !== 'files'"
       >
         <app-file-explorer />
       </section>
@@ -36,7 +36,10 @@
         [attr.aria-label]="m().shell.journeyView"
         [hidden]="view() !== 'journey'"
       >
-        <app-journey-view />
+        <app-journey-view
+          (uploadFiles)="fileExplorer().pickFiles()"
+          (openFileExplorer)="view.set('files')"
+        />
       </section>
       <section class="view" [attr.aria-label]="m().shell.review" [hidden]="view() !== 'review'">
         <app-journey-review [active]="view() === 'review'" />

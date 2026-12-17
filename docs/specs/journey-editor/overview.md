@@ -34,6 +34,7 @@ The user stories and the decisions of each part are in its own file. Stories kee
 | [Dragging and Redistribution](./dragging-and-redistribution.md) | 40 to 48, 61 to 69, 71, 75, 76, 79 |
 | [Range views](./range-views.md)                                 | 52 to 55, 86                       |
 | [Review](./review.md)                                           | 56 to 58                           |
+| [Train Characteristics view](./train-characteristics-view.md)   | 87 to 147                          |
 
 ## User Stories
 
@@ -108,7 +109,7 @@ The user stories and the decisions of each part are in its own file. Stories kee
 
 - SFERA messages and event wrappers on import or export. Bare Journey files only for now.
 - JourneyPoint types other than Service Points and Signals.
-- TrainCharacteristics editing.
+- Editing the identity or the child elements of a TrainCharacteristics. Its values are in [Train Characteristics view](./train-characteristics-view.md).
 - Running lint on the edited documents. The documents are ready for it, but integration is a later step.
 - Undo and redo.
 - A JourneyProfile that references one SegmentProfile more than once.
@@ -126,6 +127,7 @@ The user stories and the decisions of each part are in its own file. Stories kee
 - **Formatting fidelity.** A DOM round trip keeps all content but joins start tags that span several lines into one line. This normalization is accepted. A parser that keeps the source text of untouched elements is only worth building if these diffs bother the team, at roughly 5 to 8 days.
 - **Row prototype.** The branch `prototype/journey-card-das-layout` holds three UI variants of the Journey view after das_client, switched by `?variant=`: A, the cards with new typography, B, the rows of the das_client table, and C, a card per Service Point with Signals as lines between. B won on 2026-12-14. The branch `prototype/journey-card-das-table` holds B on its own with two variants of the Signal name: A, on the right, won, and B, on the left after the functions, lost. Reference only, not merged.
 - **Segment view.** Decided in [Range views](./range-views.md).
+- **Train Characteristics view.** Decided in [Train Characteristics view](./train-characteristics-view.md). The branch `prototype/tc-tab` holds its prototype. Reference only, not merged.
 - **Review.** Review compares against the uploaded documents, so it shows the sum of all edits. If a diff against the previous Review turns out to be useful, it can be added later.
 - **Typed locations.** A typed location greater than `SP_Length` raises `SP_Length`, as story 69 says. Lint still reports a file that arrives with elements beyond `SP_Length`.
-- **Glossary.** The client glossary defines JourneyPoint, Service Point, Signal name, Journey view, Row, Journey pearl chain, Range view, Range line, Segment view and Review. The root glossary defines the SFERA terms both components use, Kilometre reference among them.
+- **Glossary.** The client glossary defines JourneyPoint, Service Point, Signal name, Journey view, Row, Journey pearl chain, Range view, Range line, Segment view, Train Characteristics view, TrainCharacteristics boundary and Review. The root glossary defines the SFERA terms both components use, Kilometre reference among them.

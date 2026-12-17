@@ -241,6 +241,10 @@ export const it: Messages = {
   },
 
   journeyView: {
+    noJourneyTitle: 'Nessun orario di marcia caricato',
+    noJourneyText:
+      'Carica i file di un orario di marcia o creane uno nuovo in Esplora file. L’orario di marcia compare poi qui.',
+    openFileExplorer: 'Apri Esplora file',
     search: 'Cerca punti d’esercizio e segnali',
     searchPlaceholder:
       'Nome, abbreviazione, codice di localizzazione, TP_ID o designazione del segnale',
@@ -359,5 +363,76 @@ export const it: Messages = {
     notStated: 'Non indicato',
     yes: 'Sì',
     no: 'No',
+  },
+  trainCharacteristics: {
+    title: 'Caratteristiche del treno',
+    flap: 'Caratteristiche del treno',
+    /** What a screen reader announces for a Range line, without a TC_ID on a dashed one. */
+    lineLabel: (id?: string) => `Caratteristiche del treno ${id ?? 'nessuna'}`,
+    version: 'Versione',
+    referencedIn: (count: number) =>
+      `Caratteristiche del treno referenziate in ${counted(count, 'segmento', 'segmenti')}.`,
+    missingFile: 'Il file corrispondente non è presente nell’orario di marcia.',
+    uncoveredTitle: 'Nessuna caratteristica del treno',
+    uncoveredRows:
+      'Nessun TrainCharacteristics vale per queste righe. Caricane uno o creane uno. Vale dalla prima di queste righe.',
+    uncoveredJourney:
+      'L’orario di marcia non ha TrainCharacteristics. Caricane uno o creane uno. Vale per tutto l’orario di marcia.',
+    upload: 'Carica',
+    create: 'Crea',
+    notSet: 'Non impostato',
+    addValue: 'Aggiungi un valore',
+    durationHint: 'Per esempio 45 s, 2 min 30 s o 1 h 15 min.',
+    tabs: {
+      train: 'Treno',
+      general: 'Generale',
+    },
+    sections: {
+      basics: 'Dati di base',
+      brakes: 'Freni',
+      traction: 'Trazione',
+      resistance: 'Resistenza',
+      etcs: 'ETCS',
+    },
+    /** By `TC_Features` attribute, and `ruId` for the `TC_RU_ID`. */
+    fields: {
+      trainCategoryCode: 'Categoria del treno',
+      displayName: 'Nome mostrato al macchinista',
+      trainLength: 'Lunghezza del treno',
+      trainWeight: 'Peso del treno',
+      trainMaxSpeed: 'Velocità massima',
+      rollingStockType: 'Materiale rotabile',
+      engines: 'Mezzi di trazione',
+      wagons: 'Carri e carrozze',
+      positionOfLastPantograph: 'Posizione dell’ultimo pantografo',
+      brakedWeightPercentage: 'Percentuale di peso frenato',
+      brakingReactionTime: 'Tempo di risposta del freno',
+      comfortableBraking: 'Frenatura confortevole',
+      maximumRegenerativeForce: 'Forza di recupero massima',
+      maximumRegenerativeBraking: 'Potenza di recupero massima',
+      comfortableAcceleration: 'Accelerazione confortevole',
+      tractionReactionTime: 'Tempo di risposta della trazione',
+      departureProcedureDuration: 'Durata della procedura di partenza',
+      rotatingMassFactor: 'Fattore delle masse rotanti',
+      rolloutCoefficientA: 'Resistenza all’avanzamento A',
+      rolloutCoefficientB: 'Resistenza all’avanzamento B',
+      rolloutCoefficientC: 'Resistenza all’avanzamento C',
+      trp_ae: 'Coefficiente galleria a, mezzi di trazione',
+      trp_be: 'Coefficiente galleria b, mezzi di trazione',
+      trp_aw: 'Coefficiente galleria a, carri',
+      trp_bw: 'Coefficiente galleria b, carri',
+      NC_Train: 'Categoria del treno (NC_TRAIN)',
+      NC_CDTrain: 'Insufficienza di sopraelevazione (NC_CDTRAIN)',
+      axleLoadCategory: 'Categoria di carico per asse',
+      ruId: 'Impresa ferroviaria (TC_RU_ID)',
+    },
+    refusals: {
+      integer: 'Inserisci un numero intero.',
+      number: 'Inserisci un numero.',
+      duration: 'Inserisci una durata, per esempio 45 s, 2 min 30 s o 1 h 15 min.',
+      length: (max: number) => `Al massimo ${max} caratteri.`,
+      range: (min?: number, max?: number) => `Consentito: ${min ?? '…'}–${max ?? '…'}.`,
+      choice: 'Scegli un valore della lista.',
+    },
   },
 };

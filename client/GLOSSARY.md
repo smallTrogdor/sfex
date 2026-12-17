@@ -40,7 +40,7 @@ The line that runs through every **Row** of the **Journey view**, with a filled 
 _Avoid_: Route line, route column, pearl chain without "Journey"
 
 **Range view**:
-A layer on top of the **Journey view** that shows the **Range lines** of one kind. The **Segment view** is the first one.
+A layer on top of the **Journey view** that shows the **Range lines** of one kind: the **Segment view** or the **Train Characteristics view**. The user can show both at once.
 
 **Range line**:
 A line in the margin of the **Journey view**, beside the **Rows** that one range covers. In the **Segment view** the range is one **SegmentProfile**, and the break between two **Range lines** is the **Segment boundary**.
@@ -53,6 +53,14 @@ _Avoid_: Segment boxes
 **SegmentProfile editor**:
 A view of one **SegmentProfile** with all its **TimingPoints** and **Signals** in document order, also those that no **JourneyProfile** constrains and those of an **Unreferenced SegmentProfile**. The user edits there what the **Journey view** cannot show, such as a second **TimingPoint** with the same TP_ID.
 _Avoid_: Segment view, which is the layer on the **Journey view**
+
+**Train Characteristics view**:
+The **Range view** that shows which **TrainCharacteristics** applies to which **Rows**. A **Range line** starts at the **Segment boundary** of the **SegmentProfileReference** whose **TrainCharacteristicsRef** names a **TrainCharacteristics** other than the one before. It runs to the next **TrainCharacteristics boundary** or to the end of the **Journey**. **Rows** before the first **TrainCharacteristicsRef** have a **Range line** that marks that no **TrainCharacteristics** applies, and a **TrainCharacteristicsRef** to a **TrainCharacteristics** that the **Journey** lacks has a **Range line** that marks it as missing. The user selects a **Range line** to edit its **TrainCharacteristics**, and the edit changes every **Range line** that names it.
+_Avoid_: TC overlay, TC tab, Train Characteristics tab
+
+**TrainCharacteristics boundary**:
+Where the range of one **TrainCharacteristics** ends and the next begins in the **Train Characteristics view**. It is always a **Segment boundary**.
+_Avoid_: TC change, TC location
 
 **Segment boundary**:
 Where one **SegmentProfile** ends and the next begins in the **Segment view**. Every **SegmentProfileReference** has one. The user drags it to move **JourneyPoints** between the two **SegmentProfiles**.

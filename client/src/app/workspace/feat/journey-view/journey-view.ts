@@ -1,5 +1,5 @@
 import { CdkDrag, CdkDragPlaceholder, CdkDropList, type CdkDragDrop } from '@angular/cdk/drag-drop';
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, output, signal, viewChild } from '@angular/core';
 import { SbbAutocomplete } from '@sbb-esta/lyne-angular/autocomplete';
 import { SbbButton, SbbSecondaryButton } from '@sbb-esta/lyne-angular/button';
 import {
@@ -34,6 +34,8 @@ import {
   type MoveRefusal,
   type SegmentBoundary,
   type TimingPointIdRefusal,
+  type TrainCharacteristicsRange,
+  type TrainCharacteristicsTab,
 } from '../../domain';
 import { browserTimeZone, injectMessages, type Messages } from '../../util';
 import { layOutSegmentView, type ListEntry } from './segment-view-layout';
@@ -45,6 +47,10 @@ import { ServicePointForm } from './ui/service-point-form';
 import { SignalForm } from './ui/signal-form';
 import { StopTypeForm } from './ui/stop-type-form';
 import { TimesForm } from './ui/times-form';
+import {
+  TrainCharacteristicsPanel,
+  type TrainCharacteristicsEdit,
+} from './ui/train-characteristics-panel';
 import { ViewSettings } from './ui/view-settings';
 
 const MAX_MATCHES = 12;
@@ -83,6 +89,8 @@ type ServicePointTab = (typeof SIDEBAR_TABS)[number];
  * The Journey view: a Row per JourneyPoint in Journey order, a search that jumps to a Row, and a
  * sidebar that edits the selected Row or adds a JourneyPoint. Every change applies to the XML at
  * once. The Segment view is a layer on it that shows where each SegmentProfile begins and ends.
+ * The Train Characteristics view is a second layer that shows which TrainCharacteristics applies
+ * where, and its sidebar edits them.
  */
 @Component({
   imports: [
@@ -118,13 +126,19 @@ type ServicePointTab = (typeof SIDEBAR_TABS)[number];
     SignalForm,
     StopTypeForm,
     TimesForm,
+    TrainCharacteristicsPanel,
     ViewSettings,
   ],
   selector: 'app-journey-view',
-  styleUrl: './journey-view.scss',
+  styleUrls: ['./journey-view.scss', './range-views.scss'],
   templateUrl: './journey-view.html',
 })
 export class JourneyView {
+  /** Asks for the file picker of the File explorer, to upload a TrainCharacteristics. */
+  readonly uploadFiles = output<void>();
+  /** Asks for the File explorer, when no Journey is loaded. */
+  readonly openFileExplorer = output<void>();
+
   protected readonly store = inject(WorkspaceStore);
   protected readonly m = injectMessages();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -155,6 +169,12 @@ export class JourneyView {
 
   /** Whether the Segment view is on. It is off again after a reload. */
   protected readonly segmentView = signal(false);
+  /** Whether the Train Characteristics view is on. It is off again after a reload. */
+  protected readonly trainCharacteristicsView = signal(false);
+  /** The first SegmentProfileReference of the range whose Range line is selected. */
+  private readonly selectedRangeStart = signal<number | undefined>(undefined);
+  /** The tab of the Train Characteristics sidebar. It stays when the user selects another line. */
+  protected readonly trainCharacteristicsTab = signal<TrainCharacteristicsTab>('train');
   /** Whether the Rows show the differences from planned times. They do again after a reload. */
   protected readonly showTimeDifferences = signal(true);
 
@@ -231,6 +251,67 @@ export class JourneyView {
   protected readonly listItems = computed(() =>
     layOutSegmentView(this.listEntries(), this.segmentView() ? this.store.segmentBoundaries() : []),
   );
+  /** Whether the JourneyProfile has no TrainCharacteristicsRef. The flap is hollow then. */
+  protected readonly noTrainCharacteristicsRef = computed(() =>
+    this.store.trainCharacteristicsRanges().every((range) => range.kind === 'uncovered'),
+  );
+  protected readonly selectedRange = computed(() =>
+    this.store
+      .trainCharacteristicsRanges()
+      .find((range) => range.start === this.selectedRangeStart()),
+  );
+  protected readonly selectedTrainCharacteristics = computed(() => {
+    const range = this.selectedRange();
+    const fileName = range?.kind === 'referenced' ? range.fileName : undefined;
+    return this.store.trainCharacteristics().find((tc) => tc.fileName === fileName);
+  });
+  /** How many SegmentProfileReferences the ranges of the selected TrainCharacteristics cover. */
+  protected readonly segmentsReferring = computed(() => {
+    const fileName = this.selectedTrainCharacteristics()?.fileName;
+    return this.store
+      .trainCharacteristicsRanges()
+      .filter((range) => range.kind === 'referenced' && range.fileName === fileName)
+      .reduce((sum, range) => sum + range.end - range.start, 0);
+  });
+  protected readonly segmentCount = computed(() => this.store.segmentBoundaries().length);
+  /**
+   * The Range lines of the Train Characteristics view, in grid rows of the list. A line spans the
+   * Rows of its range, the ghost row among them, and the placeholders of the Segment view.
+   */
+  protected readonly trainCharacteristicsLines = computed(() => {
+    if (!this.trainCharacteristicsView()) {
+      return [];
+    }
+    const ranges = this.store.trainCharacteristicsRanges();
+    const lines: { key: string; range: TrainCharacteristicsRange; start: number; end: number }[] =
+      [];
+    let gridRow = 1;
+    let segment = 0;
+    for (const item of this.listItems()) {
+      if (item.kind === 'rangeLine') {
+        continue;
+      }
+      if (item.kind === 'row') {
+        segment = item.point.segmentIndex;
+      } else if (item.kind === 'withoutRows') {
+        segment = item.boundary.segmentIndex;
+      }
+      const range = ranges.find(({ start, end }) => start <= segment && segment < end);
+      const last = lines.at(-1);
+      if (range && last?.range === range && last.end === gridRow) {
+        last.end = gridRow + 1;
+      } else if (range) {
+        lines.push({
+          key: `${range.kind}-${range.start}-${gridRow}`,
+          range,
+          start: gridRow,
+          end: gridRow + 1,
+        });
+      }
+      gridRow += 1;
+    }
+    return lines;
+  });
   protected readonly preview = computed(() => this.store.previewAdd(this.hoverGap() ?? this.gap()));
   protected readonly draftLabel = computed(() => {
     const draft = this.draft();
@@ -288,6 +369,53 @@ export class JourneyView {
     return [length && `${length} m`, name, segmentProfileId].filter(Boolean).join(' · ');
   }
 
+  /** What a screen reader announces for a Range line of the Train Characteristics view. */
+  protected trainCharacteristicsLineLabel(range: TrainCharacteristicsRange): string {
+    return this.m().trainCharacteristics.lineLabel(
+      range.kind === 'referenced' ? range.ref.id : undefined,
+    );
+  }
+
+  /**
+   * Switches the Train Characteristics view on or off. While the JourneyProfile has no
+   * TrainCharacteristicsRef, it switches the view on and opens the sidebar of the whole Journey.
+   */
+  protected toggleTrainCharacteristicsView(): void {
+    const uncovered = this.store.trainCharacteristicsRanges()[0];
+    if (this.noTrainCharacteristicsRef() && uncovered) {
+      this.trainCharacteristicsView.set(true);
+      this.selectRange(uncovered);
+    } else {
+      this.trainCharacteristicsView.set(!this.trainCharacteristicsView());
+    }
+  }
+
+  /** Opens the sidebar of a Range line. It closes the sidebar of a Row and the add flow. */
+  protected selectRange(range: TrainCharacteristicsRange): void {
+    this.cancelAdd();
+    this.selectedKey.set(undefined);
+    this.foundKey.set(undefined);
+    this.selectedRangeStart.set(range.start);
+  }
+
+  protected editTrainCharacteristics({ fileName, field, value }: TrainCharacteristicsEdit): void {
+    this.store.setTrainCharacteristicsValue(fileName, field, value);
+  }
+
+  /**
+   * Opens the file picker of the File explorer. From an uncovered range, the TrainCharacteristics
+   * it brings applies from the first SegmentProfileReference of the range.
+   */
+  protected uploadTrainCharacteristics(range: TrainCharacteristicsRange): void {
+    this.store.awaitTrainCharacteristicsUpload(range);
+    this.uploadFiles.emit();
+  }
+
+  /** The sidebar then shows the new TrainCharacteristics, whose range starts where this one did. */
+  protected createTrainCharacteristics(range: TrainCharacteristicsRange): void {
+    this.store.createTrainCharacteristics(range);
+  }
+
   protected label(point: JourneyPoint): string {
     return journeyPointLabel(point, this.m().journeyView.noSignalName);
   }
@@ -314,6 +442,7 @@ export class JourneyView {
       this.foundKey.set(undefined);
     }
     this.selectedKey.set(key);
+    this.selectedRangeStart.set(undefined);
   }
 
   protected jumpTo(point: JourneyPoint): void {
@@ -356,6 +485,7 @@ export class JourneyView {
   }
 
   protected close(): void {
+    this.selectedRangeStart.set(undefined);
     this.selectedKey.set(undefined);
     this.foundKey.set(undefined);
     this.locationCodeRefusal.set(undefined);
@@ -364,6 +494,7 @@ export class JourneyView {
   }
 
   protected openAdd(): void {
+    this.selectedRangeStart.set(undefined);
     this.selectedKey.set(undefined);
     this.foundKey.set(undefined);
     this.draft.set(undefined);

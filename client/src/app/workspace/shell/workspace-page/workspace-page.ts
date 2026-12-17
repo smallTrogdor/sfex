@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { SbbHeader } from '@sbb-esta/lyne-angular/header';
 import {
   SbbIconSidebar,
@@ -19,7 +19,8 @@ type View = 'files' | 'journey' | 'review';
 /**
  * The workspace: the File explorer, the Journey view, and Review and export. The icon sidebar
  * opens each of them at any time. The three views stay mounted, so each keeps its state while
- * another one is current.
+ * another one is current. The File explorer stays rendered off stage, so that its dialogs open over
+ * the Journey view.
  */
 @Component({
   imports: [
@@ -54,4 +55,6 @@ export class WorkspacePage {
   });
   /** The current view. Review compares the files only while it is the current one. */
   protected readonly view = signal<View>('files');
+  /** The Journey view uploads a TrainCharacteristics through the file picker of the File explorer. */
+  protected readonly fileExplorer = viewChild.required(FileExplorer);
 }

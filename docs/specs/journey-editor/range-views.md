@@ -1,6 +1,6 @@
 # Journey editor: Range views
 
-Part of the [Journey editor spec](./overview.md). A Range view is a layer on the Journey view that shows the Range lines of one kind. The Segment view is the first one.
+Part of the [Journey editor spec](./overview.md). A Range view is a layer on the Journey view that shows the Range lines of one kind. The Segment view is the first one, the [Train Characteristics view](./train-characteristics-view.md) the second.
 
 ## User Stories
 
@@ -22,7 +22,8 @@ Part of the [Journey editor spec](./overview.md). A Range view is a layer on the
 - A Range view is a layer on the Journey view. It adds a margin column on the left of the list of Rows and draws one Range line there for every range of its kind, beside the Rows the range covers.
 - A Range line stops 6 px short of the top of its first Row and of the bottom of its last Row. Two Range lines that follow each other therefore leave a break of 12 px, although the Rows touch.
 - The Journey pearl chain is not a Range line. It has no break at any range.
-- The Segment view is the only Range view for now. Other kinds of ranges are out of scope.
+- The Segment view and the [Train Characteristics view](./train-characteristics-view.md) are the Range views. Both can be on at once, each in its own margin column. Other kinds of ranges are out of scope.
+- The Segment Range line is 1 px wide, changed from 2 px by the Train Characteristics view.
 
 ### Segment view
 

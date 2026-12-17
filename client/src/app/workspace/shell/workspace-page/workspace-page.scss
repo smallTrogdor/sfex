@@ -47,3 +47,19 @@ main {
 .view[hidden] {
   display: none;
 }
+
+// The File explorer stays rendered but out of sight and out of reach while another view is
+// current, so that the Upload preview that the Journey view starts can open over it.
+.view.offstage {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.view.offstage ::ng-deep sbb-dialog {
+  visibility: visible;
+  pointer-events: auto;
+}

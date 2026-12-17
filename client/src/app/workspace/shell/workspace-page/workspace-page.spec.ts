@@ -224,10 +224,13 @@ describe('WorkspacePage', () => {
       .map((entry) => entry.getAttribute('aria-label'));
   }
 
-  /** The labels of the views that the shell shows. The others stay mounted and hidden. */
+  /**
+   * The labels of the views that the shell shows. The others stay mounted and hidden, the File
+   * explorer off stage.
+   */
   function shownViews(): (string | null)[] {
     return Array.from(page.querySelectorAll<HTMLElement>('main > section'))
-      .filter((section) => !section.hidden)
+      .filter((section) => section.checkVisibility({ visibilityProperty: true }))
       .map((section) => section.getAttribute('aria-label'));
   }
 
@@ -273,7 +276,16 @@ describe('WorkspacePage', () => {
 
     expect(currentEntry()).toEqual(['Journey view']);
     expect(shownViews()).toEqual(['Journey view']);
-    expect(page.querySelector('app-journey-view')?.textContent).toContain('No Journey is loaded.');
+    expect(page.querySelector('app-journey-view h2')?.textContent).toBe('No Journey loaded');
+  });
+
+  it('opens the File explorer from the Journey view without a Journey', async () => {
+    await open('Journey view');
+
+    page.querySelector<HTMLElement>('app-journey-view .no-journey sbb-button')?.click();
+    await fixture.whenStable();
+
+    expect(shownViews()).toEqual(['File explorer']);
   });
 
   it('has no Zurück and no Weiter button', async () => {

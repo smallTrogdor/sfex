@@ -229,6 +229,10 @@ export const en = {
   },
 
   journeyView: {
+    noJourneyTitle: 'No Journey loaded',
+    noJourneyText:
+      'Upload the files of a Journey or create a new one in the File explorer. The Journey shows here once it is loaded.',
+    openFileExplorer: 'Open the File explorer',
     search: 'Search Service Points and Signals',
     searchPlaceholder: 'Name, abbreviation, location code, TP_ID or Signal name',
     add: 'Add',
@@ -344,6 +348,77 @@ export const en = {
     notStated: 'Not stated',
     yes: 'Yes',
     no: 'No',
+  },
+  trainCharacteristics: {
+    title: 'Train Characteristics',
+    flap: 'Train Characteristics',
+    /** What a screen reader announces for a Range line, without a TC_ID on a dashed one. */
+    lineLabel: (id?: string) => `Train Characteristics ${id ?? 'none'}`,
+    version: 'Version',
+    referencedIn: (count: number) =>
+      `Train Characteristics referenced in ${counted(count, 'segment', 'segments')}.`,
+    missingFile: 'No matching file in the Journey.',
+    uncoveredTitle: 'No Train Characteristics',
+    uncoveredRows:
+      'No TrainCharacteristics applies to these Rows. Upload one or create one. It applies from the first of these Rows on.',
+    uncoveredJourney:
+      'The Journey has no TrainCharacteristics. Upload one or create one. It applies to the whole Journey.',
+    upload: 'Upload',
+    create: 'Create',
+    notSet: 'Not set',
+    addValue: 'Add a value',
+    durationHint: 'For example 45 s, 2 min 30 s or 1 h 15 min.',
+    tabs: {
+      train: 'Train',
+      general: 'General',
+    },
+    sections: {
+      basics: 'Basics',
+      brakes: 'Brakes',
+      traction: 'Traction',
+      resistance: 'Resistance',
+      etcs: 'ETCS',
+    },
+    /** By `TC_Features` attribute, and `ruId` for the `TC_RU_ID`. */
+    fields: {
+      trainCategoryCode: 'Train category',
+      displayName: 'Name shown to the driver',
+      trainLength: 'Train length',
+      trainWeight: 'Train weight',
+      trainMaxSpeed: 'Maximum speed',
+      rollingStockType: 'Rolling stock',
+      engines: 'Engines',
+      wagons: 'Wagons',
+      positionOfLastPantograph: 'Position of the last pantograph',
+      brakedWeightPercentage: 'Braked weight percentage',
+      brakingReactionTime: 'Braking reaction time',
+      comfortableBraking: 'Comfortable braking',
+      maximumRegenerativeForce: 'Maximum regenerative force',
+      maximumRegenerativeBraking: 'Maximum regenerative power',
+      comfortableAcceleration: 'Comfortable acceleration',
+      tractionReactionTime: 'Traction reaction time',
+      departureProcedureDuration: 'Departure procedure',
+      rotatingMassFactor: 'Rotating mass factor',
+      rolloutCoefficientA: 'Running resistance A',
+      rolloutCoefficientB: 'Running resistance B',
+      rolloutCoefficientC: 'Running resistance C',
+      trp_ae: 'Tunnel coefficient a, engines',
+      trp_be: 'Tunnel coefficient b, engines',
+      trp_aw: 'Tunnel coefficient a, wagons',
+      trp_bw: 'Tunnel coefficient b, wagons',
+      NC_Train: 'Train category (NC_TRAIN)',
+      NC_CDTrain: 'Cant deficiency (NC_CDTRAIN)',
+      axleLoadCategory: 'Axle load category',
+      ruId: 'Railway undertaking (TC_RU_ID)',
+    },
+    refusals: {
+      integer: 'Enter a whole number.',
+      number: 'Enter a number.',
+      duration: 'Enter a duration, for example 45 s, 2 min 30 s or 1 h 15 min.',
+      length: (max: number) => `At most ${max} characters.`,
+      range: (min?: number, max?: number) => `Allowed: ${min ?? '…'}–${max ?? '…'}.`,
+      choice: 'Choose a value of the list.',
+    },
   },
 };
 

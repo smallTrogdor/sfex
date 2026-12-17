@@ -58,136 +58,6 @@ sbb-sidebar {
   list-style: none;
 }
 
-// The Segment view adds a margin column for the Range lines. The Rows keep their grid rows.
-.row-list.segment-view {
-  display: grid;
-  grid-template-columns: 1.5rem minmax(0, 1fr);
-  column-gap: 0.75rem;
-
-  > li,
-  > .cdk-drag-placeholder {
-    grid-column: 2;
-  }
-}
-
-// The tab on the left edge of the list that switches the Segment view.
-.segments-tab {
-  position: absolute;
-  z-index: 1;
-  top: 1.25rem;
-  left: 0;
-  padding: 0.5rem 0.125rem;
-  border: 0;
-  border-radius: 0 0.375rem 0.375rem 0;
-  background: color-mix(in srgb, var(--sbb-color-brown) 12%, var(--sbb-background-color-1));
-  color: var(--sbb-color-brown);
-  font: inherit;
-  font-size: 0.6875rem;
-  writing-mode: vertical-rl;
-  cursor: pointer;
-
-  &[aria-pressed='true'] {
-    background: var(--sbb-color-brown);
-    color: var(--sbb-background-color-1);
-  }
-}
-
-.segments-tab,
-.range-line-label,
-.without-rows {
-  &:focus-visible {
-    outline: 2px solid var(--sbb-color-2);
-    outline-offset: 2px;
-  }
-}
-
-// One Range line beside the Rows of a SegmentProfile. The Rows touch, so the line stops 6 px short
-// of its first and of its last Row. The 12 px break between two lines is the Segment boundary.
-.row-list.segment-view > .range-line {
-  grid-column: 1;
-  margin-block: 6px;
-  border-right: 2px solid var(--sbb-color-brown);
-  // A long label must not stretch the grid rows of its Rows.
-  contain: size;
-}
-
-// The label runs along the line and stays at the top of the list while its Rows scroll.
-.range-line-label {
-  position: sticky;
-  top: 0;
-  display: block;
-  max-height: 100%;
-  overflow: hidden;
-  font-size: 0.75rem;
-  line-height: 1.25rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--sbb-color-4);
-  writing-mode: vertical-rl;
-
-  strong {
-    color: var(--sbb-color-2);
-  }
-
-  > * + *::before {
-    content: ' · ';
-    font-weight: normal;
-    color: var(--sbb-color-4);
-  }
-}
-
-.segment-profile-id {
-  color: color-mix(in srgb, var(--sbb-color-4) 70%, var(--sbb-background-color-1));
-}
-
-// A SegmentProfile without Rows has no Range line. Its placeholder has a dashed mark towards the
-// margin column.
-.without-rows {
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  padding-block: 0.25rem;
-  font-size: 0.75rem;
-  line-height: 1.25rem;
-  white-space: nowrap;
-  color: var(--sbb-color-4);
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: -0.75rem;
-    width: 0.5rem;
-    border-top: 2px dashed var(--sbb-color-brown);
-  }
-
-  &.unresolved span {
-    font-style: italic;
-  }
-}
-
-// The Journey pearl chain has no break at a placeholder between two Rows. The line sits where a
-// Row has it, after the Kilometre column and the times column, and the text of such a placeholder
-// starts where the main text of a Row starts.
-.without-rows > .journey-pearl-chain {
-  display: none;
-  position: absolute;
-  inset-block: 0;
-  left: calc(4rem + 8.5rem + 2 * 0.75rem + 1.5rem - 1px);
-  width: 2px;
-  background: var(--sbb-color-1);
-}
-
-// Only the Rows have an id.
-li[id] ~ .without-rows:has(~ li[id]) {
-  padding-inline-start: calc(4rem + 8.5rem + 3rem + 3 * 0.75rem);
-
-  > .journey-pearl-chain {
-    display: block;
-  }
-}
-
 // Holding a Row on a touch screen would otherwise select its text.
 .row-list li {
   user-select: none;
@@ -298,4 +168,32 @@ li[id] ~ .without-rows:has(~ li[id]) {
 
 .delete {
   margin-top: 2rem;
+}
+
+// Without a Journey, the view shows where to start in the middle.
+.no-journey {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 60vh;
+  text-align: center;
+
+  h2 {
+    margin: 0;
+    font-size: 1.5rem;
+  }
+
+  p {
+    max-width: 30rem;
+    margin: 0 0 0.5rem;
+    color: var(--sbb-color-4);
+  }
+}
+
+.no-journey-icon {
+  width: 3rem;
+  height: 3rem;
+  color: var(--sbb-color-4);
 }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic TrainCharacteristics without a minor version, with a child element in TC_Features that
+     the client does not model, for the workspace store tests. -->
+<TrainCharacteristics TC_ID="TC_CURVES" TC_VersionMajor="2">
+    <TC_RU_ID>1285</TC_RU_ID>
+    <TC_Features trainLength="300" NC_Train="Passenger_Train" brakingReactionTime="PT2M30S">
+        <TC_Features_NSPs>
+            <NSP_GroupName>curves</NSP_GroupName>
+        </TC_Features_NSPs>
+    </TC_Features>
+</TrainCharacteristics>
