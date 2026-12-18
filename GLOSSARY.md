@@ -25,19 +25,19 @@ A **Journey file** whose root is a **RelatedTrainInformation** or a ground-to-bo
 _Avoid_: Event file, extra file
 
 **Source file**:
-A file given to Sfera Explorer, which the client gets by upload. Import turns it into zero or more **Journey files**: a **bare Journey file** becomes one, and a message becomes the **Journey files** it carries.
+A file given to Sfera Explorer, which the client gets by upload. Import turns it into zero or more **Journey files**: a **bare Source file** becomes one, and a message becomes the **Journey files** it carries.
 _Avoid_: Upload, input file
 
 **Skipped file**:
 What import keeps out of the **Journey file set**, with the reason: a **Source file** that yields no **Journey file**, or a file that a **Source file** yields whose status is Invalid or Unavailable.
 _Avoid_: Skipped source file, skipped Journey file, skipped profile, rejected file, filtered file
 
-**Bare Journey file**:
-An XML file that holds one **Journey file** and no SFERA message around it.
-_Avoid_: Bare profile, fragment, snippet
+**Bare Source file**:
+A **Source file** that holds one **Journey file** and no SFERA message around it.
+_Avoid_: Bare Journey file, bare profile, fragment, snippet
 
 **Accepted root**:
-A root element that **lint** and the client treat as a SFERA file: the root of a **bare Journey file**, a ground-to-board reply message or a ground-to-board event message. Any other root is reported, even where the SFERA XSD allows it.
+A root element that **lint** and the client treat as a SFERA file: the root of a **bare Source file**, a ground-to-board reply message or a ground-to-board event message. Any other root is reported, even where the SFERA XSD allows it.
 _Avoid_: Valid root, top-level element
 
 **SFERA version**:
