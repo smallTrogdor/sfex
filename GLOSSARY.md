@@ -67,7 +67,7 @@ A definition of a train's properties, such as its length, weight and maximum spe
 _Avoid_: Train data, train properties when meaning the **Journey file**
 
 **TrainCharacteristicsRef**:
-A reference from a **SegmentProfileReference** to a **TrainCharacteristics**, which takes effect from a location or a stopping zone in its **SegmentProfile** until the next TrainCharacteristicsRef. A **SegmentProfileReference** can carry several, at different places. It can override some properties locally, such as the length, weight and maximum speed.
+A reference from a **SegmentProfileReference** to a **TrainCharacteristics**, which takes effect from a location in its **SegmentProfile** until the next TrainCharacteristicsRef. A **SegmentProfileReference** can carry several, at different places. It can override some properties locally, such as the length, weight and maximum speed.
 _Avoid_: TC change, TC switch
 
 **TimingPoint**:
