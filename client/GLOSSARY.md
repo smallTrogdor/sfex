@@ -1,4 +1,4 @@
-# Sfera Explorer
+# Client
 
 The language of the web client, which edits one **Journey file set** at a time. Terms shared with lint, such as **Journey file set**, **SegmentProfile** and **Signal**, are in the [root glossary](../GLOSSARY.md).
 

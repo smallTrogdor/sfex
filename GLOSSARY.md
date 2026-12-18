@@ -1,4 +1,4 @@
-# SFERA
+# Sfera Explorer
 
 The SFERA vocabulary that more than one Sfera Explorer component uses. Terms that only one component uses live in that component's glossary.
 
