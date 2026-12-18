@@ -68,16 +68,17 @@ Where one **RangeLine** ends and the next begins in a **RangeView**.
 _Avoid_: SegmentProfileBoundary, TrainCharacteristicsBoundary, segment boundary, band, divider, segment header
 
 **FileExplorer**:
-The view that lists the **JourneyFiles** of the **Journey file set** and is where the user uploads, creates and clears them.
+The view that lists the **JourneyFiles** of the **Journey file set**, where the user uploads and creates them, removes one, or drops all of them.
 _Avoid_: Import step, upload view, file list
 
 **Review**:
-The view where the user sees, per **JourneyFile**, how the XML differs from its **Baseline**, before exporting or editing further.
+The view that shows, per **JourneyFile**, how its XML differs from its **Baseline**.
+_Avoid_: Diff view, changes view
 
 **Baseline**:
 The content a **JourneyFile** had when it entered the **Journey file set**. A file the user creates has an empty Baseline.
 _Avoid_: Original, imported version
 
 **UploadPreview**:
-The list of what each file of an upload would do to the **Journey file set**, shown before the upload enters it. A file enters as a new **JourneyFile**, replaces a **JourneyFile**, replaces a **JourneyFile** the user edited, or is skipped. The user removes files from the upload, then confirms or cancels it.
+The list of what an upload would do to the **Journey file set**, shown before it enters. Each **JourneyFile** it yields is new, replaces a **JourneyFile**, or replaces one the user edited, and each **SkippedFile** shows its reason. The user removes files from the upload, then confirms or cancels it.
 _Avoid_: Import summary, upload list, file table
