@@ -24,6 +24,14 @@ _Avoid_: Physical ID, signal ID, visual identifier
 The order of the **JourneyPoints** of the **Journey**: by the position of their **SegmentProfileReference** in the **JourneyProfile**, then by location, then by document order in the **SegmentProfile**. The **Journey view** lists them in this order, and every edit keeps the order the user sees.
 _Avoid_: Sort order, list order, row order
 
+**Kilometre reference**:
+The position of a **JourneyPoint** on its line as a kilometre, relative to the origin of that line. It has no part in the **Journey order**.
+_Avoid_: Kilometre, km, chainage, and location, which is the distance from the start of the **SegmentProfile**
+
+**Location range**:
+The locations from 0 to the SP_Length of a **SegmentProfile**, both included. Every located element of the **SegmentProfile**, such as a **TimingPoint**, a **Signal** or a **TAF_TAP_Location**, lies within it.
+_Avoid_: Border, edge, limit, and **Segment boundary**, which is the place between two **SegmentProfileReferences**
+
 **Redistribution**:
 The change to the SP_Length of a **SegmentProfile** and to the locations of the fewest of its **JourneyPoints** that a change in its **JourneyPoints** needs, so that they keep their **Journey order** at distinct locations within the **Location range**.
 _Avoid_: Restructuring, respacing, re-layout

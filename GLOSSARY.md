@@ -86,7 +86,7 @@ The **Arrival time** as first planned.
 _Avoid_: Scheduled arrival time, timetable time
 
 **Departure time**:
-The latest time at which the train departs from a **TimingPoint**.
+The expected time at which the train departs from a **TimingPoint**.
 _Avoid_: Operational departure time, calculated departure time
 
 **Planned departure time**:
@@ -98,16 +98,8 @@ The optional reason for a stop at a **TimingPoint**.
 _Avoid_: Stop reason, activity type, stop details
 
 **TAF_TAP_Location**:
-A named railway location in a **SegmentProfile**, identified by a country code and a primary location code. The code is unique within its **SegmentProfile**. A place that the **Journey** passes more than once has one TAF_TAP_Location in each **SegmentProfile** that passes it, and these are separate elements with the same code.
+A named railway location in a **SegmentProfile**, identified by a country code and a primary location code that are unique within it. Other **SegmentProfiles** can hold a TAF_TAP_Location with the same code, as at a switchback.
 _Avoid_: Station, operating point, shared location
 
 **Signal**:
-A lineside signal in a **SegmentProfile**, at a location within it, identified by its physical signal id. Two Signals of one **SegmentProfile** never share a physical signal id. Signals in different **SegmentProfiles** can share one. Its **Kilometre reference** is in the reference point at its location, which moves with it.
-
-**Kilometre reference**:
-The position of a **JourneyPoint** on its line as a kilometre, relative to the origin of that line. The file states it in a KilometreReferencePoint at the location of the **JourneyPoint** in its **SegmentProfile**, which moves with the **JourneyPoint**. It has no part in the **Journey order**.
-_Avoid_: Kilometre, km, chainage, and location, which is the distance from the start of the **SegmentProfile**
-
-**Location range**:
-The locations from 0 to the SP_Length of a **SegmentProfile**, both included. Every located element of the **SegmentProfile**, such as a **TimingPoint**, a **Signal** or a **TAF_TAP_Location**, lies within it.
-_Avoid_: Border, edge, limit, and **Segment boundary**, which is the place between two **SegmentProfileReferences**
+A lineside signal in a **SegmentProfile**, at a location within it, identified by its physical signal id. Two Signals of one **SegmentProfile** never share one, and Signals in different **SegmentProfiles** can.
