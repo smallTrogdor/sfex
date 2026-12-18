@@ -13,15 +13,15 @@ A place where a train can stop or pass: one **TimingPoint**, the **TAF_TAP_Locat
 _Avoid_: Service point, station, and TimingPoint or TAF_TAP_Location when meaning the whole
 
 **UnmodeledContent**:
-Content of a **JourneyFile** that is not part of a **JourneyPoint**, and that the client neither shows nor edits. It stays where it is when the user edits the **Journey file set**.
+Content of a **JourneyFile** that the client neither shows nor edits. It stays where it is when the user edits the **Journey file set**.
 _Avoid_: Unmodeled element, unmodeled JourneyPoint, foreign content
 
 **SignalName**:
-The name domain experts know a **Signal** by, as shown on the sign at the signal. The files store it as the visual identifier of the **Signal**'s physical characteristics. It is not the physical signal id, which only identifies the **Signal** in the files.
+The name of a **Signal** as its sign shows it. It is not the physical signal id.
 _Avoid_: Physical ID, signal ID, visual identifier
 
 **JourneyOrder**:
-The order of the **JourneyPoints** of the **Journey**: by the position of their **SegmentProfileReference** in the **JourneyProfile**, then by location, then by document order in the **SegmentProfile**. The **JourneyView** lists them in this order, and every edit keeps the order the user sees.
+The order of the **JourneyPoints** of the **Journey**: by the position of their **SegmentProfileReference** in the **JourneyProfile**, then by location, then by document order in the **SegmentProfile**.
 _Avoid_: Sort order, list order, row order
 
 **KilometreReference**:
