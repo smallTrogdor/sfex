@@ -60,7 +60,7 @@ The **RangeView** with one **RangeLine** per **SegmentProfile**, where the user 
 _Avoid_: Segment boxes
 
 **TrainCharacteristics view**:
-The **RangeView** with one **RangeLine** per stretch where one **TrainCharacteristics** applies. A stretch starts at each **TrainCharacteristicsRef** that names a different **TrainCharacteristics** than the one before. **Rows** before the first **TrainCharacteristicsRef** have a **RangeLine** that marks that none applies, and an **UnresolvedReference** has one that marks it as missing. An edit to a **TrainCharacteristics** changes every **RangeLine** that names it.
+The **RangeView** that shows which **TrainCharacteristics** applies to which **Rows**. A new **RangeLine** starts at each **TrainCharacteristicsRef** that names a different **TrainCharacteristics** than the one before. **Rows** before the first **TrainCharacteristicsRef** have a **RangeLine** that marks that none applies, and an **UnresolvedReference** has one that marks it as missing. An edit to a **TrainCharacteristics** changes every **RangeLine** that names it.
 _Avoid_: TC overlay, TC tab, Train Characteristics tab
 
 **RangeBoundary**:
