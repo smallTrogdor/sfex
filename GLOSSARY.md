@@ -5,27 +5,27 @@ The SFERA vocabulary that more than one Sfera Explorer component uses. Terms tha
 ## Language
 
 **Journey**:
-The complete package of **Journey files** for one train journey: its **JourneyProfile**, **SegmentProfiles**, **TrainCharacteristics** and **auxiliary files**. A Journey holds at most one **JourneyProfile**. A Journey can be incomplete. It can lack a **JourneyProfile** or some **SegmentProfiles** while the user builds it up.
-_Avoid_: Test journey, project, document set when meaning the SFERA content
+A train travel from a starting **JourneyPoint** to an ending **JourneyPoint** over sections of track. A **JourneyProfile** describes it and brings the **SegmentProfiles** and **TrainCharacteristics** it refers to into a chronological and geographical order.
+_Avoid_: Test journey, trip, run, and Journey when meaning the files
 
-**Complete Journey**:
-A **Journey** with a **JourneyProfile** and at least one **TrainCharacteristics**, in which every **SegmentProfileReference** of the **JourneyProfile** is resolved.
-_Avoid_: Valid journey, finished journey
+**Journey file set**:
+The **Journey files** that describe one **Journey**: at most one **JourneyProfile**, and any number of **SegmentProfiles**, **TrainCharacteristics** and **auxiliary files**. It can lack any of them while the user builds it up.
+_Avoid_: Project, workspace, package, document set when meaning the SFERA content
+
+**Complete Journey file set**:
+A **Journey file set** with a **JourneyProfile** in which every **SegmentProfileReference** and every **TrainCharacteristicsRef** resolves.
+_Avoid_: Complete Journey, valid journey, finished journey
 
 **Journey file**:
-One static SFERA file that import yields from a **Source file**, with a **Profile** or an **auxiliary file** as its root. It is never a message. Every Journey file that import does not skip enters the **Journey**.
+One static SFERA file that import yields from a **Source file**, with a **JourneyProfile**, a **SegmentProfile**, a **TrainCharacteristics** or an **auxiliary file** as its root. It is never a message. Every Journey file that import does not skip enters the **Journey file set**.
 _Avoid_: Message, document when meaning the SFERA content
 
 **Skipped Journey file**:
-A **Journey file** that import yields but does not let into the **Journey**, because its status is Invalid or Unavailable. The client lists it in the **Upload preview** with its status, and it leaves no record once the user confirms the upload.
+A **Journey file** that import yields but does not let into the **Journey file set**, because its status is Invalid or Unavailable. The client lists it in the **Upload preview** with its status, and it leaves no record once the user confirms the upload.
 _Avoid_: Skipped profile, filtered profile, left-out profile
 
-**Profile**:
-A **JourneyProfile**, a **SegmentProfile** or a **TrainCharacteristics**.
-_Avoid_: Profile file
-
 **Auxiliary file**:
-A **Journey file** that is not a **Profile**: a **RelatedTrainInformation** or a ground-to-board event payload.
+A **Journey file** whose root is a **RelatedTrainInformation** or a ground-to-board event payload.
 _Avoid_: Event file, extra file
 
 **Source file**:
@@ -42,10 +42,10 @@ _Avoid_: Valid root, top-level element
 
 **SFERA version**:
 The version of the SFERA specification, written as a major and a minor number such as 4.00. Sfera Explorer follows one SFERA version. A message states its SFERA version and a **Journey file** does not. Two SFERA versions are compatible when their major numbers match.
-_Avoid_: Schema version, XSD version, or plain "version", which means the version of a **Profile**
+_Avoid_: Schema version, XSD version, or plain "version", which means the version of a **JourneyProfile**, a **SegmentProfile** or a **TrainCharacteristics**
 
 **JourneyProfile**:
-A description of a train journey whose route is an ordered sequence of **SegmentProfileReferences**. A **Journey** holds at most one JourneyProfile, and a new one replaces it.
+A description of a **Journey** whose route is an ordered sequence of **SegmentProfileReferences**. A **Journey file set** holds at most one JourneyProfile, and a new one replaces it.
 
 **SegmentProfile**:
 A definition of a section of railway track, distinct from a journey's reference to the section.
@@ -55,11 +55,11 @@ The place of a **SegmentProfile** in a **JourneyProfile**. A **JourneyProfile** 
 _Avoid_: SegmentProfile when referring to a journey occurrence
 
 **Unresolved SegmentProfileReference**:
-A **SegmentProfileReference** that matches no **SegmentProfile** in the **Journey**. A reference matches a **SegmentProfile** when both have the same id, the same major version and the same minor version. Versions compare as integers, so 01 and 1 are the same version. A missing minor version matches only another missing minor version.
+A **SegmentProfileReference** that matches no **SegmentProfile** in the **Journey file set**. A reference matches a **SegmentProfile** when both have the same id, the same major version and the same minor version. Versions compare as integers, so 01 and 1 are the same version. A missing minor version matches only another missing minor version.
 _Avoid_: Dangling reference, broken reference
 
 **Unreferenced SegmentProfile**:
-A **SegmentProfile** in the **Journey** that no **SegmentProfileReference** of the **JourneyProfile** matches.
+A **SegmentProfile** in the **Journey file set** that no **SegmentProfileReference** of the **JourneyProfile** matches.
 _Avoid_: Dangling SegmentProfile, orphan
 
 **TrainCharacteristics**:

@@ -1,6 +1,6 @@
 # Sfera Explorer
 
-The language of the web client, which edits one **Journey** at a time. Terms shared with lint, such as **Journey**, **SegmentProfile** and **Signal**, are in the [root glossary](../GLOSSARY.md).
+The language of the web client, which edits one **Journey file set** at a time. Terms shared with lint, such as **Journey file set**, **SegmentProfile** and **Signal**, are in the [root glossary](../GLOSSARY.md).
 
 ## Language
 
@@ -13,7 +13,7 @@ A place where a train can stop or pass, defined in a **SegmentProfile** by one *
 _Avoid_: Station, TimingPoint or TAF_TAP_Location when meaning the whole, shared TAF_TAP_Location
 
 **Unmodeled content**:
-Content of a **Journey file** that is not part of a **JourneyPoint**, and that the client neither shows nor edits. It stays where it is when the user edits the **Journey**.
+Content of a **Journey file** that is not part of a **JourneyPoint**, and that the client neither shows nor edits. It stays where it is when the user edits the **Journey file set**.
 _Avoid_: Unmodeled element, unmodeled JourneyPoint, foreign content
 
 **Signal name**:
@@ -55,7 +55,7 @@ A view of one **SegmentProfile** with all its **TimingPoints** and **Signals** i
 _Avoid_: Segment view, which is the layer on the **Journey view**
 
 **Train Characteristics view**:
-The **Range view** that shows which **TrainCharacteristics** applies to which **Rows**. A **Range line** starts at the **Segment boundary** of the **SegmentProfileReference** whose **TrainCharacteristicsRef** names a **TrainCharacteristics** other than the one before. It runs to the next **TrainCharacteristics boundary** or to the end of the **Journey**. **Rows** before the first **TrainCharacteristicsRef** have a **Range line** that marks that no **TrainCharacteristics** applies, and a **TrainCharacteristicsRef** to a **TrainCharacteristics** that the **Journey** lacks has a **Range line** that marks it as missing. The user selects a **Range line** to edit its **TrainCharacteristics**, and the edit changes every **Range line** that names it.
+The **Range view** that shows which **TrainCharacteristics** applies to which **Rows**. A **Range line** starts at the **Segment boundary** of the **SegmentProfileReference** whose **TrainCharacteristicsRef** names a **TrainCharacteristics** other than the one before. It runs to the next **TrainCharacteristics boundary** or to the end of the **Journey**. **Rows** before the first **TrainCharacteristicsRef** have a **Range line** that marks that no **TrainCharacteristics** applies, and a **TrainCharacteristicsRef** to a **TrainCharacteristics** that the **Journey file set** lacks has a **Range line** that marks it as missing. The user selects a **Range line** to edit its **TrainCharacteristics**, and the edit changes every **Range line** that names it.
 _Avoid_: TC overlay, TC tab, Train Characteristics tab
 
 **TrainCharacteristics boundary**:
@@ -67,18 +67,18 @@ Where one **SegmentProfile** ends and the next begins in the **Segment view**. E
 _Avoid_: Band, divider, segment header
 
 **File explorer**:
-The view that lists the **Journey files** of the **Journey** and is where the user uploads, creates and clears them.
+The view that lists the **Journey files** of the **Journey file set** and is where the user uploads, creates and clears them.
 _Avoid_: Import step, upload view, file list
 
 **Review**:
 The view where the user sees, per **Journey file**, how the XML differs from its **Baseline**, before exporting or editing further.
 
 **Baseline**:
-The content a **Journey file** had when it entered the **Journey**. A file the user creates has an empty Baseline.
+The content a **Journey file** had when it entered the **Journey file set**. A file the user creates has an empty Baseline.
 _Avoid_: Original, imported version
 
 **Upload preview**:
-The list of what each file of an upload would do to the **Journey**, shown before the upload enters it. A file enters as a new **Journey file**, replaces a **Journey file**, replaces a **Journey file** the user edited, or is skipped. The user removes files from the upload, then confirms or cancels it.
+The list of what each file of an upload would do to the **Journey file set**, shown before the upload enters it. A file enters as a new **Journey file**, replaces a **Journey file**, replaces a **Journey file** the user edited, or is skipped. The user removes files from the upload, then confirms or cancels it.
 _Avoid_: Import summary, upload list, file table
 
 **Skipped source file**:

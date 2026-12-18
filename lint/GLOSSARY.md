@@ -17,7 +17,7 @@ The part of **lint** that checks well-formed XML against the unmodified SFERA XS
 _Avoid_: XSD validation, XML validation
 
 **Domain rule**:
-A rule about SFERA content that the SFERA XSD cannot express, such as no two **SegmentProfiles** with the same id and versions in one **Journey**. Domain rules have no order among them. A rule that uses the result of another rule runs after it and can skip what that rule could not resolve.
+A rule about SFERA content that the SFERA XSD cannot express, such as no two **SegmentProfiles** with the same id and versions in one **Journey file set**. Domain rules have no order among them. A rule that uses the result of another rule runs after it and can skip what that rule could not resolve.
 _Avoid_: Business rule, project rule
 
 **Check**:
@@ -29,15 +29,15 @@ One piece of SFERA XML given to **lint**, identified by a key that the caller ch
 _Avoid_: File
 
 **Document set**:
-The **documents** given to one **lint** run. It has no order. The **domain rules** read the **Journey** from the **Journey files** that the well-formed documents with an **accepted root** yield, also when **schema validation** reports problems in them.
-_Avoid_: Bundle, workspace, files, Journey when meaning the bytes
+The **documents** given to one **lint** run. It has no order. The **domain rules** read the **Journey file set** from the **Journey files** that the well-formed documents with an **accepted root** yield, also when **schema validation** reports problems in them.
+_Avoid_: Bundle, workspace, files, Journey file set when meaning the bytes
 
 **Diagnostic**:
-One problem that **lint** reports about a **document**, or about the **Journey** as a whole. Its severity is error or **warning**.
+One problem that **lint** reports about a **document**, or about the **Journey file set** as a whole. Its severity is error or **warning**.
 _Avoid_: Error, finding, issue
 
 **Warning**:
-A **diagnostic** about content that is likely a mistake but leaves the **Journey** usable, such as an **unreferenced SegmentProfile**.
+A **diagnostic** about content that is likely a mistake but leaves the **Journey file set** usable, such as an **unreferenced SegmentProfile**.
 _Avoid_: Info, notice, soft error
 
 **Hint**:
