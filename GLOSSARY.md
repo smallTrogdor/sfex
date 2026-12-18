@@ -13,7 +13,7 @@ The **Journey files** that describe one **Journey**: at most one **JourneyProfil
 _Avoid_: Project, workspace, package, document set when meaning the SFERA content
 
 **Complete Journey file set**:
-A **Journey file set** with a **JourneyProfile** in which every **SegmentProfileReference** and every **TrainCharacteristicsRef** resolves.
+A **Journey file set** with a **JourneyProfile** and no **unresolved reference**.
 _Avoid_: Complete Journey, valid journey, finished journey
 
 **Journey file**:
@@ -52,12 +52,11 @@ A definition of a section of railway track: its length and the **TimingPoints**,
 _Avoid_: Section, and SegmentProfile when meaning its place in a **JourneyProfile**
 
 **SegmentProfileReference**:
-The place of a **SegmentProfile** in a **JourneyProfile**. A **JourneyProfile** refers to each **SegmentProfile** at most once, and each reference constrains each **TimingPoint** of its **SegmentProfile** at most once. A train that passes one place twice, such as at a switchback, passes it in two **SegmentProfiles**. Each reference can carry journey-specific information and **TrainCharacteristicsRefs**.
-_Avoid_: SegmentProfile when referring to a journey occurrence
+The place of a **SegmentProfile** in a **JourneyProfile**. A **JourneyProfile** refers to each **SegmentProfile** at most once, and each reference constrains each **TimingPoint** of its **SegmentProfile** at most once. A train that passes one place twice, such as at a switchback, passes it in two **SegmentProfiles**. Each reference can carry information for the **Journey** and **TrainCharacteristicsRefs**.
 
-**Unresolved SegmentProfileReference**:
-A **SegmentProfileReference** that matches no **SegmentProfile** in the **Journey file set**. A reference matches a **SegmentProfile** when both have the same id, the same major version and the same minor version. Versions compare as integers, so 01 and 1 are the same version. A missing minor version matches only another missing minor version.
-_Avoid_: Dangling reference, broken reference
+**Unresolved reference**:
+A **SegmentProfileReference** that matches no **SegmentProfile**, or a **TrainCharacteristicsRef** that matches no **TrainCharacteristics**, in the **Journey file set**. A reference matches when both have the same id, the same major version and the same minor version. Versions compare as integers, so 01 and 1 are the same version. A missing minor version matches only another missing minor version.
+_Avoid_: Unresolved SegmentProfileReference, dangling reference, broken reference, missing TrainCharacteristics
 
 **Unreferenced SegmentProfile**:
 A **SegmentProfile** in the **Journey file set** that no **SegmentProfileReference** of the **JourneyProfile** matches.
