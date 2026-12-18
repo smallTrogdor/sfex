@@ -21,7 +21,7 @@ One SFERA file of a **Journey file set**, with a **JourneyProfile**, a **Segment
 _Avoid_: Message, document when meaning the SFERA content
 
 **Auxiliary file**:
-A **Journey file** whose root is a **RelatedTrainInformation** or a ground-to-board event payload.
+A **Journey file** whose root is a RelatedTrainInformation or a ground-to-board event payload.
 _Avoid_: Event file, extra file
 
 **Source file**:
