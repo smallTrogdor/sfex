@@ -80,11 +80,3 @@ _Avoid_: Original, imported version
 **Upload preview**:
 The list of what each file of an upload would do to the **Journey file set**, shown before the upload enters it. A file enters as a new **Journey file**, replaces a **Journey file**, replaces a **Journey file** the user edited, or is skipped. The user removes files from the upload, then confirms or cancels it.
 _Avoid_: Import summary, upload list, file table
-
-**Source file**:
-A file that the user uploads. Import turns it into zero or more **Journey files**: a **bare Journey file** becomes one, and a message becomes the **Journey files** it carries.
-_Avoid_: Upload, input file
-
-**Skipped file**:
-Something an upload carries that does not enter the **Journey file set**: a **Source file** that yields no **Journey file**, or a file that a **Source file** yields whose status is Invalid or Unavailable. The **Upload preview** lists it with the reason, and it leaves no record once the user confirms the upload.
-_Avoid_: Skipped source file, skipped Journey file, skipped profile, rejected file, filtered file
