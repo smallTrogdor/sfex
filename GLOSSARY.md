@@ -63,10 +63,12 @@ A **SegmentProfile** in the **Journey file set** that no **SegmentProfileReferen
 _Avoid_: Dangling SegmentProfile, orphan
 
 **TrainCharacteristics**:
-A definition of a train's properties, separate from the places in a journey where those properties apply.
+A definition of a train's properties, such as its length, weight and maximum speed. Its id, major version and minor version identify it. It applies to a **Journey** only through a **TrainCharacteristicsRef**.
+_Avoid_: Train data, train properties when meaning the **Journey file**
 
 **TrainCharacteristicsRef**:
-A reference to **TrainCharacteristics** associated with a **SegmentProfileReference**, indicating a change in the train properties applicable to the journey.
+A reference from a **SegmentProfileReference** to a **TrainCharacteristics**, which takes effect from a location or a stopping zone in its **SegmentProfile** until the next TrainCharacteristicsRef. A **SegmentProfileReference** can carry several, at different places. It can override some properties locally, such as the length, weight and maximum speed.
+_Avoid_: TC change, TC switch
 
 **TimingPoint**:
 A point in a **SegmentProfile**, at a location within it, that a **JourneyProfile** can attach times and stop or pass instructions to. Its TP_ID identifies it within its **SegmentProfile**, so two TimingPoints of one **SegmentProfile** never share a TP_ID. TimingPoints in different **SegmentProfiles** can share one, as at a switchback. Each TimingPoint refers to one **TAF_TAP_Location** of its own **SegmentProfile**, and no other TimingPoint of that **SegmentProfile** refers to the same one.
