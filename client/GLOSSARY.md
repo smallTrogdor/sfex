@@ -56,23 +56,19 @@ A line in the margin of the **JourneyView**, beside the **Rows** that one range 
 _Avoid_: Side line, segment line, and **LocationRange**, which is about the locations in a file
 
 **SegmentView**:
-The **RangeView** that shows where each **SegmentProfile** starts and ends, with one **RangeLine** per **SegmentProfile**. The user drags these boundaries and adds or removes **SegmentProfiles** there.
+The **RangeView** with one **RangeLine** per **SegmentProfile**, where the user moves **SegmentProfileBoundaries** and adds or removes **SegmentProfiles**.
 _Avoid_: Segment boxes
 
-**SegmentProfileEditor**:
-A view of one **SegmentProfile** with all its **TimingPoints** and **Signals** in document order, also those that no **JourneyProfile** constrains and those of an **Unreferenced SegmentProfile**. The user edits there what the **JourneyView** cannot show, such as a second **TimingPoint** with the same TP_ID.
-_Avoid_: **SegmentView**, which is the layer on the **JourneyView**
-
 **TrainCharacteristics view**:
-The **RangeView** that shows which **TrainCharacteristics** applies to which **Rows**. A **RangeLine** starts at the **SegmentProfileBoundary** of the **SegmentProfileReference** whose **TrainCharacteristicsRef** names a **TrainCharacteristics** other than the one before. It runs to the next **TrainCharacteristicsBoundary** or to the end of the **Journey**. **Rows** before the first **TrainCharacteristicsRef** have a **RangeLine** that marks that no **TrainCharacteristics** applies, and a **TrainCharacteristicsRef** to a **TrainCharacteristics** that the **Journey file set** lacks has a **RangeLine** that marks it as missing. The user selects a **RangeLine** to edit its **TrainCharacteristics**, and the edit changes every **RangeLine** that names it.
+The **RangeView** with one **RangeLine** per stretch where one **TrainCharacteristics** applies, from one **TrainCharacteristicsBoundary** to the next or to the end of the **Journey**. **Rows** before the first **TrainCharacteristicsRef** have a **RangeLine** that marks that none applies, and an **UnresolvedReference** has one that marks it as missing. An edit to a **TrainCharacteristics** changes every **RangeLine** that names it.
 _Avoid_: TC overlay, TC tab, Train Characteristics tab
 
 **TrainCharacteristicsBoundary**:
-Where the range of one **TrainCharacteristics** ends and the next begins in the **TrainCharacteristics view**. It is always a **SegmentProfileBoundary**.
+The location of a **TrainCharacteristicsRef** that names a different **TrainCharacteristics** than the one before.
 _Avoid_: TC change, TC location
 
 **SegmentProfileBoundary**:
-Where one **SegmentProfile** ends and the next begins in the **SegmentView**. Every **SegmentProfileReference** has one. The user drags it to move **JourneyPoints** between the two **SegmentProfiles**.
+Where one **SegmentProfile** ends and the next begins in the **SegmentView**.
 _Avoid_: Segment boundary, band, divider, segment header
 
 **FileExplorer**:
