@@ -13,13 +13,13 @@ export interface ReplacedJourneyFile {
   readonly edited: boolean;
 }
 
-/** One JourneyFile of the Journey, as the FileExplorer lists it. */
+/** One JourneyFile of the Journey file set, as the FileExplorer lists it. */
 export interface JourneyFileRow {
   readonly fileName: string;
   readonly root: JourneyFileRoot;
   /** The name of the SourceFile the JourneyFile came from. A file the user created has none. */
   readonly sourceFile?: string;
-  /** The JourneyFile that this one replaced when it entered the Journey. */
+  /** The JourneyFile that this one replaced when it entered the Journey file set. */
   readonly replaced?: ReplacedJourneyFile;
   /** The name lint gave the file, when another JourneyFile already had that name. */
   readonly renamedFrom?: string;

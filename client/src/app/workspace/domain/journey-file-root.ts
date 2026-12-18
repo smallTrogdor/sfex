@@ -1,4 +1,7 @@
-/** The roots of the JourneyFiles: the Profiles, then the AuxiliaryJourneyFiles. */
+/**
+ * The roots of the JourneyFiles: the JourneyProfile, SegmentProfile and TrainCharacteristics, then
+ * the AuxiliaryJourneyFiles.
+ */
 export const JOURNEY_FILE_ROOTS = [
   'JourneyProfile',
   'SegmentProfile',

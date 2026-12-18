@@ -1,7 +1,7 @@
 import {
   isIntegerVersion,
   type DocumentFacts,
-  type Journey,
+  type JourneyFileSet,
   type Identification,
   type VersionIntegerDiagnostic,
 } from '../../model';
@@ -27,13 +27,13 @@ const ELEMENTS: readonly {
 ];
 
 /**
- * Runs the domain rule `version-integer` on the Journey. Returns one diagnostic per version
- * attribute of a SegmentProfile, SegmentProfileReference, TrainCharacteristics or
+ * Runs the domain rule `version-integer` on the Journey file set. Returns one diagnostic per
+ * version attribute of a SegmentProfile, SegmentProfileReference, TrainCharacteristics or
  * TrainCharacteristicsRef whose value is not an integer.
  */
-export function checkVersionInteger(journey: Journey): VersionIntegerDiagnostic[] {
+export function checkVersionInteger(journeyFileSet: JourneyFileSet): VersionIntegerDiagnostic[] {
   const diagnostics: VersionIntegerDiagnostic[] = [];
-  for (const document of journey) {
+  for (const document of journeyFileSet) {
     for (const { facts, prefix, describe } of ELEMENTS) {
       for (const element of document[facts]) {
         const { id, line, path, versionMajor, versionMinor }: Identification = element;

@@ -136,7 +136,7 @@ type ServicePointTab = (typeof SIDEBAR_TABS)[number];
 export class JourneyView {
   /** Asks for the file picker of the FileExplorer, to upload a TrainCharacteristics. */
   readonly uploadFiles = output<void>();
-  /** Asks for the FileExplorer, when no Journey is loaded. */
+  /** Asks for the FileExplorer, when no Journey file set is loaded. */
   readonly openFileExplorer = output<void>();
 
   protected readonly store = inject(WorkspaceStore);
@@ -145,7 +145,7 @@ export class JourneyView {
   private readonly ghostRow = viewChild<ElementRef<HTMLElement>>('ghostRow');
   private readonly deleteDialog = viewChild(SbbDialog);
 
-  protected readonly journeyLoaded = this.store.journeyLoaded;
+  protected readonly journeyFileSetLoaded = this.store.journeyFileSetLoaded;
   protected readonly journeyPoints = this.store.journeyPoints;
 
   protected readonly query = signal('');
@@ -173,7 +173,10 @@ export class JourneyView {
   protected readonly trainCharacteristicsView = signal(false);
   /** The first SegmentProfileReference of the range whose RangeLine is selected. */
   private readonly selectedRangeStart = signal<number | undefined>(undefined);
-  /** The tab of the Train Characteristics sidebar. It stays when the user selects another line. */
+  /**
+   * The tab of the sidebar of the TrainCharacteristics view. It stays when the user selects another
+   * line.
+   */
   protected readonly trainCharacteristicsTab = signal<TrainCharacteristicsTab>('train');
   /** Whether the Rows show the differences from planned times. They do again after a reload. */
   protected readonly showTimeDifferences = signal(true);

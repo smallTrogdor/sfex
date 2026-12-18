@@ -4,7 +4,8 @@
  * The XSD has no target namespace, so an AcceptedRoot has no namespace.
  */
 export const ACCEPTED_ROOT_NAMES = [
-  // The roots of a BareSourceFile: the Profiles, then the AuxiliaryJourneyFiles.
+  // The roots of a BareSourceFile: JourneyProfile, SegmentProfile and TrainCharacteristics, then
+  // the roots of an AuxiliaryJourneyFile.
   'JourneyProfile',
   'SegmentProfile',
   'TrainCharacteristics',

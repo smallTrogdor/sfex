@@ -39,7 +39,7 @@ const FOUND_BLINK: Keyframe[] = [
       position: relative;
       box-sizing: border-box;
       display: grid;
-      // The chip and the Signal name share the last track. A Row has one of them at most.
+      // The chip and the SignalName share the last track. A Row has one of them at most.
       grid-template-columns: 4rem 8.5rem 3rem minmax(0, 1fr) auto;
       align-items: center;
       column-gap: 0.75rem;
@@ -50,7 +50,7 @@ const FOUND_BLINK: Keyframe[] = [
       font-size: 1.125rem;
       transition: background-color 0.15s;
     }
-    // The text of a Service Point Row sits at the bottom of the Row.
+    // The text of a ServicePoint Row sits at the bottom of the Row.
     .row.servicePoint {
       height: 64px;
       align-items: end;
@@ -100,7 +100,7 @@ const FOUND_BLINK: Keyframe[] = [
       text-align: end;
       color: var(--sbb-color-4);
     }
-    // The Arrival time is on the first line and the Departure time on the second, also when one
+    // The ArrivalTime is on the first line and the DepartureTime on the second, also when one
     // of them is missing. The difference chip sits right of its time.
     .times {
       display: grid;
@@ -130,7 +130,7 @@ const FOUND_BLINK: Keyframe[] = [
       font-size: 0.75rem;
       line-height: 1rem;
     }
-    // The line covers the 1 px line under the Row too, so the Journey pearl chain has no break.
+    // The line covers the 1 px line under the Row too, so the JourneyPearlChain has no break.
     .journey-pearl-chain {
       position: relative;
       align-self: stretch;
@@ -184,7 +184,7 @@ const FOUND_BLINK: Keyframe[] = [
       align-items: center;
       height: 2rem;
     }
-    // The Signal name ends 7 rem before the right edge of the Row: 6 rem and the padding of the Row.
+    // The SignalName ends 7 rem before the right edge of the Row: 6 rem and the padding of the Row.
     .signal-name {
       margin-inline-end: 6rem;
     }
@@ -281,8 +281,8 @@ export class JourneyRow {
     return values.length > 0 ? this.m().journeyView.kilometres(values) : null;
   });
   /**
-   * The two lines of the times column of a ServicePoint: the ArrivalTime, then the Departure
-   * time. A line shows the time, or the planned time when the file has no time. A Signal has none.
+   * The two lines of the times column of a ServicePoint: the ArrivalTime, then the DepartureTime. A
+   * line shows the time, or the planned time when the file has no time. A Signal has none.
    */
   protected readonly timeLines = computed(() => {
     const point = this.journeyPoint();

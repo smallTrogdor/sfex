@@ -9,9 +9,9 @@ export type SkipReason =
   | { readonly kind: 'errorReply'; readonly code?: string };
 
 /**
- * What a file of an upload would do to the Journey. `lost` is a replacement of a JourneyFile
- * that differs from its Baseline. `skipped` covers a SkippedFile, a SkippedFile,
- * and a JourneyFile that a later file of the same upload replaces.
+ * What a file of an upload would do to the Journey file set. `lost` is a replacement of a
+ * JourneyFile that differs from its Baseline. `skipped` covers a SkippedFile, a SkippedFile, and a
+ * JourneyFile that a later file of the same upload replaces.
  */
 export type UploadEffect = 'new' | 'replace' | 'lost' | 'skipped';
 
@@ -19,7 +19,7 @@ export type UploadEffect = 'new' | 'replace' | 'lost' | 'skipped';
 const EFFECT_ORDER: readonly UploadEffect[] = ['lost', 'skipped', 'replace', 'new'];
 
 /**
- * One row of the UploadPreview: a JourneyFile that the upload would add to the Journey, a
+ * One row of the UploadPreview: a JourneyFile that the upload would add to the Journey file set, a
  * JourneyFile that import would keep out, or a SkippedFile.
  */
 export interface UploadPreviewRow {
@@ -38,11 +38,11 @@ export interface UploadPreviewRow {
   readonly sferaVersion?: string;
   /** Why a SkippedFile yields nothing. */
   readonly skipReason?: SkipReason;
-  /** The `JP_Status` or `SP_Status` that keeps a SkippedFile out of the Journey. */
+  /** The `JP_Status` or `SP_Status` that keeps a SkippedFile out of the Journey file set. */
   readonly skippedStatus?: string;
   /** The later JourneyFile of the same upload that replaces this one before it enters. */
   readonly replacedBy?: string;
-  /** The JourneyFile with the same identity that this one would replace in the Journey. */
+  /** The JourneyFile with the same identity that this one would replace in the Journey file set. */
   readonly replaced?: ReplacedJourneyFile;
   /** The name lint gave the file, when another JourneyFile already has that name. */
   readonly renamedFrom?: string;

@@ -6,13 +6,13 @@ Part of the [Journey editor spec](./overview.md). What the JourneyView shows for
 
 ### JourneyView
 
-12. As a test-team member, I want to see all ServicePoints and Signals of the journey in one list, so that I can read the journey top to bottom.
+12. As a test-team member, I want to see all ServicePoints and Signals of the Journey in one list, so that I can read the Journey top to bottom.
 13. As a test-team member, I want JourneyPoints ordered by the SegmentProfileReference order of the JourneyProfile and then by location, so that the list follows the train.
 14. As a test-team member, I want JourneyPoints at the same location to keep their order from the files, so that the order is stable.
 15. As a test-team member, I want each ServicePoint to show its KilometreReference, name, abbreviation and stop, skip or pass instruction, so that I can check it without opening it.
 16. As a test-team member, I want each Signal to show its KilometreReference, SignalName and functions, so that I can check it without opening it.
-17. As a test-team member, I want JourneyPoints without a SegmentProfile column, so that the list stays about the journey. The SegmentView shows the SegmentProfiles.
-18. As a test-team member, I want a TimingPoint without a JourneyProfile constraint to stay hidden, because it is not a ServicePoint of this journey.
+17. As a test-team member, I want JourneyPoints without a SegmentProfile column, so that the list stays about the Journey. The SegmentView shows the SegmentProfiles.
+18. As a test-team member, I want a TimingPoint without a JourneyProfile constraint to stay hidden, because it is not a ServicePoint of this Journey.
 
 ### Rows
 
@@ -25,7 +25,7 @@ Part of the [Journey editor spec](./overview.md). What the JourneyView shows for
 
 ### Search
 
-19. As a test-team member, I want to search for a ServicePoint or Signal by name, so that I can find it in a long journey.
+19. As a test-team member, I want to search for a ServicePoint or Signal by name, so that I can find it in a long Journey.
 20. As a test-team member, I want search to match the abbreviation, the location code, the TP_ID and the SignalName too, so that I can find JourneyPoints by any identifier I know.
 21. As a test-team member, I want a search result to take me to the matching JourneyPoint, so that I can edit it right away.
 

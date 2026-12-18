@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
-import type { JourneyDocument } from '../../model';
+import type { KeyedDocumentFacts } from '../../model';
 import { checkJourneyProfilePresent } from './journey-profile-present';
 
-function document(key: string, journeyProfiles: number): JourneyDocument {
+function document(key: string, journeyProfiles: number): KeyedDocumentFacts {
   return {
     key,
     journeyProfiles,
@@ -13,7 +13,7 @@ function document(key: string, journeyProfiles: number): JourneyDocument {
   };
 }
 
-test('a Journey without a JourneyProfile gives one warning about the Journey', () => {
+test('a Journey file set without a JourneyProfile gives one warning about the Journey file set', () => {
   const diagnostics = checkJourneyProfilePresent([document('sp.xml', 0), document('tc.xml', 0)]);
 
   expect(diagnostics).toEqual([
@@ -27,7 +27,7 @@ test('a Journey without a JourneyProfile gives one warning about the Journey', (
   ]);
 });
 
-test('an empty Journey gives the same warning', () => {
+test('an empty Journey file set gives the same warning', () => {
   expect(checkJourneyProfilePresent([]).map(({ ruleId }) => ruleId)).toEqual([
     'journey-profile-present',
   ]);
@@ -37,6 +37,6 @@ test.each([
   ['one JourneyProfile', [document('jp.xml', 1), document('sp.xml', 0)]],
   ['two JourneyProfiles in one document', [document('reply.xml', 2)]],
   ['JourneyProfiles in two documents', [document('a.xml', 1), document('b.xml', 1)]],
-])('a Journey with %s gives no warning', (_, journey) => {
-  expect(checkJourneyProfilePresent(journey)).toEqual([]);
+])('a Journey file set with %s gives no warning', (_, journeyFileSet) => {
+  expect(checkJourneyProfilePresent(journeyFileSet)).toEqual([]);
 });

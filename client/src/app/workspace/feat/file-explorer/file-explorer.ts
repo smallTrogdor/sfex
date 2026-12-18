@@ -22,7 +22,7 @@ import { WorkspaceStore } from '../../data-access';
 import type {
   CreateRefusal,
   JourneyFileRow,
-  JourneyProblem,
+  JourneyFileSetProblem,
   NewJourneyFiles,
   SegmentProfileIdentification,
 } from '../../domain';
@@ -42,16 +42,19 @@ const NOTHING_PRESET: AddJourneyFilesPreset = {
   segmentProfiles: [],
 };
 
-/** The lint rules about a file that the Journey lacks, and the file that Add JourneyFiles creates for each. */
+/**
+ * The lint rules about a file that the Journey file set lacks, and the file that Add JourneyFiles
+ * creates for each.
+ */
 const CREATED_FOR_RULE: Readonly<Record<string, 'journeyProfile' | 'trainCharacteristics'>> = {
   'journey-profile-present': 'journeyProfile',
   'train-characteristics-present': 'trainCharacteristics',
 };
 
 /**
- * The FileExplorer: the JourneyFiles of the Journey, grouped by type, with the details of one
- * file next to the list. The user uploads files here through the UploadPreview, creates files
- * with the Add JourneyFiles flow, and clears the Journey after a confirmation.
+ * The FileExplorer: the JourneyFiles of the Journey file set, grouped by type, with the details of
+ * one file next to the list. The user uploads files here through the UploadPreview, creates files
+ * with the Add JourneyFiles flow, and clears the Journey file set after a confirmation.
  */
 @Component({
   imports: [
@@ -95,11 +98,11 @@ export class FileExplorer {
   protected readonly files = this.store.journeyFiles;
   protected readonly missing = this.store.missingSegmentProfiles;
   protected readonly uploadPreview = this.store.uploadPreview;
-  protected readonly inventory = this.store.journeyInventory;
+  protected readonly inventory = this.store.journeyFileSetInventory;
   protected readonly suggested = this.store.suggestedCompanyIds;
   protected readonly confirmClear = CONFIRM_CLEAR;
   protected readonly nothingPreset = NOTHING_PRESET;
-  protected readonly newJourneyPreset: AddJourneyFilesPreset = {
+  protected readonly newJourneyFileSetPreset: AddJourneyFilesPreset = {
     ...NOTHING_PRESET,
     journeyProfile: true,
     trainCharacteristics: true,
@@ -109,7 +112,9 @@ export class FileExplorer {
   protected readonly query = signal('');
   /** Whether files are dragged over the FileExplorer. */
   protected readonly dragging = signal(false);
-  /** The file name of the selected JourneyFile. Nothing once that file left the Journey. */
+  /**
+   * The file name of the selected JourneyFile. Nothing once that file left the Journey file set.
+   */
   protected readonly selected = linkedSignal<readonly JourneyFileRow[], string | undefined>({
     source: this.files,
     computation: (files, previous) =>
@@ -117,10 +122,15 @@ export class FileExplorer {
   });
   /** What the Add JourneyFiles flow starts with, while it is open. */
   protected readonly adding = signal<AddJourneyFilesPreset | undefined>(undefined);
-  /** Whether the Add JourneyFiles flow opened on an empty Journey. Its title is New Journey then. */
+  /**
+   * Whether the Add JourneyFiles flow opened on an empty Journey file set. Its title is New Journey
+   * then.
+   */
   private readonly addingToEmpty = signal(false);
   protected readonly addTitle = computed(() =>
-    this.addingToEmpty() ? this.m().fileExplorer.newJourney : this.m().fileExplorer.addJourneyFiles,
+    this.addingToEmpty()
+      ? this.m().fileExplorer.newJourneyFileSet
+      : this.m().fileExplorer.addJourneyFiles,
   );
   /** Whether the UploadPreview dialog closes because the staged upload is gone, not because the user closed it. */
   private uploadSettled = false;
@@ -137,14 +147,17 @@ export class FileExplorer {
     () => this.store.journeyFileText(this.selected() ?? '') ?? '',
   );
 
-  /** What lint reports about the Journey as a whole. An empty Journey shows the two ways to start instead. */
+  /**
+   * What lint reports about the Journey file set as a whole. An empty Journey file set shows the
+   * two ways to start instead.
+   */
   protected readonly warnings = computed(() =>
-    this.files().length === 0 ? [] : this.store.lint().journeyProblems,
+    this.files().length === 0 ? [] : this.store.lint().journeyFileSetProblems,
   );
 
   constructor() {
-    // The warnings and the toolbar above the body decide where it starts. An empty Journey has
-    // the two ways to start as its body.
+    // The warnings and the toolbar above the body decide where it starts. An empty Journey file set
+    // has the two ways to start as its body.
     afterRenderEffect(() => {
       this.selectedFile();
       this.warnings();
@@ -266,7 +279,7 @@ export class FileExplorer {
   }
 
   /** The file that Add JourneyFiles creates to resolve the warning, if it creates one. */
-  protected createdFor({ ruleId }: JourneyProblem): AddJourneyFilesPreset | undefined {
+  protected createdFor({ ruleId }: JourneyFileSetProblem): AddJourneyFilesPreset | undefined {
     const file = CREATED_FOR_RULE[ruleId];
     return file && { ...NOTHING_PRESET, [file]: true };
   }

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type {
   DocumentFacts,
-  JourneyDocument,
+  KeyedDocumentFacts,
   SegmentProfile,
   SegmentProfileReference,
 } from '../../model';
@@ -26,7 +26,7 @@ function identification(
   };
 }
 
-function document(facts: Partial<DocumentFacts>): JourneyDocument {
+function document(facts: Partial<DocumentFacts>): KeyedDocumentFacts {
   return {
     key: 'a.xml',
     journeyProfiles: 0,

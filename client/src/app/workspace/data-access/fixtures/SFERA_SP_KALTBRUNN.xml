@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- Kaltbrunn from the das_client mock scenario 2029_GD_SG, with its speed tables shortened. A TimingPoint and a Signal tie at 0, a Signal and Unmodeled content lie beyond SP_Length. -->
+<!-- Kaltbrunn from the das_client mock scenario 2029_GD_SG, with its speed tables shortened. A TimingPoint and a Signal tie at 0, a Signal and UnmodeledContent lie beyond SP_Length. -->
 <SegmentProfile xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                 SP_ID="2029_24_Kaltbrunn" SP_VersionMajor="1" SP_VersionMinor="1" SP_Length="3400" SP_Status="Valid">
     <SP_Zone>

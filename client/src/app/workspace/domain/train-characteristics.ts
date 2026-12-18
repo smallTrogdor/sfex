@@ -35,7 +35,10 @@ export const TRAIN_FEATURES = [
 /** A `TC_Features` attribute. */
 export type TrainFeature = (typeof TRAIN_FEATURES)[number];
 
-/** A field of the Train Characteristics sidebar: a `TC_Features` attribute, or the `TC_RU_ID`. */
+/**
+ * A field of the sidebar of the TrainCharacteristics view: a `TC_Features` attribute, or the
+ * `TC_RU_ID`.
+ */
 export type TrainCharacteristicsField = TrainFeature | 'ruId';
 
 /** The XSD type of a field, as far as the field checks it. */
@@ -337,7 +340,7 @@ export interface TrainCharacteristicsRef {
   readonly ruId: string;
 }
 
-/** A TrainCharacteristics of the Journey. */
+/** A TrainCharacteristics of the Journey file set. */
 export interface TrainCharacteristics extends TrainCharacteristicsRef {
   readonly fileName: string;
   /** The `TC_Features` attributes it sets. */
@@ -370,7 +373,10 @@ export type TrainCharacteristicsRange =
       readonly start: number;
       readonly end: number;
       readonly ref: TrainCharacteristicsRef;
-      /** The file of the TrainCharacteristics it resolves to. Undefined when the Journey lacks it. */
+      /**
+       * The file of the TrainCharacteristics it resolves to. Undefined when the Journey file set
+       * lacks it.
+       */
       readonly fileName?: string;
     };
 

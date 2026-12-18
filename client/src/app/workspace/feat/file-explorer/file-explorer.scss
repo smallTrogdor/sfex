@@ -1,4 +1,4 @@
-// The whole view takes a drop, so it has a height also while the Journey is empty.
+// The whole view takes a drop, so it has a height also while the Journey file set is empty.
 :host {
   display: flex;
   flex-direction: column;
@@ -9,7 +9,7 @@
   outline-offset: 0.75rem;
 }
 
-// An empty Journey marks the drop field instead of the whole view.
+// An empty Journey file set marks the drop field instead of the whole view.
 :host(.dragging:not(:has(.start))) {
   outline-color: var(--sbb-color-2);
 }

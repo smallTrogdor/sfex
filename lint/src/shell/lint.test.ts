@@ -35,8 +35,8 @@ function engineGives(result: EngineResult): void {
 }
 
 /**
- * Drops the diagnostic about the Journey as a whole. A Journey without a JourneyProfile gets one,
- * and the tests that use this helper are about the documents.
+ * Drops the diagnostic about the Journey file set as a whole. A Journey file set without a
+ * JourneyProfile gets one, and the tests that use this helper are about the documents.
  */
 function aboutDocuments(diagnostics: Diagnostic[]): Diagnostic[] {
   return diagnostics.filter(({ key }) => key !== null);
@@ -215,7 +215,7 @@ test('timing-point-constraints-match skips the constraints of a reference that s
   ]);
 });
 
-test('the diagnostic about a Journey without a JourneyProfile follows the diagnostics of the documents', async () => {
+test('the diagnostic about a Journey file set without a JourneyProfile follows the diagnostics of the documents', async () => {
   engineGives({ wellFormed: true, facts: noFacts, root: acceptedRoot, findings: [schemaFinding] });
 
   const diagnostics = await lint([{ key: 'a.xml', content }]);
@@ -249,7 +249,7 @@ test('a SegmentProfile in another document resolves a reference', async () => {
   expect(diagnostics).toEqual([]);
 });
 
-test('a document whose root is not accepted adds no facts to the Journey', async () => {
+test('a document whose root is not accepted adds no facts to the Journey file set', async () => {
   engine
     .mockReturnValueOnce({
       wellFormed: true,

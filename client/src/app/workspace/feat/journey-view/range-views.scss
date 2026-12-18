@@ -173,8 +173,9 @@ li[id] ~ .without-rows:has(~ li[id]) {
 }
 
 // One RangeLine of the TrainCharacteristics view: a filled bar for a TrainCharacteristics of the
-// Journey, a hollow bar for one the Journey lacks, a dashed hollow bar where none applies. The whole
-// column cell takes the click, and the bar widens under the pointer and while its sidebar is open.
+// Journey file set, a hollow bar for an UnresolvedReference, a dashed hollow bar where none
+// applies. The whole column cell takes the click. The bar widens under the pointer and while its
+// sidebar is open.
 .row-list.range-views > .train-characteristics-line {
   position: relative;
   grid-column: 1;

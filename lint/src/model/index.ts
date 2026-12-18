@@ -16,8 +16,8 @@ export type { RootElement, SchemaFinding, WellFormednessFinding } from './findin
 export {
   isIntegerVersion,
   type DocumentFacts,
-  type Journey,
-  type JourneyDocument,
+  type JourneyFileSet,
+  type KeyedDocumentFacts,
   type Identification,
   type ResolvedSegmentProfileReferences,
   type SegmentProfile,
@@ -25,7 +25,7 @@ export {
   type Signal,
   type TimingPoint,
   type TimingPointConstraints,
-} from './journey';
+} from './journey-file-set';
 export { describeVersion, listVersions, matchesSegmentProfile } from './segment-profile-match';
 export {
   ACCEPTED_ROOT_NAMES,

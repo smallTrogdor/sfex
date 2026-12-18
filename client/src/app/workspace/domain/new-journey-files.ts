@@ -3,7 +3,7 @@ import type { JourneyFileRoot } from './journey-file-root';
 import { versionKey } from './version-match';
 import { randomCharacters } from './random-id';
 
-/** The version that a created Profile starts with, as major and as minor version. */
+/** The version that a created JourneyFile starts with, as major and as minor version. */
 export const NEW_VERSION = '0';
 
 /** What identifies a SegmentProfile, and what a SegmentProfileReference names. */
@@ -14,7 +14,7 @@ export interface SegmentProfileIdentification {
   readonly versionMinor?: string;
 }
 
-/** A SegmentProfile of the Journey, as a created JourneyProfile references it. */
+/** A SegmentProfile of the Journey file set, as a created JourneyProfile references it. */
 export interface ExistingSegmentProfile extends SegmentProfileIdentification {
   /** The `IM_ID` of its `SP_Zone`. Absent when the SegmentProfile has none. */
   readonly imId?: string;
@@ -39,11 +39,11 @@ export interface NewJourneyFiles {
   readonly ruId: string;
 }
 
-/** What the Journey holds that limits what the Add JourneyFiles flow may create. */
-export interface JourneyInventory {
+/** What the Journey file set holds that limits what the Add JourneyFiles flow may create. */
+export interface JourneyFileSetInventory {
   readonly hasJourneyProfile: boolean;
   readonly hasTrainCharacteristics: boolean;
-  /** The SegmentProfiles of the Journey in upload order. */
+  /** The SegmentProfiles of the Journey file set in upload order. */
   readonly segmentProfiles: readonly ExistingSegmentProfile[];
 }
 
@@ -81,7 +81,7 @@ export function generateJourneyProfileFileName(random: () => number): string {
   return identifiedFileName(`JP_${randomCharacters(20, random)}`, NEW_VERSION, NEW_VERSION);
 }
 
-/** The names of the files the form creates, in the order they enter the Journey. */
+/** The names of the files the form creates, in the order they enter the Journey file set. */
 export function newJourneyFileNames(request: NewJourneyFiles): string[] {
   return [
     ...(request.journeyProfileFileName === undefined ? [] : [request.journeyProfileFileName]),
@@ -113,23 +113,24 @@ export function isCompleteNewJourneyFiles(request: NewJourneyFiles): boolean {
 }
 
 /**
- * Why the files may not be created, or nothing when they may. The Journey keeps one JourneyProfile
- * and one TrainCharacteristics, and a created SegmentProfile never takes the identity of another.
+ * Why the files may not be created, or nothing when they may. The Journey file set keeps one
+ * JourneyProfile and one TrainCharacteristics, and a created SegmentProfile never takes the
+ * identity of another.
  */
 export function refuseNewJourneyFiles(
   request: NewJourneyFiles,
-  journey: JourneyInventory,
+  journeyFileSet: JourneyFileSetInventory,
 ): CreateRefusal | undefined {
   if (!isCompleteNewJourneyFiles(request)) {
     return { reason: 'incomplete' };
   }
-  if (request.journeyProfileFileName !== undefined && journey.hasJourneyProfile) {
+  if (request.journeyProfileFileName !== undefined && journeyFileSet.hasJourneyProfile) {
     return { reason: 'journeyProfileExists' };
   }
-  if (request.trainCharacteristicsId !== undefined && journey.hasTrainCharacteristics) {
+  if (request.trainCharacteristicsId !== undefined && journeyFileSet.hasTrainCharacteristics) {
     return { reason: 'trainCharacteristicsExists' };
   }
-  const taken = new Set(journey.segmentProfiles.map(identityKey));
+  const taken = new Set(journeyFileSet.segmentProfiles.map(identityKey));
   const spIds = new Set<string>();
   for (const segmentProfile of request.segmentProfiles) {
     const key = identityKey(segmentProfile);
@@ -143,8 +144,8 @@ export function refuseNewJourneyFiles(
 
 /**
  * The content of each file the form creates. A JourneyProfile has an empty `TrainIdentification`
- * and references every SegmentProfile of the Journey in the given order, then the new ones in
- * form order. A TrainCharacteristics has an empty `TC_Features`. Lint reports what such a file
+ * and references every SegmentProfile of the Journey file set in the given order, then the new ones
+ * in form order. A TrainCharacteristics has an empty `TC_Features`. Lint reports what such a file
  * still lacks.
  */
 export function buildNewJourneyFiles(
@@ -164,13 +165,14 @@ export function buildNewJourneyFiles(
       content: write([
         '<JourneyProfile>',
         `${INDENT}<TrainIdentification/>`,
-        ...[...existing, ...segmentProfiles.map((profile) => ({ ...profile, imId }))].flatMap(
-          (profile) => [
-            `${INDENT}<SegmentProfileReference${identification(profile)}>`,
-            ...zone(profile.imId, INDENT + INDENT),
-            `${INDENT}</SegmentProfileReference>`,
-          ],
-        ),
+        ...[
+          ...existing,
+          ...segmentProfiles.map((segmentProfile) => ({ ...segmentProfile, imId })),
+        ].flatMap((segmentProfile) => [
+          `${INDENT}<SegmentProfileReference${identification(segmentProfile)}>`,
+          ...zone(segmentProfile.imId, INDENT + INDENT),
+          `${INDENT}</SegmentProfileReference>`,
+        ]),
         '</JourneyProfile>',
       ]),
     });

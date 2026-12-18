@@ -85,7 +85,7 @@ test('a document set in which two documents have the same key makes the call rej
   await expect(result).rejects.toThrow(/'same\.xml'/);
 });
 
-test('an empty document set gives one warning that the Journey has no JourneyProfile', async () => {
+test('an empty document set gives one warning that the Journey file set has no JourneyProfile', async () => {
   const diagnostics = await lint([]);
 
   expect(diagnostics).toEqual([

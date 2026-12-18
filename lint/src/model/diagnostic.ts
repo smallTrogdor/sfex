@@ -3,8 +3,8 @@ interface DiagnosticBase {
   /** The key of the document that has the problem. */
   readonly key: string;
   /**
-   * An error, or a warning about content that is likely a mistake but leaves the Journey usable.
-   * A warning never blocks the export.
+   * An error, or a warning about content that is likely a mistake but leaves the Journey file set
+   * usable. A warning never blocks the export.
    */
   readonly severity: 'error' | 'warning';
   /**
@@ -109,8 +109,8 @@ export interface PhysicalSignalIdUniqueDiagnostic extends DiagnosticBase {
 }
 
 /**
- * A diagnostic from the domain rule `journey-profile-present`. It is about the Journey as a whole,
- * so it has no key, line or path (ADR 0006).
+ * A diagnostic from the domain rule `journey-profile-present`. It is about the Journey file set as
+ * a whole, so it has no key, line or path (ADR 0006).
  */
 export interface JourneyProfilePresentDiagnostic extends Omit<DiagnosticBase, 'key'> {
   readonly ruleId: 'journey-profile-present';
@@ -120,8 +120,8 @@ export interface JourneyProfilePresentDiagnostic extends Omit<DiagnosticBase, 'k
 }
 
 /**
- * One problem that lint reports about a document, or about the Journey as a whole. The rule id
- * tells the kinds apart.
+ * One problem that lint reports about a document, or about the Journey file set as a whole. The
+ * rule id tells the kinds apart.
  */
 export type Diagnostic =
   | WellFormednessDiagnostic

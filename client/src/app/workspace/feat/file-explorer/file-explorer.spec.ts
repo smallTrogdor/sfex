@@ -129,7 +129,9 @@ describe('FileExplorer', () => {
     )!;
   }
 
-  /** Confirms the staged upload and waits until the Journey has it and lint has checked it. */
+  /**
+   * Confirms the staged upload and waits until the Journey file set has it and lint has checked it.
+   */
   async function confirm(): Promise<void> {
     const confirmUpload = vi.spyOn(store, 'confirmUpload');
     confirmButton().click();
@@ -197,8 +199,8 @@ describe('FileExplorer', () => {
     return store.journeyFiles().map((file) => file.fileName);
   }
 
-  describe('on an empty Journey', () => {
-    it('offers to edit an existing Journey above or to create a new Journey below, and no toolbar', () => {
+  describe('on an empty Journey file set', () => {
+    it('offers to edit an existing Journey file set above or to create a new Journey file set below, and no toolbar', () => {
       expect(Array.from(page.querySelectorAll('.start h2'), text)).toEqual([
         'Edit an existing Journey',
         'Create a new Journey',
@@ -386,7 +388,7 @@ describe('FileExplorer', () => {
       ]);
     });
 
-    it('shows no warning about a JourneyProfile once the Journey has one', async () => {
+    it('shows no warning about a JourneyProfile once the Journey file set has one', async () => {
       await upload([JP, SP_A]);
 
       expect(page.textContent).not.toContain('The Journey has no JourneyProfile.');
@@ -507,7 +509,7 @@ describe('FileExplorer', () => {
       expect(details()).not.toBeNull();
     });
 
-    it('closes when the selected file leaves the Journey, and names the replaced file with its edits on the new one', async () => {
+    it('closes when the selected file leaves the Journey file set, and names the replaced file with its edits on the new one', async () => {
       store.setSignalName('sig:SP_A/S1', 'B12');
       await click(row('sp-a.xml'));
 
@@ -548,7 +550,7 @@ describe('FileExplorer', () => {
         await opened('Upload files');
       });
 
-      it('lists what each file would do, lost edits and skipped files first, before anything enters the Journey', () => {
+      it('lists what each file would do, lost edits and skipped files first, before anything enters the Journey file set', () => {
         expect(previewRows()).toEqual([
           [
             'sp-a-again.xml',
@@ -591,7 +593,7 @@ describe('FileExplorer', () => {
         expect(store.reviewFiles()[1].changed).toBe(true);
       });
 
-      it('adds the files to the Journey on confirm, and leaves no row for the skipped file', async () => {
+      it('adds the files to the Journey file set on confirm, and leaves no row for the skipped file', async () => {
         await confirm();
 
         expect(fileNames()).toEqual(['jp.xml', 'sp-a-again.xml', 'tc-again.xml', 'sp-other.xml']);
@@ -606,7 +608,7 @@ describe('FileExplorer', () => {
         expect(page.querySelector('app-upload-preview')).toBeNull();
       });
 
-      it('keeps the Journey as it was on cancel', async () => {
+      it('keeps the Journey file set as it was on cancel', async () => {
         await click(button('Cancel', page.querySelector('app-upload-preview')!));
         await closed('Upload files');
 
@@ -633,7 +635,7 @@ describe('FileExplorer', () => {
       expect(fileNames()).toEqual(['sp-a.xml']);
     });
 
-    it('disables the confirm button when no file would enter the Journey', async () => {
+    it('disables the confirm button when no file would enter the Journey file set', async () => {
       await pick([BROKEN]);
       await opened('Upload files');
 
@@ -688,7 +690,7 @@ describe('FileExplorer', () => {
       return form().querySelector<HTMLElement & { disabled: boolean }>('.actions sbb-button')!;
     }
 
-    it('creates a new Journey with a JourneyProfile and a TrainCharacteristics preselected', async () => {
+    it('creates a new Journey file set with a JourneyProfile and a TrainCharacteristics preselected', async () => {
       await click(button('Create a Journey'));
       await opened('New Journey');
 
@@ -696,7 +698,7 @@ describe('FileExplorer', () => {
         expect.stringMatching(/^JP_[A-Za-z0-9]{20}_v0\.0\.xml$/),
         expect.stringMatching(/^TC_[A-Za-z0-9]{20}_v0\.0\.xml$/),
       ]);
-      // The Journey has no file to suggest the TC_RU_ID from, so it is empty and required.
+      // The Journey file set has no file to suggest the TC_RU_ID from, so it is empty and required.
       expect(page.querySelector<HTMLInputElement>('#new-ru-id')?.value).toBe('');
       expect(createButton().disabled).toBe(true);
 
@@ -755,7 +757,7 @@ describe('FileExplorer', () => {
       expect(names()).toHaveLength(2);
     });
 
-    it('offers no JourneyProfile and no TrainCharacteristics once the Journey has them, and suggests the IM_ID of its files', async () => {
+    it('offers no JourneyProfile and no TrainCharacteristics once the Journey file set has them, and suggests the IM_ID of its files', async () => {
       await upload([JP, SP_A, TC]);
 
       await click(button('Create more files'));
@@ -773,7 +775,7 @@ describe('FileExplorer', () => {
       expect(text(form())).toContain('The JourneyProfile gets a reference to each at its end.');
     });
 
-    it('refuses an SP_ID and version that a SegmentProfile of the Journey has, and keeps the flow open', async () => {
+    it('refuses an SP_ID and version that a SegmentProfile of the Journey file set has, and keeps the flow open', async () => {
       store.createJourneyFiles({
         segmentProfiles: [{ spId: 'SP_TAKEN', versionMajor: '0', versionMinor: '0', length: '5' }],
         imId: '0085',
@@ -812,7 +814,7 @@ describe('FileExplorer', () => {
     });
   });
 
-  describe('clearing the Journey', () => {
+  describe('clearing the Journey file set', () => {
     beforeEach(() => upload([JP, SP_A]));
 
     it('offers the clear as a tertiary button, and marks only its confirmation as destructive', async () => {
@@ -825,7 +827,7 @@ describe('FileExplorer', () => {
       expect(button('Clear', clearDialog).classList).toContain('destructive');
     });
 
-    it('asks first and keeps the Journey on cancel', async () => {
+    it('asks first and keeps the Journey file set on cancel', async () => {
       await click(button('Clear Journey'));
       const clearDialog = await opened('Clear the Journey?');
 
@@ -835,12 +837,12 @@ describe('FileExplorer', () => {
       expect(fileNames()).toEqual(['jp.xml', 'sp-a.xml']);
     });
 
-    it('empties the Journey once confirmed and shows the two ways to start', async () => {
+    it('empties the Journey file set once confirmed and shows the two ways to start', async () => {
       await click(button('Clear Journey'));
       const clearDialog = await opened('Clear the Journey?');
 
       await click(button('Clear', clearDialog));
-      await vi.waitFor(() => expect(store.journeyLoaded()).toBe(false));
+      await vi.waitFor(() => expect(store.journeyFileSetLoaded()).toBe(false));
       await fixture.whenStable();
 
       expect(fileNames()).toEqual([]);

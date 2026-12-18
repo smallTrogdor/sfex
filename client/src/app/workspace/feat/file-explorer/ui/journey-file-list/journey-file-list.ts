@@ -22,9 +22,9 @@ const GROUP_LABELS: Readonly<Record<JourneyFileRoot, string>> = {
 };
 
 /**
- * The JourneyFiles of the Journey, one group per type in the order of the JourneyFile roots.
- * The missing SegmentProfiles form their own group above the others. A group with more than 10
- * files starts collapsed, and a search with text opens every group.
+ * The JourneyFiles of the Journey file set, one group per type in the order of the JourneyFile
+ * roots. The missing SegmentProfiles form their own group above the others. A group with more than
+ * 10 files starts collapsed, and a search with text opens every group.
  */
 @Component({
   imports: [SbbSecondaryButton],
@@ -203,7 +203,7 @@ const GROUP_LABELS: Readonly<Record<JourneyFileRoot, string>> = {
   `,
 })
 export class JourneyFileList {
-  /** Every JourneyFile of the Journey, in the Journey's order. */
+  /** Every JourneyFile of the Journey file set in its order. */
   readonly files = input.required<readonly JourneyFileRow[]>();
   readonly missing = input.required<readonly SegmentProfileIdentification[]>();
   readonly query = input.required<string>();

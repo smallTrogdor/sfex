@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Synthetic JourneyProfile with times and Stop types for the workspace store tests. Its marks of
-     the end of the Journey are wrong on purpose: Gleisdreieck has one, the last Service Point has none. -->
+<!-- Synthetic JourneyProfile with times and StopTypes for the workspace store tests. Its marks of
+     the end of the Journey are wrong on purpose: Gleisdreieck has one, the last ServicePoint has none. -->
 <JourneyProfile xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" JP_Status="Valid" JP_Version="1">
     <TrainIdentification>
         <OTN_ID>

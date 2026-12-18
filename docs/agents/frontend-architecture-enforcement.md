@@ -21,10 +21,10 @@ Sheriff alone is insufficient for this policy:
 - It permits deep imports of publicly exported implementation. The supplementary rule requires imports through `index.ts`.
 - Its ESLint visitors omit import-type expressions such as `typeof import('./module')`. The supplementary rule passes those dependencies to Sheriff's public core API, using the same dependency policy.
 - It does not implement cycle checking. The supplementary rule checks both file and module graphs, including cycles that do not form a file-level loop.
-- Unknown SourceFiles can otherwise become part of the implicit root. The supplementary rule rejects locations outside our explicit bootstrap/module layout.
+- Unknown source files can otherwise become part of the implicit root. The supplementary rule rejects locations outside our explicit bootstrap/module layout.
 - Feature-private UI needs both presentation restrictions and owner-only visibility. It is tagged as UI by Sheriff and additionally checked for ownership.
 
-The supplementary graph uses TypeScript module resolution, including configured path aliases, rather than matching import text alone. It scans all SourceFiles, including unreferenced files and tests. Lint's source glob includes nonstandard JS/TS variants so unsupported application source cannot silently escape checks. App source must be `.ts`. Source symlinks are unsupported; the check fails rather than following an opaque boundary.
+The supplementary graph uses TypeScript module resolution, including configured path aliases, rather than matching import text alone. It scans all source files, including unreferenced files and tests. Lint's source glob includes nonstandard JS/TS variants so unsupported application source cannot silently escape checks. App source must be `.ts`. Source symlinks are unsupported; the check fails rather than following an opaque boundary.
 
 All code imports must resolve; ignored asset imports are limited to the explicit asset-extension list in the checker. Dynamic import paths must be string literals. Re-exports and type imports are dependencies too. Internal imports use relative paths and do not route through the module's own barrel.
 

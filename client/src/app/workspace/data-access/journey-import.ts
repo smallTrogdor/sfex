@@ -18,30 +18,30 @@ export interface ReadSourceFile {
   readonly result: SourceFileImport;
 }
 
-/** The JourneyFiles of the Journey in the Journey's order, and the Baseline of each by file name. */
-export interface JourneyContent {
+/** The JourneyFiles of the Journey file set in its order, and the Baseline of each by file name. */
+export interface JourneyFileSetContent {
   readonly documents: readonly JourneyFile[];
   readonly baselines: ReadonlyMap<string, string>;
 }
 
-/** What import recorded about a JourneyFile when an upload added it to the Journey. */
+/** What import recorded about a JourneyFile when an upload added it to the Journey file set. */
 export type EnteredRecord = Pick<JourneyFileRow, 'sourceFile' | 'replaced' | 'renamedFrom'>;
 
 /**
- * The record of each uploaded JourneyFile of the Journey, by file name. A file that import kept
- * out has no record, and neither has a file the user created.
+ * The record of each uploaded JourneyFile of the Journey file set, by file name. A file that import
+ * kept out has no record, and neither has a file the user created.
  */
 export type ImportLog = ReadonlyMap<string, EnteredRecord>;
 
-/** What adding an upload to the Journey gives. */
+/** What adding an upload to the Journey file set gives. */
 export interface UploadResult {
-  readonly journey: JourneyContent;
+  readonly journeyFileSet: JourneyFileSetContent;
   readonly log: ImportLog;
-  /** One row per file of the upload with what it does to the Journey. */
+  /** One row per file of the upload with what it does to the Journey file set. */
   readonly preview: readonly UploadPreviewRow[];
 }
 
-/** A JourneyFile of the upload on its way into the Journey. */
+/** A JourneyFile of the upload on its way into the Journey file set. */
 interface Entering {
   readonly source: ReadSourceFile;
   readonly sourceIndex: number;
@@ -51,20 +51,20 @@ interface Entering {
 }
 
 /**
- * Adds the JourneyFiles of an upload to the Journey. Within the upload, a later JourneyFile
- * replaces an earlier one with the same identity. Each remaining JourneyFile replaces the one
- * with its identity in the Journey and takes its place, or goes at the end. A JourneyFile whose
- * name another JourneyFile has gets `_<n>` before its extension. Every entering JourneyFile
- * gets its serialized content as its Baseline.
+ * Adds the JourneyFiles of an upload to the Journey file set. Within the upload, a later
+ * JourneyFile replaces an earlier one with the same identity. Each remaining JourneyFile replaces
+ * the one with its identity in the Journey file set and takes its place, or goes at the end. A
+ * JourneyFile whose name another JourneyFile has gets `_<n>` before its extension. Every entering
+ * JourneyFile gets its serialized content as its Baseline.
  *
  * `currentTexts` is the text of each JourneyFile as exported now, by file name. A replaced file
  * whose text differs from its Baseline had edits, and its record says so.
  *
- * The call changes neither the given Journey nor the given log. The same call therefore gives the
- * UploadPreview of a staged upload and the Journey after the user confirms it.
+ * The call changes neither the given Journey file set nor the given log. The same call therefore
+ * gives the UploadPreview of a staged upload and the Journey file set after the user confirms it.
  */
-export function addToJourney(
-  journey: JourneyContent,
+export function addToJourneyFileSet(
+  journeyFileSet: JourneyFileSetContent,
   log: ImportLog,
   currentTexts: ReadonlyMap<string, string>,
   uploads: readonly ReadSourceFile[],
@@ -148,8 +148,8 @@ export function addToJourney(
     return winner === candidate;
   });
 
-  const documents = [...journey.documents];
-  const baselines = new Map(journey.baselines);
+  const documents = [...journeyFileSet.documents];
+  const baselines = new Map(journeyFileSet.baselines);
   const entered = new Map(log);
   for (const { source, sourceIndex, file, size, identity: id } of remaining) {
     const index = documents.findIndex((document) => identity(document) === id);
@@ -170,7 +170,8 @@ export function addToJourney(
     const replaced = replacedFile && {
       fileName: replacedFile.fileName,
       edited:
-        currentTexts.get(replacedFile.fileName) !== journey.baselines.get(replacedFile.fileName),
+        currentTexts.get(replacedFile.fileName) !==
+        journeyFileSet.baselines.get(replacedFile.fileName),
     };
     const record: EnteredRecord = {
       sourceFile: source.fileName,
@@ -192,11 +193,11 @@ export function addToJourney(
     });
   }
 
-  return { journey: { documents, baselines }, log: entered, preview };
+  return { journeyFileSet: { documents, baselines }, log: entered, preview };
 }
 
 /**
- * The rows of the FileExplorer: each JourneyFile of the Journey in the Journey's order, with
+ * The rows of the FileExplorer: each JourneyFile of the Journey file set in its order, with
  * the SourceFile it came from and what lint reports on it now.
  */
 export function journeyFileRows(
@@ -216,7 +217,7 @@ export function journeyFileRows(
 }
 
 /**
- * The SegmentProfileReferences of the JourneyProfile that no SegmentProfile of the Journey
+ * The SegmentProfileReferences of the JourneyProfile that no SegmentProfile of the Journey file set
  * matches, in the order of the JourneyProfile.
  */
 export function missingSegmentProfiles(
@@ -246,7 +247,10 @@ function statedVersion({ sferaVersion }: SourceFileImport): Pick<UploadPreviewRo
   return sferaVersion ? { sferaVersion } : {};
 }
 
-/** What identifies a JourneyFile in the Journey. A rename keeps the name it was uploaded under. */
+/**
+ * What identifies a JourneyFile in the Journey file set. A rename keeps the name it was uploaded
+ * under.
+ */
 function identity({ root, uploadedName, xml }: JourneyFile): string {
   return journeyFileIdentity(root, uploadedName, (name) => xml.documentElement.getAttribute(name));
 }

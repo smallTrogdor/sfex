@@ -24,7 +24,7 @@ export {
   type DiagnosticCounts,
   type JourneyFileRow,
 } from './journey-file-row';
-export type { JourneyProblem } from './journey-problem';
+export type { JourneyFileSetProblem } from './journey-file-set-problem';
 export {
   buildNewJourneyFiles,
   generateJourneyProfileFileName,
@@ -37,7 +37,7 @@ export {
   refuseNewJourneyFiles,
   type CreateRefusal,
   type ExistingSegmentProfile,
-  type JourneyInventory,
+  type JourneyFileSetInventory,
   type NewJourneyFiles,
   type NewSegmentProfile,
   type SegmentProfileIdentification,

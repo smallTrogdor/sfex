@@ -85,7 +85,7 @@ describe('WorkspacePage language', () => {
     );
   }
 
-  async function uploadJourney(): Promise<void> {
+  async function uploadJourneyFileSet(): Promise<void> {
     const store = fixture.debugElement.injector.get(WorkspaceStore);
     await store.stageUpload([
       new File([JOURNEY_PROFILE], 'SFERA_JP.xml'),
@@ -166,7 +166,7 @@ describe('WorkspacePage language', () => {
 
   it('shows the terms of das_client on a Row, and a Signal function without one as in the file', async () => {
     await start();
-    await uploadJourney();
+    await uploadJourneyFileSet();
 
     await choose('Deutsch');
 
@@ -182,7 +182,7 @@ describe('WorkspacePage language', () => {
 
   it('says in every language that a Signal has no function', async () => {
     await start();
-    await uploadJourney();
+    await uploadJourneyFileSet();
     const note = () => rowTexts()[2];
 
     expect(note()).toBe('Edit B600 (no function) B600');
@@ -199,7 +199,7 @@ describe('WorkspacePage language', () => {
 
   it('shows the chips of an open Signal form in the language the user switches to', async () => {
     await start();
-    await uploadJourney();
+    await uploadJourneyFileSet();
     page.querySelectorAll<HTMLElement>('app-journey-row button')[1].click();
     await fixture.whenStable();
     const chips = () =>
@@ -217,7 +217,7 @@ describe('WorkspacePage language', () => {
 
   it('keeps the XSD names of the Signal functions in English', async () => {
     await start();
-    await uploadJourney();
+    await uploadJourneyFileSet();
 
     expect(rowTexts()[1]).toBe('Edit A400 entry / advance A400');
   });

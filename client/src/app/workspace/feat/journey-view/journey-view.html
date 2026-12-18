@@ -1,8 +1,8 @@
-@if (!journeyLoaded()) {
+@if (!journeyFileSetLoaded()) {
   <div class="no-journey">
     <sbb-icon name="route-circle-start-large" class="no-journey-icon" aria-hidden="true" />
-    <h2>{{ m().journeyView.noJourneyTitle }}</h2>
-    <p>{{ m().journeyView.noJourneyText }}</p>
+    <h2>{{ m().journeyView.noJourneyFileSetTitle }}</h2>
+    <p>{{ m().journeyView.noJourneyFileSetText }}</p>
     <sbb-button size="m" icon-name="document-text-small" (click)="openFileExplorer.emit()">
       {{ m().journeyView.openFileExplorer }}
     </sbb-button>

@@ -225,8 +225,8 @@ describe('WorkspacePage', () => {
   }
 
   /**
-   * The labels of the views that the shell shows. The others stay mounted and hidden, the File
-   * explorer off stage.
+   * The labels of the views that the shell shows. The others stay mounted and hidden, the
+   * FileExplorer off stage.
    */
   function shownViews(): (string | null)[] {
     return Array.from(page.querySelectorAll<HTMLElement>('main > section'))
@@ -242,7 +242,7 @@ describe('WorkspacePage', () => {
   }
 
   /** Uploads the JourneyProfile and the SegmentProfile, and confirms the upload. */
-  async function uploadJourney(store: WorkspaceStore): Promise<void> {
+  async function uploadJourneyFileSet(store: WorkspaceStore): Promise<void> {
     await store.stageUpload([
       new File([JOURNEY_PROFILE], 'SFERA_JP.xml'),
       new File([SEGMENT_PROFILE], 'SFERA_SP.xml'),
@@ -266,7 +266,7 @@ describe('WorkspacePage', () => {
     }
   });
 
-  it('opens every view on an empty Journey and marks the current one', async () => {
+  it('opens every view on an empty Journey file set and marks the current one', async () => {
     await open('Review and export');
 
     expect(currentEntry()).toEqual(['Review and export']);
@@ -279,7 +279,7 @@ describe('WorkspacePage', () => {
     expect(page.querySelector('app-journey-view h2')?.textContent).toBe('No Journey loaded');
   });
 
-  it('opens the FileExplorer from the JourneyView without a Journey', async () => {
+  it('opens the FileExplorer from the JourneyView without a Journey file set', async () => {
     await open('Journey view');
 
     page.querySelector<HTMLElement>('app-journey-view .no-journey sbb-button')?.click();
@@ -289,7 +289,7 @@ describe('WorkspacePage', () => {
   });
 
   it('has no Zurück and no Weiter button', async () => {
-    await uploadJourney(fixture.debugElement.injector.get(WorkspaceStore));
+    await uploadJourneyFileSet(fixture.debugElement.injector.get(WorkspaceStore));
 
     const labels = Array.from(page.querySelectorAll('sbb-button, sbb-secondary-button'), (button) =>
       button.textContent?.trim(),
@@ -300,7 +300,7 @@ describe('WorkspacePage', () => {
   });
 
   it('keeps the search and the selected file of the FileExplorer after a switch to another view', async () => {
-    await uploadJourney(fixture.debugElement.injector.get(WorkspaceStore));
+    await uploadJourneyFileSet(fixture.debugElement.injector.get(WorkspaceStore));
     const search = page.querySelector<HTMLInputElement>('#file-search')!;
     search.value = 'SP';
     search.dispatchEvent(new Event('input'));
@@ -316,10 +316,10 @@ describe('WorkspacePage', () => {
     expect(page.querySelector('app-journey-file-details h2')?.textContent).toBe('SFERA_SP.xml');
   });
 
-  it('shows a Row per JourneyPoint of the uploaded Journey and edits the selected one', async () => {
+  it('shows a Row per JourneyPoint of the uploaded Journey file set and edits the selected one', async () => {
     const store = fixture.debugElement.injector.get(WorkspaceStore);
 
-    await uploadJourney(store);
+    await uploadJourneyFileSet(store);
 
     const rows = Array.from(page.querySelectorAll('app-journey-row'), texts);
     expect(rows).toEqual([
@@ -415,7 +415,7 @@ describe('WorkspacePage', () => {
 
   it('edits the TP_ID of the selected ServicePoint and keeps it selected under its new key', async () => {
     const store = fixture.debugElement.injector.get(WorkspaceStore);
-    await uploadJourney(store);
+    await uploadJourneyFileSet(store);
     page.querySelector<HTMLElement>('app-journey-row button')?.click();
     await fixture.whenStable();
     const timingPointId = page.querySelector<HTMLInputElement>('#service-point-tp-id');
@@ -517,7 +517,7 @@ describe('WorkspacePage', () => {
 
     beforeEach(async () => {
       store = fixture.debugElement.injector.get(WorkspaceStore);
-      await uploadJourney(store);
+      await uploadJourneyFileSet(store);
       // A drag needs the Rows laid out, so the JourneyView must be the current view.
       await open('Journey view');
     });
@@ -812,7 +812,7 @@ describe('WorkspacePage', () => {
 
     beforeEach(async () => {
       store = fixture.debugElement.injector.get(WorkspaceStore);
-      await uploadJourney(store);
+      await uploadJourneyFileSet(store);
       // Focus can only move to a Row of the current view.
       await open('Journey view');
     });
@@ -885,7 +885,7 @@ describe('WorkspacePage', () => {
 
     beforeEach(async () => {
       store = fixture.debugElement.injector.get(WorkspaceStore);
-      await uploadJourney(store);
+      await uploadJourneyFileSet(store);
     });
 
     function button(tag: string, text: string): HTMLElement {
@@ -1041,7 +1041,7 @@ describe('WorkspacePage', () => {
   describe('searching', () => {
     it('selects the Row a search jumps to and blinks its border once', async () => {
       const store = fixture.debugElement.injector.get(WorkspaceStore);
-      await uploadJourney(store);
+      await uploadJourneyFileSet(store);
       const search = page.querySelector<HTMLInputElement>('#journey-search')!;
       search.value = 'B400';
       search.dispatchEvent(new Event('input'));

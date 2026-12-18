@@ -1,29 +1,29 @@
 import type {
-  Journey,
+  JourneyFileSet,
   ResolvedSegmentProfileReferences,
   TimingPointConstraintsMatchDiagnostic,
 } from '../../model';
 import { repeats } from '../../util';
 
 /**
- * Runs the domain rule `timing-point-constraints-match` on the Journey. Returns one diagnostic per
- * TimingPointConstraints whose `TP_ID` no TimingPoint of the referenced SegmentProfile has, and
- * one per TimingPointConstraints after the first with the same `TP_ID` in one
- * SegmentProfileReference. Skips a reference that `segment-profile-reference-match` did not
+ * Runs the domain rule `timing-point-constraints-match` on the Journey file set. Returns one
+ * diagnostic per TimingPointConstraints whose `TP_ID` no TimingPoint of the referenced
+ * SegmentProfile has, and one per TimingPointConstraints after the first with the same `TP_ID` in
+ * one SegmentProfileReference. Skips a reference that `segment-profile-reference-match` did not
  * resolve, because that rule reports it (ADR 0005).
  */
 export function checkTimingPointConstraintsMatch(
-  journey: Journey,
+  journeyFileSet: JourneyFileSet,
   resolved: ResolvedSegmentProfileReferences,
 ): TimingPointConstraintsMatchDiagnostic[] {
   const diagnostics: TimingPointConstraintsMatchDiagnostic[] = [];
-  for (const { key, segmentProfileReferences } of journey) {
+  for (const { key, segmentProfileReferences } of journeyFileSet) {
     for (const reference of segmentProfileReferences) {
-      const profile = resolved.get(reference);
-      if (profile === undefined) {
+      const segmentProfile = resolved.get(reference);
+      if (segmentProfile === undefined) {
         continue;
       }
-      const timingPointIds = new Set(profile.timingPoints.map(({ id }) => id));
+      const timingPointIds = new Set(segmentProfile.timingPoints.map(({ id }) => id));
       const firsts = new Map(
         repeats(reference.timingPointConstraints, ({ timingPointId }) => timingPointId).map(
           ({ item, first }) => [item, first],
@@ -41,8 +41,8 @@ export function checkTimingPointConstraintsMatch(
         if (!timingPointIds.has(timingPointId)) {
           diagnostics.push({
             ...fields,
-            message: `The TimingPointConstraints refers to TP_ID '${timingPointId}', which no TimingPoint of SegmentProfile '${profile.id}' has.`,
-            hint: `Correct the TP_ID of the TP_ID_Reference, or add a TimingPoint with TP_ID '${timingPointId}' to SegmentProfile '${profile.id}'.`,
+            message: `The TimingPointConstraints refers to TP_ID '${timingPointId}', which no TimingPoint of SegmentProfile '${segmentProfile.id}' has.`,
+            hint: `Correct the TP_ID of the TP_ID_Reference, or add a TimingPoint with TP_ID '${timingPointId}' to SegmentProfile '${segmentProfile.id}'.`,
           });
         }
         const first = firsts.get(constraints);

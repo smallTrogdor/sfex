@@ -1,6 +1,7 @@
 /*
  * The facts that the domain rules read. The engine extracts them from each document, and the shell
- * puts the facts of all documents together into the Journey, which the root glossary defines.
+ * puts the facts of all documents together into the Journey file set, which the root glossary
+ * defines.
  */
 
 /**
@@ -83,8 +84,8 @@ export interface DocumentFacts {
   readonly trainCharacteristicsRefs: readonly TrainCharacteristicsRef[];
 }
 
-/** The facts of one document of the Journey, with the key of that document. */
-export interface JourneyDocument extends DocumentFacts {
+/** The facts of one document of the Journey file set, with the key of that document. */
+export interface KeyedDocumentFacts extends DocumentFacts {
   readonly key: string;
 }
 
@@ -92,7 +93,7 @@ export interface JourneyDocument extends DocumentFacts {
  * The facts of every document that is well-formed and has an AcceptedRoot, also when schema
  * validation reports problems in it. The order carries no meaning.
  */
-export type Journey = readonly JourneyDocument[];
+export type JourneyFileSet = readonly KeyedDocumentFacts[];
 
 /**
  * What `segment-profile-reference-match` establishes: the SegmentProfile that each resolved

@@ -1,12 +1,14 @@
-import type { Journey, JourneyProfilePresentDiagnostic } from '../../model';
+import type { JourneyFileSet, JourneyProfilePresentDiagnostic } from '../../model';
 
 /**
- * Runs the domain rule `journey-profile-present` on the Journey. Returns one warning about the
- * Journey as a whole when no document of the Journey has a JourneyProfile, also when the Journey
- * is empty.
+ * Runs the domain rule `journey-profile-present` on the Journey file set. Returns one warning about
+ * the Journey file set as a whole when no document of the Journey file set has a JourneyProfile,
+ * also when the Journey file set is empty.
  */
-export function checkJourneyProfilePresent(journey: Journey): JourneyProfilePresentDiagnostic[] {
-  if (journey.some(({ journeyProfiles }) => journeyProfiles > 0)) {
+export function checkJourneyProfilePresent(
+  journeyFileSet: JourneyFileSet,
+): JourneyProfilePresentDiagnostic[] {
+  if (journeyFileSet.some(({ journeyProfiles }) => journeyProfiles > 0)) {
     return [];
   }
   return [

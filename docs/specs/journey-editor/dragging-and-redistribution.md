@@ -6,7 +6,7 @@ Part of the [Journey editor spec](./overview.md). What a drop does to locations,
 
 ### Dragging and locations
 
-40. As a test-team member, I want to drag a JourneyPoint between two other JourneyPoints, so that I can change where it is in the journey.
+40. As a test-team member, I want to drag a JourneyPoint between two other JourneyPoints, so that I can change where it is in the Journey.
 41. As a test-team member, I want a dropped JourneyPoint to join the SegmentProfile of the JourneyPoint above it, so that the result is predictable.
 42. As a test-team member, I want a JourneyPoint dropped above the first JourneyPoint to join the first JourneyPoint's SegmentProfile, so that dropping at the top works.
 43. As a test-team member, I want a dragged JourneyPoint to appear exactly where I dropped it, so that the JourneyView shows the Journey I built.

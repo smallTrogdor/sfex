@@ -1,8 +1,8 @@
 import type { JourneyFileRoot } from '../domain';
 
-/** One JourneyFile of the Journey. The DOM document is the state. */
+/** One JourneyFile of the Journey file set. The DOM document is the state. */
 export interface JourneyFile {
-  /** Unique in the Journey, so it is the key of the file. */
+  /** Unique in the Journey file set, so it is the key of the file. */
   readonly fileName: string;
   /** The name lint gave the file. It differs from `fileName` after a rename on a name clash. */
   readonly uploadedName: string;

@@ -38,7 +38,7 @@ import { injectMessages } from '../../../../util';
       {{ m().fileExplorer.createMore }}
     </sbb-secondary-button>
     <sbb-transparent-button size="s" icon-name="trash-small" (click)="clear.emit()">
-      {{ m().fileExplorer.clearJourney }}
+      {{ m().fileExplorer.clearJourneyFileSet }}
     </sbb-transparent-button>
   `,
 })

@@ -10,7 +10,7 @@ import {
   NEW_VERSION,
   newJourneyFileNames,
   type CreateRefusal,
-  type JourneyInventory,
+  type JourneyFileSetInventory,
   type NewJourneyFiles,
   type NewSegmentProfile,
   type SegmentProfileIdentification,
@@ -26,8 +26,8 @@ export interface AddJourneyFilesPreset {
 }
 
 /**
- * The Add JourneyFiles form: a JourneyProfile and a TrainCharacteristics while the Journey has
- * none, and any number of SegmentProfiles. It lists the names of the files it will create.
+ * The Add JourneyFiles form: a JourneyProfile and a TrainCharacteristics while the Journey file set
+ * has none, and any number of SegmentProfiles. It lists the names of the files it will create.
  */
 @Component({
   imports: [SbbButton, SbbCheckbox, SbbFormField, SbbSecondaryButton],
@@ -88,7 +88,7 @@ export interface AddJourneyFilesPreset {
   `,
   template: `
     <section>
-      <h3>{{ m().addJourneyFiles.profiles }}</h3>
+      <h3>{{ m().addJourneyFiles.journeyProfileAndTrainCharacteristics }}</h3>
       @if (inventory().hasJourneyProfile) {
         <p class="note">{{ m().addJourneyFiles.hasJourneyProfile }}</p>
       } @else {
@@ -206,8 +206,11 @@ export interface AddJourneyFilesPreset {
 })
 export class AddJourneyFilesForm {
   readonly preset = input.required<AddJourneyFilesPreset>();
-  /** What the Journey has. The form offers no second JourneyProfile or TrainCharacteristics. */
-  readonly inventory = input.required<JourneyInventory>();
+  /**
+   * What the Journey file set has. The form offers no second JourneyProfile or
+   * TrainCharacteristics.
+   */
+  readonly inventory = input.required<JourneyFileSetInventory>();
   /** The `IM_ID` the form starts with. Empty when no JourneyFile has one. */
   readonly suggestedImId = input('');
   /** The `TC_RU_ID` the form starts with. Empty when no JourneyFile has one. */

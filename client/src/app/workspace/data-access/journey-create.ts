@@ -4,12 +4,16 @@ import {
   sameVersion,
   type CreateRefusal,
   type ExistingSegmentProfile,
-  type JourneyInventory,
+  type JourneyFileSetInventory,
   type NewJourneyFiles,
   type SegmentProfileIdentification,
 } from '../domain';
 import { sortJourneyFiles } from './journey-files';
-import { segmentProfileIdentification, uniqueName, type JourneyContent } from './journey-import';
+import {
+  segmentProfileIdentification,
+  uniqueName,
+  type JourneyFileSetContent,
+} from './journey-import';
 import { parseJourneyFile, type JourneyFile } from './sfera-file';
 import { children, childText, firstChild } from './sfera-xml-lookup';
 import { insertTree } from './xml-edit';
@@ -31,8 +35,10 @@ const AFTER_SEGMENT_PROFILE_REFERENCES = [
   'teltsi_InterruptionPoint',
 ];
 
-/** What the Journey holds that limits what the Add JourneyFiles flow may create. */
-export function journeyInventory(documents: readonly JourneyFile[]): JourneyInventory {
+/** What the Journey file set holds that limits what the Add JourneyFiles flow may create. */
+export function journeyFileSetInventory(
+  documents: readonly JourneyFile[],
+): JourneyFileSetInventory {
   const files = sortJourneyFiles(documents);
   return {
     hasJourneyProfile: files.journeyProfile !== undefined,
@@ -48,8 +54,9 @@ export function journeyInventory(documents: readonly JourneyFile[]): JourneyInve
 }
 
 /**
- * The first `IM_ID` and the first `TC_RU_ID` in the JourneyFiles, in the Journey's order. A
- * Journey without one gives an empty text, because the client never makes up a company.
+ * The first `IM_ID` and the first `TC_RU_ID` in the JourneyFiles, in the order of the Journey file
+ * set. A Journey file set without one gives an empty text, because the client never makes up a
+ * company.
  */
 export function suggestCompanyIds(documents: readonly JourneyFile[]): SuggestedCompanyIds {
   const first = (name: string): string =>
@@ -60,26 +67,27 @@ export function suggestCompanyIds(documents: readonly JourneyFile[]): SuggestedC
 }
 
 /**
- * Creates the JourneyFiles of the form and adds them to the Journey, each with an empty
- * Baseline. A JourneyProfile that is already in the Journey gets one SegmentProfileReference per
- * new SegmentProfile after its last one. A refused request changes nothing.
+ * Creates the JourneyFiles of the form and adds them to the Journey file set, each with an empty
+ * Baseline. A JourneyProfile that is already in the Journey file set gets one
+ * SegmentProfileReference per new SegmentProfile after its last one. A refused request changes
+ * nothing.
  *
- * The JourneyProfile of the given Journey changes in place, so the caller passes copies.
+ * The JourneyProfile of the given Journey file set changes in place, so the caller passes copies.
  */
 export function createJourneyFiles(
-  journey: JourneyContent,
+  journeyFileSet: JourneyFileSetContent,
   request: NewJourneyFiles,
 ):
-  | { readonly ok: true; readonly journey: JourneyContent }
+  | { readonly ok: true; readonly journeyFileSet: JourneyFileSetContent }
   | { readonly ok: false; readonly refusal: CreateRefusal } {
-  const inventory = journeyInventory(journey.documents);
+  const inventory = journeyFileSetInventory(journeyFileSet.documents);
   const refusal = refuseNewJourneyFiles(request, inventory);
   if (refusal) {
     return { ok: false, refusal };
   }
-  const journeyProfile = sortJourneyFiles(journey.documents).journeyProfile;
-  const documents = [...journey.documents];
-  const baselines = new Map(journey.baselines);
+  const journeyProfile = sortJourneyFiles(journeyFileSet.documents).journeyProfile;
+  const documents = [...journeyFileSet.documents];
+  const baselines = new Map(journeyFileSet.baselines);
   const encoder = new TextEncoder();
   for (const { fileName, root, content } of buildNewJourneyFiles(
     request,
@@ -123,7 +131,7 @@ export function createJourneyFiles(
       );
     }
   }
-  return { ok: true, journey: { documents, baselines } };
+  return { ok: true, journeyFileSet: { documents, baselines } };
 }
 
 function refersTo(

@@ -12,7 +12,7 @@
   <div #body class="start">
     <article class="drop">
       <header>
-        <h2>{{ m().fileExplorer.editExistingJourney }}</h2>
+        <h2>{{ m().fileExplorer.editExistingJourneyFileSet }}</h2>
         <sbb-mini-button
           icon-name="circle-information-small"
           [attr.aria-label]="m().fileExplorer.importInfoLabel"
@@ -37,19 +37,19 @@
     <article>
       <p class="or">{{ m().fileExplorer.or }}</p>
       <header>
-        <h2>{{ m().fileExplorer.createNewJourney }}</h2>
+        <h2>{{ m().fileExplorer.createNewJourneyFileSet }}</h2>
         <sbb-mini-button
           icon-name="circle-information-small"
-          [attr.aria-label]="m().fileExplorer.newJourneyInfoLabel"
-          [sbbPopover]="newJourneyInfo"
+          [attr.aria-label]="m().fileExplorer.newJourneyFileSetInfoLabel"
+          [sbbPopover]="newJourneyFileSetInfo"
         />
       </header>
-      <sbb-secondary-button icon-name="plus-small" (click)="openAdd(newJourneyPreset)">
-        {{ m().fileExplorer.createJourney }}
+      <sbb-secondary-button icon-name="plus-small" (click)="openAdd(newJourneyFileSetPreset)">
+        {{ m().fileExplorer.createJourneyFileSet }}
       </sbb-secondary-button>
-      <sbb-popover #newJourneyInfo="sbbPopover" hover-trigger>
+      <sbb-popover #newJourneyFileSetInfo="sbbPopover" hover-trigger>
         <div class="info">
-          <p>{{ m().fileExplorer.newJourneyText }}</p>
+          <p>{{ m().fileExplorer.newJourneyFileSetText }}</p>
         </div>
       </sbb-popover>
     </article>

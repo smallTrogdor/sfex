@@ -2,7 +2,7 @@ import {
   describeVersion,
   listVersions,
   matchesSegmentProfile,
-  type Journey,
+  type JourneyFileSet,
   type SegmentProfile,
   type SegmentProfileReference,
   type SegmentProfileReferencedDiagnostic,
@@ -10,11 +10,11 @@ import {
 
 function diagnosticFor(
   key: string,
-  profile: SegmentProfile,
+  segmentProfile: SegmentProfile,
   otherVersions: readonly SegmentProfileReference[],
 ): SegmentProfileReferencedDiagnostic {
-  const { id, line, path } = profile;
-  const version = describeVersion(profile);
+  const { id, line, path } = segmentProfile;
+  const version = describeVersion(segmentProfile);
   const noMatch = `No SegmentProfileReference in the Journey matches the SegmentProfile '${id}' with ${version}.`;
   const fields = {
     key,
@@ -38,21 +38,22 @@ function diagnosticFor(
 }
 
 /**
- * Runs the domain rule `segment-profile-referenced` on the Journey. Returns one warning per
- * SegmentProfile that no SegmentProfileReference in any JourneyProfile of the Journey matches.
+ * Runs the domain rule `segment-profile-referenced` on the Journey file set. Returns one warning
+ * per SegmentProfile that no SegmentProfileReference in any JourneyProfile of the Journey file set
+ * matches.
  */
 export function checkSegmentProfileReferenced(
-  journey: Journey,
+  journeyFileSet: JourneyFileSet,
 ): SegmentProfileReferencedDiagnostic[] {
-  const references: SegmentProfileReference[] = journey.flatMap(
+  const references: SegmentProfileReference[] = journeyFileSet.flatMap(
     ({ segmentProfileReferences }) => segmentProfileReferences,
   );
   const diagnostics: SegmentProfileReferencedDiagnostic[] = [];
-  for (const { key, segmentProfiles } of journey) {
-    for (const profile of segmentProfiles) {
-      if (!references.some((reference) => matchesSegmentProfile(reference, profile))) {
-        const otherVersions = references.filter(({ id }) => id === profile.id);
-        diagnostics.push(diagnosticFor(key, profile, otherVersions));
+  for (const { key, segmentProfiles } of journeyFileSet) {
+    for (const segmentProfile of segmentProfiles) {
+      if (!references.some((reference) => matchesSegmentProfile(reference, segmentProfile))) {
+        const otherVersions = references.filter(({ id }) => id === segmentProfile.id);
+        diagnostics.push(diagnosticFor(key, segmentProfile, otherVersions));
       }
     }
   }

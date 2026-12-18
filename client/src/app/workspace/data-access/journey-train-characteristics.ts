@@ -20,7 +20,7 @@ const AFTER_TRAIN_CHARACTERISTICS_REFS = ['ChangeReason', 'JP_ContextInformation
 
 const FEATURES: ReadonlySet<string> = new Set(TRAIN_FEATURES);
 
-/** The TrainCharacteristics of the Journey, by file name. */
+/** The TrainCharacteristics of the Journey file set, by file name. */
 export function readTrainCharacteristics(
   documents: readonly JourneyFile[],
 ): TrainCharacteristics[] {
@@ -97,7 +97,7 @@ export function setTrainCharacteristicsValue(
 
 /**
  * Adds a TrainCharacteristics with the identity, an empty `TC_Features` and an empty Baseline.
- * Its file name is the one the Add JourneyFiles form gives, made unique in the Journey.
+ * Its file name is the one the Add JourneyFiles form gives, made unique in the Journey file set.
  */
 export function addTrainCharacteristicsFile(
   documents: JourneyFile[],

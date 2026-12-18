@@ -64,8 +64,8 @@ export function readSegmentViewBoundaries(files: JourneyFiles): readonly RangeBo
   const segmentProfiles = files.segmentProfiles.map((document) => document.xml.documentElement);
   return children(files.journeyProfile?.xml.documentElement, 'SegmentProfileReference').map(
     (reference, segmentIndex) => {
-      const segmentProfile = segmentProfiles.find((profile) =>
-        sameSegmentProfile(reference, profile),
+      const segmentProfile = segmentProfiles.find((candidate) =>
+        sameSegmentProfile(reference, candidate),
       );
       return {
         segmentIndex,

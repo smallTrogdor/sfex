@@ -33,7 +33,7 @@ describe('WorkspaceStore times and StopTypes', () => {
   function servicePoint(key: string): ServicePoint {
     const found = store.journeyPoints().find((candidate) => candidate.key === key);
     if (found?.kind !== 'servicePoint') {
-      throw new Error(`No Service Point ${key}`);
+      throw new Error(`No ServicePoint ${key}`);
     }
     return found;
   }

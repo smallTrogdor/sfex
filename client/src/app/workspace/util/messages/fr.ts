@@ -15,7 +15,7 @@ export const fr: Messages = {
   common: {
     cancel: 'Annuler',
     createIt: 'Créer',
-    noJourneyLoaded:
+    noJourneyFileSetLoaded:
       'Aucune marche n’est chargée. Téléverse ou crée ses fichiers dans l’explorateur de fichiers.',
     version: (version) => `Version ${version}`,
     errors: (count) => counted(count, 'erreur', 'erreurs'),
@@ -86,7 +86,7 @@ export const fr: Messages = {
 
   fileExplorer: {
     filesToUpload: 'Fichiers à téléverser',
-    editExistingJourney: 'Modifier une marche existante',
+    editExistingJourneyFileSet: 'Modifier une marche existante',
     importInfoLabel: 'Quels fichiers tu peux importer',
     importInfo: {
       lead: 'Tu peux importer deux sortes de fichiers XML SFERA :',
@@ -100,14 +100,14 @@ export const fr: Messages = {
         'fichier avant qu’il entre dans la marche.',
     },
     chooseFiles: 'Choisir des fichiers',
-    newJourney: 'Nouvelle marche',
-    newJourneyText:
+    newJourneyFileSet: 'Nouvelle marche',
+    newJourneyFileSetText:
       'Pars sans fichiers. Crée un JourneyProfile, un TrainCharacteristics et les ' +
       'SegmentProfiles dont tu as besoin.',
     or: 'ou',
-    createNewJourney: 'Créer une nouvelle marche',
-    newJourneyInfoLabel: 'À propos d’une nouvelle marche',
-    createJourney: 'Créer une marche',
+    createNewJourneyFileSet: 'Créer une nouvelle marche',
+    newJourneyFileSetInfoLabel: 'À propos d’une nouvelle marche',
+    createJourneyFileSet: 'Créer une marche',
     warnings: 'Avertissements sur la marche',
     uploadFiles: 'Téléverser des fichiers',
     addJourneyFiles: 'Ajouter des fichiers de la marche',
@@ -120,7 +120,7 @@ export const fr: Messages = {
     searchPlaceholder: 'Nom d’un fichier de la marche ou de son fichier source',
     uploadMore: 'Téléverser d’autres fichiers',
     createMore: 'Créer d’autres fichiers',
-    clearJourney: 'Vider la marche',
+    clearJourneyFileSet: 'Vider la marche',
 
     missingSegmentProfiles: 'SegmentProfiles manquants',
     createMissing: (spId) => `Créer le SegmentProfile manquant ${spId}`,
@@ -186,7 +186,7 @@ export const fr: Messages = {
   },
 
   addJourneyFiles: {
-    profiles: 'JourneyProfile et TrainCharacteristics',
+    journeyProfileAndTrainCharacteristics: 'JourneyProfile et TrainCharacteristics',
     hasJourneyProfile: 'La marche a un JourneyProfile, et elle n’en contient qu’un.',
     referencesExisting: (count) =>
       `Il référence les ${count} SegmentProfiles de la marche dans l’ordre du téléversement, puis les nouveaux.`,
@@ -244,8 +244,8 @@ export const fr: Messages = {
   },
 
   journeyView: {
-    noJourneyTitle: 'Aucune marche chargée',
-    noJourneyText:
+    noJourneyFileSetTitle: 'Aucune marche chargée',
+    noJourneyFileSetText:
       'Téléverse les fichiers d’une marche ou crée-en une nouvelle dans l’explorateur de fichiers. La marche s’affiche ici ensuite.',
     openFileExplorer: 'Ouvrir l’explorateur de fichiers',
     search: 'Rechercher des points d’exploitation et des signaux',

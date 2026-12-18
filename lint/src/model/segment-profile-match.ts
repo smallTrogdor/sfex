@@ -3,7 +3,7 @@ import {
   type Identification,
   type SegmentProfile,
   type SegmentProfileReference,
-} from './journey';
+} from './journey-file-set';
 
 /**
  * Whether two versions are equal. Two integers compare as integers, so `01` equals `1`. Any other
@@ -26,12 +26,12 @@ function sameVersion(first: string | undefined, second: string | undefined): boo
  */
 export function matchesSegmentProfile(
   reference: SegmentProfileReference,
-  profile: SegmentProfile,
+  segmentProfile: SegmentProfile,
 ): boolean {
   return (
-    profile.id === reference.id &&
-    sameVersion(profile.versionMajor, reference.versionMajor) &&
-    sameVersion(profile.versionMinor, reference.versionMinor)
+    segmentProfile.id === reference.id &&
+    sameVersion(segmentProfile.versionMajor, reference.versionMajor) &&
+    sameVersion(segmentProfile.versionMinor, reference.versionMinor)
   );
 }
 

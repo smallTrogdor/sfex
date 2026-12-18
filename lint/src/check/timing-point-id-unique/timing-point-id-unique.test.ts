@@ -1,16 +1,16 @@
 import { expect, test } from 'vitest';
-import type { JourneyDocument, SegmentProfile, TimingPoint } from '../../model';
+import type { KeyedDocumentFacts, SegmentProfile, TimingPoint } from '../../model';
 import { checkTimingPointIdUnique } from './timing-point-id-unique';
 
 function timingPoint(id: string, line: number): TimingPoint {
   return { id, line, path: `/SegmentProfile/SP_Points/TimingPoint[${line}]` };
 }
 
-function profile(id: string, ...timingPoints: TimingPoint[]): SegmentProfile {
+function segmentProfile(id: string, ...timingPoints: TimingPoint[]): SegmentProfile {
   return { id, versionMajor: '1', line: 2, path: '/SegmentProfile', timingPoints, signals: [] };
 }
 
-function document(key: string, ...segmentProfiles: SegmentProfile[]): JourneyDocument {
+function document(key: string, ...segmentProfiles: SegmentProfile[]): KeyedDocumentFacts {
   return {
     key,
     journeyProfiles: 0,
@@ -25,7 +25,7 @@ test('each TimingPoint after the first with the same TP_ID in one SegmentProfile
   const diagnostics = checkTimingPointIdUnique([
     document(
       'sp.xml',
-      profile(
+      segmentProfile(
         'SP_A',
         timingPoint('TP_1', 7),
         timingPoint('TP_2', 8),
@@ -63,10 +63,10 @@ test('the same TP_ID in two different SegmentProfiles gives no diagnostic', () =
   const diagnostics = checkTimingPointIdUnique([
     document(
       'reply.xml',
-      profile('SP_A', timingPoint('TP_1', 7)),
-      profile('SP_B', timingPoint('TP_1', 12)),
+      segmentProfile('SP_A', timingPoint('TP_1', 7)),
+      segmentProfile('SP_B', timingPoint('TP_1', 12)),
     ),
-    document('sp.xml', profile('SP_C', timingPoint('TP_1', 7))),
+    document('sp.xml', segmentProfile('SP_C', timingPoint('TP_1', 7))),
   ]);
 
   expect(diagnostics).toEqual([]);
@@ -74,8 +74,8 @@ test('the same TP_ID in two different SegmentProfiles gives no diagnostic', () =
 
 test('two documents with the same SegmentProfile are two SegmentProfiles', () => {
   const diagnostics = checkTimingPointIdUnique([
-    document('sp.xml', profile('SP_A', timingPoint('TP_1', 7))),
-    document('copy.xml', profile('SP_A', timingPoint('TP_1', 7))),
+    document('sp.xml', segmentProfile('SP_A', timingPoint('TP_1', 7))),
+    document('copy.xml', segmentProfile('SP_A', timingPoint('TP_1', 7))),
   ]);
 
   expect(diagnostics).toEqual([]);
@@ -83,7 +83,7 @@ test('two documents with the same SegmentProfile are two SegmentProfiles', () =>
 
 test('TP_IDs that differ only in case are different TP_IDs', () => {
   const diagnostics = checkTimingPointIdUnique([
-    document('sp.xml', profile('SP_A', timingPoint('TP_a', 7), timingPoint('TP_A', 8))),
+    document('sp.xml', segmentProfile('SP_A', timingPoint('TP_a', 7), timingPoint('TP_A', 8))),
   ]);
 
   expect(diagnostics).toEqual([]);

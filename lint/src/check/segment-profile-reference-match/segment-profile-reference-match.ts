@@ -2,7 +2,7 @@ import {
   describeVersion,
   listVersions,
   matchesSegmentProfile,
-  type Journey,
+  type JourneyFileSet,
   type ResolvedSegmentProfileReferences,
   type SegmentProfile,
   type SegmentProfileReference,
@@ -39,22 +39,26 @@ function diagnosticFor(
 }
 
 /**
- * Runs the domain rule `segment-profile-reference-match` on the Journey. Returns one diagnostic
- * per SegmentProfileReference that matches no SegmentProfile, and the SegmentProfile that each
- * other reference matches.
+ * Runs the domain rule `segment-profile-reference-match` on the Journey file set. Returns one
+ * diagnostic per SegmentProfileReference that matches no SegmentProfile, and the SegmentProfile
+ * that each other reference matches.
  */
-export function checkSegmentProfileReferenceMatch(journey: Journey): {
+export function checkSegmentProfileReferenceMatch(journeyFileSet: JourneyFileSet): {
   readonly diagnostics: SegmentProfileReferenceMatchDiagnostic[];
   readonly resolved: ResolvedSegmentProfileReferences;
 } {
-  const profiles: SegmentProfile[] = journey.flatMap(({ segmentProfiles }) => segmentProfiles);
+  const segmentProfiles: SegmentProfile[] = journeyFileSet.flatMap(
+    (document) => document.segmentProfiles,
+  );
   const diagnostics: SegmentProfileReferenceMatchDiagnostic[] = [];
   const resolved = new Map<SegmentProfileReference, SegmentProfile>();
-  for (const { key, segmentProfileReferences } of journey) {
+  for (const { key, segmentProfileReferences } of journeyFileSet) {
     for (const reference of segmentProfileReferences) {
-      const match = profiles.find((profile) => matchesSegmentProfile(reference, profile));
+      const match = segmentProfiles.find((segmentProfile) =>
+        matchesSegmentProfile(reference, segmentProfile),
+      );
       if (match === undefined) {
-        const otherVersions = profiles.filter(({ id }) => id === reference.id);
+        const otherVersions = segmentProfiles.filter(({ id }) => id === reference.id);
         diagnostics.push(diagnosticFor(key, reference, otherVersions));
       } else {
         resolved.set(reference, match);

@@ -30,8 +30,8 @@ export function lookUpJourney(files: JourneyFiles): SegmentNodes[] {
   const segments: SegmentNodes[] = [];
   children(files.journeyProfile.xml.documentElement, 'SegmentProfileReference').forEach(
     (reference, segmentIndex) => {
-      const segmentProfile = segmentProfiles.find((profile) =>
-        sameSegmentProfile(reference, profile),
+      const segmentProfile = segmentProfiles.find((candidate) =>
+        sameSegmentProfile(reference, candidate),
       );
       if (!segmentProfile) {
         return;
@@ -66,7 +66,10 @@ export function lookUpJourney(files: JourneyFiles): SegmentNodes[] {
   return segments;
 }
 
-/** Every child of `SP_Points` with the given name, across the Journey's SegmentProfiles. */
+/**
+ * Every child of `SP_Points` with the given name, across the SegmentProfiles of the Journey file
+ * set.
+ */
 export function allPoints(files: JourneyFiles, name: string): Element[] {
   return files.segmentProfiles.flatMap((document) =>
     children(firstChild(document.xml.documentElement, 'SP_Points'), name),
@@ -95,11 +98,11 @@ export function childText(parent: Element | undefined, name: string): string | u
   return firstChild(parent, name)?.textContent?.trim() || undefined;
 }
 
-export function sameSegmentProfile(reference: Element, profile: Element): boolean {
+export function sameSegmentProfile(reference: Element, segmentProfile: Element): boolean {
   return (
-    reference.getAttribute('SP_ID') === profile.getAttribute('SP_ID') &&
+    reference.getAttribute('SP_ID') === segmentProfile.getAttribute('SP_ID') &&
     ['SP_VersionMajor', 'SP_VersionMinor'].every((name) =>
-      sameVersion(reference.getAttribute(name), profile.getAttribute(name)),
+      sameVersion(reference.getAttribute(name), segmentProfile.getAttribute(name)),
     )
   );
 }

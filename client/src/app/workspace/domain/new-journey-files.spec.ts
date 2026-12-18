@@ -7,12 +7,12 @@ import {
   isCompleteNewJourneyFiles,
   newJourneyFileNames,
   refuseNewJourneyFiles,
-  type JourneyInventory,
+  type JourneyFileSetInventory,
   type NewJourneyFiles,
 } from './new-journey-files';
 
 const NOTHING: NewJourneyFiles = { segmentProfiles: [], imId: '', ruId: '' };
-const EMPTY_JOURNEY: JourneyInventory = {
+const EMPTY_JOURNEY_FILE_SET: JourneyFileSetInventory = {
   hasJourneyProfile: false,
   hasTrainCharacteristics: false,
   segmentProfiles: [],
@@ -127,53 +127,58 @@ describe('refuseNewJourneyFiles', () => {
   const segment = { spId: 'SP_A', versionMajor: '1', versionMinor: '0', length: '1200' };
   const request: NewJourneyFiles = { ...NOTHING, imId: '1285', segmentProfiles: [segment] };
 
-  it('accepts files that the Journey does not have', () => {
-    expect(refuseNewJourneyFiles(request, EMPTY_JOURNEY)).toBeUndefined();
+  it('accepts files that the Journey file set does not have', () => {
+    expect(refuseNewJourneyFiles(request, EMPTY_JOURNEY_FILE_SET)).toBeUndefined();
   });
 
   it('refuses an incomplete request', () => {
-    expect(refuseNewJourneyFiles(NOTHING, EMPTY_JOURNEY)).toEqual({ reason: 'incomplete' });
+    expect(refuseNewJourneyFiles(NOTHING, EMPTY_JOURNEY_FILE_SET)).toEqual({
+      reason: 'incomplete',
+    });
   });
 
   it('refuses a second JourneyProfile and a second TrainCharacteristics', () => {
     expect(
       refuseNewJourneyFiles(
         { ...NOTHING, journeyProfileFileName: 'jp.xml' },
-        { ...EMPTY_JOURNEY, hasJourneyProfile: true },
+        { ...EMPTY_JOURNEY_FILE_SET, hasJourneyProfile: true },
       ),
     ).toEqual({ reason: 'journeyProfileExists' });
     expect(
       refuseNewJourneyFiles(
         { ...NOTHING, trainCharacteristicsId: 'TC_X', ruId: '1285' },
-        { ...EMPTY_JOURNEY, hasTrainCharacteristics: true },
+        { ...EMPTY_JOURNEY_FILE_SET, hasTrainCharacteristics: true },
       ),
     ).toEqual({ reason: 'trainCharacteristicsExists' });
   });
 
-  it('refuses an SP_ID and version that a SegmentProfile of the Journey has, also with leading zeros', () => {
-    const journey = {
-      ...EMPTY_JOURNEY,
+  it('refuses an SP_ID and version that a SegmentProfile of the Journey file set has, also with leading zeros', () => {
+    const journeyFileSet = {
+      ...EMPTY_JOURNEY_FILE_SET,
       segmentProfiles: [{ spId: 'SP_A', versionMajor: '01', versionMinor: '00' }],
     };
 
-    expect(refuseNewJourneyFiles(request, journey)).toEqual({
+    expect(refuseNewJourneyFiles(request, journeyFileSet)).toEqual({
       reason: 'segmentProfileExists',
       spIds: ['SP_A'],
     });
   });
 
-  it('accepts the SP_ID of a SegmentProfile of the Journey in another version', () => {
-    const journey = {
-      ...EMPTY_JOURNEY,
+  it('accepts the SP_ID of a SegmentProfile of the Journey file set in another version', () => {
+    const journeyFileSet = {
+      ...EMPTY_JOURNEY_FILE_SET,
       segmentProfiles: [{ spId: 'SP_A', versionMajor: '2', versionMinor: '0' }],
     };
 
-    expect(refuseNewJourneyFiles(request, journey)).toBeUndefined();
+    expect(refuseNewJourneyFiles(request, journeyFileSet)).toBeUndefined();
   });
 
   it('refuses the same SP_ID and version twice in one request', () => {
     expect(
-      refuseNewJourneyFiles({ ...request, segmentProfiles: [segment, segment] }, EMPTY_JOURNEY),
+      refuseNewJourneyFiles(
+        { ...request, segmentProfiles: [segment, segment] },
+        EMPTY_JOURNEY_FILE_SET,
+      ),
     ).toEqual({ reason: 'segmentProfileExists', spIds: ['SP_A'] });
   });
 });
@@ -235,7 +240,7 @@ describe('buildNewJourneyFiles', () => {
     expect(trainCharacteristics.querySelector('TC_Features')?.childNodes).toHaveLength(0);
   });
 
-  it('gives a JourneyProfile an empty TrainIdentification, then a reference to every SegmentProfile of the Journey, then to the new ones', () => {
+  it('gives a JourneyProfile an empty TrainIdentification, then a reference to every SegmentProfile of the Journey file set, then to the new ones', () => {
     const journeyProfile = parse(
       buildNewJourneyFiles(request, [
         { spId: 'SP_OLD', versionMajor: '1', versionMinor: '2', imId: '1185' },

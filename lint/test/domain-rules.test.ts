@@ -86,7 +86,7 @@ const pointsReply = encode(
 );
 const pointsPayload = '/SFERA_G2B_ReplyMessage/G2B_ReplyPayload';
 
-test('a valid Journey whose references all match gives no diagnostic', async () => {
+test('a valid Journey file set whose references all match gives no diagnostic', async () => {
   const content = encode(
     '<JourneyProfile>',
     '  <TrainIdentification>',
@@ -197,11 +197,11 @@ test('a reply message with two JourneyProfiles gives diagnostics for the referen
   ]);
 });
 
-test('a Journey without a JourneyProfile gives no segment-profile-reference-match diagnostic', async () => {
+test('a Journey file set without a JourneyProfile gives no segment-profile-reference-match diagnostic', async () => {
   expect(referenceMatch(await lint(await segmentProfiles()))).toEqual([]);
 });
 
-test('a document that is not well-formed or has no AcceptedRoot adds nothing to the Journey', async () => {
+test('a document that is not well-formed or has no AcceptedRoot adds nothing to the Journey file set', async () => {
   const diagnostics = await lint([
     await journeyProfile(),
     { key: 'broken.xml', content: encode('<SegmentProfile SP_ID="SP-3" SP_VersionMajor="1">') },
@@ -305,7 +305,7 @@ test('each of the eight version attributes that is not an integer gives one diag
   ]);
 });
 
-test('a SegmentProfile that the Journey references only in another version gives a warning on the SegmentProfile, next to the error on the reference', async () => {
+test('a SegmentProfile that the Journey file set references only in another version gives a warning on the SegmentProfile, next to the error on the reference', async () => {
   // SP-1 counts as referenced, because "01" equals "1" and SP_Zone is not part of the match.
   const diagnostics = await lint([await journeyProfile(), ...(await segmentProfiles())]);
 
@@ -413,7 +413,7 @@ test('two SegmentProfiles with the same id and versions and one matching referen
   expect(referenced(diagnostics)).toEqual([]);
 });
 
-test('a Journey without a JourneyProfile gives one warning about the Journey and one warning per SegmentProfile', async () => {
+test('a Journey file set without a JourneyProfile gives one warning about the Journey file set and one warning per SegmentProfile', async () => {
   const diagnostics = await lint(await segmentProfiles());
 
   expect(journeyProfilePresent(diagnostics)).toEqual([
@@ -428,7 +428,7 @@ test('a Journey without a JourneyProfile gives one warning about the Journey and
   expect(referenced(diagnostics).map(({ key }) => key)).toEqual(['sp-1.xml', 'sp-2.xml']);
 });
 
-test('a JourneyProfile without SegmentProfileReferences gives no warning about the Journey, and each SegmentProfile gets a warning', async () => {
+test('a JourneyProfile without SegmentProfileReferences gives no warning about the Journey file set, and each SegmentProfile gets a warning', async () => {
   const diagnostics = await lint([
     { key: 'jp.xml', content: encode('<JourneyProfile/>') },
     ...(await segmentProfiles()),
@@ -438,7 +438,7 @@ test('a JourneyProfile without SegmentProfileReferences gives no warning about t
   expect(referenced(diagnostics).map(({ key }) => key)).toEqual(['sp-1.xml', 'sp-2.xml']);
 });
 
-test('a TimingPointConstraints on a TP_ID that its SegmentProfile lacks or that the reference already constrains gives an error, and the constraints of an unresolved reference give none', async () => {
+test('a TimingPointConstraints on a TP_ID that its SegmentProfile lacks or that the reference already constrains gives an error, and the constraints of an UnresolvedReference give none', async () => {
   const diagnostics = await lint([{ key: 'reply.xml', content: pointsReply }]);
 
   // TP_B is a TimingPoint of SP_B only. The reference to SP_MISSING gets its error from

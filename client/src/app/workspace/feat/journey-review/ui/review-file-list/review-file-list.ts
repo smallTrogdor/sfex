@@ -13,7 +13,9 @@ export interface ReviewListFile {
   readonly errors?: number;
 }
 
-/** The files of the Journey as cards, one of them selected. Errors come first on a card. */
+/**
+ * The files of the Journey file set as cards, one of them selected. Errors come first on a card.
+ */
 @Component({
   imports: [SbbCard, SbbCardBadge, SbbCardButton, SbbStatus],
   selector: 'app-review-file-list',

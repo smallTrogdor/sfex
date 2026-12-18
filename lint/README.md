@@ -10,19 +10,19 @@ Lint runs three checks on each document, in this order. A check reports diagnost
 2. The accepted-root check reports a root element that is not an AcceptedRoot. The AcceptedRoots are `JourneyProfile`, `SegmentProfile`, `TrainCharacteristics`, `RelatedTrainInformation`, `G2B_EventPayload`, `SFERA_G2B_ReplyMessage` and `SFERA_G2B_EventMessage`, in no namespace. The root glossary defines them.
 3. Schema validation checks the document against the unmodified SFERA v4.00 XSD, which the package bundles.
 
-Then the domain rules run on the Journey. The Journey holds every document that is well-formed and has an AcceptedRoot. Schema diagnostics do not keep a document out of the Journey, so a document can get schema diagnostics and domain-rule diagnostics in the same run. The domain rules have no order among them. [ADR 0005](./docs/adr/0005-domain-rules-run-as-an-unordered-chain.md) records this.
+Then the domain rules run on the Journey file set. The Journey file set holds every document that is well-formed and has an AcceptedRoot. Schema diagnostics do not keep a document out of the Journey file set, so a document can get schema diagnostics and domain-rule diagnostics in the same run. The domain rules have no order among them. [ADR 0005](./docs/adr/0005-domain-rules-run-as-an-unordered-chain.md) records this.
 
 | Rule id                           | Severity  | What it reports                                                                                                                                                                                                                           |
 | --------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `segment-profile-reference-match` | `error`   | A SegmentProfileReference in a JourneyProfile that matches no SegmentProfile in the Journey.                                                                                                                                              |
+| `segment-profile-reference-match` | `error`   | A SegmentProfileReference in a JourneyProfile that matches no SegmentProfile in the Journey file set.                                                                                                                                     |
 | `version-integer`                 | `error`   | A version attribute that is not an integer: `SP_VersionMajor` and `SP_VersionMinor` on a SegmentProfile or a SegmentProfileReference, and `TC_VersionMajor` and `TC_VersionMinor` on a TrainCharacteristics or a TrainCharacteristicsRef. |
-| `segment-profile-referenced`      | `warning` | A SegmentProfile in the Journey that no SegmentProfileReference in any JourneyProfile of the Journey matches.                                                                                                                             |
+| `segment-profile-referenced`      | `warning` | A SegmentProfile in the Journey file set that no SegmentProfileReference in any JourneyProfile of the Journey file set matches.                                                                                                           |
 | `timing-point-constraints-match`  | `error`   | A TimingPointConstraints whose `TP_ID` no TimingPoint of the referenced SegmentProfile has, and each TimingPointConstraints after the first with the same `TP_ID` in one SegmentProfileReference.                                         |
 | `timing-point-id-unique`          | `error`   | Each TimingPoint after the first with the same `TP_ID` in one SegmentProfile.                                                                                                                                                             |
 | `physical-signal-id-unique`       | `error`   | Each Signal after the first with the same `signal_ID_Physical` in one SegmentProfile.                                                                                                                                                     |
-| `journey-profile-present`         | `warning` | A Journey without a JourneyProfile, also an empty document set. The diagnostic is about the Journey as a whole.                                                                                                                           |
+| `journey-profile-present`         | `warning` | A Journey file set without a JourneyProfile, also an empty document set. The diagnostic is about the Journey file set as a whole.                                                                                                         |
 
-A SegmentProfileReference matches a SegmentProfile when `SP_ID` is the same string and both versions are equal. Two integers compare by value, so `01` matches `1`. A version that is not an integer matches only the same text, and `version-integer` reports it. A reference without `SP_VersionMinor` matches only a SegmentProfile without one. `SP_Zone` is not part of the match. `segment-profile-reference-match` and `segment-profile-referenced` use the same match. They read JourneyProfiles and SegmentProfiles in BareSourceFiles and inside SFERA messages, and they compare every reference of the Journey with every SegmentProfile of the Journey. A reference inside an `AlternativeItinerary` counts.
+A SegmentProfileReference matches a SegmentProfile when `SP_ID` is the same string and both versions are equal. Two integers compare by value, so `01` matches `1`. A version that is not an integer matches only the same text, and `version-integer` reports it. A reference without `SP_VersionMinor` matches only a SegmentProfile without one. `SP_Zone` is not part of the match. `segment-profile-reference-match` and `segment-profile-referenced` use the same match. They read JourneyProfiles and SegmentProfiles in BareSourceFiles and inside SFERA messages, and they compare every reference of the Journey file set with every SegmentProfile of the Journey file set. A reference inside an `AlternativeItinerary` counts.
 
 A version mismatch gives two diagnostics: a `segment-profile-reference-match` error on the reference, and a `segment-profile-referenced` warning on the SegmentProfile.
 
@@ -30,7 +30,7 @@ An integer is ASCII digits only. The XSD types the versions as strings, so `2.1`
 
 A `TP_ID` identifies a TimingPoint within its SegmentProfile, and a `signal_ID_Physical` identifies a Signal within its SegmentProfile. The same id in two SegmentProfiles is valid, as at a switchback, where the train passes one place in two SegmentProfiles. `timing-point-id-unique` and `physical-signal-id-unique` read the TimingPoints and Signals in the `SP_Points` of each SegmentProfile. Two documents with the same SegmentProfile count as two SegmentProfiles. Ids compare as exact strings.
 
-`timing-point-constraints-match` reads each TimingPointConstraints that names its TimingPoint with a `TP_ID_Reference`. It compares the `TP_ID` with the TimingPoints of the SegmentProfile that the SegmentProfileReference matches, and with no other SegmentProfile of the Journey. It skips a constraint with a `TimingPointZoneReference`. It also skips every constraint of a reference that matches no SegmentProfile, because `segment-profile-reference-match` reports that reference. A repeated constraint on a `TP_ID` that the SegmentProfile does not have gives both errors.
+`timing-point-constraints-match` reads each TimingPointConstraints that names its TimingPoint with a `TP_ID_Reference`. It compares the `TP_ID` with the TimingPoints of the SegmentProfile that the SegmentProfileReference matches, and with no other SegmentProfile of the Journey file set. It skips a constraint with a `TimingPointZoneReference`. It also skips every constraint of a reference that matches no SegmentProfile, because `segment-profile-reference-match` reports that reference. A repeated constraint on a `TP_ID` that the SegmentProfile does not have gives both errors.
 
 The domain rules skip an element without `SP_ID`, `TC_ID` or the major version, because schema validation reports it. They also skip a TimingPoint without `TP_ID`, a Signal without `signal_ID_Physical`, and the TimingPoints and Signals of a SegmentProfile that they skip.
 
@@ -65,17 +65,17 @@ const result = await importSourceFile({ fileName: 'reply.xml', content: bytes })
 - A lifted JourneyFile is a standalone UTF-8 document without the message header. It carries the namespace declarations in scope on it in the message.
 - Import names each lifted file:
   - A SegmentProfile or a TrainCharacteristics gets `<root>_<id>_v<major>.<minor>.xml`. Without a minor version, the name has no `.<minor>`.
-  - A SegmentProfile or a TrainCharacteristics without its id or major version gets `<root>_<Source file name>`.
+  - A SegmentProfile or a TrainCharacteristics without its id or major version gets `<root>_<SourceFile name>`.
   - A JourneyProfile gets `JourneyProfile_<operational train number>_v<JP_Version>.xml`.
   - Any other lifted file, and a JourneyProfile without a train number, gets the SourceFile name. When the message yields more than one such file, each gets `_<n>` before the extension.
   - A character that a file name cannot hold, such as `/`, becomes `_`.
-- A JourneyProfile with `JP_Status` `Invalid` or `Unavailable` and a SegmentProfile with `SP_Status` `Invalid` become SkippedFiles, bare or lifted.
+- A JourneyProfile with `JP_Status` `Invalid` or `Unavailable` and a SegmentProfile with `SP_Status` `Invalid` become SkippedFiles, both as a BareSourceFile and lifted from a message.
 
 The result is `{ kind: 'yielded', root, journeyFiles, skippedFiles, dropped, sferaVersion? }`, or `{ kind: 'skipped', root?, reason, sferaVersion? }` when the SourceFile yields nothing. The reason is one of these:
 
 - `notWellFormed`: the file is not XML.
 - `unsupportedRoot`: the root is not an AcceptedRoot.
-- `errorReply`: the reply's `G2B_MessageResponse` has `result="ERROR"`. The reason carries the `errorCode` of its first `G2B_Error`, if there is one. The reply yields nothing, also when it carries profiles.
+- `errorReply`: the reply's `G2B_MessageResponse` has `result="ERROR"`. The reason carries the `errorCode` of its first `G2B_Error`, if there is one. The reply yields nothing, also when it carries JourneyFiles.
 - `noJourneyFiles`: the message yields neither a JourneyFile nor a SkippedFile.
 
 `sferaVersion` is the `SFERA_version` of the message header. Only a message states one.
@@ -84,9 +84,9 @@ The result is `{ kind: 'yielded', root, journeyFiles, skippedFiles, dropped, sfe
 
 Every diagnostic has these fields:
 
-- `key`: the key of the document with the problem, or `null` for a diagnostic about the Journey as a whole.
+- `key`: the key of the document with the problem, or `null` for a diagnostic about the Journey file set as a whole.
 - `ruleId`: the check that reported it, one of `well-formedness`, `accepted-root`, `schema-validation`, `segment-profile-reference-match`, `version-integer`, `segment-profile-referenced`, `timing-point-constraints-match`, `timing-point-id-unique`, `physical-signal-id-unique` and `journey-profile-present`.
-- `severity`: `error`, or `warning` for content that is likely a mistake but leaves the Journey usable. Only `segment-profile-referenced` and `journey-profile-present` report warnings. A warning must not block the export.
+- `severity`: `error`, or `warning` for content that is likely a mistake but leaves the Journey file set usable. Only `segment-profile-referenced` and `journey-profile-present` report warnings. A warning must not block the export.
 - `message`: what is wrong. The well-formedness check and schema validation give the English text of the engine, libxml2. The accepted-root check and the domain rules give Sfera Explorer wording.
 
 A diagnostic with a key also has a `line`, the line of the problem, starting at 1. A `journey-profile-present` diagnostic has `key: null` and no `line` or `path`, because the problem belongs to no document. Every other kind of diagnostic always has a key. [ADR 0006](./docs/adr/0006-a-journey-diagnostic-has-a-null-key.md) records this.
@@ -101,13 +101,13 @@ A hint is a sentence that says what to change to resolve one diagnostic. It name
 
 A diagnostic from a domain rule always has a hint:
 
-- `segment-profile-reference-match`: when the Journey has no SegmentProfile with the `SP_ID`, the hint says to add the SegmentProfile in the version of the reference, or to correct the reference. When the Journey has the `SP_ID` in other versions, the message lists them, and the hint says to change the versions of the reference or to add the missing version.
+- `segment-profile-reference-match`: when the Journey file set has no SegmentProfile with the `SP_ID`, the hint says to add the SegmentProfile in the version of the reference, or to correct the reference. When the Journey file set has the `SP_ID` in other versions, the message lists them, and the hint says to change the versions of the reference or to add the missing version.
 - `version-integer`: the hint names the attribute and says to write it as digits only.
-- `segment-profile-referenced`: when the Journey references no SegmentProfile with the `SP_ID`, the hint says to add a SegmentProfileReference in the version of the SegmentProfile to a JourneyProfile, or to remove the SegmentProfile from the Journey. When the Journey references the `SP_ID` in other versions, the message lists them, and the hint says to change the versions of the SegmentProfile or of the reference so that they match, or to remove the SegmentProfile.
+- `segment-profile-referenced`: when the Journey file set references no SegmentProfile with the `SP_ID`, the hint says to add a SegmentProfileReference in the version of the SegmentProfile to a JourneyProfile, or to remove the SegmentProfile from the Journey file set. When the Journey file set references the `SP_ID` in other versions, the message lists them, and the hint says to change the versions of the SegmentProfile or of the reference so that they match, or to remove the SegmentProfile.
 - `timing-point-constraints-match`: for a `TP_ID` that the SegmentProfile does not have, the hint says to correct the `TP_ID` of the `TP_ID_Reference` or to add the TimingPoint to the SegmentProfile. For a repeated constraint, the message names the line of the first one, and the hint says to remove the constraint or to model the second pass of the train in its own SegmentProfile.
 - `timing-point-id-unique`: the message names the line of the first TimingPoint with the `TP_ID`, and the hint says to give the TimingPoint a `TP_ID` that no other TimingPoint of the SegmentProfile has.
 - `physical-signal-id-unique`: the message names the line of the first Signal with the `signal_ID_Physical`, and the hint says to give the Signal a `signal_ID_Physical` that no other Signal of the SegmentProfile has.
-- `journey-profile-present`: the hint says to add a JourneyProfile that references the SegmentProfiles of the Journey.
+- `journey-profile-present`: the hint says to add a JourneyProfile that references the SegmentProfiles of the Journey file set.
 
 An `accepted-root` diagnostic always has a hint. The hint lists the seven AcceptedRoots and says that an AcceptedRoot has no namespace. It is the same for every root that is not accepted, because lint does not guess which root the user meant.
 
@@ -154,7 +154,7 @@ Both limitations come from libxml2. [ADR 0001](./docs/adr/0001-libxml2-as-valida
 
 The SFERA XSD allows whitespace around a value of type `xs:date`, `xs:dateTime` or `xs:duration`, because XSD removes that whitespace before it checks the value. libxml2 does not remove it and rejects the value. For example, `<MessageDateTime> 2026-01-01T00:00:00Z </MessageDateTime>` gives a `schema-validation` diagnostic, although the value is valid.
 
-The limitation applies to elements and attributes whose type is one of these three types or a type derived from them. A derived type with a pattern, such as `UTCDateTimeType` in the SFERA XSD, is not affected, so the `datePublished` attribute of a Segment Profile passes with whitespace around its value. The test in `test/known-limitations.test.ts` pins this. It fails when libxml2 fixes the problem.
+The limitation applies to elements and attributes whose type is one of these three types or a type derived from them. A derived type with a pattern, such as `UTCDateTimeType` in the SFERA XSD, is not affected, so the `datePublished` attribute of a SegmentProfile passes with whitespace around its value. The test in `test/known-limitations.test.ts` pins this. It fails when libxml2 fixes the problem.
 
 ### Children after an unexpected child are not checked
 

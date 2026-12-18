@@ -23,7 +23,9 @@ export interface JourneyFile {
   readonly content: Uint8Array;
 }
 
-/** A JourneyFile that import yields but keeps out of the Journey because of its status. */
+/**
+ * A JourneyFile that import yields but keeps out of the Journey file set because of its status.
+ */
 export interface SkippedFile {
   readonly root: JourneyFileRoot;
   /** The name the JourneyFile would have had. */
@@ -107,7 +109,7 @@ const LIFTED_FROM_REPLY: readonly string[] = [
   'RelatedTrainInformation',
 ];
 
-/** The statuses that keep a Profile out of the Journey, by the root of the Profile. */
+/** The statuses that keep a JourneyFile out of the Journey file set, by its root. */
 const SKIPPED_STATUSES: Partial<
   Record<JourneyFileRoot, { readonly attribute: string; readonly values: readonly string[] }>
 > = {
@@ -115,7 +117,7 @@ const SKIPPED_STATUSES: Partial<
   SegmentProfile: { attribute: 'SP_Status', values: ['Invalid'] },
 };
 
-/** The status that keeps the JourneyFile out of the Journey, if it has one. */
+/** The status that keeps the JourneyFile out of the Journey file set, if it has one. */
 function skippedStatus(root: JourneyFileRoot, element: SourceElement): string | undefined {
   const rule = SKIPPED_STATUSES[root];
   const status = rule && element.attributes[rule.attribute];
@@ -135,8 +137,9 @@ interface Candidate {
 
 /**
  * Turns what the engine read from a SourceFile into what import makes of it. A BareSourceFile
- * yields itself. A reply yields its Profiles and RelatedTrainInformations, and an event message
- * its event payload. The status filter then keeps Invalid and Unavailable Profiles out.
+ * yields itself. A reply yields its JourneyProfiles, SegmentProfiles, TrainCharacteristics and
+ * RelatedTrainInformations, and an event message its event payload. The status filter then keeps
+ * Invalid and Unavailable JourneyFiles out.
  */
 export function importParts(
   { fileName, content }: SourceFile,
@@ -252,7 +255,10 @@ function liftedNames(
   });
 }
 
-/** The name of a lifted Profile from its own content, or undefined to name it after its SourceFile. */
+/**
+ * The name of a lifted JourneyFile from its own content, or undefined to name it after its
+ * SourceFile.
+ */
 function nameFromContent(element: PayloadElement, sourceFileName: string): string | undefined {
   const { name, attributes } = element;
   if (name === 'JourneyProfile') {

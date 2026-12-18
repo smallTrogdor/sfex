@@ -3,7 +3,7 @@ import { lint, type Diagnostic } from '../src/index';
 import { errors } from './errors';
 
 /**
- * Builds a Segment Profile in code, because a fixture of this size does not belong in the
+ * Builds a SegmentProfile in code, because a fixture of this size does not belong in the
  * repository. The valid timing points take one line each and start on line 4. The lines of
  * `rest` follow them.
  */
@@ -121,10 +121,13 @@ test('an element with a name outside ASCII after line 65 535 gives the correct l
 });
 
 test('a schema violation after line 65 535 in a document with a document type declaration gives the correct line', async () => {
-  const profile = segmentProfile(70_000, ['    <TimingPoint TP_ID="broken"/>', ...closingLines]);
+  const segmentProfileContent = segmentProfile(70_000, [
+    '    <TimingPoint TP_ID="broken"/>',
+    ...closingLines,
+  ]);
   // The identifier holds a `>`, which does not end the declaration.
   const declaration = '<!DOCTYPE SegmentProfile SYSTEM "a>b.dtd">\n';
-  const content = Buffer.concat([Buffer.from(declaration), profile]);
+  const content = Buffer.concat([Buffer.from(declaration), segmentProfileContent]);
 
   // The declaration moves the violation from line 70 004 to line 70 005.
   expect(await ruleIdsAndLines(content)).toEqual([{ ruleId: 'schema-validation', line: 70_005 }]);

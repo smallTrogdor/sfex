@@ -8,8 +8,8 @@ Part of the [Journey editor spec](./overview.md). A RangeView is a layer on the 
 
 52. As a test-team member, I want to switch on the SegmentView on top of the JourneyView, so that I see where each SegmentProfile starts and ends.
 53. As a test-team member, I want to drag a RangeBoundary, so that JourneyPoints near the boundary change SegmentProfile.
-54. As a test-team member, I want to insert an empty SegmentProfile, so that I can split the journey further.
-55. As a test-team member, I want to remove a SegmentProfile I inserted, so that I can simplify the journey. Removing an uploaded SegmentProfile is #64.
+54. As a test-team member, I want to insert an empty SegmentProfile, so that I can split the Journey further.
+55. As a test-team member, I want to remove a SegmentProfile I inserted, so that I can simplify the Journey. Removing an uploaded SegmentProfile is #64.
 
 <!-- The story numbers jump here. -->
 
@@ -50,7 +50,7 @@ Part of the [Journey editor spec](./overview.md). A RangeView is a layer on the 
 - With the keyboard, the user focuses a RangeBoundary and moves it one Row per Up or Down press as a preview. Enter applies the move and Escape cancels it. A drop or Enter changes the XML, a preview does not.
 - A polite live region announces a move, for example "Moved 2 JourneyPoints to SP_SHORT".
 - RangeBoundaries cannot be dragged while a ghost row is being placed.
-- The store command is `moveSegmentBoundary`.
+- The store command is `moveRangeBoundary`.
 
 #### Inserting a SegmentProfile
 

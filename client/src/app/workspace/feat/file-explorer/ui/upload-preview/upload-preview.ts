@@ -12,8 +12,8 @@ import {
 import { injectMessages, type Messages } from '../../../../util';
 
 /**
- * The UploadPreview: one row per file of the staged upload with what it would do to the Journey.
- * The user removes SourceFiles from the upload, then confirms or cancels it.
+ * The UploadPreview: one row per file of the staged upload with what it would do to the Journey
+ * file set. The user removes SourceFiles from the upload, then confirms or cancels it.
  */
 @Component({
   imports: [SbbButton, SbbSecondaryButton, SbbTableWrapper],
@@ -164,7 +164,7 @@ export class UploadPreview {
 
   private readonly byEffect = computed(() => countUploadEffects(this.rows()));
 
-  /** How many files would enter the Journey. */
+  /** How many files would enter the Journey file set. */
   protected readonly entering = computed(() => {
     const { lost, replace, new: added } = this.byEffect();
     return lost + replace + added;
@@ -190,8 +190,8 @@ export class UploadPreview {
 }
 
 /**
- * What the file would do to the Journey, and what else the user should know about it: a rename,
- * content that the message dropped, and a SFERA version that is not compatible.
+ * What the file would do to the Journey file set, and what else the user should know about it: a
+ * rename, content that the message dropped, and a SFERA version that is not compatible.
  */
 function describeEffect(row: UploadPreviewRow, m: Messages['uploadPreview']): string {
   return [

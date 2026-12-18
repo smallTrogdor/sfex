@@ -1,9 +1,11 @@
 import { lint, type Diagnostic } from 'sfex-lint';
-import type { JourneyFileRoot, JourneyProblem, ReviewProblem } from '../domain';
+import type { JourneyFileRoot, JourneyFileSetProblem, ReviewProblem } from '../domain';
 
 /** One JourneyFile as Review lists it. */
 export interface ReviewFile {
-  /** Identifies the file in Review. It is the file name, which is unique in the Journey. */
+  /**
+   * Identifies the file in Review. It is the file name, which is unique in the Journey file set.
+   */
   readonly key: string;
   readonly fileName: string;
   readonly root: JourneyFileRoot;
@@ -14,18 +16,18 @@ export interface ReviewFile {
 /** What lint reports, by file key, with an entry for every file. */
 export type ProblemsByKey = ReadonlyMap<string, readonly ReviewProblem[]>;
 
-/** What one lint run reports on the Journey. */
+/** What one lint run reports on the Journey file set. */
 export interface LintResult {
   readonly byFile: ProblemsByKey;
-  /** The problems about the Journey as a whole, which belong to no file. */
-  readonly journeyWide: readonly JourneyProblem[];
+  /** The problems about the Journey file set as a whole, which belong to no file. */
+  readonly journeyFileSetWide: readonly JourneyFileSetProblem[];
 }
 
-/** What lint reports on the Journey as it is now. */
-export interface JourneyLint {
+/** What lint reports on the Journey file set as it is now. */
+export interface JourneyFileSetLint {
   /**
-   * `checking` while the Journey has a change that lint has not checked yet, and `failed` when
-   * lint itself failed on the latest change.
+   * `checking` while the Journey file set has a change that lint has not checked yet, and `failed`
+   * when lint itself failed on the latest change.
    */
   readonly status: 'checking' | 'done' | 'failed';
   /**
@@ -33,8 +35,8 @@ export interface JourneyLint {
    * undefined after a failed run.
    */
   readonly problems?: ProblemsByKey;
-  /** The problems about the Journey as a whole from the latest lint run that finished. */
-  readonly journeyProblems: readonly JourneyProblem[];
+  /** The problems about the Journey file set as a whole from the latest lint run that finished. */
+  readonly journeyFileSetProblems: readonly JourneyFileSetProblem[];
 }
 
 /** The text of a file as exported, and what lint should check. */
@@ -45,8 +47,9 @@ export interface ReviewText {
 
 /**
  * Lints the texts and groups what lint reports by file key, in line order. Lint reads bytes, and
- * the files are UTF-8, so the texts are encoded as UTF-8. Files without a problem get an empty list.
- * A diagnostic about the Journey as a whole has no file key and goes to `journeyWide`.
+ * the files are UTF-8, so the texts are encoded as UTF-8. Files without a problem get an empty
+ * list. A diagnostic about the Journey file set as a whole has no file key and goes to
+ * `journeyFileSetWide`.
  */
 export async function lintTexts(texts: readonly ReviewText[]): Promise<LintResult> {
   const encoder = new TextEncoder();
@@ -54,11 +57,11 @@ export async function lintTexts(texts: readonly ReviewText[]): Promise<LintResul
     texts.map(({ key, text }) => ({ key, content: encoder.encode(text) })),
   );
   const problems = new Map<string, ReviewProblem[]>(texts.map(({ key }) => [key, []]));
-  const journeyWide: JourneyProblem[] = [];
+  const journeyFileSetWide: JourneyFileSetProblem[] = [];
   for (const diagnostic of diagnostics) {
     if (diagnostic.key === null) {
       const { ruleId, severity, message, hint } = diagnostic;
-      journeyWide.push({ ruleId, severity, message, hint });
+      journeyFileSetWide.push({ ruleId, severity, message, hint });
     } else {
       problems.get(diagnostic.key)?.push(toProblem(diagnostic));
     }
@@ -66,7 +69,7 @@ export async function lintTexts(texts: readonly ReviewText[]): Promise<LintResul
   for (const list of problems.values()) {
     list.sort((a, b) => a.line - b.line);
   }
-  return { byFile: problems, journeyWide };
+  return { byFile: problems, journeyFileSetWide };
 }
 
 function toProblem(diagnostic: Exclude<Diagnostic, { key: null }>): ReviewProblem {

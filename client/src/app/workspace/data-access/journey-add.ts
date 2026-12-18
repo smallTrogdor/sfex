@@ -86,8 +86,9 @@ export function placeAtGap(
 }
 
 /**
- * The lowest CH primary location code that no TAF_TAP_Location or TimingPoint of the Journey uses.
- * A code only has to be unique per SegmentProfile, but a new place should collide nowhere.
+ * The lowest CH primary location code that no TAF_TAP_Location or TimingPoint of the Journey file
+ * set uses. A code only has to be unique per SegmentProfile, but a new place should collide
+ * nowhere.
  */
 export function suggestPrimaryLocationCode(files: JourneyFiles): string {
   return nextPrimaryLocationCode(
@@ -160,7 +161,8 @@ function addServicePoint(
   { segment, location }: InsertAt,
   random: () => number,
 ): string {
-  // A generated id is unique in the whole Journey, although it only has to be per SegmentProfile.
+  // A generated id is unique in the whole Journey file set, although it only has to be per
+  // SegmentProfile.
   const id = uniqueId(
     generateTimingPointId,
     random,

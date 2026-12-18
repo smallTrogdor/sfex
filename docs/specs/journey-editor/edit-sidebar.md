@@ -14,7 +14,7 @@ Part of the [Journey editor spec](./overview.md). Editing and deleting the selec
 27. As a test-team member, I want to edit the SignalName, so that signals carry the names of my test track.
 28. As a test-team member, I want to choose signal functions with a multi-select that autocompletes from the values the SFERA XSD allows, so that I pick only valid functions.
 29. As a test-team member, I want to type a location for a ServicePoint or Signal in the edit sidebar, so that I can place it at an exact metre. The Row shows no location; the sidebar is the only place that shows and edits it.
-30. As a test-team member, I want to edit the TP_ID of a ServicePoint, so that I can correct a duplicate TP_ID. The edit changes only that TimingPoint and the constraint of its Row. A TP_ID that the same SegmentProfile already uses is refused with a message. The form says how often the TP_ID occurs in the Journey when it occurs more than once.
+30. As a test-team member, I want to edit the TP_ID of a ServicePoint, so that I can correct a duplicate TP_ID. The edit changes only that TimingPoint and the constraint of its Row. A TP_ID that the same SegmentProfile already uses is refused with a message. The form says how often the TP_ID occurs in the Journey file set when it occurs more than once.
 
 ### KilometreReferences
 
@@ -23,7 +23,7 @@ Part of the [Journey editor spec](./overview.md). Editing and deleting the selec
 
 ### Deleting
 
-49. As a test-team member, I want to delete a ServicePoint, so that I can remove a stop from the test journey.
+49. As a test-team member, I want to delete a ServicePoint, so that I can remove a stop from the Journey.
 50. As a test-team member, I want deleting a ServicePoint to remove its TimingPoint and its JourneyProfile constraint, and its TAF_TAP_Location when no other TimingPoint of the same SegmentProfile refers to it, so that no orphan remains.
 51. As a test-team member, I want to delete a Signal, so that I can remove it from the test track.
 

@@ -2,15 +2,15 @@
 
 ## Problem Statement
 
-The test team builds SFERA test journeys by hand. A journey consists of one JourneyProfile, its SegmentProfiles and its TrainCharacteristics, each in its own XML file. A ServicePoint lives in two of these files at once: the TimingPoint and the TAF_TAP_Location sit in a SegmentProfile, and the stop or pass instruction sits in the JourneyProfile. To move or add one ServicePoint, the team edits several files and keeps IDs, location codes and locations consistent by hand.
+The test team builds SFERA Journey file sets by hand. A Journey file set consists of one JourneyProfile, its SegmentProfiles and its TrainCharacteristics, each in its own XML file. A ServicePoint lives in two of these files at once: the TimingPoint and the TAF_TAP_Location sit in a SegmentProfile, and the stop or pass instruction sits in the JourneyProfile. To move or add one ServicePoint, the team edits several files and keeps IDs, location codes and locations consistent by hand.
 
 The das_client parses these files into a rich model for drivers. That model drops everything it does not cover, so it cannot write files back. The team needs an editor that works on ServicePoints and Signals and changes the XML underneath without losing anything else.
 
 ## Solution
 
-Sfera Explorer imports bare JourneyProfile, SegmentProfile and TrainCharacteristics files and keeps the XML documents as its only state. The user works in four steps:
+Sfera Explorer imports JourneyProfiles, SegmentProfiles and TrainCharacteristics from BareSourceFiles and keeps the XML documents as its only state. The user works in four steps:
 
-1. **Upload** the files of one journey.
+1. **Upload** the JourneyFiles of one Journey file set.
 2. **Edit**: view, search, add, edit, drag and delete ServicePoints and Signals.
 3. **Review**: see per file how the XML differs from what was imported.
 4. **Export** the edited files.
@@ -32,9 +32,9 @@ The user stories and the decisions of each part are in its own file. Stories kee
 | [Edit sidebar](./edit-sidebar.md)                               | 22 to 30, 49 to 51, 73, 74, 78     |
 | [Add sidebar](./add-sidebar.md)                                 | 31 to 39, 70, 77                   |
 | [Dragging and Redistribution](./dragging-and-redistribution.md) | 40 to 48, 61 to 69, 71, 75, 76, 79 |
-| [RangeViews](./range-views.md)                                 | 52 to 55, 86                       |
+| [RangeViews](./range-views.md)                                  | 52 to 55, 86                       |
 | [Review](./review.md)                                           | 56 to 58                           |
-| [TrainCharacteristics view](./train-characteristics-view.md)   | 87 to 147                          |
+| [TrainCharacteristics view](./train-characteristics-view.md)    | 87 to 147                          |
 
 ## User Stories
 
@@ -98,7 +98,7 @@ The user stories and the decisions of each part are in its own file. Stories kee
 - A good test drives a public seam and checks what a user would see: JourneyPoints of the projection, or the serialized XML of a file. It does not check private helpers or DOM node structure.
 - **Seam 1, the workspace store.** Tests load sample files, call store commands such as dropping, assigning, updating and deleting, and assert on the projection and on the serialized files. This seam covers import, projection, edits, serialization and the diff together.
 - **Seam 2, the domain module.** Tests cover ordering, the Redistribution and ID generation as pure functions. The Redistribution tests cover the midpoint, a tie run, a run from 0, the growth of SP_Length, the growth of the run when it does not fit, the default mean distance, the removal at the end and the floor. The placement rule for KilometreReferences is tested between two anchors, on a descending line, beyond the ends, with one anchor, with none, at a line change where two anchors share a location, and for the rounding to 0.1 m.
-- Sample files for the KilometreReference: a descending line with kilometre boards, a line change between two boards, a station with two reference points at one location, a SegmentProfile without reference points, and a TMS-style file whose reference points are unsorted in document order. The sample Journey of `prototype/50-kilometre` is prior art.
+- Sample files for the KilometreReference: a descending line with kilometre boards, a line change between two boards, a station with two reference points at one location, a SegmentProfile without reference points, and a TMS-style file whose reference points are unsorted in document order. The sample Journey file set of `prototype/50-kilometre` is prior art.
 - Store tests run in the Vitest browser runner the client already uses, because they need DOMParser and XMLSerializer.
 - The test seams are confirmed: the workspace store and the domain module.
 - Synthetic sample files ship with the tests, and the app ships none. They cover a TimingPoint whose own SegmentProfile has no TAF_TAP_Location with its code while another SegmentProfile has one, a TimingPoint without a constraint, a Signal without a visual identifier, and content the editor does not model. They validate against the SFERA XSD. Two more files cover a file that is not well-formed and a file with an unsupported root. Kaltbrunn from the das_client mock scenario 2029_GD_SG, with its speed tables shortened, joins them: it has a TimingPoint and a Signal tied at 0, and a Signal and UnmodeledContent beyond SP_Length.
@@ -113,7 +113,7 @@ The user stories and the decisions of each part are in its own file. Stories kee
 - Running lint on the edited documents. The documents are ready for it, but integration is a later step.
 - Undo and redo.
 - A JourneyProfile that references one SegmentProfile more than once.
-- Several journeys in one workspace. An upload has one JourneyProfile, any number of SegmentProfiles and one TrainCharacteristics file.
+- Several Journey file sets in one workspace. An upload has one JourneyProfile, any number of SegmentProfiles and one TrainCharacteristics file.
 - Persistence between sessions.
 - `SP_Direction`. Every SegmentProfileReference is treated as `Nominal`.
 - Review of SegmentProfiles inserted or removed in the editor.
@@ -130,4 +130,4 @@ The user stories and the decisions of each part are in its own file. Stories kee
 - **TrainCharacteristics view.** Decided in [TrainCharacteristics view](./train-characteristics-view.md). The branch `prototype/tc-tab` holds its prototype. Reference only, not merged.
 - **Review.** Review compares against the uploaded documents, so it shows the sum of all edits. If a diff against the previous Review turns out to be useful, it can be added later.
 - **Typed locations.** A typed location greater than `SP_Length` raises `SP_Length`, as story 69 says. Lint still reports a file that arrives with elements beyond `SP_Length`.
-- **Glossary.** The client glossary defines JourneyPoint, ServicePoint, SignalName, JourneyView, Row, JourneyPearlChain, RangeView, RangeLine, SegmentView, TrainCharacteristics view, RangeBoundary and Review. The root glossary defines the SFERA terms both components use, KilometreReference among them.
+- **Glossary.** The client glossary defines JourneyPoint, ServicePoint, SignalName, KilometreReference, JourneyView, Row, JourneyPearlChain, RangeView, RangeLine, SegmentView, TrainCharacteristics view, RangeBoundary and Review. The root glossary defines the SFERA terms both components use.
