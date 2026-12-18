@@ -37,10 +37,11 @@ The change to the SP_Length of a **SegmentProfile** and to the locations of its 
 _Avoid_: Restructuring, respacing, re-layout
 
 **JourneyView**:
-The one list of **JourneyPoints** in **JourneyOrder**, one **Row** each, where the user adds, edits, drags and removes them from the **Journey**.
+The list of **JourneyPoints** in **JourneyOrder**, one **Row** each, where the user adds, edits, moves and removes them.
+_Avoid_: Table, timeline, route list
 
 **Row**:
-The line of one **JourneyPoint** in the **JourneyView**. The user selects it to edit the **JourneyPoint** and drags it to move the **JourneyPoint**.
+What the **JourneyView** shows for one **JourneyPoint**.
 _Avoid_: Card, entry, line
 
 **JourneyPearlChain**:
@@ -51,7 +52,7 @@ _Avoid_: Route line, route column, PearlChain without "Journey"
 A layer on top of the **JourneyView** that shows the **RangeLines** of one kind: the **SegmentView** or the **TrainCharacteristics view**. The user can show both at once.
 
 **RangeLine**:
-A line in the margin of the **JourneyView**, beside the **Rows** that one range covers. In the **SegmentView** the range is one **SegmentProfile**, and the break between two **RangeLines** is the **SegmentProfileBoundary**.
+A line in the margin of the **JourneyView**, beside the **Rows** that one range covers, such as one **SegmentProfile** or one **TrainCharacteristics**.
 _Avoid_: Side line, segment line, and **LocationRange**, which is about the locations in a file
 
 **SegmentView**:
