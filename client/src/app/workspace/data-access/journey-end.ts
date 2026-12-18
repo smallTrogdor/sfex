@@ -4,14 +4,14 @@ import { indexJourney, type IndexedJourneyPoint } from './journey-projection';
 const TP_INFORMATION = 'TP_Information';
 const END_OF_JOURNEY = 'End_of_Journey';
 
-/** The JourneyProfile constraints of the Service Points, in Journey order. */
+/** The JourneyProfile constraints of the ServicePoints, in JourneyOrder. */
 export function servicePointOrder(entries: readonly IndexedJourneyPoint[]): readonly Element[] {
   return entries.flatMap((entry) => ('nodes' in entry ? [entry.nodes.constraint] : []));
 }
 
 /**
- * Keeps `End_of_Journey` on the last Service Point after an edit. When the edit added, removed or
- * moved a Service Point, so that the Service Points in Journey order are no longer `before`, the
+ * Keeps `End_of_Journey` on the last ServicePoint after an edit. When the edit added, removed or
+ * moved a ServicePoint, so that the ServicePoints in JourneyOrder are no longer `before`, the
  * last one gets the mark and every other one loses it. A `None` stays. Any other edit, and the
  * upload, leave `TP_Information` as the file has it.
  */

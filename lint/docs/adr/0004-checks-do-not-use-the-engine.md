@@ -4,7 +4,7 @@ Lint is about to get domain rules, starting with issue #42, and several of them 
 
 The modules are `shell`, one module per check under `check/`, `engine`, `model` and `util`. The shell is the only module that calls both the engine and the checks. A check is a pure function: it takes what the engine found, as plain types from `model`, and returns diagnostics. A check imports no other check. The engine translates the output of `libxml2-wasm` into the types in `model`. `docs/agents/lint-architecture.md` holds the full import rules.
 
-Domain rules follow the same rule. While a document is parsed, the engine extracts the facts that the domain rules need into plain types in `model`, each fact with its line. Examples are the id and version of each Segment Profile, each Segment Profile reference, each `TP_ID` and each physical signal id. A domain rule receives the facts of the whole document set and returns diagnostics. It never queries the XML tree.
+Domain rules follow the same rule. While a document is parsed, the engine extracts the facts that the domain rules need into plain types in `model`, each fact with its line. Examples are the id and version of each SegmentProfile, each SegmentProfileReference, each `TP_ID` and each physical signal id. A domain rule receives the facts of the whole Journey file set and returns diagnostics. It never queries the XML tree.
 
 ## Considered options
 

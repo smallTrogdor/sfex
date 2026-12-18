@@ -4,7 +4,7 @@ export type {
   Diagnostic,
   JourneyProfilePresentDiagnostic,
   PhysicalSignalIdUniqueDiagnostic,
-  ProfileVersionIntegerDiagnostic,
+  VersionIntegerDiagnostic,
   SchemaValidationDiagnostic,
   SegmentProfileReferenceMatchDiagnostic,
   SegmentProfileReferencedDiagnostic,
@@ -16,16 +16,16 @@ export type { RootElement, SchemaFinding, WellFormednessFinding } from './findin
 export {
   isIntegerVersion,
   type DocumentFacts,
-  type Journey,
-  type JourneyDocument,
-  type ProfileIdentification,
+  type JourneyFileSet,
+  type KeyedDocumentFacts,
+  type Identification,
   type ResolvedSegmentProfileReferences,
   type SegmentProfile,
   type SegmentProfileReference,
   type Signal,
   type TimingPoint,
   type TimingPointConstraints,
-} from './journey';
+} from './journey-file-set';
 export { describeVersion, listVersions, matchesSegmentProfile } from './segment-profile-match';
 export {
   ACCEPTED_ROOT_NAMES,
@@ -37,7 +37,7 @@ export {
   importParts,
   type JourneyFile,
   type PayloadElement,
-  type SkippedJourneyFile,
+  type SkippedFile,
   type SourceElement,
   type SourceFile,
   type SourceFileImport,

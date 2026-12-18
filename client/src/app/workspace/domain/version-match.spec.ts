@@ -1,4 +1,4 @@
-import { sameVersion } from './profile-version';
+import { sameVersion } from './version-match';
 
 describe('sameVersion', () => {
   it.each([

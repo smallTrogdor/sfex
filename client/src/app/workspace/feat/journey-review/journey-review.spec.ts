@@ -62,21 +62,21 @@ describe('JourneyReview', () => {
     page = fixture.nativeElement;
   });
 
-  /** What the lint stub reports for the Segment Profile. */
+  /** What the lint stub reports for the SegmentProfile. */
   let lintProblems: readonly ReviewProblem[];
 
   /**
-   * Uploads a Journey and opens the step. Lint is the subject of its own tests, so it reports
-   * `problems` for the Segment Profile and nothing for the other files.
+   * Uploads a Journey file set and opens the step. Lint is the subject of its own tests, so it
+   * reports `problems` for the SegmentProfile and nothing for the other files.
    */
   async function open(problems: readonly ReviewProblem[] = []): Promise<void> {
     lintProblems = problems;
-    vi.spyOn(store, 'lintJourney').mockImplementation(async () => {
+    vi.spyOn(store, 'lintJourneyFileSet').mockImplementation(async () => {
       const byKey = new Map<string, readonly ReviewProblem[]>();
       for (const file of store.reviewFiles()) {
         byKey.set(file.key, file.fileName === 'SFERA_SP.xml' ? lintProblems : []);
       }
-      return { byFile: byKey, journeyWide: [] };
+      return { byFile: byKey, journeyFileSetWide: [] };
     });
     await store.stageUpload([
       new File([JOURNEY_PROFILE], 'SFERA_JP.xml'),
@@ -105,7 +105,7 @@ describe('JourneyReview', () => {
   const cards = () => page.querySelectorAll<HTMLElement>('app-review-file-list sbb-card-button');
   const fileName = () => page.querySelector('.detail .file-name')?.textContent?.trim();
 
-  it('says that no Journey is loaded before an upload', async () => {
+  it('says that no Journey file set is loaded before an upload', async () => {
     fixture.componentRef.setInput('active', true);
     await fixture.whenStable();
 

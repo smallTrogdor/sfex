@@ -1,7 +1,7 @@
 import {
   compareJourneyOrder,
   type JourneyPoint,
-  type SegmentBoundary,
+  type RangeBoundary,
   type ServicePoint,
   type Signal,
 } from '../domain';
@@ -30,12 +30,12 @@ export type IndexedJourneyPoint =
     }
   | { readonly point: Signal; readonly segment: SegmentNodes; readonly signal: Element };
 
-/** The Service Points and Signals of the Journey, in journey order. */
+/** The ServicePoints and Signals of the Journey, in JourneyOrder. */
 export function projectJourney(files: JourneyFiles): readonly JourneyPoint[] {
   return indexJourney(files).map((entry) => entry.point);
 }
 
-/** Every JourneyPoint with its nodes, in Journey order. Keys are unique per SegmentProfile. */
+/** Every JourneyPoint with its nodes, in JourneyOrder. Keys are unique per SegmentProfile. */
 export function indexJourney(files: JourneyFiles): IndexedJourneyPoint[] {
   return lookUpJourney(files)
     .flatMap((segment): IndexedJourneyPoint[] => [
@@ -49,7 +49,7 @@ export function indexJourney(files: JourneyFiles): IndexedJourneyPoint[] {
     .sort((a, b) => compareJourneyOrder(a.point, b.point));
 }
 
-/** The key of the Service Point Row: the SP_ID and the TP_ID, which is unique per SegmentProfile. */
+/** The key of the ServicePoint Row: the SP_ID and the TP_ID, which is unique per SegmentProfile. */
 export function servicePointKey(segmentProfileId: string, timingPointId: string): string {
   return `tp:${segmentProfileId}/${timingPointId}`;
 }
@@ -59,13 +59,13 @@ export function signalKey(segmentProfileId: string, physicalSignalId: string): s
   return `sig:${segmentProfileId}/${physicalSignalId}`;
 }
 
-/** The Segment boundary of every SegmentProfileReference, in JourneyProfile order. */
-export function readSegmentBoundaries(files: JourneyFiles): readonly SegmentBoundary[] {
+/** The RangeBoundary of every SegmentProfileReference, in JourneyProfile order. */
+export function readSegmentViewBoundaries(files: JourneyFiles): readonly RangeBoundary[] {
   const segmentProfiles = files.segmentProfiles.map((document) => document.xml.documentElement);
   return children(files.journeyProfile?.xml.documentElement, 'SegmentProfileReference').map(
     (reference, segmentIndex) => {
-      const segmentProfile = segmentProfiles.find((profile) =>
-        sameSegmentProfile(reference, profile),
+      const segmentProfile = segmentProfiles.find((candidate) =>
+        sameSegmentProfile(reference, candidate),
       );
       return {
         segmentIndex,

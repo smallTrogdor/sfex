@@ -1,13 +1,13 @@
 import { expect, test } from 'vitest';
 import type {
-  JourneyDocument,
+  KeyedDocumentFacts,
   SegmentProfile,
   SegmentProfileReference,
   TimingPointConstraints,
 } from '../../model';
 import { checkTimingPointConstraintsMatch } from './timing-point-constraints-match';
 
-function profile(id: string, ...timingPointIds: string[]): SegmentProfile {
+function segmentProfile(id: string, ...timingPointIds: string[]): SegmentProfile {
   return {
     id,
     versionMajor: '1',
@@ -43,7 +43,9 @@ function reference(
   };
 }
 
-function journeyProfile(...segmentProfileReferences: SegmentProfileReference[]): JourneyDocument {
+function journeyProfile(
+  ...segmentProfileReferences: SegmentProfileReference[]
+): KeyedDocumentFacts {
   return {
     key: 'jp.xml',
     journeyProfiles: 1,
@@ -59,7 +61,7 @@ test('a constraint on a TP_ID that the referenced SegmentProfile does not have g
 
   const diagnostics = checkTimingPointConstraintsMatch(
     [journeyProfile(toA)],
-    new Map([[toA, profile('SP_A', 'TP_1', 'TP_2')]]),
+    new Map([[toA, segmentProfile('SP_A', 'TP_1', 'TP_2')]]),
   );
 
   expect(diagnostics).toEqual([
@@ -76,15 +78,15 @@ test('a constraint on a TP_ID that the referenced SegmentProfile does not have g
   ]);
 });
 
-test('a TP_ID that only another SegmentProfile of the Journey has gives the same error', () => {
+test('a TP_ID that only another SegmentProfile of the Journey file set has gives the same error', () => {
   const toA = reference('SP_A', constraints('TP_B', 5));
   const toB = reference('SP_B', constraints('TP_B', 15));
 
   const diagnostics = checkTimingPointConstraintsMatch(
     [journeyProfile(toA, toB)],
     new Map([
-      [toA, profile('SP_A', 'TP_A')],
-      [toB, profile('SP_B', 'TP_B')],
+      [toA, segmentProfile('SP_A', 'TP_A')],
+      [toB, segmentProfile('SP_B', 'TP_B')],
     ]),
   );
 
@@ -97,9 +99,11 @@ test('a TP_ID that only another SegmentProfile of the Journey has gives the same
 });
 
 test('a reference that resolves to no SegmentProfile gives no diagnostic', () => {
-  const unresolved = reference('SP_A', constraints('TP_1', 5), constraints('TP_1', 10));
+  const unresolvedReference = reference('SP_A', constraints('TP_1', 5), constraints('TP_1', 10));
 
-  expect(checkTimingPointConstraintsMatch([journeyProfile(unresolved)], new Map())).toEqual([]);
+  expect(
+    checkTimingPointConstraintsMatch([journeyProfile(unresolvedReference)], new Map()),
+  ).toEqual([]);
 });
 
 test('each TimingPointConstraints after the first with the same TP_ID in one SegmentProfileReference gives one error on its line', () => {
@@ -113,7 +117,7 @@ test('each TimingPointConstraints after the first with the same TP_ID in one Seg
 
   const diagnostics = checkTimingPointConstraintsMatch(
     [journeyProfile(toA)],
-    new Map([[toA, profile('SP_A', 'TP_1', 'TP_2')]]),
+    new Map([[toA, segmentProfile('SP_A', 'TP_1', 'TP_2')]]),
   );
 
   expect(diagnostics).toEqual([
@@ -147,8 +151,8 @@ test('the same TP_ID constrained in two different SegmentProfileReferences gives
   const diagnostics = checkTimingPointConstraintsMatch(
     [journeyProfile(toA, toB)],
     new Map([
-      [toA, profile('SP_A', 'TP_1')],
-      [toB, profile('SP_B', 'TP_1')],
+      [toA, segmentProfile('SP_A', 'TP_1')],
+      [toB, segmentProfile('SP_B', 'TP_1')],
     ]),
   );
 
@@ -160,7 +164,7 @@ test('a repeated constraint on a TP_ID that the SegmentProfile does not have giv
 
   const diagnostics = checkTimingPointConstraintsMatch(
     [journeyProfile(toA)],
-    new Map([[toA, profile('SP_A', 'TP_1')]]),
+    new Map([[toA, segmentProfile('SP_A', 'TP_1')]]),
   );
 
   expect(diagnostics.map(({ line, message }) => [line, message.split(',')[0]])).toEqual([
@@ -179,7 +183,7 @@ test('a constraint on a TP_ID that two TimingPoints of the SegmentProfile have g
 
   const diagnostics = checkTimingPointConstraintsMatch(
     [journeyProfile(toA)],
-    new Map([[toA, profile('SP_A', 'TP_1', 'TP_1')]]),
+    new Map([[toA, segmentProfile('SP_A', 'TP_1', 'TP_1')]]),
   );
 
   expect(diagnostics).toEqual([]);

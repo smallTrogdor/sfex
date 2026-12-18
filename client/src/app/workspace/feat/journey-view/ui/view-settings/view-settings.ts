@@ -4,7 +4,7 @@ import { SbbMenu, SbbMenuTrigger } from '@sbb-esta/lyne-angular/menu';
 import { SbbToggleCheck } from '@sbb-esta/lyne-angular/toggle-check';
 import { injectMessages } from '../../../../util';
 
-/** The settings of the Journey view: a button that opens a menu of toggle checks. */
+/** The settings of the JourneyView: a button that opens a menu of toggle checks. */
 @Component({
   imports: [SbbMenu, SbbMenuTrigger, SbbSecondaryButton, SbbToggleCheck],
   selector: 'app-view-settings',

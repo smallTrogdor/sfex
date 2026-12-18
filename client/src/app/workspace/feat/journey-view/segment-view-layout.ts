@@ -1,4 +1,4 @@
-import type { JourneyPoint, SegmentBoundary } from '../../domain';
+import type { JourneyPoint, RangeBoundary } from '../../domain';
 
 /** A Row of the list, or the ghost row of a JourneyPoint being placed when `point` is missing. */
 export interface ListEntry {
@@ -6,37 +6,37 @@ export interface ListEntry {
   readonly point?: JourneyPoint;
 }
 
-/** The Range line of a SegmentProfile with Rows, in the margin column of the list of Rows. */
+/** The RangeLine of a SegmentProfile with Rows, in the margin column of the list of Rows. */
 interface RangeLine {
   readonly kind: 'rangeLine';
   readonly key: string;
-  readonly boundary: SegmentBoundary;
+  readonly boundary: RangeBoundary;
   /** The grid lines it runs between: along its Rows and a ghost row among them. */
   readonly start: number;
   end: number;
 }
 
 /**
- * One item of the list of Rows. With the Segment view on, the list also holds the Range line of
+ * One item of the list of Rows. With the SegmentView on, the list also holds the RangeLine of
  * every SegmentProfile with Rows and a small placeholder for every SegmentProfile without Rows.
  */
 export type ListItem =
   | { readonly kind: 'row'; readonly key: string; readonly point: JourneyPoint }
   | { readonly kind: 'ghost'; readonly key: string }
   | Readonly<RangeLine>
-  | { readonly kind: 'withoutRows'; readonly key: string; readonly boundary: SegmentBoundary };
+  | { readonly kind: 'withoutRows'; readonly key: string; readonly boundary: RangeBoundary };
 
 /**
- * Puts the Segment boundaries between the entries of the list of Rows, in JourneyProfile order. A
- * Range line comes right before its first Row. The ghost row counts for the Range line of the
+ * Puts the RangeBoundaries between the entries of the list of Rows, in JourneyProfile order. A
+ * RangeLine comes right before its first Row. The ghost row counts for the RangeLine of the
  * Row above it, or of the Row below it when it is first, which is where it would land.
  */
 export function layOutSegmentView(
   entries: readonly ListEntry[],
-  boundaries: readonly SegmentBoundary[],
+  boundaries: readonly RangeBoundary[],
 ): readonly ListItem[] {
   const items: ListItem[] = [];
-  /** The first Segment boundary that has no item yet. */
+  /** The first RangeBoundary that has no item yet. */
   let next = 0;
   /** The grid row of the next Row or placeholder of a SegmentProfile without Rows. */
   let gridRow = 1;
@@ -72,6 +72,6 @@ export function layOutSegmentView(
   return items;
 }
 
-function boundaryKey({ segmentIndex }: SegmentBoundary): string {
-  return `segment-boundary-${segmentIndex}`;
+function boundaryKey({ segmentIndex }: RangeBoundary): string {
+  return `range-boundary-${segmentIndex}`;
 }

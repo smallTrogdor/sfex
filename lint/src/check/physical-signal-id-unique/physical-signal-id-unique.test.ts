@@ -1,16 +1,16 @@
 import { expect, test } from 'vitest';
-import type { JourneyDocument, SegmentProfile, Signal } from '../../model';
+import type { KeyedDocumentFacts, SegmentProfile, Signal } from '../../model';
 import { checkPhysicalSignalIdUnique } from './physical-signal-id-unique';
 
 function signal(physicalId: string, line: number): Signal {
   return { physicalId, line, path: `/SegmentProfile/SP_Points/Signal[${line}]` };
 }
 
-function profile(id: string, ...signals: Signal[]): SegmentProfile {
+function segmentProfile(id: string, ...signals: Signal[]): SegmentProfile {
   return { id, versionMajor: '1', line: 2, path: '/SegmentProfile', timingPoints: [], signals };
 }
 
-function document(key: string, ...segmentProfiles: SegmentProfile[]): JourneyDocument {
+function document(key: string, ...segmentProfiles: SegmentProfile[]): KeyedDocumentFacts {
   return {
     key,
     journeyProfiles: 0,
@@ -25,7 +25,13 @@ test('each Signal after the first with the same signal_ID_Physical in one Segmen
   const diagnostics = checkPhysicalSignalIdUnique([
     document(
       'sp.xml',
-      profile('SP_A', signal('S_1', 7), signal('S_2', 10), signal('S_1', 13), signal('S_1', 16)),
+      segmentProfile(
+        'SP_A',
+        signal('S_1', 7),
+        signal('S_2', 10),
+        signal('S_1', 13),
+        signal('S_1', 16),
+      ),
     ),
   ]);
 
@@ -55,8 +61,12 @@ test('each Signal after the first with the same signal_ID_Physical in one Segmen
 
 test('the same signal_ID_Physical in two different SegmentProfiles gives no diagnostic', () => {
   const diagnostics = checkPhysicalSignalIdUnique([
-    document('reply.xml', profile('SP_A', signal('S_1', 7)), profile('SP_B', signal('S_1', 12))),
-    document('sp.xml', profile('SP_C', signal('S_1', 7))),
+    document(
+      'reply.xml',
+      segmentProfile('SP_A', signal('S_1', 7)),
+      segmentProfile('SP_B', signal('S_1', 12)),
+    ),
+    document('sp.xml', segmentProfile('SP_C', signal('S_1', 7))),
   ]);
 
   expect(diagnostics).toEqual([]);

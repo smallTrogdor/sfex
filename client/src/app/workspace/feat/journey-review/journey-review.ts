@@ -35,8 +35,8 @@ const ROOT_NAMES = {
 } as const;
 
 /**
- * The Review step: every file of the Journey with how it differs from the upload and what lint
- * finds in it, then the export. After each change, the store lints the files as they would be
+ * The Review step: every file of the Journey file set with how it differs from the upload and what
+ * lint finds in it, then the export. After each change, the store lints the files as they would be
  * exported. The step shows the latest result. Errors do not block the export.
  */
 @Component({
@@ -66,7 +66,7 @@ export class JourneyReview {
   /** Whether the user sees this step. The files are compared with their Baselines only then. */
   readonly active = input(false);
 
-  protected readonly journeyLoaded = this.store.journeyLoaded;
+  protected readonly journeyFileSetLoaded = this.store.journeyFileSetLoaded;
 
   protected readonly query = signal('');
   protected readonly filter = signal<Filter>('all');

@@ -35,8 +35,8 @@ function engineGives(result: EngineResult): void {
 }
 
 /**
- * Drops the diagnostic about the Journey as a whole. A Journey without a JourneyProfile gets one,
- * and the tests that use this helper are about the documents.
+ * Drops the diagnostic about the Journey file set as a whole. A Journey file set without a
+ * JourneyProfile gets one, and the tests that use this helper are about the documents.
  */
 function aboutDocuments(diagnostics: Diagnostic[]): Diagnostic[] {
   return diagnostics.filter(({ key }) => key !== null);
@@ -66,7 +66,7 @@ test('a root that is not accepted hides the findings of schema validation', asyn
   expect(diagnostics.map(({ ruleId }) => ruleId)).toEqual(['accepted-root']);
 });
 
-test('an accepted root lets the findings of schema validation through', async () => {
+test('an AcceptedRoot lets the findings of schema validation through', async () => {
   engineGives({
     wellFormed: true,
     facts: noFacts,
@@ -82,7 +82,7 @@ test('an accepted root lets the findings of schema validation through', async ()
   ]);
 });
 
-test('an accepted root without findings gives no diagnostic', async () => {
+test('an AcceptedRoot without findings gives no diagnostic', async () => {
   engineGives({ wellFormed: true, facts: noFacts, root: acceptedRoot, findings: [] });
 
   expect(aboutDocuments(await lint([{ key: 'a.xml', content }]))).toEqual([]);
@@ -145,7 +145,7 @@ const segmentProfile = {
   signals: [],
 };
 
-test('the domain rules run on the facts of every document with an accepted root, also with schema findings', async () => {
+test('the domain rules run on the facts of every document with an AcceptedRoot, also with schema findings', async () => {
   engine
     .mockReturnValueOnce({
       wellFormed: true,
@@ -168,7 +168,7 @@ test('the domain rules run on the facts of every document with an accepted root,
   expect(diagnostics.map(({ ruleId, key }) => [ruleId, key])).toEqual([
     ['schema-validation', 'sp.xml'],
     ['segment-profile-reference-match', 'jp.xml'],
-    ['profile-version-integer', 'sp.xml'],
+    ['version-integer', 'sp.xml'],
     ['segment-profile-referenced', 'sp.xml'],
   ]);
 });
@@ -215,7 +215,7 @@ test('timing-point-constraints-match skips the constraints of a reference that s
   ]);
 });
 
-test('the diagnostic about a Journey without a JourneyProfile follows the diagnostics of the documents', async () => {
+test('the diagnostic about a Journey file set without a JourneyProfile follows the diagnostics of the documents', async () => {
   engineGives({ wellFormed: true, facts: noFacts, root: acceptedRoot, findings: [schemaFinding] });
 
   const diagnostics = await lint([{ key: 'a.xml', content }]);
@@ -249,7 +249,7 @@ test('a SegmentProfile in another document resolves a reference', async () => {
   expect(diagnostics).toEqual([]);
 });
 
-test('a document whose root is not accepted adds no facts to the Journey', async () => {
+test('a document whose root is not accepted adds no facts to the Journey file set', async () => {
   engine
     .mockReturnValueOnce({
       wellFormed: true,

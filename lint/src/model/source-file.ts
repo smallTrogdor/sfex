@@ -1,6 +1,6 @@
 /*
- * What import makes of one Source file, and the rules that decide it (ADR 0007). The engine reads
- * the parts of the Source file, and `importParts` turns them into Journey files, so the client and
+ * What import makes of one SourceFile, and the rules that decide it (ADR 0007). The engine reads
+ * the parts of the SourceFile, and `importParts` turns them into JourneyFiles, so the client and
  * lint follow the same rules.
  */
 import { isAcceptedRoot, isJourneyFileRoot, type JourneyFileRoot } from './accepted-root';
@@ -12,27 +12,29 @@ export interface SourceFile {
   readonly content: Uint8Array;
 }
 
-/** One static SFERA file that import yields from a Source file. */
+/** One static SFERA file that import yields from a SourceFile. */
 export interface JourneyFile {
   readonly root: JourneyFileRoot;
   readonly fileName: string;
   /**
-   * The file as a standalone document. A bare Journey file keeps its bytes. A lifted one is UTF-8
+   * The file as a standalone document. A BareSourceFile keeps its bytes. A lifted one is UTF-8
    * and carries the namespace declarations in scope on it in the message.
    */
   readonly content: Uint8Array;
 }
 
-/** A Journey file that import yields but keeps out of the Journey because of its status. */
-export interface SkippedJourneyFile {
+/**
+ * A JourneyFile that import yields but keeps out of the Journey file set because of its status.
+ */
+export interface SkippedFile {
   readonly root: JourneyFileRoot;
-  /** The name the Journey file would have had. */
+  /** The name the JourneyFile would have had. */
   readonly fileName: string;
   /** The value of `JP_Status` or `SP_Status`. */
   readonly status: string;
 }
 
-/** Why a Source file yields nothing. */
+/** Why a SourceFile yields nothing. */
 export type SourceFileSkipReason =
   | { readonly kind: 'notWellFormed' }
   | { readonly kind: 'unsupportedRoot'; readonly root: string }
@@ -40,16 +42,16 @@ export type SourceFileSkipReason =
   /** A reply whose `G2B_MessageResponse` has `result="ERROR"`, with the `errorCode` of its first `G2B_Error`. */
   | { readonly kind: 'errorReply'; readonly code?: string };
 
-/** What import makes of one Source file. */
+/** What import makes of one SourceFile. */
 export type SourceFileImport =
   | {
       readonly kind: 'yielded';
-      /** The root element of the Source file. */
+      /** The root element of the SourceFile. */
       readonly root: string;
       /** In document order. */
       readonly journeyFiles: readonly JourneyFile[];
       /** In document order. */
-      readonly skippedJourneyFiles: readonly SkippedJourneyFile[];
+      readonly skippedFiles: readonly SkippedFile[];
       /** The names of the elements of a reply that import dropped, each once, in document order. */
       readonly dropped: readonly string[];
       /** The SFERA version that a message states. */
@@ -57,14 +59,14 @@ export type SourceFileImport =
     }
   | {
       readonly kind: 'skipped';
-      /** The root element of the Source file, when it is well-formed. */
+      /** The root element of the SourceFile, when it is well-formed. */
       readonly root?: string;
       readonly reason: SourceFileSkipReason;
       /** The SFERA version that a message states. */
       readonly sferaVersion?: string;
     };
 
-/** An element of a Source file as the engine reads it. */
+/** An element of a SourceFile as the engine reads it. */
 export interface SourceElement {
   /** The local name, without a prefix. */
   readonly name: string;
@@ -74,7 +76,7 @@ export interface SourceElement {
   readonly attributes: Readonly<Record<string, string>>;
 }
 
-/** An element of a message that import can lift into its own Journey file. */
+/** An element of a message that import can lift into its own JourneyFile. */
 export interface PayloadElement extends SourceElement {
   /** The element as a standalone UTF-8 document, with the namespace declarations in scope on it. */
   readonly content: Uint8Array;
@@ -82,7 +84,7 @@ export interface PayloadElement extends SourceElement {
   readonly trainNumber?: string;
 }
 
-/** What the engine reads from the bytes of one Source file. */
+/** What the engine reads from the bytes of one SourceFile. */
 export type SourceFileParts =
   | { readonly wellFormed: false }
   | {
@@ -107,7 +109,7 @@ const LIFTED_FROM_REPLY: readonly string[] = [
   'RelatedTrainInformation',
 ];
 
-/** The statuses that keep a Profile out of the Journey, by the root of the Profile. */
+/** The statuses that keep a JourneyFile out of the Journey file set, by its root. */
 const SKIPPED_STATUSES: Partial<
   Record<JourneyFileRoot, { readonly attribute: string; readonly values: readonly string[] }>
 > = {
@@ -115,17 +117,17 @@ const SKIPPED_STATUSES: Partial<
   SegmentProfile: { attribute: 'SP_Status', values: ['Invalid'] },
 };
 
-/** The status that keeps the Journey file out of the Journey, if it has one. */
+/** The status that keeps the JourneyFile out of the Journey file set, if it has one. */
 function skippedStatus(root: JourneyFileRoot, element: SourceElement): string | undefined {
   const rule = SKIPPED_STATUSES[root];
   const status = rule && element.attributes[rule.attribute];
   return status !== undefined && rule?.values.includes(status) ? status : undefined;
 }
 
-/** An element of a message whose root is a Journey file root, so import can lift it. */
+/** An element of a message whose root is a JourneyFile root, so import can lift it. */
 type LiftedElement = PayloadElement & { readonly name: JourneyFileRoot };
 
-/** A Journey file before the status filter. */
+/** A JourneyFile before the status filter. */
 interface Candidate {
   readonly root: JourneyFileRoot;
   readonly fileName: string;
@@ -134,9 +136,10 @@ interface Candidate {
 }
 
 /**
- * Turns what the engine read from a Source file into what import makes of it. A bare Journey file
- * yields itself. A reply yields its Profiles and RelatedTrainInformations, and an event message
- * its event payload. The status filter then keeps Invalid and Unavailable Profiles out.
+ * Turns what the engine read from a SourceFile into what import makes of it. A BareSourceFile
+ * yields itself. A reply yields its JourneyProfiles, SegmentProfiles, TrainCharacteristics and
+ * RelatedTrainInformations, and an event message its event payload. The status filter then keeps
+ * Invalid and Unavailable JourneyFiles out.
  */
 export function importParts(
   { fileName, content }: SourceFile,
@@ -191,7 +194,7 @@ export function importParts(
     [...new Set(dropped.map(({ name }) => name))],
     sferaVersion,
   );
-  if (result.journeyFiles.length === 0 && result.skippedJourneyFiles.length === 0) {
+  if (result.journeyFiles.length === 0 && result.skippedFiles.length === 0) {
     return { kind: 'skipped', root: root.name, reason: { kind: 'noJourneyFiles' }, ...stated };
   }
   return result;
@@ -209,7 +212,7 @@ function yielded(
     journeyFiles: candidates.flatMap(({ root, fileName, content, status }) =>
       status === undefined ? [{ root, fileName, content }] : [],
     ),
-    skippedJourneyFiles: candidates.flatMap(({ root, fileName, status }) =>
+    skippedFiles: candidates.flatMap(({ root, fileName, status }) =>
       status === undefined ? [] : [{ root, fileName, status }],
     ),
     dropped,
@@ -227,8 +230,8 @@ const IDENTIFICATION_PREFIXES: Partial<Record<string, string>> = {
  * The file name of each lifted element. A SegmentProfile or a TrainCharacteristics is named
  * `<root>_<id>_v<major>.<minor>.xml`, and a JourneyProfile `JourneyProfile_<train number>_v<JP_Version>.xml`.
  * A version that is missing is left out of the name. A SegmentProfile or TrainCharacteristics
- * without its id or major version is named `<root>_<Source file name>`. Every other element takes
- * the Source file's name, with `_<n>` before the extension when the message yields more than one
+ * without its id or major version is named `<root>_<SourceFile name>`. Every other element takes
+ * the SourceFile's name, with `_<n>` before the extension when the message yields more than one
  * such element.
  */
 function liftedNames(
@@ -236,7 +239,7 @@ function liftedNames(
   elements: readonly LiftedElement[],
 ): { readonly element: LiftedElement; readonly name: string }[] {
   const { base, extension } = splitExtension(sourceFileName);
-  const names = elements.map((element) => profileName(element, sourceFileName));
+  const names = elements.map((element) => nameFromContent(element, sourceFileName));
   const fromSource = names.filter((name) => name === undefined).length;
   let position = 0;
   return elements.map((element, index) => {
@@ -252,8 +255,11 @@ function liftedNames(
   });
 }
 
-/** The name of a lifted Profile from its own content, or undefined to name it after its Source file. */
-function profileName(element: PayloadElement, sourceFileName: string): string | undefined {
+/**
+ * The name of a lifted JourneyFile from its own content, or undefined to name it after its
+ * SourceFile.
+ */
+function nameFromContent(element: PayloadElement, sourceFileName: string): string | undefined {
   const { name, attributes } = element;
   if (name === 'JourneyProfile') {
     if (element.trainNumber === undefined) {

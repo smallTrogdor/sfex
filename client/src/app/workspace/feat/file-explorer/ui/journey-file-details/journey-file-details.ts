@@ -4,7 +4,7 @@ import type { JourneyFileRow, ReviewProblem } from '../../../../domain';
 import { injectMessages } from '../../../../util';
 
 /**
- * The details of one Journey file: its name, its type, its Source file, the Journey file it
+ * The details of one JourneyFile: its name, its type, its SourceFile, the JourneyFile it
  * replaced, what lint reports on it, and its XML as exported now. The XML is read only.
  */
 @Component({

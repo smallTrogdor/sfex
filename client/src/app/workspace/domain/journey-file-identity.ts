@@ -1,4 +1,4 @@
-import { versionKey } from './profile-version';
+import { versionKey } from './version-match';
 import type { JourneyFileRoot } from './journey-file-root';
 
 /** The attributes that identify a SegmentProfile or a TrainCharacteristics, by root. */
@@ -8,10 +8,11 @@ const IDENTIFICATION_PREFIXES: Partial<Record<JourneyFileRoot, string>> = {
 };
 
 /**
- * What identifies a Journey file in the Journey. A Journey file replaces the one with the same
- * identity. A SegmentProfile or a TrainCharacteristics is identified by its root, id and both
- * versions, which compare as integers. The Journey has one JourneyProfile. Any other Journey file,
- * and a Profile without its id or major version, is identified by the name it was uploaded under.
+ * What identifies a JourneyFile in the Journey file set. A JourneyFile replaces the one with the
+ * same identity. A SegmentProfile or a TrainCharacteristics is identified by its root, id and both
+ * versions, which compare as integers. The Journey file set has one JourneyProfile. Any other
+ * JourneyFile, and a SegmentProfile or TrainCharacteristics without its id or major version, is
+ * identified by the name it was uploaded under.
  */
 export function journeyFileIdentity(
   root: JourneyFileRoot,

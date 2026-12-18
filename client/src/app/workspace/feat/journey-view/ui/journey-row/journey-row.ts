@@ -22,9 +22,9 @@ const FOUND_BLINK: Keyframe[] = [
 ];
 
 /**
- * The Row of one JourneyPoint in the Journey view, after a row of the das_client journey table.
- * Its columns are the Kilometre reference, the times, the Journey pearl chain, the main text, the
- * stop, skip or pass chip, and the Signal name. A Service Point Row is 64 px high, a Signal Row 44 px.
+ * The Row of one JourneyPoint in the JourneyView, after a row of the das_client journey table.
+ * Its columns are the KilometreReference, the times, the JourneyPearlChain, the main text, the
+ * stop, skip or pass chip, and the SignalName. A ServicePoint Row is 64 px high, a Signal Row 44 px.
  */
 @Component({
   imports: [SbbChipLabel],
@@ -39,7 +39,7 @@ const FOUND_BLINK: Keyframe[] = [
       position: relative;
       box-sizing: border-box;
       display: grid;
-      // The chip and the Signal name share the last track. A Row has one of them at most.
+      // The chip and the SignalName share the last track. A Row has one of them at most.
       grid-template-columns: 4rem 8.5rem 3rem minmax(0, 1fr) auto;
       align-items: center;
       column-gap: 0.75rem;
@@ -50,7 +50,7 @@ const FOUND_BLINK: Keyframe[] = [
       font-size: 1.125rem;
       transition: background-color 0.15s;
     }
-    // The text of a Service Point Row sits at the bottom of the Row.
+    // The text of a ServicePoint Row sits at the bottom of the Row.
     .row.servicePoint {
       height: 64px;
       align-items: end;
@@ -100,7 +100,7 @@ const FOUND_BLINK: Keyframe[] = [
       text-align: end;
       color: var(--sbb-color-4);
     }
-    // The Arrival time is on the first line and the Departure time on the second, also when one
+    // The ArrivalTime is on the first line and the DepartureTime on the second, also when one
     // of them is missing. The difference chip sits right of its time.
     .times {
       display: grid;
@@ -130,7 +130,7 @@ const FOUND_BLINK: Keyframe[] = [
       font-size: 0.75rem;
       line-height: 1rem;
     }
-    // The line covers the 1 px line under the Row too, so the Journey pearl chain has no break.
+    // The line covers the 1 px line under the Row too, so the JourneyPearlChain has no break.
     .journey-pearl-chain {
       position: relative;
       align-self: stretch;
@@ -184,7 +184,7 @@ const FOUND_BLINK: Keyframe[] = [
       align-items: center;
       height: 2rem;
     }
-    // The Signal name ends 7 rem before the right edge of the Row: 6 rem and the padding of the Row.
+    // The SignalName ends 7 rem before the right edge of the Row: 6 rem and the padding of the Row.
     .signal-name {
       margin-inline-end: 6rem;
     }
@@ -272,7 +272,7 @@ export class JourneyRow {
   protected readonly label = computed(() =>
     journeyPointLabel(this.journeyPoint(), this.m().journeyView.noSignalName),
   );
-  /** The Kilometre references with one decimal, as das_client shows them. The file keeps more. */
+  /** The KilometreReferences with one decimal, as das_client shows them. The file keeps more. */
   protected readonly kilometres = computed(() =>
     this.journeyPoint().kilometreReferences.map((value) => value.toFixed(1)),
   );
@@ -281,8 +281,8 @@ export class JourneyRow {
     return values.length > 0 ? this.m().journeyView.kilometres(values) : null;
   });
   /**
-   * The two lines of the times column of a Service Point: the Arrival time, then the Departure
-   * time. A line shows the time, or the planned time when the file has no time. A Signal has none.
+   * The two lines of the times column of a ServicePoint: the ArrivalTime, then the DepartureTime. A
+   * line shows the time, or the planned time when the file has no time. A Signal has none.
    */
   protected readonly timeLines = computed(() => {
     const point = this.journeyPoint();
@@ -310,7 +310,7 @@ export class JourneyRow {
     });
   });
   private readonly timeZone = browserTimeZone();
-  /** The circle on the Journey pearl chain: where the train stops, or skips a stop. */
+  /** The circle on the JourneyPearlChain: where the train stops, or skips a stop. */
   protected readonly stopCircle = computed(() => {
     const point = this.journeyPoint();
     switch (point.kind === 'servicePoint' ? point.stopSkipPass : undefined) {
@@ -322,7 +322,7 @@ export class JourneyRow {
         return undefined;
     }
   });
-  /** The stop, skip or pass instruction of a Service Point. An unknown value shows as it is in the file. */
+  /** The stop, skip or pass instruction of a ServicePoint. An unknown value shows as it is in the file. */
   protected readonly stopSkipPass = computed(() => {
     const point = this.journeyPoint();
     const labels: Readonly<Partial<Record<string, string>>> = this.m().terms.stopSkipPass;

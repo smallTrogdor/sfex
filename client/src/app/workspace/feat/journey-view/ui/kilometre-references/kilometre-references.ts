@@ -4,7 +4,7 @@ import { SbbFormField, SbbHint } from '@sbb-esta/lyne-angular/form-field';
 import { parseKilometre } from '../../../../domain';
 import { injectMessages } from '../../../../util';
 
-/** The Kilometre references of one JourneyPoint as chips. Emits the whole list on Enter or x. */
+/** The KilometreReferences of one JourneyPoint as chips. Emits the whole list on Enter or x. */
 @Component({
   imports: [SbbChipGroup, SbbFormField, SbbHint],
   selector: 'app-kilometre-references',

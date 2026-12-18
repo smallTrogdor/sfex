@@ -10,7 +10,7 @@ import { insertChild, removeElement, setOrRemoveValue } from './xml-edit';
 
 const DEPARTURE = 'StoppingPointDepartureDetails';
 
-/** The attribute of the constraint that holds each arrival time. */
+/** The attribute of the constraint that holds each ArrivalTime. */
 const ARRIVAL_ATTRIBUTES = {
   arrival: 'TP_latestArrivalTime',
   plannedArrival: 'TP_PlannedLatestArrivalTime',
@@ -30,9 +30,9 @@ export function readTimes(constraint: Element): ServicePointTimes {
 /**
  * Sets one of the four times of the constraint to the instant, or clears it when undefined. The
  * file gets it in UTC to the second with a `Z`, as TMS VAD writes it. The XSD requires
- * `departureTime` on `StoppingPointDepartureDetails`: a Departure time creates the element after
+ * `departureTime` on `StoppingPointDepartureDetails`: a DepartureTime creates the element after
  * `StoppingPointInformation`, clearing it removes the element with everything on it, and a Planned
- * departure time needs a Departure time.
+ * DepartureTime needs a DepartureTime.
  */
 export function setTime(constraint: Element, field: TimeField, instant: number | undefined): void {
   if (!canSetTime(readTimes(constraint), field)) {

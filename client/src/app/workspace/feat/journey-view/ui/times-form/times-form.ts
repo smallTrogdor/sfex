@@ -24,7 +24,7 @@ export interface TimeChange {
 const FIELDS: readonly TimeField[] = ['plannedArrival', 'arrival', 'plannedDeparture', 'departure'];
 
 /**
- * The Times tab of a Service Point. Each time has a date and a time of day in the time zone of the
+ * The Times tab of a ServicePoint. Each time has a date and a time of day in the time zone of the
  * browser, and shows the UTC value the file holds above its fields. Each field emits on change.
  */
 @Component({
@@ -149,7 +149,7 @@ export class TimesForm {
     >;
   });
 
-  /** A Planned departure time stays locked while the Service Point has no Departure time. */
+  /** A PlannedDepartureTime stays locked while the ServicePoint has no DepartureTime. */
   protected isLocked(field: TimeField): boolean {
     return !canSetTime(this.servicePoint().times, field);
   }

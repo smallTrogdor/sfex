@@ -1,5 +1,8 @@
-/** One problem that lint reports about the Journey as a whole, such as a missing JourneyProfile. */
-export interface JourneyProblem {
+/**
+ * One problem that lint reports about the Journey file set as a whole, such as a missing
+ * JourneyProfile.
+ */
+export interface JourneyFileSetProblem {
   /** The rule that found it, for example `journey-profile-present`. */
   readonly ruleId: string;
   readonly severity: 'error' | 'warning';

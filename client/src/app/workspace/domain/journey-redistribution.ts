@@ -1,7 +1,7 @@
 /**
  * The Redistribution: what a change in the count of a SegmentProfile's JourneyPoints does to their
- * locations and to SP_Length, so that every JourneyPoint keeps its Journey order at a distinct
- * location inside the Location range. Locations have a resolution of 0.1 m, so the computation
+ * locations and to SP_Length, so that every JourneyPoint keeps its JourneyOrder at a distinct
+ * location inside the LocationRange. Locations have a resolution of 0.1 m, so the computation
  * runs in whole tenths of a metre.
  */
 
@@ -11,7 +11,7 @@ export type JourneyPointChange =
   | { readonly kind: 'remove'; readonly index: number };
 
 export interface Redistribution {
-  /** The locations after the change, in Journey order. An unmoved JourneyPoint keeps its value. */
+  /** The locations after the change, in JourneyOrder. An unmoved JourneyPoint keeps its value. */
   readonly locations: readonly number[];
   /** The SP_Length after the change. */
   readonly length: number;
@@ -22,7 +22,7 @@ const DEFAULT_MEAN_DISTANCE = 500;
 
 /**
  * Runs the Redistribution for one change. `locations` are the SegmentProfile's JourneyPoints in
- * Journey order before the change, `length` its SP_Length and `floor` the largest location of any
+ * JourneyOrder before the change, `length` its SP_Length and `floor` the largest location of any
  * element that stays in the SegmentProfile or its SegmentProfileReference.
  *
  * SP_Length is first raised to the floor. An add moves the fewest JourneyPoints: the new one gets
@@ -80,7 +80,7 @@ function add(locations: readonly number[], length: number, index: number): Redis
       const start = first > 0 ? tenths[first - 1] : undefined;
       const end = last < count ? tenths[last] : undefined;
       const run = moved + 1;
-      // A run of several JourneyPoints may occupy an end of the Location range.
+      // A run of several JourneyPoints may occupy an end of the LocationRange.
       const fromStart = start === undefined && moved > 0;
       const toEnd = end === undefined && moved > 0;
       const positions = spread(start ?? 0, end ?? lengthTenths, run, fromStart, toEnd);
@@ -102,7 +102,7 @@ function add(locations: readonly number[], length: number, index: number): Redis
 
 /**
  * The positions of `run` JourneyPoints spread evenly between the anchors, in tenths. An anchor
- * that is a JourneyPoint stays free; an end of the Location range that the run occupies is taken
+ * that is a JourneyPoint stays free; an end of the LocationRange that the run occupies is taken
  * by its first or last JourneyPoint.
  */
 function spread(

@@ -32,7 +32,7 @@ import {
   type LocationCode,
   type LocationCodeRefusal,
   type MoveRefusal,
-  type SegmentBoundary,
+  type RangeBoundary,
   type TimingPointIdRefusal,
   type TrainCharacteristicsRange,
   type TrainCharacteristicsTab,
@@ -80,16 +80,16 @@ interface RefusedLocationCode {
 /** The result of the dialog button that confirms a delete. */
 const CONFIRM_DELETE = 'delete';
 
-/** The tabs of a Service Point's sidebar, in order. */
+/** The tabs of a ServicePoint's sidebar, in order. */
 const SIDEBAR_TABS = ['basic', 'type', 'times'] as const;
 
 type ServicePointTab = (typeof SIDEBAR_TABS)[number];
 
 /**
- * The Journey view: a Row per JourneyPoint in Journey order, a search that jumps to a Row, and a
+ * The JourneyView: a Row per JourneyPoint in JourneyOrder, a search that jumps to a Row, and a
  * sidebar that edits the selected Row or adds a JourneyPoint. Every change applies to the XML at
- * once. The Segment view is a layer on it that shows where each SegmentProfile begins and ends.
- * The Train Characteristics view is a second layer that shows which TrainCharacteristics applies
+ * once. The SegmentView is a layer on it that shows where each SegmentProfile begins and ends.
+ * The TrainCharacteristics view is a second layer that shows which TrainCharacteristics applies
  * where, and its sidebar edits them.
  */
 @Component({
@@ -134,9 +134,9 @@ type ServicePointTab = (typeof SIDEBAR_TABS)[number];
   templateUrl: './journey-view.html',
 })
 export class JourneyView {
-  /** Asks for the file picker of the File explorer, to upload a TrainCharacteristics. */
+  /** Asks for the file picker of the FileExplorer, to upload a TrainCharacteristics. */
   readonly uploadFiles = output<void>();
-  /** Asks for the File explorer, when no Journey is loaded. */
+  /** Asks for the FileExplorer, when no Journey file set is loaded. */
   readonly openFileExplorer = output<void>();
 
   protected readonly store = inject(WorkspaceStore);
@@ -145,14 +145,14 @@ export class JourneyView {
   private readonly ghostRow = viewChild<ElementRef<HTMLElement>>('ghostRow');
   private readonly deleteDialog = viewChild(SbbDialog);
 
-  protected readonly journeyLoaded = this.store.journeyLoaded;
+  protected readonly journeyFileSetLoaded = this.store.journeyFileSetLoaded;
   protected readonly journeyPoints = this.store.journeyPoints;
 
   protected readonly query = signal('');
   protected readonly selectedKey = signal<string | undefined>(undefined);
   /** The Row the last search jumped to. */
   protected readonly foundKey = signal<string | undefined>(undefined);
-  /** Why the last location code of the selected Service Point was refused. */
+  /** Why the last location code of the selected ServicePoint was refused. */
   private readonly locationCodeRefusal = signal<RefusedLocationCode | undefined>(undefined);
   private readonly timingPointIdRefusal = signal<TimingPointIdRefusal | undefined>(undefined);
   /** Why the last drop into another SegmentProfile was refused. The Row went back to its place. */
@@ -167,13 +167,16 @@ export class JourneyView {
   /** The gap under the pointer while the user drags the ghost row. */
   protected readonly hoverGap = signal<number | undefined>(undefined);
 
-  /** Whether the Segment view is on. It is off again after a reload. */
+  /** Whether the SegmentView is on. It is off again after a reload. */
   protected readonly segmentView = signal(false);
-  /** Whether the Train Characteristics view is on. It is off again after a reload. */
+  /** Whether the TrainCharacteristics view is on. It is off again after a reload. */
   protected readonly trainCharacteristicsView = signal(false);
-  /** The first SegmentProfileReference of the range whose Range line is selected. */
+  /** The first SegmentProfileReference of the range whose RangeLine is selected. */
   private readonly selectedRangeStart = signal<number | undefined>(undefined);
-  /** The tab of the Train Characteristics sidebar. It stays when the user selects another line. */
+  /**
+   * The tab of the sidebar of the TrainCharacteristics view. It stays when the user selects another
+   * line.
+   */
   protected readonly trainCharacteristicsTab = signal<TrainCharacteristicsTab>('train');
   /** Whether the Rows show the differences from planned times. They do again after a reload. */
   protected readonly showTimeDifferences = signal(true);
@@ -202,16 +205,16 @@ export class JourneyView {
     }
     return add.step === 'pickType' ? m.addJourneyPoint : m.newKind(add.kind);
   });
-  /** The tab of a Service Point's sidebar. It stays when the user selects another Service Point. */
+  /** The tab of a ServicePoint's sidebar. It stays when the user selects another ServicePoint. */
   protected readonly sidebarTab = signal<ServicePointTab>('basic');
-  /** The tab the tab group opens with, when the user selects a Service Point after a Signal. */
+  /** The tab the tab group opens with, when the user selects a ServicePoint after a Signal. */
   protected readonly sidebarTabIndex = computed(() => SIDEBAR_TABS.indexOf(this.sidebarTab()));
-  /** The Delete button shows for a Signal, and for a Service Point on the Basic tab only. */
+  /** The Delete button shows for a Signal, and for a ServicePoint on the Basic tab only. */
   protected readonly deletable = computed(() => {
     const point = this.selected();
     return point?.kind === 'signal' || this.sidebarTab() === 'basic' ? point : undefined;
   });
-  /** The date a new time of the selected Service Point starts on. */
+  /** The date a new time of the selected ServicePoint starts on. */
   protected readonly defaultTimeDate = computed(() => {
     const servicePoint = this.selectedServicePoint();
     const timeZone = browserTimeZone();
@@ -220,7 +223,7 @@ export class JourneyView {
       localTimeAt(Date.now(), timeZone).date
     );
   });
-  /** How often the TP_ID of the selected Service Point occurs in the Journey. */
+  /** How often the TP_ID of the selected ServicePoint occurs in the Journey. */
   protected readonly timingPointIdCount = computed(() => {
     const servicePoint = this.selectedServicePoint();
     return servicePoint
@@ -247,9 +250,12 @@ export class JourneyView {
     }
     return entries;
   });
-  /** The Rows and the ghost row, and with the Segment view on the Segment boundaries too. */
+  /** The Rows and the ghost row, and with the SegmentView on the RangeBoundaries too. */
   protected readonly listItems = computed(() =>
-    layOutSegmentView(this.listEntries(), this.segmentView() ? this.store.segmentBoundaries() : []),
+    layOutSegmentView(
+      this.listEntries(),
+      this.segmentView() ? this.store.segmentViewBoundaries() : [],
+    ),
   );
   /** Whether the JourneyProfile has no TrainCharacteristicsRef. The flap is hollow then. */
   protected readonly noTrainCharacteristicsRef = computed(() =>
@@ -273,10 +279,10 @@ export class JourneyView {
       .filter((range) => range.kind === 'referenced' && range.fileName === fileName)
       .reduce((sum, range) => sum + range.end - range.start, 0);
   });
-  protected readonly segmentCount = computed(() => this.store.segmentBoundaries().length);
+  protected readonly segmentCount = computed(() => this.store.segmentViewBoundaries().length);
   /**
-   * The Range lines of the Train Characteristics view, in grid rows of the list. A line spans the
-   * Rows of its range, the ghost row among them, and the placeholders of the Segment view.
+   * The RangeLines of the TrainCharacteristics view, in grid rows of the list. A line spans the
+   * Rows of its range, the ghost row among them, and the placeholders of the SegmentView.
    */
   protected readonly trainCharacteristicsLines = computed(() => {
     if (!this.trainCharacteristicsView()) {
@@ -364,12 +370,12 @@ export class JourneyView {
   protected readonly dragStartDelay = DRAG_START_DELAY;
   protected readonly confirmDelete = CONFIRM_DELETE;
 
-  /** The whole label of a Range line, for the tooltip of a label that does not fit. */
-  protected boundaryTitle({ length, name, segmentProfileId }: SegmentBoundary): string {
+  /** The whole label of a RangeLine, for the tooltip of a label that does not fit. */
+  protected boundaryTitle({ length, name, segmentProfileId }: RangeBoundary): string {
     return [length && `${length} m`, name, segmentProfileId].filter(Boolean).join(' · ');
   }
 
-  /** What a screen reader announces for a Range line of the Train Characteristics view. */
+  /** What a screen reader announces for a RangeLine of the TrainCharacteristics view. */
   protected trainCharacteristicsLineLabel(range: TrainCharacteristicsRange): string {
     return this.m().trainCharacteristics.lineLabel(
       range.kind === 'referenced' ? range.ref.id : undefined,
@@ -377,7 +383,7 @@ export class JourneyView {
   }
 
   /**
-   * Switches the Train Characteristics view on or off. While the JourneyProfile has no
+   * Switches the TrainCharacteristics view on or off. While the JourneyProfile has no
    * TrainCharacteristicsRef, it switches the view on and opens the sidebar of the whole Journey.
    */
   protected toggleTrainCharacteristicsView(): void {
@@ -390,7 +396,7 @@ export class JourneyView {
     }
   }
 
-  /** Opens the sidebar of a Range line. It closes the sidebar of a Row and the add flow. */
+  /** Opens the sidebar of a RangeLine. It closes the sidebar of a Row and the add flow. */
   protected selectRange(range: TrainCharacteristicsRange): void {
     this.cancelAdd();
     this.selectedKey.set(undefined);
@@ -403,7 +409,7 @@ export class JourneyView {
   }
 
   /**
-   * Opens the file picker of the File explorer. From an uncovered range, the TrainCharacteristics
+   * Opens the file picker of the FileExplorer. From an uncovered range, the TrainCharacteristics
    * it brings applies from the first SegmentProfileReference of the range.
    */
   protected uploadTrainCharacteristics(range: TrainCharacteristicsRange): void {

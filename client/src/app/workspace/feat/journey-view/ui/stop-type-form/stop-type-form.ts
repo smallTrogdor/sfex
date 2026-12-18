@@ -22,7 +22,7 @@ const FLAGS = ['mandatoryStop', 'plannedStop'] as const;
 const STATED: readonly Stated[] = ['unset', 'true', 'false'];
 
 /**
- * The Type tab of a Service Point: stop, skip or pass, and the Stop type of a stop. Each field
+ * The Type tab of a ServicePoint: stop, skip or pass, and the StopType of a stop. Each field
  * emits on change.
  */
 @Component({
@@ -152,7 +152,7 @@ export class StopTypeForm {
     canHaveStopType(this.servicePoint().stopSkipPass),
   );
 
-  /** What the user typed into the activity field. Another Service Point starts without it. */
+  /** What the user typed into the activity field. Another ServicePoint starts without it. */
   protected readonly query = linkedSignal({
     source: () => this.servicePoint().key,
     computation: () => '',

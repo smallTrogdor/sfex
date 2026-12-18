@@ -2,7 +2,7 @@ import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core'
 import { importSourceFile } from 'sfex-lint';
 import {
   generateTrainCharacteristicsId,
-  NEW_PROFILE_VERSION,
+  NEW_VERSION,
   sameTrainCharacteristics,
   canHaveStopType,
   completeTimingPointId,
@@ -29,12 +29,12 @@ import {
 } from './journey-add';
 import {
   createJourneyFiles,
-  journeyInventory,
+  journeyFileSetInventory,
   suggestCompanyIds,
   type CreateResult,
 } from './journey-create';
 import { deleteJourneyPoint, previewDelete, type DeletePreview } from './journey-delete';
-import { zipJourney, type JourneyArchive } from './journey-archive';
+import { zipJourneyFileSet, type JourneyFileSetArchive } from './journey-file-set-archive';
 import {
   setAbbreviation,
   setKilometreReferences,
@@ -54,7 +54,7 @@ import { addStopType, removeStopType, setStopType } from './journey-stop-type';
 import { setTime } from './journey-times';
 import { moveJourneyPoint } from './journey-move';
 import {
-  addToJourney,
+  addToJourneyFileSet,
   journeyFileRows,
   missingSegmentProfiles,
   type ImportLog,
@@ -63,7 +63,7 @@ import {
 import {
   indexJourney,
   projectJourney,
-  readSegmentBoundaries,
+  readSegmentViewBoundaries,
   servicePointKey,
   type IndexedJourneyPoint,
 } from './journey-projection';
@@ -74,7 +74,7 @@ import {
   readTrainCharacteristicsRanges,
   setTrainCharacteristicsValue,
 } from './journey-train-characteristics';
-import { lintTexts, type JourneyLint, type LintResult, type ReviewFile } from './review';
+import { lintTexts, type JourneyFileSetLint, type LintResult, type ReviewFile } from './review';
 import { writeSferaFile, type JourneyFile } from './sfera-file';
 
 /**
@@ -88,27 +88,30 @@ export type TimingPointIdResult =
   | { readonly ok: true; readonly key: string }
   | { readonly ok: false; readonly refusal: TimingPointIdRefusal };
 
-/** The lint result of an empty Journey. Lint does not run on it. */
-const NO_PROBLEMS: LintResult = { byFile: new Map(), journeyWide: [] };
+/** The lint result of an empty Journey file set. Lint does not run on it. */
+const NO_PROBLEMS: LintResult = { byFile: new Map(), journeyFileSetWide: [] };
 
-/** The one owner of the Journey files of the Journey. */
+/** The one owner of the JourneyFiles of the Journey file set. */
 @Injectable()
 export class WorkspaceStore {
-  /** The Journey files in the Journey's order. Each file name is unique. */
+  /** The JourneyFiles in the order of the Journey file set. Each file name is unique. */
   private readonly documents = signal<readonly JourneyFile[]>([]);
-  /** What import recorded about each uploaded Journey file of the Journey. Edits do not change it. */
+  /**
+   * What import recorded about each uploaded JourneyFile of the Journey file set. Edits do not
+   * change it.
+   */
   private readonly importLog = signal<ImportLog>(new Map());
-  /** The Source files of the staged upload as lint read them. Undefined while no upload is staged. */
+  /** The SourceFiles of the staged upload as lint read them. Undefined while no upload is staged. */
   private readonly stagedUpload = signal<readonly ReadSourceFile[] | undefined>(undefined);
   /**
-   * What the staged upload makes of the Journey as it is now. The Upload preview shows it, and
-   * confirming commits it, so the two cannot disagree.
+   * What the staged upload makes of the Journey file set as it is now. The UploadPreview shows it,
+   * and confirming commits it, so the two cannot disagree.
    */
   private readonly stagedResult = computed(() => {
     const staged = this.stagedUpload();
     return (
       staged &&
-      addToJourney(
+      addToJourneyFileSet(
         { documents: this.documents(), baselines: this.baselines() },
         this.importLog(),
         this.currentTexts(),
@@ -117,12 +120,12 @@ export class WorkspaceStore {
     );
   });
   /**
-   * The Baseline of each Journey file by file name: its text right after it entered the Journey.
-   * Review compares against this and not against the uploaded text, so the start tags that the
+   * The Baseline of each JourneyFile by file name: its text right after it entered the Journey file
+   * set. Review compares against this and not against the uploaded text, so the start tags that the
    * DOM joins into one line do not show up as the user's edits.
    */
   private readonly baselines = signal<ReadonlyMap<string, string>>(new Map());
-  /** The text of each Journey file as exported, by file name. Lint and Review read it. */
+  /** The text of each JourneyFile as exported, by file name. Lint and Review read it. */
   private readonly currentTexts = computed(
     () =>
       new Map(this.documents().map((document) => [document.fileName, writeSferaFile(document)])),
@@ -146,43 +149,46 @@ export class WorkspaceStore {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.lintTimer));
   }
 
-  /** The JourneyPoints of the Journey, in journey order. */
+  /** The JourneyPoints of the Journey, in JourneyOrder. */
   readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
-  /** The Segment boundary of every SegmentProfileReference, in JourneyProfile order. */
-  readonly segmentBoundaries = computed(() =>
-    readSegmentBoundaries(sortJourneyFiles(this.documents())),
+  /** The RangeBoundary of every SegmentProfileReference, in JourneyProfile order. */
+  readonly segmentViewBoundaries = computed(() =>
+    readSegmentViewBoundaries(sortJourneyFiles(this.documents())),
   );
   /**
-   * The rows of the File explorer: every Journey file of the Journey in the Journey's order, with
-   * its Source file and what lint reports on it now.
+   * The rows of the FileExplorer: every JourneyFile of the Journey file set in its order, with
+   * its SourceFile and what lint reports on it now.
    */
   readonly journeyFiles = computed(() =>
     journeyFileRows(this.documents(), this.importLog(), this.lint().problems),
   );
-  /** The SegmentProfileReferences of the JourneyProfile that no Journey file matches. */
+  /** The SegmentProfileReferences of the JourneyProfile that no JourneyFile matches. */
   readonly missingSegmentProfiles = computed(() => missingSegmentProfiles(this.documents()));
   /**
-   * The Upload preview: what each file of the staged upload would do to the Journey, the rows
-   * that need attention first. Undefined while no upload is staged.
+   * The UploadPreview: what each file of the staged upload would do to the Journey file set, the
+   * rows that need attention first. Undefined while no upload is staged.
    */
   readonly uploadPreview = computed(() => {
     const result = this.stagedResult();
     return result && sortUploadPreview(result.preview);
   });
-  /** Whether the Journey has a JourneyProfile and a TrainCharacteristics, and its SegmentProfiles. */
-  readonly journeyInventory = computed(() => journeyInventory(this.documents()));
-  /** The `IM_ID` and the `TC_RU_ID` that the Add Journey files form starts with. */
+  /**
+   * Whether the Journey file set has a JourneyProfile and a TrainCharacteristics, and its
+   * SegmentProfiles.
+   */
+  readonly journeyFileSetInventory = computed(() => journeyFileSetInventory(this.documents()));
+  /** The `IM_ID` and the `TC_RU_ID` that the Add JourneyFiles form starts with. */
   readonly suggestedCompanyIds = computed(() => suggestCompanyIds(this.documents()));
-  readonly journeyLoaded = computed(() => this.documents().length > 0);
-  /** The TrainCharacteristics of the Journey, by file name. */
+  readonly journeyFileSetLoaded = computed(() => this.documents().length > 0);
+  /** The TrainCharacteristics of the Journey file set, by file name. */
   readonly trainCharacteristics = computed(() => readTrainCharacteristics(this.documents()));
-  /** The ranges of the Train Characteristics view, in JourneyProfile order. */
+  /** The ranges of the TrainCharacteristics view, in JourneyProfile order. */
   readonly trainCharacteristicsRanges = computed(() =>
     readTrainCharacteristicsRanges(this.documents()),
   );
   /**
-   * Every Journey file in the Journey's order, auxiliary files included, with whether it differs
-   * from its Baseline.
+   * Every JourneyFile in the order of the Journey file set, AuxiliaryJourneyFiles included, with
+   * whether it differs from its Baseline.
    */
   readonly reviewFiles = computed<readonly ReviewFile[]>(() => {
     const texts = this.currentTexts();
@@ -194,16 +200,19 @@ export class WorkspaceStore {
       changed: texts.get(fileName) !== baselines.get(fileName),
     }));
   });
-  /** What lint reports on the Journey as it is now. */
-  readonly lint = computed<JourneyLint>(() => {
+  /** What lint reports on the Journey file set as it is now. */
+  readonly lint = computed<JourneyFileSetLint>(() => {
     const { revision, result } = this.lintRun();
-    const found = { problems: result?.byFile, journeyProblems: result?.journeyWide ?? [] };
+    const found = {
+      problems: result?.byFile,
+      journeyFileSetProblems: result?.journeyFileSetWide ?? [],
+    };
     if (revision !== this.revision()) {
       return { status: 'checking', ...found };
     }
-    return result ? { status: 'done', ...found } : { status: 'failed', journeyProblems: [] };
+    return result ? { status: 'done', ...found } : { status: 'failed', journeyFileSetProblems: [] };
   });
-  /** The primary location code that the form of a new Service Point starts with. */
+  /** The primary location code that the form of a new ServicePoint starts with. */
   readonly suggestedPrimaryLocationCode = computed(() =>
     suggestPrimaryLocationCode(sortJourneyFiles(this.documents())),
   );
@@ -234,8 +243,8 @@ export class WorkspaceStore {
   }
 
   /**
-   * Stages the given Source files as one upload. Lint decides what each Source file yields.
-   * Staging changes nothing in the Journey. It replaces an upload that is already staged.
+   * Stages the given SourceFiles as one upload. Lint decides what each SourceFile yields.
+   * Staging changes nothing in the Journey file set. It replaces an upload that is already staged.
    */
   async stageUpload(files: readonly File[]): Promise<void> {
     const upload = ++this.uploadCount;
@@ -246,14 +255,17 @@ export class WorkspaceStore {
   }
 
   /**
-   * Takes one Source file out of the staged upload, by its position in the upload. Every Journey
-   * file that the Source file yields leaves the Upload preview with it.
+   * Takes one SourceFile out of the staged upload, by its position in the upload. Every
+   * JourneyFile that the SourceFile yields leaves the UploadPreview with it.
    */
   removeFromUpload(sourceIndex: number): void {
     this.stagedUpload.update((staged) => staged?.filter((_, index) => index !== sourceIndex));
   }
 
-  /** Drops the staged upload, and an upload that is still being read. The Journey stays as it is. */
+  /**
+   * Drops the staged upload, and an upload that is still being read. The Journey file set stays as
+   * it is.
+   */
   discardUpload(): void {
     this.trainCharacteristicsUploadStart = undefined;
     this.uploadCount += 1;
@@ -261,9 +273,9 @@ export class WorkspaceStore {
   }
 
   /**
-   * Adds the staged upload to the Journey as the Upload preview announced, then lints the Journey
+   * Adds the staged upload to the Journey file set as the UploadPreview announced, then lints it
    * at once. The files that import keeps out leave no record. Does nothing when no file would
-   * enter the Journey.
+   * enter the Journey file set.
    */
   async confirmUpload(): Promise<void> {
     const result = this.stagedResult();
@@ -274,9 +286,9 @@ export class WorkspaceStore {
       return;
     }
     const before = this.trainCharacteristics();
-    this.baselines.set(result.journey.baselines);
+    this.baselines.set(result.journeyFileSet.baselines);
     this.importLog.set(result.log);
-    this.setDocuments(result.journey.documents);
+    this.setDocuments(result.journeyFileSet.documents);
     if (uploadStart !== undefined) {
       this.referUploadedTrainCharacteristics(before, uploadStart);
     }
@@ -285,9 +297,9 @@ export class WorkspaceStore {
   }
 
   /**
-   * Creates the Journey files of the Add Journey files form, each with an empty Baseline, then
-   * lints the Journey. A JourneyProfile of the Journey gets a SegmentProfileReference for each new
-   * SegmentProfile in the same change. A refused request changes nothing.
+   * Creates the JourneyFiles of the Add JourneyFiles form, each with an empty Baseline, then lints
+   * the Journey file set. A JourneyProfile of the Journey file set gets a SegmentProfileReference
+   * for each new SegmentProfile in the same change. A refused request changes nothing.
    */
   createJourneyFiles(request: NewJourneyFiles): CreateResult {
     const result = createJourneyFiles(
@@ -297,8 +309,8 @@ export class WorkspaceStore {
     if (!result.ok) {
       return result;
     }
-    this.baselines.set(result.journey.baselines);
-    this.setDocuments(result.journey.documents);
+    this.baselines.set(result.journeyFileSet.baselines);
+    this.setDocuments(result.journeyFileSet.documents);
     clearTimeout(this.lintTimer);
     void this.lintNow();
     return { ok: true };
@@ -306,7 +318,7 @@ export class WorkspaceStore {
 
   /**
    * Remembers the uncovered range that the user uploads a TrainCharacteristics for. When the next
-   * confirmed upload brings a TrainCharacteristics that was not in the Journey, a
+   * confirmed upload brings a TrainCharacteristics that was not in the Journey file set, a
    * TrainCharacteristicsRef on the first SegmentProfileReference of the range refers to it. A
    * discarded upload forgets the range. Other ranges need no ref, so they are not remembered.
    */
@@ -318,7 +330,7 @@ export class WorkspaceStore {
    * Creates the TrainCharacteristics of the range, with an empty Baseline and an empty
    * `TC_Features`. A missing one gets the identity the ref asks for. For an uncovered range it
    * gets a new `TC_ID`, and a TrainCharacteristicsRef on the first SegmentProfileReference of the
-   * range refers to it. Its `TC_RU_ID` is the ref's, or the one the Add Journey files form
+   * range refers to it. Its `TC_RU_ID` is the ref's, or the one the Add JourneyFiles form
    * suggests.
    */
   createTrainCharacteristics(range: TrainCharacteristicsRange): void {
@@ -341,8 +353,8 @@ export class WorkspaceStore {
       }
       const identity = {
         id: generateTrainCharacteristicsId(secureRandom),
-        versionMajor: NEW_PROFILE_VERSION,
-        versionMinor: NEW_PROFILE_VERSION,
+        versionMajor: NEW_VERSION,
+        versionMinor: NEW_VERSION,
         ruId: suggestedRuId,
       };
       addTrainCharacteristicsFile(copies, baselines, identity);
@@ -371,7 +383,7 @@ export class WorkspaceStore {
     }
   }
 
-  /** Removes every Journey file, Baseline and edit, and the staged upload. */
+  /** Removes every JourneyFile, Baseline and edit, and the staged upload. */
   clear(): void {
     this.discardUpload();
     clearTimeout(this.lintTimer);
@@ -381,7 +393,7 @@ export class WorkspaceStore {
     this.lintRun.set({ revision: this.revision(), result: NO_PROBLEMS });
   }
 
-  /** The text of the Journey file as exported now. Nothing if no Journey file has the name. */
+  /** The text of the JourneyFile as exported now. Nothing if no JourneyFile has the name. */
   journeyFileText(fileName: string): string | undefined {
     return this.currentTexts().get(fileName);
   }
@@ -394,26 +406,26 @@ export class WorkspaceStore {
   }
 
   /**
-   * Lints every Journey file as it would be exported. Every file has an entry in the problems by
+   * Lints every JourneyFile as it would be exported. Every file has an entry in the problems by
    * file name. It rejects when lint itself fails, which is not a problem of a file.
    */
-  lintJourney(): Promise<LintResult> {
+  lintJourneyFileSet(): Promise<LintResult> {
     return lintTexts([...this.currentTexts()].map(([key, text]) => ({ key, text })));
   }
 
-  /** Sets the name of the Service Point's TAF_TAP_Location. A blank name removes it. */
+  /** Sets the name of the ServicePoint's TAF_TAP_Location. A blank name removes it. */
   setServicePointName(key: string, name: string): void {
     this.editServicePoint(key, (entry) => setName(entry, name));
   }
 
-  /** Sets the abbreviation of the Service Point's TAF_TAP_Location. A blank one removes it. */
+  /** Sets the abbreviation of the ServicePoint's TAF_TAP_Location. A blank one removes it. */
   setServicePointAbbreviation(key: string, abbreviation: string): void {
     this.editServicePoint(key, (entry) => setAbbreviation(entry, abbreviation));
   }
 
   /**
-   * Sets stop, skip or pass on the JourneyProfile constraint of this Service Point. Only a stop has
-   * a Stop type, so a skip or a pass loses every `StopType` in the same edit. The times stay.
+   * Sets stop, skip or pass on the JourneyProfile constraint of this ServicePoint. Only a stop has
+   * a StopType, so a skip or a pass loses every `StopType` in the same edit. The times stay.
    */
   setStopSkipPass(key: string, value: StopSkipPass): void {
     this.editServicePoint(key, (entry) => {
@@ -424,18 +436,18 @@ export class WorkspaceStore {
     });
   }
 
-  /** Gives a stop without a Stop type a commercial stop. Does nothing on a skip or a pass. */
+  /** Gives a stop without a StopType a commercial stop. Does nothing on a skip or a pass. */
   addStopType(key: string): void {
     this.editServicePoint(key, (entry) => addStopType(entry.nodes.constraint));
   }
 
-  /** Changes the Stop type of a stop. Does nothing on a Service Point without one. */
+  /** Changes the StopType of a stop. Does nothing on a ServicePoint without one. */
   setStopType(key: string, stopType: StopType): void {
     this.editServicePoint(key, (entry) => setStopType(entry.nodes.constraint, stopType));
   }
 
   /**
-   * Removes the Stop type, which is the first `StopType`. `StoppingPointInformation` goes with it
+   * Removes the StopType, which is the first `StopType`. `StoppingPointInformation` goes with it
    * once it holds nothing else.
    */
   removeStopType(key: string): void {
@@ -443,7 +455,7 @@ export class WorkspaceStore {
   }
 
   /**
-   * Sets one of the four times of the Service Point to the instant, in milliseconds since 1970 UTC,
+   * Sets one of the four times of the ServicePoint to the instant, in milliseconds since 1970 UTC,
    * or clears it when undefined. No other time changes.
    */
   setTime(key: string, field: TimeField, instant: number | undefined): void {
@@ -451,7 +463,7 @@ export class WorkspaceStore {
   }
 
   /**
-   * Changes the location code of the Service Point's TimingPoint and TAF_TAP_Location, and nothing
+   * Changes the location code of the ServicePoint's TimingPoint and TAF_TAP_Location, and nothing
    * in another SegmentProfile. Returns why it refused, and then changes nothing.
    */
   setLocationCode(key: string, code: LocationCode): LocationCodeRefusal | undefined {
@@ -459,9 +471,9 @@ export class WorkspaceStore {
   }
 
   /**
-   * Changes the TP_ID of the Service Point's TimingPoint and of the constraint of its Row. The
+   * Changes the TP_ID of the ServicePoint's TimingPoint and of the constraint of its Row. The
    * Row gets a new key, which the result carries. A refused edit changes nothing. Undefined when
-   * no Service Point has the key.
+   * no ServicePoint has the key.
    */
   setTimingPointId(key: string, timingPointId: string): TimingPointIdResult | undefined {
     const next = completeTimingPointId(timingPointId);
@@ -482,7 +494,7 @@ export class WorkspaceStore {
   }
 
   /**
-   * Replaces the Kilometre references of a JourneyPoint, which are the reference points at its
+   * Replaces the KilometreReferences of a JourneyPoint, which are the reference points at its
    * location. A new value gets a reference point, a value that is gone loses it. Changes no
    * location.
    */
@@ -496,7 +508,7 @@ export class WorkspaceStore {
   }
 
   /**
-   * Moves a JourneyPoint to a new position in the Journey view, counted as in the list after the
+   * Moves a JourneyPoint to a new position in the JourneyView, counted as in the list after the
    * move. It lands where it was dropped: inside its SegmentProfile it takes that location slot,
    * in another SegmentProfile the Redistribution makes room. Returns why a move to another
    * SegmentProfile was refused, and then changes nothing.
@@ -505,7 +517,7 @@ export class WorkspaceStore {
     return this.edit(key, (entry, _files, entries) => moveJourneyPoint(entry, entries, toIndex));
   }
 
-  /** Sets the Signal name. A blank one removes it. */
+  /** Sets the SignalName. A blank one removes it. */
   setSignalName(key: string, signalName: string): void {
     this.editSignal(key, (entry) => setSignalName(entry, signalName));
   }
@@ -525,7 +537,7 @@ export class WorkspaceStore {
   }
 
   /**
-   * Deletes a Service Point or Signal from every file it is in. A TAF_TAP_Location that another
+   * Deletes a ServicePoint or Signal from every file it is in. A TAF_TAP_Location that another
    * TimingPoint of the same SegmentProfile still refers to stays. An unknown key changes nothing.
    */
   deleteJourneyPoint(key: string): void {
@@ -555,8 +567,9 @@ export class WorkspaceStore {
   }
 
   /**
-   * Runs a change on copies of the documents. When `accepted` takes its result, the last Service
-   * Point keeps `End_of_Journey` and the copies are stored. Earlier sets of documents never change.
+   * Runs a change on copies of the documents. When `accepted` takes its result, the last
+   * ServicePoint keeps `End_of_Journey` and the copies are stored. Earlier sets of documents never
+   * change.
    */
   private applyChange<R>(
     change: (files: JourneyFiles, entries: readonly IndexedJourneyPoint[]) => R,
@@ -606,12 +619,12 @@ export class WorkspaceStore {
   }
 
   /**
-   * Lints the Journey as it is now and keeps the result, unless the Journey changed meanwhile.
+   * Lints the Journey file set as it is now and keeps the result, unless it changed meanwhile.
    * A run in which lint itself failed keeps no result.
    */
   private async lintNow(): Promise<void> {
     const revision = this.revision();
-    const result = await this.lintJourney().catch(() => undefined);
+    const result = await this.lintJourneyFileSet().catch(() => undefined);
     if (revision === this.revision()) {
       this.lintRun.set({ revision, result });
     }
@@ -635,14 +648,14 @@ export class WorkspaceStore {
     this.edit(key, (entry) => ('signal' in entry ? change(entry) : undefined));
   }
 
-  /** Zips every Journey file under its name, auxiliary files unchanged. Has no side effect. */
-  exportArchive(): JourneyArchive {
+  /** Zips every JourneyFile under its name, AuxiliaryJourneyFiles unchanged. Has no side effect. */
+  exportArchive(): JourneyFileSetArchive {
     const documents = this.documents();
     const journeyProfile = sortJourneyFiles(documents).journeyProfile;
     const fileName = journeyProfile
       ? `${journeyProfile.fileName.replace(/\.[^.]*$/, '')}.zip`
       : 'journey.zip';
-    return zipJourney(
+    return zipJourneyFileSet(
       fileName,
       documents.map((document) => ({
         fileName: document.fileName,
@@ -652,7 +665,7 @@ export class WorkspaceStore {
   }
 }
 
-/** Asks lint what the Source file yields. */
+/** Asks lint what the SourceFile yields. */
 async function readSourceFile(file: File): Promise<ReadSourceFile> {
   const content = new Uint8Array(await file.arrayBuffer());
   return {

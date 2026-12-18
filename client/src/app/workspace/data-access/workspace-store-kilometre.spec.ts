@@ -127,7 +127,7 @@ const JOURNEY_KEYS = [
   'tp:SP_BARE/Z',
 ];
 
-describe('WorkspaceStore Kilometre references', () => {
+describe('WorkspaceStore KilometreReferences', () => {
   let store: WorkspaceStore;
 
   beforeEach(async () => {
@@ -248,7 +248,7 @@ describe('WorkspaceStore Kilometre references', () => {
     });
   });
 
-  describe('typing a Kilometre reference', () => {
+  describe('typing a KilometreReference', () => {
     it('adds a reference point at the location without a virtualMarker, and changes no location', async () => {
       store.setKilometreReferences('tp:SP_KM/B', [11, 12.5]);
 
@@ -355,7 +355,7 @@ describe('WorkspaceStore Kilometre references', () => {
   describe('adding a JourneyPoint', () => {
     const draft = { kind: 'signal', signalName: 'New', functions: [] } as const;
 
-    it('writes the typed Kilometre reference exactly', async () => {
+    it('writes the typed KilometreReference exactly', async () => {
       const result = store.addJourneyPoint({ ...draft, kilometreReference: 77.25 }, 5);
 
       expect(result.ok && point(result.key).kilometreReferences).toEqual([77.25]);

@@ -13,7 +13,7 @@ export const de: Messages = {
   common: {
     cancel: 'Abbrechen',
     createIt: 'Erstellen',
-    noJourneyLoaded:
+    noJourneyFileSetLoaded:
       'Keine Fahrordnung geladen. Lade ihre Dateien im Datei-Explorer hoch oder erstelle sie dort.',
     version: (version) => `Version ${version}`,
     errors: (count) => counted(count, 'Fehler', 'Fehler'),
@@ -84,7 +84,7 @@ export const de: Messages = {
 
   fileExplorer: {
     filesToUpload: 'Dateien zum Hochladen',
-    editExistingJourney: 'Bestehende Fahrordnung bearbeiten',
+    editExistingJourneyFileSet: 'Bestehende Fahrordnung bearbeiten',
     importInfoLabel: 'Welche Dateien du importieren kannst',
     importInfo: {
       lead: 'Du kannst zwei Arten von SFERA-XML-Dateien importieren:',
@@ -98,14 +98,14 @@ export const de: Messages = {
         'bewirkt, bevor sie in die Fahrordnung kommt.',
     },
     chooseFiles: 'Dateien auswählen',
-    newJourney: 'Neue Fahrordnung',
-    newJourneyText:
+    newJourneyFileSet: 'Neue Fahrordnung',
+    newJourneyFileSetText:
       'Beginne ohne Dateien. Erstelle ein JourneyProfile, ein TrainCharacteristics und die ' +
       'SegmentProfiles, die du brauchst.',
     or: 'oder',
-    createNewJourney: 'Neue Fahrordnung erstellen',
-    newJourneyInfoLabel: 'Mehr zur neuen Fahrordnung',
-    createJourney: 'Fahrordnung erstellen',
+    createNewJourneyFileSet: 'Neue Fahrordnung erstellen',
+    newJourneyFileSetInfoLabel: 'Mehr zur neuen Fahrordnung',
+    createJourneyFileSet: 'Fahrordnung erstellen',
     warnings: 'Warnungen zur Fahrordnung',
     uploadFiles: 'Dateien hochladen',
     addJourneyFiles: 'Fahrordnungsdateien hinzufügen',
@@ -118,7 +118,7 @@ export const de: Messages = {
     searchPlaceholder: 'Name einer Fahrordnungsdatei oder ihrer Quelldatei',
     uploadMore: 'Weitere Dateien hochladen',
     createMore: 'Weitere Dateien erstellen',
-    clearJourney: 'Fahrordnung leeren',
+    clearJourneyFileSet: 'Fahrordnung leeren',
 
     missingSegmentProfiles: 'Fehlende SegmentProfiles',
     createMissing: (spId) => `Das fehlende SegmentProfile ${spId} erstellen`,
@@ -184,7 +184,7 @@ export const de: Messages = {
   },
 
   addJourneyFiles: {
-    profiles: 'JourneyProfile und TrainCharacteristics',
+    journeyProfileAndTrainCharacteristics: 'JourneyProfile und TrainCharacteristics',
     hasJourneyProfile: 'Die Fahrordnung hat ein JourneyProfile, und sie enthält nur eines.',
     referencesExisting: (count) =>
       `Es referenziert die ${count} SegmentProfiles der Fahrordnung in der Reihenfolge des Uploads, danach die neuen.`,
@@ -242,8 +242,8 @@ export const de: Messages = {
   },
 
   journeyView: {
-    noJourneyTitle: 'Keine Fahrordnung geladen',
-    noJourneyText:
+    noJourneyFileSetTitle: 'Keine Fahrordnung geladen',
+    noJourneyFileSetText:
       'Lade die Dateien einer Fahrordnung im Datei-Explorer hoch oder erstelle dort eine neue. Danach erscheint die Fahrordnung hier.',
     openFileExplorer: 'Datei-Explorer öffnen',
     search: 'Betriebspunkte und Signale suchen',
@@ -256,7 +256,7 @@ export const de: Messages = {
     segments: 'Segmente',
     empty: 'Die Fahrordnung hat keine Betriebspunkte oder Signale zum Anzeigen.',
     list: 'Fahrordnungsansicht',
-    segmentBoundary: (segmentProfileId) => `Segmentgrenze ${segmentProfileId}`,
+    rangeBoundary: (segmentProfileId) => `Segmentgrenze ${segmentProfileId}`,
     noJourneyPoints: 'keine JourneyPoints',
     notUploaded: 'nicht hochgeladen',
     ghost:
@@ -369,7 +369,7 @@ export const de: Messages = {
   trainCharacteristics: {
     title: 'Zugeigenschaften',
     flap: 'Zugeigenschaften',
-    /** What a screen reader announces for a Range line, without a TC_ID on a dashed one. */
+    /** What a screen reader announces for a RangeLine, without a TC_ID on a dashed one. */
     lineLabel: (id?: string) => `Zugeigenschaften ${id ?? 'keine'}`,
     version: 'Version',
     referencedIn: (count: number) =>

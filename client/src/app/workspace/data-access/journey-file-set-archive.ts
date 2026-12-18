@@ -1,8 +1,8 @@
 // The browser entry, because the unit-test build would otherwise pick the Node entry.
 import { strToU8, zipSync } from 'fflate/browser';
 
-/** A zip file of the Journey, ready to save. */
-export interface JourneyArchive {
+/** A zip file of the Journey file set, ready to save. */
+export interface JourneyFileSetArchive {
   readonly fileName: string;
   readonly blob: Blob;
 }
@@ -12,7 +12,10 @@ export interface ArchiveEntry {
   readonly text: string;
 }
 
-export function zipJourney(fileName: string, entries: readonly ArchiveEntry[]): JourneyArchive {
+export function zipJourneyFileSet(
+  fileName: string,
+  entries: readonly ArchiveEntry[],
+): JourneyFileSetArchive {
   const zipped = zipSync(
     Object.fromEntries(entries.map((entry) => [entry.fileName, strToU8(entry.text)])),
   );
@@ -20,7 +23,7 @@ export function zipJourney(fileName: string, entries: readonly ArchiveEntry[]): 
 }
 
 /** Saves the archive as a browser download. */
-export function saveArchive({ fileName, blob }: JourneyArchive): void {
+export function saveArchive({ fileName, blob }: JourneyFileSetArchive): void {
   const url = URL.createObjectURL(blob);
   const link = Object.assign(document.createElement('a'), { href: url, download: fileName });
   link.click();

@@ -16,7 +16,8 @@ export const en = {
   common: {
     cancel: 'Cancel',
     createIt: 'Create it',
-    noJourneyLoaded: 'No Journey is loaded. Upload or create its files in the File explorer.',
+    noJourneyFileSetLoaded:
+      'No Journey is loaded. Upload or create its files in the File explorer.',
     version: (version: string) => `Version ${version}`,
     errors: (count: number) => counted(count, 'error', 'errors'),
     warnings: (count: number) => counted(count, 'warning', 'warnings'),
@@ -27,7 +28,7 @@ export const en = {
     stopSkipPass: { Stopping_Point: 'Stop', Skipped_Stopping_Point: 'Skip', Passing_Point: 'Pass' },
     /** By `SignalFunction` value of the XSD. A value without an entry shows as it is in the file. */
     signalFunctions: {} as Readonly<Partial<Record<string, string>>>,
-    /** The four times of a Service Point, by the field of the domain. */
+    /** The four times of a ServicePoint, by the field of the domain. */
     times: {
       arrival: 'Arrival time',
       plannedArrival: 'Planned arrival time',
@@ -78,7 +79,7 @@ export const en = {
 
   fileExplorer: {
     filesToUpload: 'Files to upload',
-    editExistingJourney: 'Edit an existing Journey',
+    editExistingJourneyFileSet: 'Edit an existing Journey',
     importInfoLabel: 'Which files you can import',
     importInfo: {
       lead: 'You can import two kinds of SFERA XML files:',
@@ -92,14 +93,14 @@ export const en = {
         'it enters the Journey.',
     },
     chooseFiles: 'Choose files',
-    newJourney: 'New Journey',
-    newJourneyText:
+    newJourneyFileSet: 'New Journey',
+    newJourneyFileSetText:
       'Start without files. Create a JourneyProfile, a TrainCharacteristics and the ' +
       'SegmentProfiles you need.',
     or: 'or',
-    createNewJourney: 'Create a new Journey',
-    newJourneyInfoLabel: 'About a new Journey',
-    createJourney: 'Create a Journey',
+    createNewJourneyFileSet: 'Create a new Journey',
+    newJourneyFileSetInfoLabel: 'About a new Journey',
+    createJourneyFileSet: 'Create a Journey',
     warnings: 'Warnings about the Journey',
     uploadFiles: 'Upload files',
     addJourneyFiles: 'Add Journey files',
@@ -111,7 +112,7 @@ export const en = {
     searchPlaceholder: 'Name of a Journey file or of its Source file',
     uploadMore: 'Upload more files',
     createMore: 'Create more files',
-    clearJourney: 'Clear Journey',
+    clearJourneyFileSet: 'Clear Journey',
 
     missingSegmentProfiles: 'Missing SegmentProfiles',
     createMissing: (spId: string) => `Create the missing SegmentProfile ${spId}`,
@@ -173,7 +174,7 @@ export const en = {
   },
 
   addJourneyFiles: {
-    profiles: 'JourneyProfile and TrainCharacteristics',
+    journeyProfileAndTrainCharacteristics: 'JourneyProfile and TrainCharacteristics',
     hasJourneyProfile: 'The Journey has a JourneyProfile, and it holds one.',
     referencesExisting: (count: number) =>
       `It references the ${count} SegmentProfiles of the Journey in upload order, then the new ones.`,
@@ -229,8 +230,8 @@ export const en = {
   },
 
   journeyView: {
-    noJourneyTitle: 'No Journey loaded',
-    noJourneyText:
+    noJourneyFileSetTitle: 'No Journey loaded',
+    noJourneyFileSetText:
       'Upload the files of a Journey or create a new one in the File explorer. The Journey shows here once it is loaded.',
     openFileExplorer: 'Open the File explorer',
     search: 'Search Service Points and Signals',
@@ -243,7 +244,7 @@ export const en = {
     segments: 'Segments',
     empty: 'The Journey has no Service Points or Signals to show.',
     list: 'Journey view',
-    segmentBoundary: (segmentProfileId: string) => `Segment boundary ${segmentProfileId}`,
+    rangeBoundary: (segmentProfileId: string) => `Segment boundary ${segmentProfileId}`,
     noJourneyPoints: 'no JourneyPoints',
     notUploaded: 'not uploaded',
     ghost: 'New JourneyPoint. Up and down move it, Enter inserts it, Escape aborts.',
@@ -352,7 +353,7 @@ export const en = {
   trainCharacteristics: {
     title: 'Train Characteristics',
     flap: 'Train Characteristics',
-    /** What a screen reader announces for a Range line, without a TC_ID on a dashed one. */
+    /** What a screen reader announces for a RangeLine, without a TC_ID on a dashed one. */
     lineLabel: (id?: string) => `Train Characteristics ${id ?? 'none'}`,
     version: 'Version',
     referencedIn: (count: number) =>

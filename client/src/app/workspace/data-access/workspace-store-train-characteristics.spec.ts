@@ -31,7 +31,7 @@ function journeyProfile(refs: readonly [string, string]): File {
   return new File([text], 'SFERA_JP_TIMES.xml');
 }
 
-describe('WorkspaceStore Train Characteristics view', () => {
+describe('WorkspaceStore TrainCharacteristics view', () => {
   let store: WorkspaceStore;
 
   beforeEach(() => {
@@ -221,7 +221,7 @@ describe('WorkspaceStore Train Characteristics view', () => {
     });
   });
 
-  describe('creating a missing TrainCharacteristics', () => {
+  describe('creating the TrainCharacteristics of an UnresolvedReference', () => {
     it('creates it with the identity of the ref, which resolves the range', async () => {
       await load([journeyProfile([REF_TEST, '']), SP_LONG, SP_SHORT]);
       const before = text('SFERA_JP_TIMES.xml');
@@ -288,7 +288,7 @@ describe('WorkspaceStore Train Characteristics view', () => {
       );
     });
 
-    it('creates one even though the Journey already has a TrainCharacteristics', async () => {
+    it('creates one even though the Journey file set already has a TrainCharacteristics', async () => {
       await load([journeyProfile(['', '']), SP_LONG, SP_SHORT, TC_TEST]);
 
       store.createTrainCharacteristics(range(0));

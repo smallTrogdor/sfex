@@ -15,7 +15,8 @@ export const it: Messages = {
   common: {
     cancel: 'Annulla',
     createIt: 'Crea',
-    noJourneyLoaded: 'Nessun orario di marcia caricato. Carica o crea i suoi file in Esplora file.',
+    noJourneyFileSetLoaded:
+      'Nessun orario di marcia caricato. Carica o crea i suoi file in Esplora file.',
     version: (version) => `Versione ${version}`,
     errors: (count) => counted(count, 'errore', 'errori'),
     warnings: (count) => counted(count, 'avviso', 'avvisi'),
@@ -85,7 +86,7 @@ export const it: Messages = {
 
   fileExplorer: {
     filesToUpload: 'File da caricare',
-    editExistingJourney: 'Modifica un orario di marcia esistente',
+    editExistingJourneyFileSet: 'Modifica un orario di marcia esistente',
     importInfoLabel: 'Quali file puoi importare',
     importInfo: {
       lead: 'Puoi importare due tipi di file XML SFERA:',
@@ -99,14 +100,14 @@ export const it: Messages = {
         'ogni file prima che entri nell’orario di marcia.',
     },
     chooseFiles: 'Scegli file',
-    newJourney: 'Nuovo orario di marcia',
-    newJourneyText:
+    newJourneyFileSet: 'Nuovo orario di marcia',
+    newJourneyFileSetText:
       'Parti senza file. Crea un JourneyProfile, un TrainCharacteristics e i SegmentProfile ' +
       'che ti servono.',
     or: 'oppure',
-    createNewJourney: 'Crea un nuovo orario di marcia',
-    newJourneyInfoLabel: 'Informazioni sul nuovo orario di marcia',
-    createJourney: 'Crea un orario di marcia',
+    createNewJourneyFileSet: 'Crea un nuovo orario di marcia',
+    newJourneyFileSetInfoLabel: 'Informazioni sul nuovo orario di marcia',
+    createJourneyFileSet: 'Crea un orario di marcia',
     warnings: 'Avvisi sull’orario di marcia',
     uploadFiles: 'Carica file',
     addJourneyFiles: 'Aggiungi file dell’orario di marcia',
@@ -119,7 +120,7 @@ export const it: Messages = {
     searchPlaceholder: 'Nome di un file dell’orario di marcia o del suo file sorgente',
     uploadMore: 'Carica altri file',
     createMore: 'Crea altri file',
-    clearJourney: 'Svuota l’orario di marcia',
+    clearJourneyFileSet: 'Svuota l’orario di marcia',
 
     missingSegmentProfiles: 'SegmentProfile mancanti',
     createMissing: (spId) => `Crea il SegmentProfile mancante ${spId}`,
@@ -183,7 +184,7 @@ export const it: Messages = {
   },
 
   addJourneyFiles: {
-    profiles: 'JourneyProfile e TrainCharacteristics',
+    journeyProfileAndTrainCharacteristics: 'JourneyProfile e TrainCharacteristics',
     hasJourneyProfile: 'L’orario di marcia ha un JourneyProfile, e ne contiene uno solo.',
     referencesExisting: (count) =>
       `Fa riferimento ai ${count} SegmentProfile dell’orario di marcia nell’ordine di caricamento, poi a quelli nuovi.`,
@@ -241,8 +242,8 @@ export const it: Messages = {
   },
 
   journeyView: {
-    noJourneyTitle: 'Nessun orario di marcia caricato',
-    noJourneyText:
+    noJourneyFileSetTitle: 'Nessun orario di marcia caricato',
+    noJourneyFileSetText:
       'Carica i file di un orario di marcia o creane uno nuovo in Esplora file. L’orario di marcia compare poi qui.',
     openFileExplorer: 'Apri Esplora file',
     search: 'Cerca punti d’esercizio e segnali',
@@ -256,7 +257,7 @@ export const it: Messages = {
     segments: 'Segmenti',
     empty: 'L’orario di marcia non ha punti d’esercizio né segnali da mostrare.',
     list: 'Vista dell’orario di marcia',
-    segmentBoundary: (segmentProfileId) => `Limite di segmento ${segmentProfileId}`,
+    rangeBoundary: (segmentProfileId) => `Limite di segmento ${segmentProfileId}`,
     noJourneyPoints: 'nessun JourneyPoint',
     notUploaded: 'non caricato',
     ghost:
@@ -367,7 +368,7 @@ export const it: Messages = {
   trainCharacteristics: {
     title: 'Caratteristiche del treno',
     flap: 'Caratteristiche del treno',
-    /** What a screen reader announces for a Range line, without a TC_ID on a dashed one. */
+    /** What a screen reader announces for a RangeLine, without a TC_ID on a dashed one. */
     lineLabel: (id?: string) => `Caratteristiche del treno ${id ?? 'nessuna'}`,
     version: 'Versione',
     referencedIn: (count: number) =>

@@ -40,7 +40,7 @@ function journeyFiles(
     : [];
 }
 
-test('a bare SegmentProfile comes back with its bytes and its file name unchanged', async () => {
+test('a SegmentProfile as a BareSourceFile comes back with its bytes and its file name unchanged', async () => {
   const content = bytes(
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<SegmentProfile SP_ID="SP-1" SP_VersionMajor="1" SP_Length="10"/>',
@@ -50,7 +50,7 @@ test('a bare SegmentProfile comes back with its bytes and its file name unchange
     kind: 'yielded',
     root: 'SegmentProfile',
     journeyFiles: [{ root: 'SegmentProfile', fileName: 'sp.xml', content }],
-    skippedJourneyFiles: [],
+    skippedFiles: [],
     dropped: [],
   });
 });
@@ -66,7 +66,7 @@ test.each([
     'SFERA_G2B_EventMessage',
     `<SFERA_G2B_EventMessage>${HEADER}<G2B_EventPayload/></SFERA_G2B_EventMessage>`,
   ],
-])('the accepted root %s yields a Journey file', async (root, xml) => {
+])('the AcceptedRoot %s yields a JourneyFile', async (root, xml) => {
   const result = await importText('a.xml', xml);
 
   expect(result).toMatchObject({ kind: 'yielded', root });
@@ -106,7 +106,7 @@ test('a file that is not XML is skipped as not well-formed', async () => {
   });
 });
 
-test('a reply yields its Profiles and RelatedTrainInformations in document order, each as a standalone document', async () => {
+test('a reply yields its JourneyFiles in document order, each as a standalone document', async () => {
   const result = await importText(
     'reply.xml',
     ...reply(
@@ -161,7 +161,7 @@ test('a reply yields its Profiles and RelatedTrainInformations in document order
       ].join('\n'),
     },
   ]);
-  expect(result).toMatchObject({ skippedJourneyFiles: [], dropped: [], sferaVersion: '4.00' });
+  expect(result).toMatchObject({ skippedFiles: [], dropped: [], sferaVersion: '4.00' });
 });
 
 test('a lifted element keeps the prefixes it inherits and declares its own prefixes once', async () => {
@@ -195,7 +195,7 @@ test('a lifted element from a message in another encoding is UTF-8', async () =>
   ]);
 });
 
-test('a lifted profile without a minor version has no minor version in its name', async () => {
+test('a lifted SegmentProfile or TrainCharacteristics without a minor version has no minor version in its name', async () => {
   const result = await importText(
     'reply.xml',
     ...reply(
@@ -210,7 +210,7 @@ test('a lifted profile without a minor version has no minor version in its name'
   ]);
 });
 
-test('a lifted profile without an id or a major version is named after its root and the Source file', async () => {
+test('a lifted SegmentProfile or TrainCharacteristics without an id or a major version is named after its root and the SourceFile', async () => {
   const result = await importText(
     'reply.xml',
     ...reply('<SegmentProfile SP_VersionMajor="1"/>', '<TrainCharacteristics TC_ID="7"/>'),
@@ -233,13 +233,13 @@ test('an id with a character that a file name cannot hold gives an underscore in
   ]);
 });
 
-test('a lifted JourneyProfile without a train number takes the Source file name', async () => {
+test('a lifted JourneyProfile without a train number takes the SourceFile name', async () => {
   const result = await importText('reply.xml', ...reply('<JourneyProfile JP_Version="1"/>'));
 
   expect(journeyFiles(result).map(({ fileName }) => fileName)).toEqual(['reply.xml']);
 });
 
-test('an event message yields its whole event payload as one auxiliary file, a JourneyProfile in it included', async () => {
+test('an event message yields its whole event payload as one AuxiliaryJourneyFile, a JourneyProfile in it included', async () => {
   const result = await importText(
     'event.xml',
     '<SFERA_G2B_EventMessage>',
@@ -256,7 +256,7 @@ test('an event message yields its whole event payload as one auxiliary file, a J
     journeyFiles: [
       { root: 'G2B_EventPayload', fileName: 'event.xml', content: expect.any(Uint8Array) },
     ],
-    skippedJourneyFiles: [],
+    skippedFiles: [],
     dropped: [],
     sferaVersion: '4.00',
   });
@@ -265,7 +265,7 @@ test('an event message yields its whole event payload as one auxiliary file, a J
   );
 });
 
-test('a message with several auxiliary files numbers them after the Source file name', async () => {
+test('a message with several AuxiliaryJourneyFiles numbers them after the SourceFile name', async () => {
   const result = await importText(
     'reply.xml',
     ...reply(
@@ -282,7 +282,7 @@ test('a message with several auxiliary files numbers them after the Source file 
   ]);
 });
 
-test('a reply that reports an error yields nothing, also when it carries profiles', async () => {
+test('a reply that reports an error yields nothing, also when it carries JourneyFiles', async () => {
   const result = await importText(
     'reply.xml',
     ...reply(
@@ -316,17 +316,20 @@ test.each([
   ['JourneyProfile', 'JP_Status', 'Overwrite', false],
   ['SegmentProfile', 'SP_Status', 'Invalid', true],
   ['SegmentProfile', 'SP_Status', 'Valid', false],
-])('a bare %s with %s="%s" is skipped: %s', async (root, attribute, status, skipped) => {
-  const result = await importText('bare.xml', `<${root} ${attribute}="${status}"/>`);
+])(
+  'a %s as a BareSourceFile with %s="%s" is skipped: %s',
+  async (root, attribute, status, skipped) => {
+    const result = await importText('bare.xml', `<${root} ${attribute}="${status}"/>`);
 
-  expect(result).toMatchObject({
-    kind: 'yielded',
-    journeyFiles: skipped ? [] : [{ root, fileName: 'bare.xml' }],
-    skippedJourneyFiles: skipped ? [{ root, fileName: 'bare.xml', status }] : [],
-  });
-});
+    expect(result).toMatchObject({
+      kind: 'yielded',
+      journeyFiles: skipped ? [] : [{ root, fileName: 'bare.xml' }],
+      skippedFiles: skipped ? [{ root, fileName: 'bare.xml', status }] : [],
+    });
+  },
+);
 
-test('a lifted JourneyProfile and SegmentProfile with a skipping status become Skipped Journey files', async () => {
+test('a lifted JourneyProfile and SegmentProfile with a skipping status become SkippedFiles', async () => {
   const result = await importText(
     'reply.xml',
     ...reply(
@@ -339,7 +342,7 @@ test('a lifted JourneyProfile and SegmentProfile with a skipping status become S
   expect(result).toMatchObject({
     kind: 'yielded',
     journeyFiles: [{ fileName: 'SegmentProfile_2_v1.xml' }],
-    skippedJourneyFiles: [
+    skippedFiles: [
       { root: 'JourneyProfile', fileName: 'reply.xml', status: 'Unavailable' },
       { root: 'SegmentProfile', fileName: 'SegmentProfile_1_v1.xml', status: 'Invalid' },
     ],
@@ -354,17 +357,17 @@ test('a TrainCharacteristics is never skipped for a status', async () => {
 
   expect(result).toMatchObject({
     journeyFiles: [{ fileName: 'tc.xml' }],
-    skippedJourneyFiles: [],
+    skippedFiles: [],
   });
 });
 
-test('a message whose only profile is skipped yields the Skipped Journey file', async () => {
+test('a message whose only JourneyFile is skipped yields the SkippedFile', async () => {
   const result = await importText('reply.xml', ...reply('<JourneyProfile JP_Status="Invalid"/>'));
 
   expect(result).toMatchObject({
     kind: 'yielded',
     journeyFiles: [],
-    skippedJourneyFiles: [{ status: 'Invalid' }],
+    skippedFiles: [{ status: 'Invalid' }],
   });
 });
 
@@ -390,7 +393,7 @@ test.each([
     'SFERA_G2B_EventMessage',
     ['<SFERA_G2B_EventMessage>', HEADER, '</SFERA_G2B_EventMessage>'],
   ],
-])('%s carries no Journey files', async (_, root, lines) => {
+])('%s carries no JourneyFiles', async (_, root, lines) => {
   expect(await importText('message.xml', ...lines)).toEqual({
     kind: 'skipped',
     root,
@@ -426,7 +429,7 @@ test('a reply names every element it dropped once, in document order', async () 
   });
 });
 
-test('a message states its SFERA version on both shapes of the result, and a bare file states none', async () => {
+test('a message states its SFERA version on both shapes of the result, and a BareSourceFile states none', async () => {
   const header = '<MessageHeader SFERA_version="3.10"/>';
   const yielded = await importText(
     'a.xml',
@@ -436,9 +439,9 @@ test('a message states its SFERA version on both shapes of the result, and a bar
     'b.xml',
     `<SFERA_G2B_ReplyMessage>${header}</SFERA_G2B_ReplyMessage>`,
   );
-  const bare = await importText('c.xml', '<SegmentProfile/>');
+  const bareSourceFile = await importText('c.xml', '<SegmentProfile/>');
 
   expect(yielded).toMatchObject({ kind: 'yielded', sferaVersion: '3.10' });
   expect(skipped).toMatchObject({ kind: 'skipped', sferaVersion: '3.10' });
-  expect(bare).not.toHaveProperty('sferaVersion');
+  expect(bareSourceFile).not.toHaveProperty('sferaVersion');
 });

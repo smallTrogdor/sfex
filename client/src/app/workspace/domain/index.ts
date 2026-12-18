@@ -24,20 +24,20 @@ export {
   type DiagnosticCounts,
   type JourneyFileRow,
 } from './journey-file-row';
-export type { JourneyProblem } from './journey-problem';
+export type { JourneyFileSetProblem } from './journey-file-set-problem';
 export {
   buildNewJourneyFiles,
   generateJourneyProfileFileName,
   generateSegmentProfileId,
   generateTrainCharacteristicsId,
   isCompleteNewJourneyFiles,
-  NEW_PROFILE_VERSION,
+  NEW_VERSION,
   newJourneyFileNames,
   newTrainCharacteristicsFile,
   refuseNewJourneyFiles,
   type CreateRefusal,
   type ExistingSegmentProfile,
-  type JourneyInventory,
+  type JourneyFileSetInventory,
   type NewJourneyFiles,
   type NewSegmentProfile,
   type SegmentProfileIdentification,
@@ -50,11 +50,11 @@ export {
   type UploadEffect,
   type UploadPreviewRow,
 } from './upload-preview';
-export { sameVersion, versionKey } from './profile-version';
+export { sameVersion, versionKey } from './version-match';
 export type { ReviewProblem } from './review-problem';
 export { SFERA_VERSION } from './sfera-version';
 export { matchesSearch } from './journey-search';
-export type { SegmentBoundary } from './segment-boundary';
+export type { RangeBoundary } from './range-boundary';
 export { SIGNAL_FUNCTIONS, STOP_SKIP_PASS, type StopSkipPass } from './journey-values';
 export {
   completeTimingPointId,

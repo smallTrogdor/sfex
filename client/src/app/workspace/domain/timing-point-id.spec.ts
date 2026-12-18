@@ -34,11 +34,11 @@ describe('timingPointIdOccurrences', () => {
     servicePoint('SP_C', 'LU'),
   ];
 
-  it('counts the Service Points of the Journey with the TP_ID, the given one included', () => {
+  it('counts the ServicePoints of the Journey with the TP_ID, the given one included', () => {
     expect(timingPointIdOccurrences(journeyPoints, 'LU')).toBe(3);
   });
 
-  it('counts one for a TP_ID that one Service Point has', () => {
+  it('counts one for a TP_ID that one ServicePoint has', () => {
     expect(timingPointIdOccurrences(journeyPoints, 'ZH')).toBe(1);
   });
 });

@@ -1,7 +1,7 @@
 import { XmlElement, type XmlDocument } from 'libxml2-wasm';
 import type {
   DocumentFacts,
-  ProfileIdentification,
+  Identification,
   SegmentProfile,
   SegmentProfileReference,
   Signal,
@@ -19,10 +19,7 @@ function elements(from: XmlElement, xpath: string): XmlElement[] {
  * Returns the identification of an element, or nothing for an element without the id or the major
  * version, because schema validation reports it.
  */
-function identification(
-  element: XmlElement,
-  prefix: 'SP' | 'TC',
-): ProfileIdentification | undefined {
+function identification(element: XmlElement, prefix: 'SP' | 'TC'): Identification | undefined {
   const id = element.attr(`${prefix}_ID`)?.value;
   const versionMajor = element.attr(`${prefix}_VersionMajor`)?.value;
   const versionMinor = element.attr(`${prefix}_VersionMinor`)?.value;
@@ -39,11 +36,7 @@ function identification(
 }
 
 /** Returns the identification of each element that the XPath finds, in document order. */
-function identifications(
-  xml: XmlDocument,
-  xpath: string,
-  prefix: 'SP' | 'TC',
-): ProfileIdentification[] {
+function identifications(xml: XmlDocument, xpath: string, prefix: 'SP' | 'TC'): Identification[] {
   return elements(xml.root, xpath).flatMap((element) => identification(element, prefix) ?? []);
 }
 
@@ -112,10 +105,16 @@ function timingPointConstraints(segmentProfileReference: XmlElement): TimingPoin
 /** Returns each SegmentProfile of the document with its TimingPoints and Signals. */
 function segmentProfiles(xml: XmlDocument): SegmentProfile[] {
   return elements(xml.root, '//SegmentProfile').flatMap((element) => {
-    const profile = identification(element, 'SP');
-    return profile === undefined
+    const segmentProfileIdentification = identification(element, 'SP');
+    return segmentProfileIdentification === undefined
       ? []
-      : [{ ...profile, timingPoints: timingPoints(element), signals: signals(element) }];
+      : [
+          {
+            ...segmentProfileIdentification,
+            timingPoints: timingPoints(element),
+            signals: signals(element),
+          },
+        ];
   });
 }
 

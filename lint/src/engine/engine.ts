@@ -143,10 +143,10 @@ export function runEngine(content: Uint8Array): EngineResult {
     const correctLine = lineCorrection(content, [
       root,
       ...findings,
-      ...facts.segmentProfiles.flatMap((profile) => [
-        profile,
-        ...profile.timingPoints,
-        ...profile.signals,
+      ...facts.segmentProfiles.flatMap((segmentProfile) => [
+        segmentProfile,
+        ...segmentProfile.timingPoints,
+        ...segmentProfile.signals,
       ]),
       ...facts.segmentProfileReferences.flatMap((reference) => [
         reference,
@@ -164,10 +164,10 @@ export function runEngine(content: Uint8Array): EngineResult {
       findings: findings.map((finding) => ({ ...finding, line: correctLine(finding) })),
       facts: {
         journeyProfiles: facts.journeyProfiles,
-        segmentProfiles: withCorrectLines(facts.segmentProfiles).map((profile) => ({
-          ...profile,
-          timingPoints: withCorrectLines(profile.timingPoints),
-          signals: withCorrectLines(profile.signals),
+        segmentProfiles: withCorrectLines(facts.segmentProfiles).map((segmentProfile) => ({
+          ...segmentProfile,
+          timingPoints: withCorrectLines(segmentProfile.timingPoints),
+          signals: withCorrectLines(segmentProfile.signals),
         })),
         segmentProfileReferences: withCorrectLines(facts.segmentProfileReferences).map(
           (reference) => ({

@@ -82,7 +82,7 @@ function payloadElement(element: XmlElement): PayloadElement {
 }
 
 /**
- * Reads what import needs from the bytes of one Source file: its root, the SFERA version in its
+ * Reads what import needs from the bytes of one SourceFile: its root, the SFERA version in its
  * message header, and the payload of a ground-to-board reply or event message. Releases the
  * engine's memory for the document, also when the engine throws.
  *

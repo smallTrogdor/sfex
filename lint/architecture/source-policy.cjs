@@ -3,7 +3,7 @@ const path = require('node:path');
 const ts = require('typescript');
 const { violatesDependencyRule } = require('@sheriff-arch/sheriff-core');
 
-// The package entry is the only source file outside a module.
+// The package entry is the only SourceFile outside a module.
 const entryFile = 'src/index.ts';
 
 // Modules whose code must stay pure: no package imports apart from the test runner.

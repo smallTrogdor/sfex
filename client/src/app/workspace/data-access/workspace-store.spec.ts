@@ -31,7 +31,7 @@ const BROKEN = new File([notWellFormed], 'not-well-formed.xml');
 const MESSAGE = new File([unsupportedRoot], 'unsupported-root.xml');
 
 /**
- * The rule ids that lint reports on the fixture journey, in the order of their lines. Its
+ * The rule ids that lint reports on the fixture Journey file set, in the order of their lines. Its
  * JourneyProfile constrains the TimingPoint Ghost, which SP_LONG does not have, and references
  * SP_MISSING.
  */
@@ -83,7 +83,7 @@ describe('WorkspaceStore', () => {
     return /<teltsi_OperationalTrainNumber>(.*?)</.exec(text ?? '')?.[1];
   }
 
-  /** The row of a bare Journey file that entered the Journey without replacing another. */
+  /** The row of a BareSourceFile that entered the Journey file set without replacing another. */
   function bareRow(
     file: File,
     root: JourneyFileRoot,
@@ -99,7 +99,7 @@ describe('WorkspaceStore', () => {
   }
 
   describe('JourneyPoints', () => {
-    it('lists the Service Points and Signals of the Journey in journey order', async () => {
+    it('lists the ServicePoints and Signals of the Journey in JourneyOrder', async () => {
       await upload([SP_SHORT, TC, JP, SP_LONG]);
 
       expect(store.journeyPoints()).toEqual([
@@ -287,14 +287,14 @@ describe('WorkspaceStore', () => {
   });
 
   describe('upload', () => {
-    it('holds no Journey before the first upload', () => {
-      expect(store.journeyLoaded()).toBe(false);
+    it('holds no Journey file set before the first upload', () => {
+      expect(store.journeyFileSetLoaded()).toBe(false);
       expect(store.journeyPoints()).toEqual([]);
       expect(store.journeyFiles()).toEqual([]);
       expect(store.uploadPreview()).toBeUndefined();
     });
 
-    it('gives a row per Journey file in the Journey order, with its Source file and lint counts', async () => {
+    it('gives a row per JourneyFile in the JourneyOrder, with its SourceFile and lint counts', async () => {
       await upload([SP_SHORT, TC, JP, SP_LONG]);
 
       expect(store.journeyFiles()).toEqual([
@@ -307,7 +307,7 @@ describe('WorkspaceStore', () => {
       expect(trainNumber()).toBe('9901');
     });
 
-    it('previews each Skipped source file with its reason and loads the others', async () => {
+    it('previews each SkippedFile with its reason and loads the others', async () => {
       await store.stageUpload([BROKEN, JP, MESSAGE, SP_LONG]);
 
       expect(store.uploadPreview()?.filter((row) => row.effect === 'skipped')).toEqual([
@@ -331,7 +331,7 @@ describe('WorkspaceStore', () => {
 
       await store.confirmUpload();
 
-      expect(store.journeyLoaded()).toBe(true);
+      expect(store.journeyFileSetLoaded()).toBe(true);
       expect(store.journeyPoints().map((point) => point.key)).toEqual([
         'tp:SP_LONG/Alpwil',
         'sig:SP_LONG/S1',
@@ -384,7 +384,7 @@ describe('WorkspaceStore', () => {
       await upload([invalid]);
 
       expect(store.journeyFiles().map((row) => row.fileName)).toEqual(['invalid.xml']);
-      expect(store.journeyLoaded()).toBe(true);
+      expect(store.journeyFileSetLoaded()).toBe(true);
     });
 
     it('lets a later JourneyProfile of the same upload replace an earlier one and keeps both TrainCharacteristics', async () => {
@@ -457,13 +457,13 @@ describe('WorkspaceStore', () => {
       expect(store.journeyFiles()[0].diagnostics).toEqual({ errors: 2, warnings: 0 });
     });
 
-    it('gives a diagnostic about the Journey as a whole as a Journey problem, and counts it on no file', async () => {
+    it('gives a diagnostic about the Journey file set as a whole as a JourneyFileSetProblem, and counts it on no file', async () => {
       await upload([TC]);
 
       expect(store.journeyFiles().map((row) => row.diagnostics)).toEqual([
         { errors: 0, warnings: 0 },
       ]);
-      expect(store.lint().journeyProblems).toEqual([
+      expect(store.lint().journeyFileSetProblems).toEqual([
         {
           ruleId: 'journey-profile-present',
           severity: 'warning',
@@ -488,7 +488,7 @@ describe('WorkspaceStore', () => {
     it('shows no JourneyPoints without a JourneyProfile', async () => {
       await upload([SP_LONG, SP_SHORT, TC]);
 
-      expect(store.journeyLoaded()).toBe(true);
+      expect(store.journeyFileSetLoaded()).toBe(true);
       expect(store.journeyPoints()).toEqual([]);
     });
   });
@@ -504,7 +504,7 @@ describe('WorkspaceStore', () => {
       '<PositionSpeed/>',
     );
 
-    it('gives each Journey file of a reply its own row under its lifted name, with the reply as Source file', async () => {
+    it('gives each JourneyFile of a reply its own row under its lifted name, with the reply as SourceFile', async () => {
       await store.stageUpload([replyMessage]);
 
       expect(
@@ -579,7 +579,7 @@ describe('WorkspaceStore', () => {
       expect(texts?.before).not.toContain('MessageHeader');
     });
 
-    it('lists an auxiliary file in Review and exports it unchanged', async () => {
+    it('lists an AuxiliaryJourneyFile in Review and exports it unchanged', async () => {
       const event = new File(
         [
           '<SFERA_G2B_EventMessage>\n  <MessageHeader SFERA_version="4.00"/>\n' +
@@ -610,7 +610,7 @@ describe('WorkspaceStore', () => {
       expect(trainNumber()).toBe('9901');
     });
 
-    it('previews a Skipped Journey file and an error reply, and keeps no record of them', async () => {
+    it('previews a SkippedFile and an error reply, and keeps no record of them', async () => {
       const invalid = reply('invalid.xml', '<JourneyProfile JP_Status="Invalid"/>', shortSegment);
       const error = reply(
         'error.xml',
@@ -663,7 +663,7 @@ describe('WorkspaceStore', () => {
     });
   });
 
-  describe('adding to the Journey', () => {
+  describe('adding to the Journey file set', () => {
     it('keeps the JourneyProfile of one reply when a second reply brings the SegmentProfiles', async () => {
       await upload([reply('jp-reply.xml', journeyProfile)]);
 
@@ -688,7 +688,7 @@ describe('WorkspaceStore', () => {
       expect(store.journeyFiles()).toHaveLength(3);
     });
 
-    it('keeps the rows of every upload, and no record of a Skipped source file', async () => {
+    it('keeps the rows of every upload, and no record of a SkippedFile', async () => {
       await upload([JP, BROKEN]);
 
       await upload([SP_LONG]);
@@ -768,7 +768,7 @@ describe('WorkspaceStore', () => {
       ]);
     });
 
-    it('lets a new JourneyProfile replace the one in the Journey in its place, whatever its train number', async () => {
+    it('lets a new JourneyProfile replace the one in the Journey file set in its place, whatever its train number', async () => {
       const other = new File(
         [journeyProfile.replace('9901', '1234').replace('JP_Version="1"', 'JP_Version="7"')],
         'jp-other.xml',
@@ -806,7 +806,7 @@ describe('WorkspaceStore', () => {
       ]);
     });
 
-    it('replaces an auxiliary file only by its file name', async () => {
+    it('replaces an AuxiliaryJourneyFile only by its file name', async () => {
       const related = (fileName: string, train: string) =>
         new File(
           [`<RelatedTrainInformation><OwnTrain>${train}</OwnTrain></RelatedTrainInformation>`],
@@ -820,7 +820,7 @@ describe('WorkspaceStore', () => {
       expect(await exported('a.xml')).toContain('<OwnTrain>3</OwnTrain>');
     });
 
-    it('renames a Journey file whose name another Journey file already has, and notes the rename', async () => {
+    it('renames a JourneyFile whose name another JourneyFile already has, and notes the rename', async () => {
       const other = new File(
         [shortSegment.replace('SP_ID="SP_SHORT"', 'SP_ID="SP_OTHER"')],
         'SFERA_SP_SHORT.xml',
@@ -844,7 +844,7 @@ describe('WorkspaceStore', () => {
       ]);
     });
 
-    it('lets an auxiliary file replace a renamed one by the name it was uploaded under', async () => {
+    it('lets an AuxiliaryJourneyFile replace a renamed one by the name it was uploaded under', async () => {
       const related = (train: string) =>
         new File(
           [`<RelatedTrainInformation><OwnTrain>${train}</OwnTrain></RelatedTrainInformation>`],
@@ -859,18 +859,22 @@ describe('WorkspaceStore', () => {
       expect(await exported('a_2.xml')).toContain('<OwnTrain>2</OwnTrain>');
     });
 
-    it('empties the Journey and its edits on clear', async () => {
+    it('empties the Journey file set and its edits on clear', async () => {
       await upload([JP, SP_LONG, BROKEN]);
       store.setServicePointName('tp:SP_LONG/Alpwil', 'Alpwil Dorf');
 
       store.clear();
 
-      expect(store.journeyLoaded()).toBe(false);
+      expect(store.journeyFileSetLoaded()).toBe(false);
       expect(store.journeyFiles()).toEqual([]);
       expect(store.reviewFiles()).toEqual([]);
       expect(store.journeyPoints()).toEqual([]);
       expect(trainNumber()).toBeUndefined();
-      expect(store.lint()).toEqual({ status: 'done', problems: new Map(), journeyProblems: [] });
+      expect(store.lint()).toEqual({
+        status: 'done',
+        problems: new Map(),
+        journeyFileSetProblems: [],
+      });
 
       await upload([SP_LONG]);
       expect(store.reviewFiles().map(({ fileName, changed }) => [fileName, changed])).toEqual([
@@ -889,7 +893,7 @@ describe('WorkspaceStore', () => {
       ]);
     }
 
-    it('changes no Journey file while the upload is staged', async () => {
+    it('changes no JourneyFile while the upload is staged', async () => {
       await upload([JP, SP_LONG]);
       store.setServicePointName('tp:SP_LONG/Alpwil', 'Alpwil Dorf');
 
@@ -906,7 +910,7 @@ describe('WorkspaceStore', () => {
       expect(servicePoint('tp:SP_LONG/Alpwil').name).toBe('Alpwil Dorf');
     });
 
-    it('names the Journey file a file would replace, and flags lost edits once that file has an edit', async () => {
+    it('names the JourneyFile a file would replace, and flags lost edits once that file has an edit', async () => {
       await upload([JP, SP_LONG]);
       await store.stageUpload([longAgain]);
 
@@ -965,7 +969,7 @@ describe('WorkspaceStore', () => {
       });
     });
 
-    it('removes a Source file from the upload with every Journey file it yields', async () => {
+    it('removes a SourceFile from the upload with every JourneyFile it yields', async () => {
       await store.stageUpload([reply('reply.xml', longSegment, shortSegment), TC, BROKEN]);
       expect(previewed()).toHaveLength(4);
 
@@ -979,7 +983,7 @@ describe('WorkspaceStore', () => {
       ]);
     });
 
-    it('gives on confirm the Journey that the preview announced, and lints it at once', async () => {
+    it('gives on confirm the Journey file set that the preview announced, and lints it at once', async () => {
       await upload([JP, SP_LONG]);
       store.setServicePointName('tp:SP_LONG/Alpwil', 'Alpwil Dorf');
       await store.stageUpload([longAgain, SP_SHORT, BROKEN]);
@@ -1003,7 +1007,7 @@ describe('WorkspaceStore', () => {
       expect(store.lint().status).toBe('done');
     });
 
-    it('keeps the Journey as it was when the upload is discarded', async () => {
+    it('keeps the Journey file set as it was when the upload is discarded', async () => {
       await upload([JP, SP_LONG]);
       await store.stageUpload([longAgain, SP_SHORT]);
 
@@ -1024,26 +1028,26 @@ describe('WorkspaceStore', () => {
       store.clear();
 
       expect(store.uploadPreview()).toBeUndefined();
-      expect(store.journeyLoaded()).toBe(false);
+      expect(store.journeyFileSetLoaded()).toBe(false);
     });
 
-    it('changes nothing on confirm when no file would enter the Journey', async () => {
+    it('changes nothing on confirm when no file would enter the Journey file set', async () => {
       await upload([JP]);
       await store.stageUpload([BROKEN]);
-      const lintJourney = vi.spyOn(store, 'lintJourney');
+      const lintJourneyFileSet = vi.spyOn(store, 'lintJourneyFileSet');
 
       await store.confirmUpload();
 
-      expect(lintJourney).not.toHaveBeenCalled();
+      expect(lintJourneyFileSet).not.toHaveBeenCalled();
       expect(store.uploadPreview()).toBeUndefined();
       expect(store.journeyFiles().map((row) => row.fileName)).toEqual(['SFERA_JP_TEST.xml']);
     });
   });
 
-  describe('creating Journey files', () => {
+  describe('creating JourneyFiles', () => {
     const newSegment = { spId: 'SP_NEW', versionMajor: '0', versionMinor: '0', length: '1200' };
     const onlySegment: NewJourneyFiles = { segmentProfiles: [newSegment], imId: '0085', ruId: '' };
-    const newJourney: NewJourneyFiles = {
+    const newJourneyFileSet: NewJourneyFiles = {
       journeyProfileFileName: 'JP_NEW_v0.0.xml',
       trainCharacteristicsId: 'TC_NEW',
       segmentProfiles: [newSegment],
@@ -1051,7 +1055,7 @@ describe('WorkspaceStore', () => {
       ruId: '1285',
     };
 
-    /** The SP_ID and versions of each SegmentProfileReference of the Journey file. */
+    /** The SP_ID and versions of each SegmentProfileReference of the JourneyFile. */
     function references(fileName: string): (string | null)[][] {
       const xml = new DOMParser().parseFromString(
         store.journeyFileText(fileName) ?? '',
@@ -1064,8 +1068,8 @@ describe('WorkspaceStore', () => {
       ]);
     }
 
-    it('creates a Journey from nothing, each file with an empty Baseline and without a Source file', async () => {
-      expect(store.createJourneyFiles(newJourney)).toEqual({ ok: true });
+    it('creates a Journey file set from nothing, each file with an empty Baseline and without a SourceFile', async () => {
+      expect(store.createJourneyFiles(newJourneyFileSet)).toEqual({ ok: true });
 
       expect(
         store.reviewFiles().map(({ fileName, root, changed }) => [fileName, root, changed]),
@@ -1091,15 +1095,15 @@ describe('WorkspaceStore', () => {
     });
 
     it('lints the created files, and lint reports no error on them', async () => {
-      store.createJourneyFiles(newJourney);
+      store.createJourneyFiles(newJourneyFileSet);
 
       await vi.waitFor(() => expect(store.lint().status).toBe('done'));
 
       expect(store.journeyFiles().map((row) => row.diagnostics?.errors)).toEqual([0, 0, 0]);
-      expect(store.lint().journeyProblems).toEqual([]);
+      expect(store.lint().journeyFileSetProblems).toEqual([]);
     });
 
-    it('gives a created JourneyProfile a reference to every SegmentProfile of the Journey in upload order, then to the new ones', async () => {
+    it('gives a created JourneyProfile a reference to every SegmentProfile of the Journey file set in upload order, then to the new ones', async () => {
       await upload([SP_SHORT, SP_LONG]);
 
       store.createJourneyFiles({ ...onlySegment, journeyProfileFileName: 'JP_NEW_v0.0.xml' });
@@ -1112,7 +1116,7 @@ describe('WorkspaceStore', () => {
       expect(store.missingSegmentProfiles()).toEqual([]);
     });
 
-    it('appends a reference to the JourneyProfile of the Journey and keeps the rest of it byte for byte', async () => {
+    it('appends a reference to the JourneyProfile of the Journey file set and keeps the rest of it byte for byte', async () => {
       await upload([JP, SP_LONG, SP_SHORT]);
       const before = store.journeyFileText('SFERA_JP_TEST.xml') ?? '';
       const cut = before.indexOf('<General_JP_Information>');
@@ -1138,7 +1142,7 @@ describe('WorkspaceStore', () => {
       ]);
     });
 
-    it('lists a reference without a Journey file as missing, and resolves it with a SegmentProfile of its versions', async () => {
+    it('lists a reference without a JourneyFile as missing, and resolves it with a SegmentProfile of its versions', async () => {
       await upload([JP, SP_LONG, SP_SHORT]);
       const [missing] = store.missingSegmentProfiles();
       expect(store.missingSegmentProfiles()).toEqual([
@@ -1161,7 +1165,7 @@ describe('WorkspaceStore', () => {
       expect(store.reviewFiles()[0].changed).toBe(false);
     });
 
-    it('refuses an SP_ID and version that a SegmentProfile of the Journey has, and changes nothing', async () => {
+    it('refuses an SP_ID and version that a SegmentProfile of the Journey file set has, and changes nothing', async () => {
       await upload([JP, SP_SHORT]);
       const before = store.journeyFileText('SFERA_JP_TEST.xml');
 
@@ -1194,8 +1198,8 @@ describe('WorkspaceStore', () => {
       expect(store.reviewFiles()).toHaveLength(2);
     });
 
-    it('says what the Journey has, for what the flow may offer', async () => {
-      expect(store.journeyInventory()).toEqual({
+    it('says what the Journey file set has, for what the flow may offer', async () => {
+      expect(store.journeyFileSetInventory()).toEqual({
         hasJourneyProfile: false,
         hasTrainCharacteristics: false,
         segmentProfiles: [],
@@ -1203,14 +1207,14 @@ describe('WorkspaceStore', () => {
 
       await upload([JP, SP_SHORT, TC]);
 
-      expect(store.journeyInventory()).toEqual({
+      expect(store.journeyFileSetInventory()).toEqual({
         hasJourneyProfile: true,
         hasTrainCharacteristics: true,
         segmentProfiles: [{ spId: 'SP_SHORT', versionMajor: '1', versionMinor: '0', imId: '1285' }],
       });
     });
 
-    it('suggests the IM_ID and the TC_RU_ID of the Journey files, and nothing without them', async () => {
+    it('suggests the IM_ID and the TC_RU_ID of the JourneyFiles, and nothing without them', async () => {
       expect(store.suggestedCompanyIds()).toEqual({ imId: '', ruId: '' });
 
       await upload([new File(['<SegmentProfile SP_ID="X" SP_VersionMajor="1"/>'], 'x.xml')]);
@@ -1240,11 +1244,11 @@ describe('WorkspaceStore', () => {
     });
   });
 
-  describe('Segment boundaries', () => {
-    it('gives a Segment boundary per SegmentProfileReference in JourneyProfile order, resolved or not', async () => {
+  describe('RangeBoundaries', () => {
+    it('gives a RangeBoundary per SegmentProfileReference in JourneyProfile order, resolved or not', async () => {
       await upload([SP_SHORT, TC, JP, SP_LONG]);
 
-      expect(store.segmentBoundaries()).toEqual([
+      expect(store.segmentViewBoundaries()).toEqual([
         {
           segmentIndex: 0,
           segmentProfileId: 'SP_LONG',
@@ -1273,7 +1277,7 @@ describe('WorkspaceStore', () => {
 
       await upload([JP, SP_LONG, SP_SHORT, empty]);
 
-      expect(store.segmentBoundaries()[1]).toEqual({
+      expect(store.segmentViewBoundaries()[1]).toEqual({
         segmentIndex: 1,
         segmentProfileId: 'SP_MISSING',
         length: '300',
@@ -1281,14 +1285,14 @@ describe('WorkspaceStore', () => {
       });
     });
 
-    it('has no Segment boundary without a JourneyProfile', async () => {
+    it('has no RangeBoundary without a JourneyProfile', async () => {
       await upload([SP_LONG]);
 
-      expect(store.segmentBoundaries()).toEqual([]);
+      expect(store.segmentViewBoundaries()).toEqual([]);
     });
   });
 
-  describe('editing a Service Point', () => {
+  describe('editing a ServicePoint', () => {
     beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
 
     it('renames the TAF_TAP_Location of its own SegmentProfile, and nothing in another one', async () => {
@@ -1302,7 +1306,7 @@ describe('WorkspaceStore', () => {
       expect(await exported('SFERA_SP_LONG.xml')).toBe(joinStartTags(longSegment));
     });
 
-    it('changes nothing for a Service Point whose own SegmentProfile has no TAF_TAP_Location with its code', async () => {
+    it('changes nothing for a ServicePoint whose own SegmentProfile has no TAF_TAP_Location with its code', async () => {
       store.setServicePointName('tp:SP_LONG/Bachtal', 'Bachtal Süd');
       store.setServicePointAbbreviation('tp:SP_LONG/Bachtal', 'BTS');
 
@@ -1342,7 +1346,7 @@ describe('WorkspaceStore', () => {
       expect(servicePoint('tp:SP_SHORT/Bachtal').abbreviation).toBeUndefined();
     });
 
-    it('sets stop, skip or pass on the constraint of this Service Point only', async () => {
+    it('sets stop, skip or pass on the constraint of this ServicePoint only', async () => {
       store.setStopSkipPass('tp:SP_LONG/Bachtal', 'Stopping_Point');
 
       expect(servicePoint('tp:SP_LONG/Bachtal').stopSkipPass).toBe('Stopping_Point');
@@ -1442,7 +1446,7 @@ describe('WorkspaceStore', () => {
       expect(servicePoint('tp:SP_SHORT/Bachtal').primaryLocationCode).toBe('00002');
     });
 
-    it('changes only the reference of a Service Point whose TAF_TAP_Location is missing', () => {
+    it('changes only the reference of a ServicePoint whose TAF_TAP_Location is missing', () => {
       store.setLocationCode('tp:SP_SHORT/Chilchberg', {
         countryCode: 'CH',
         primaryLocationCode: '00098',
@@ -1533,7 +1537,7 @@ describe('WorkspaceStore', () => {
   describe('typing a location', () => {
     beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
 
-    it('moves a Service Point within its SegmentProfile and shifts its TAF_TAP_Location there', async () => {
+    it('moves a ServicePoint within its SegmentProfile and shifts its TAF_TAP_Location there', async () => {
       store.setLocation('tp:SP_LONG/Alpwil', 100);
 
       expect(
@@ -1579,7 +1583,7 @@ describe('WorkspaceStore', () => {
       store.setLocation('tp:SP_SHORT/Chilchberg', 1200);
 
       expect(servicePoint('tp:SP_SHORT/Chilchberg').location).toBe(1200);
-      expect(store.segmentBoundaries()[2].length).toBe('1200.0');
+      expect(store.segmentViewBoundaries()[2].length).toBe('1200.0');
       expect(await exported('SFERA_SP_SHORT.xml')).toContain('SP_Length="1200.0"');
     });
 
@@ -1664,7 +1668,7 @@ describe('WorkspaceStore', () => {
       expect(segmentProfile).toContain('SP_Length="250000"');
     });
 
-    it('replaces a typed location: the dragged Service Point takes the slot, the one between takes the typed one', async () => {
+    it('replaces a typed location: the dragged ServicePoint takes the slot, the one between takes the typed one', async () => {
       store.setLocation('tp:SP_LONG/Alpwil', 50);
       store.moveJourneyPoint('tp:SP_LONG/Alpwil', 2);
 
@@ -1691,7 +1695,7 @@ describe('WorkspaceStore', () => {
       ]);
       expect(servicePoint('tp:SP_SHORT/Bachtal').location).toBe(800);
       expect(servicePoint('tp:SP_SHORT/Chilchberg').location).toBe(500);
-      expect(store.segmentBoundaries()[2].length).toBe('1000');
+      expect(store.segmentViewBoundaries()[2].length).toBe('1000');
       const segmentProfile = await exported('SFERA_SP_SHORT.xml');
       expect(segmentProfile).toMatch(/TP_ID="Chilchberg"[\s\S]*TP_ID="Bachtal"/);
       expect(segmentProfile).toContain('startLocation="700.0" endLocation="900.0"');
@@ -1719,7 +1723,7 @@ describe('WorkspaceStore', () => {
       expect(signal('sig:2029_24_Kaltbrunn/G825').location).toBe(4985);
       expect(signal('sig:2029_24_Kaltbrunn/B3').location).toBe(9970);
       // B3 shifts into the slot at 9970, which the file's SP_Length of 3400 did not cover.
-      expect(store.segmentBoundaries()[0].length).toBe('9970.0');
+      expect(store.segmentViewBoundaries()[0].length).toBe('9970.0');
       const segmentProfile = await exported('SFERA_SP_KALTBRUNN.xml');
       expect(segmentProfile).toContain('<TimingPoint TP_ID="Kaltbrunn" location="0">');
       expect(segmentProfile).toMatch(/signal_ID_Physical="G825"[\s\S]*signal_ID_Physical="B3"/);
@@ -1729,7 +1733,7 @@ describe('WorkspaceStore', () => {
   describe('editing a Signal', () => {
     beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
 
-    it('sets the Signal name, and adds the physical characteristics when they are missing', async () => {
+    it('sets the SignalName, and adds the physical characteristics when they are missing', async () => {
       store.setSignalName('sig:SP_LONG/S3', 'E240');
 
       expect(signal('sig:SP_LONG/S3').signalName).toBe('E240');
@@ -1742,7 +1746,7 @@ describe('WorkspaceStore', () => {
       );
     });
 
-    it('removes the Signal name when it is cleared', () => {
+    it('removes the SignalName when it is cleared', () => {
       store.setSignalName('sig:SP_LONG/S2', '');
 
       expect(signal('sig:SP_LONG/S2').signalName).toBeUndefined();
@@ -1794,7 +1798,7 @@ describe('WorkspaceStore', () => {
       expect(store.previewAdd(8)).toEqual({ segmentProfileId: 'SP_SHORT', location: 900 });
     });
 
-    it('adds a Service Point to the SegmentProfile and the JourneyProfile at the midpoint of the gap', async () => {
+    it('adds a ServicePoint to the SegmentProfile and the JourneyProfile at the midpoint of the gap', async () => {
       const key = addedKey(store.addJourneyPoint(neudorf, 3));
       const id = key.replace('tp:SP_LONG/', '');
 
@@ -1901,7 +1905,7 @@ describe('WorkspaceStore', () => {
       expect(await exported('SFERA_JP_TEST.xml')).toBe(journeyProfile);
     });
 
-    it('leaves out the Signal name and the abbreviation when they are blank', async () => {
+    it('leaves out the SignalName and the abbreviation when they are blank', async () => {
       store.addJourneyPoint({ kind: 'signal', signalName: ' ', functions: [] }, 6);
       store.addJourneyPoint({ ...neudorf, abbreviation: '', name: '' }, 3);
 
@@ -1984,7 +1988,7 @@ describe('WorkspaceStore', () => {
       expect(await exported('JP.xml')).toContain(
         [
           '    <SegmentProfileReference SP_ID="SP_EMPTY" SP_VersionMajor="1" SP_VersionMinor="0">',
-          // The only Service Point is the last one of the Journey.
+          // The only ServicePoint is the last one of the Journey.
           '        <TimingPointConstraints TP_StopSkipPass="Passing_Point" TP_Information="End_of_Journey">',
         ].join('\n'),
       );
@@ -2024,7 +2028,7 @@ describe('WorkspaceStore', () => {
       });
     });
 
-    it('puts a Service Point added above a first one at 0 at 0, and spreads the tied group below it', async () => {
+    it('puts a ServicePoint added above a first one at 0 at 0, and spreads the tied group below it', async () => {
       expect(store.previewAdd(0)).toEqual({ segmentProfileId: 'SP_LONG', location: 0 });
 
       const key = addedKey(store.addJourneyPoint(neudorf, 0));
@@ -2056,7 +2060,7 @@ describe('WorkspaceStore', () => {
 
       expect(store.journeyPoints().at(-1)).toMatchObject({ key, location: 1350 });
       expect(servicePoint('tp:SP_SHORT/Chilchberg').location).toBe(1000);
-      expect(store.segmentBoundaries()[2].length).toBe('1350.0');
+      expect(store.segmentViewBoundaries()[2].length).toBe('1350.0');
       expect(await exported('SFERA_SP_SHORT.xml')).toContain('SP_Length="1350.0"');
     });
 
@@ -2073,7 +2077,7 @@ describe('WorkspaceStore', () => {
       );
 
       expect(store.journeyPoints().at(-1)).toMatchObject({ key, location: 10065 });
-      expect(store.segmentBoundaries()[0].length).toBe('10160.0');
+      expect(store.segmentViewBoundaries()[0].length).toBe('10160.0');
       const segmentProfile = await exported('SFERA_SP_KALTBRUNN.xml');
       expect(segmentProfile).toContain('SP_Length="10160.0"');
       expect(segmentProfile).toContain('<Signal_ID signal_ID_Physical="G825" location="9970"/>');
@@ -2087,7 +2091,7 @@ describe('WorkspaceStore', () => {
       return store.journeyPoints().map((candidate) => candidate.key);
     }
 
-    it('moves a Service Point down with its TimingPoint, TAF_TAP_Location and constraint, into the gap it was dropped in', async () => {
+    it('moves a ServicePoint down with its TimingPoint, TAF_TAP_Location and constraint, into the gap it was dropped in', async () => {
       expect(store.moveJourneyPoint('tp:SP_LONG/Alpwil', 5)).toBeUndefined();
 
       expect(keys()).toEqual([
@@ -2142,7 +2146,7 @@ describe('WorkspaceStore', () => {
       expect(journeyProfile.match(/TP_ID="Alpwil"/g)).toHaveLength(1);
     });
 
-    it('moves a Service Point up, where the Redistribution makes room, and the source SP_Length follows its last JourneyPoint', async () => {
+    it('moves a ServicePoint up, where the Redistribution makes room, and the source SP_Length follows its last JourneyPoint', async () => {
       expect(store.moveJourneyPoint('tp:SP_SHORT/Chilchberg', 4)).toBeUndefined();
 
       expect(keys()).toEqual([
@@ -2157,7 +2161,7 @@ describe('WorkspaceStore', () => {
       ]);
       expect(servicePoint('tp:SP_LONG/Chilchberg').location).toBe(245000);
       expect(signal('sig:SP_LONG/S3').location).toBe(250000);
-      expect(store.segmentBoundaries().map((boundary) => boundary.length)).toEqual([
+      expect(store.segmentViewBoundaries().map((boundary) => boundary.length)).toEqual([
         '250000',
         undefined,
         '700.0',
@@ -2218,7 +2222,7 @@ describe('WorkspaceStore', () => {
         'tp:SP_SHORT/Chilchberg',
       ]);
       expect(signal('sig:SP_LONG/S2').location).toBe(180000);
-      expect(store.segmentBoundaries()[2].length).toBe('900.0');
+      expect(store.segmentViewBoundaries()[2].length).toBe('900.0');
       const long = await exported('SFERA_SP_LONG.xml');
       expect(long).toMatch(
         /signal_ID_Physical="S1"[\s\S]*signal_ID_Physical="S2" location="180000.0"[\s\S]*signal_ID_Physical="S3"/,
@@ -2226,7 +2230,7 @@ describe('WorkspaceStore', () => {
       expect(await exported('SFERA_SP_SHORT.xml')).not.toContain('S2');
     });
 
-    it('refuses a Service Point whose TP_ID the target already has, and changes nothing', async () => {
+    it('refuses a ServicePoint whose TP_ID the target already has, and changes nothing', async () => {
       const before = [await exported('SFERA_SP_LONG.xml'), await exported('SFERA_JP_TEST.xml')];
 
       expect(store.moveJourneyPoint('tp:SP_LONG/Bachtal', 6)).toEqual({
@@ -2241,7 +2245,7 @@ describe('WorkspaceStore', () => {
       );
     });
 
-    it('refuses a Service Point whose location code the target already has', async () => {
+    it('refuses a ServicePoint whose location code the target already has', async () => {
       store.setTimingPointId('tp:SP_LONG/Bachtal', 'Bachtal2');
       const before = await exported('SFERA_SP_SHORT.xml');
 
@@ -2348,9 +2352,9 @@ describe('WorkspaceStore', () => {
 
     it('reports a problem that an edit introduced, with its line in the exported file', async () => {
       await upload([JP, SP_LONG, SP_SHORT, TC]);
-      const { byFile: baseline } = await store.lintJourney();
-      // The fixture journey references SP_MISSING and constrains Ghost on purpose; nothing else
-      // is wrong yet.
+      const { byFile: baseline } = await store.lintJourneyFileSet();
+      // The fixture JourneyProfile references SP_MISSING and constrains Ghost on purpose; nothing
+      // else is wrong yet.
       expect([...baseline.values()].flat().map((problem) => problem.ruleId)).toEqual(
         FIXTURE_RULE_IDS,
       );
@@ -2360,7 +2364,7 @@ describe('WorkspaceStore', () => {
         primaryLocationCode: 'TOOLONGCODE',
       });
 
-      const { byFile: problems } = await store.lintJourney();
+      const { byFile: problems } = await store.lintJourneyFileSet();
       expect([...problems.keys()]).toEqual([
         'SFERA_JP_TEST.xml',
         'SFERA_SP_LONG.xml',
@@ -2387,7 +2391,7 @@ describe('WorkspaceStore', () => {
         JP,
       ]);
 
-      const problems = (await store.lintJourney()).byFile.get('tc.xml') ?? [];
+      const problems = (await store.lintJourneyFileSet()).byFile.get('tc.xml') ?? [];
 
       expect(problems.length).toBeGreaterThan(0);
       expect(problems[0]).toMatchObject({ ruleId: 'schema-validation', severity: 'error' });
@@ -2399,7 +2403,7 @@ describe('WorkspaceStore', () => {
       await upload([JP, SP_LONG, SP_SHORT, TC]);
       store.setServicePointName('tp:SP_LONG/Alpwil', 'Zürich Höngg');
 
-      const { byFile: problems } = await store.lintJourney();
+      const { byFile: problems } = await store.lintJourneyFileSet();
 
       expect(
         problems.get('SFERA_SP_LONG.xml')?.some((problem) => problem.ruleId === 'well-formedness'),
@@ -2412,19 +2416,19 @@ describe('WorkspaceStore', () => {
 
     const ruleIds = () => [...(store.lint().problems?.values() ?? [])].flat().map((p) => p.ruleId);
 
-    it('lints the Journey as soon as the upload is in', async () => {
+    it('lints the Journey file set as soon as the upload is in', async () => {
       await upload([JP, SP_LONG, SP_SHORT, TC]);
 
       expect(store.lint().status).toBe('done');
-      // The fixture journey references SP_MISSING and constrains Ghost on purpose; nothing else
-      // is wrong yet.
+      // The fixture JourneyProfile references SP_MISSING and constrains Ghost on purpose; nothing
+      // else is wrong yet.
       expect(ruleIds()).toEqual(FIXTURE_RULE_IDS);
     });
 
     it('lints once, 150 ms after the last of several edits', async () => {
       await upload([JP, SP_LONG, SP_SHORT, TC]);
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-      const lintJourney = vi.spyOn(store, 'lintJourney');
+      const lintJourneyFileSet = vi.spyOn(store, 'lintJourneyFileSet');
 
       store.setServicePointName('tp:SP_LONG/Alpwil', 'Alpwil D');
       await vi.advanceTimersByTimeAsync(100);
@@ -2436,43 +2440,47 @@ describe('WorkspaceStore', () => {
       });
       await vi.advanceTimersByTimeAsync(149);
 
-      expect(lintJourney).not.toHaveBeenCalled();
+      expect(lintJourneyFileSet).not.toHaveBeenCalled();
       expect(store.lint().status).toBe('checking');
       expect(ruleIds()).toEqual(FIXTURE_RULE_IDS);
 
       await vi.advanceTimersByTimeAsync(1);
 
-      expect(lintJourney).toHaveBeenCalledTimes(1);
+      expect(lintJourneyFileSet).toHaveBeenCalledTimes(1);
       await vi.waitFor(() => expect(store.lint().status).toBe('done'));
       expect(store.lint().problems?.get('SFERA_SP_LONG.xml')).toContainEqual(
         expect.objectContaining({ ruleId: 'schema-validation', severity: 'error' }),
       );
     });
 
-    it('drops a lint result for an older revision of the Journey', async () => {
+    it('drops a lint result for an older revision of the Journey file set', async () => {
       await upload([JP, SP_LONG, SP_SHORT, TC]);
       const before = store.lint().problems;
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       let finish!: (result: LintResult) => void;
-      vi.spyOn(store, 'lintJourney').mockReturnValueOnce(
+      vi.spyOn(store, 'lintJourneyFileSet').mockReturnValueOnce(
         new Promise((resolve) => (finish = resolve)),
       );
 
       store.setServicePointName('tp:SP_LONG/Alpwil', 'Alpwil Dorf');
       await vi.advanceTimersByTimeAsync(150);
       store.setServicePointName('tp:SP_LONG/Alpwil', 'Alpwil Nord');
-      finish({ byFile: new Map([['SFERA_SP_LONG.xml', []]]), journeyWide: [] });
+      finish({ byFile: new Map([['SFERA_SP_LONG.xml', []]]), journeyFileSetWide: [] });
       await vi.advanceTimersByTimeAsync(0);
 
-      expect(store.lint()).toEqual({ status: 'checking', problems: before, journeyProblems: [] });
+      expect(store.lint()).toEqual({
+        status: 'checking',
+        problems: before,
+        journeyFileSetProblems: [],
+      });
     });
 
     it('says when lint itself fails', async () => {
-      vi.spyOn(store, 'lintJourney').mockRejectedValue(new Error('lint failed'));
+      vi.spyOn(store, 'lintJourneyFileSet').mockRejectedValue(new Error('lint failed'));
 
       await upload([JP, SP_LONG, SP_SHORT, TC]);
 
-      expect(store.lint()).toEqual({ status: 'failed', journeyProblems: [] });
+      expect(store.lint()).toEqual({ status: 'failed', journeyFileSetProblems: [] });
     });
   });
 
@@ -2512,7 +2520,7 @@ describe('WorkspaceStore', () => {
           '            <IM_ID>1285</IM_ID>',
           '        </SP_Zone>',
           '',
-          // Chilchberg is the last Service Point of the Journey.
+          // Chilchberg is the last ServicePoint of the Journey.
           '        <TimingPointConstraints TP_StopSkipPass="Stopping_Point" TP_Information="End_of_Journey">',
           '            <TimingPointReference>',
           '                <TP_ID_Reference TP_ID="Chilchberg"/>',
@@ -2581,7 +2589,7 @@ describe('WorkspaceStore', () => {
       expect(await exported('SFERA_JP_TEST.xml')).not.toContain('TP_ID="Alpwil"');
     });
 
-    it('deletes a Service Point whose TAF_TAP_Location is missing', async () => {
+    it('deletes a ServicePoint whose TAF_TAP_Location is missing', async () => {
       expect(store.previewDelete('tp:SP_SHORT/Chilchberg')).toEqual({});
 
       store.deleteJourneyPoint('tp:SP_SHORT/Chilchberg');
@@ -2619,30 +2627,30 @@ describe('WorkspaceStore', () => {
     it('shrinks SP_Length to the new last location plus the end gap when the last JourneyPoint leaves', async () => {
       store.deleteJourneyPoint('tp:SP_SHORT/Chilchberg');
 
-      expect(store.segmentBoundaries()[2].length).toBe('700.0');
+      expect(store.segmentViewBoundaries()[2].length).toBe('700.0');
       expect(servicePoint('tp:SP_SHORT/Bachtal').location).toBe(500);
       expect(await exported('SFERA_SP_SHORT.xml')).toContain('SP_Length="700.0"');
     });
 
-    it('never shrinks SP_Length below the largest location of Unmodeled content', async () => {
+    it('never shrinks SP_Length below the largest location of UnmodeledContent', async () => {
       store.clear();
       await upload([JP_KALTBRUNN, SP_KALTBRUNN]);
 
       store.deleteJourneyPoint('sig:2029_24_Kaltbrunn/G825');
 
-      expect(store.segmentBoundaries()[0].length).toBe('10160.0');
+      expect(store.segmentViewBoundaries()[0].length).toBe('10160.0');
       expect(signal('sig:2029_24_Kaltbrunn/B3').location).toBe(0);
     });
 
     it('keeps the SP_Length of an emptied SegmentProfile', () => {
       store.deleteJourneyPoint('tp:SP_SHORT/Chilchberg');
       store.deleteJourneyPoint('tp:SP_SHORT/Bachtal');
-      expect(store.segmentBoundaries()[2].length).toBe('500.0');
+      expect(store.segmentViewBoundaries()[2].length).toBe('500.0');
 
       store.deleteJourneyPoint('sig:SP_SHORT/S1');
 
       expect(keys()).toHaveLength(5);
-      expect(store.segmentBoundaries()[2].length).toBe('500.0');
+      expect(store.segmentViewBoundaries()[2].length).toBe('500.0');
     });
 
     it('keeps an emptied SP_Points', async () => {

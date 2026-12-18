@@ -32,11 +32,11 @@ const SIGNAL: Signal = {
 };
 
 describe('matchesSearch', () => {
-  it.each(['alp', 'aw', '1000', 'tp_a'])('finds a Service Point by %s', (query) => {
+  it.each(['alp', 'aw', '1000', 'tp_a'])('finds a ServicePoint by %s', (query) => {
     expect(matchesSearch(ALPWIL, query)).toBe(true);
   });
 
-  it('finds a Signal by its Signal name', () => {
+  it('finds a Signal by its SignalName', () => {
     expect(matchesSearch(SIGNAL, ' b4 ')).toBe(true);
   });
 

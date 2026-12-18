@@ -1,8 +1,8 @@
-// The Segment view and the Train Characteristics view: the margin columns of their Range lines,
+// The SegmentView and the TrainCharacteristics view: the margin columns of their RangeLines,
 // their tabs on the left edge, and the placeholders of SegmentProfiles without Rows.
 
-// The Range views add margin columns for their Range lines: the Train Characteristics view outside,
-// the Segment view inside, next to the Rows. A column without lines has no width. The Rows keep
+// The RangeViews add margin columns for their RangeLines: the TrainCharacteristics view outside,
+// the SegmentView inside, next to the Rows. A column without lines has no width. The Rows keep
 // their grid rows.
 .row-list.range-views {
   display: grid;
@@ -14,7 +14,7 @@
   }
 }
 
-// The tabs on the left edge of the list that switch the Range views, one right under the other.
+// The tabs on the left edge of the list that switch the RangeViews, one right under the other.
 .range-view-tabs {
   position: absolute;
   z-index: 1;
@@ -25,7 +25,7 @@
   align-items: flex-start;
 }
 
-// The tab that switches the Segment view.
+// The tab that switches the SegmentView.
 .segments-tab {
   padding: 0.5rem 0.125rem;
   border: 1px solid transparent;
@@ -55,8 +55,8 @@
   }
 }
 
-// One Range line beside the Rows of a SegmentProfile. The Rows touch, so the line stops 6 px short
-// of its first and of its last Row. The 12 px break between two lines is the Segment boundary.
+// One RangeLine beside the Rows of a SegmentProfile. The Rows touch, so the line stops 6 px short
+// of its first and of its last Row. The 12 px break between two lines is the RangeBoundary.
 .row-list.range-views > .range-line {
   grid-column: 2;
   width: 1.25rem;
@@ -96,7 +96,7 @@
   color: color-mix(in srgb, var(--sbb-color-4) 70%, var(--sbb-background-color-1));
 }
 
-// A SegmentProfile without Rows has no Range line. Its placeholder has a dashed mark towards the
+// A SegmentProfile without Rows has no RangeLine. Its placeholder has a dashed mark towards the
 // margin column.
 .without-rows {
   position: relative;
@@ -123,7 +123,7 @@
   }
 }
 
-// The Journey pearl chain has no break at a placeholder between two Rows. The line sits where a
+// The JourneyPearlChain has no break at a placeholder between two Rows. The line sits where a
 // Row has it, after the Kilometre column and the times column, and the text of such a placeholder
 // starts where the main text of a Row starts.
 .without-rows > .journey-pearl-chain {
@@ -144,7 +144,7 @@ li[id] ~ .without-rows:has(~ li[id]) {
   }
 }
 
-// The tab below the Segments tab that switches the Train Characteristics view. While the
+// The tab below the Segments tab that switches the TrainCharacteristics view. While the
 // JourneyProfile has no TrainCharacteristicsRef, it is hollow and dashed.
 .train-characteristics-tab {
   padding: 0.5rem 0.125rem;
@@ -172,9 +172,10 @@ li[id] ~ .without-rows:has(~ li[id]) {
   }
 }
 
-// One Range line of the Train Characteristics view: a filled bar for a TrainCharacteristics of the
-// Journey, a hollow bar for one the Journey lacks, a dashed hollow bar where none applies. The whole
-// column cell takes the click, and the bar widens under the pointer and while its sidebar is open.
+// One RangeLine of the TrainCharacteristics view: a filled bar for a TrainCharacteristics of the
+// Journey file set, a hollow bar for an UnresolvedReference, a dashed hollow bar where none
+// applies. The whole column cell takes the click. The bar widens under the pointer and while its
+// sidebar is open.
 .row-list.range-views > .train-characteristics-line {
   position: relative;
   grid-column: 1;
