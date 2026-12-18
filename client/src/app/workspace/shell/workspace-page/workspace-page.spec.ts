@@ -88,9 +88,9 @@ const SEGMENT_PROFILE_EMPTY = `<?xml version="1.0" encoding="UTF-8"?>
 `;
 
 /**
- * A Journey with every kind of Row: Service Points with stop, skip, pass, a value the client does
+ * A Journey with every kind of Row: ServicePoints with stop, skip, pass, a value the client does
  * not know and no instruction, and Signals with three functions, without a function and without a
- * Signal name.
+ * SignalName.
  */
 const ROWS_JOURNEY_PROFILE = `<?xml version="1.0" encoding="UTF-8"?>
 <JourneyProfile>
@@ -199,7 +199,7 @@ describe('WorkspacePage', () => {
 
   beforeEach(async () => {
     // Sfera Explorer supports desktop browsers only (client ADR 0002). In a narrower window, Lyne
-    // closes the sidebar of the Journey view on its own.
+    // closes the sidebar of the JourneyView on its own.
     await browser.viewport(1440, 900);
     await TestBed.configureTestingModule({
       imports: [WorkspacePage],
@@ -251,7 +251,7 @@ describe('WorkspacePage', () => {
     await fixture.whenStable();
   }
 
-  it('starts in the File explorer and offers the three views in the icon sidebar', () => {
+  it('starts in the FileExplorer and offers the three views in the icon sidebar', () => {
     expect(page.querySelector('h1')?.textContent).toContain('Sfera Explorer');
     expect(entries().map((entry) => entry.getAttribute('aria-label'))).toEqual([
       'File explorer',
@@ -279,7 +279,7 @@ describe('WorkspacePage', () => {
     expect(page.querySelector('app-journey-view h2')?.textContent).toBe('No Journey loaded');
   });
 
-  it('opens the File explorer from the Journey view without a Journey', async () => {
+  it('opens the FileExplorer from the JourneyView without a Journey', async () => {
     await open('Journey view');
 
     page.querySelector<HTMLElement>('app-journey-view .no-journey sbb-button')?.click();
@@ -299,7 +299,7 @@ describe('WorkspacePage', () => {
     expect(page.querySelector('sbb-stepper')).toBeNull();
   });
 
-  it('keeps the search and the selected file of the File explorer after a switch to another view', async () => {
+  it('keeps the search and the selected file of the FileExplorer after a switch to another view', async () => {
     await uploadJourney(fixture.debugElement.injector.get(WorkspaceStore));
     const search = page.querySelector<HTMLInputElement>('#file-search')!;
     search.value = 'SP';
@@ -349,7 +349,7 @@ describe('WorkspacePage', () => {
       ]);
       await store.confirmUpload();
       await fixture.whenStable();
-      // The heights need the Rows laid out, so the Journey view must be the current view.
+      // The heights need the Rows laid out, so the JourneyView must be the current view.
       await open('Journey view');
     });
 
@@ -362,7 +362,7 @@ describe('WorkspacePage', () => {
       return texts(row).slice(1);
     }
 
-    it('shows the name of a Service Point, then its abbreviation, then stop, skip or pass', () => {
+    it('shows the name of a ServicePoint, then its abbreviation, then stop, skip or pass', () => {
       expect(rows().map(shown)).toEqual([
         ['Alpwil', 'AW', 'Stop'],
         ['entry / block / advance', 'A100'],
@@ -388,7 +388,7 @@ describe('WorkspacePage', () => {
       ]);
     });
 
-    it('puts a filled circle on the Journey pearl chain at a stop, a hollow one at a skipped stop, and none elsewhere', () => {
+    it('puts a filled circle on the JourneyPearlChain at a stop, a hollow one at a skipped stop, and none elsewhere', () => {
       const circles = rows().map((row) => {
         const circle = row.querySelector('.stop-circle');
         if (!circle) {
@@ -401,7 +401,7 @@ describe('WorkspacePage', () => {
       expect(circles).toEqual(['filled', 'none', 'hollow', 'none', 'none', 'none', 'none', 'none']);
     });
 
-    it('makes a Service Point Row 64 px high and a Signal Row 44 px, and lets the Rows touch', () => {
+    it('makes a ServicePoint Row 64 px high and a Signal Row 44 px, and lets the Rows touch', () => {
       const boxes = rows().map((row) => row.getBoundingClientRect());
 
       expect(boxes.map((box) => box.height)).toEqual([64, 44, 64, 44, 64, 44, 64, 64]);
@@ -413,7 +413,7 @@ describe('WorkspacePage', () => {
     });
   });
 
-  it('edits the TP_ID of the selected Service Point and keeps it selected under its new key', async () => {
+  it('edits the TP_ID of the selected ServicePoint and keeps it selected under its new key', async () => {
     const store = fixture.debugElement.injector.get(WorkspaceStore);
     await uploadJourney(store);
     page.querySelector<HTMLElement>('app-journey-row button')?.click();
@@ -518,7 +518,7 @@ describe('WorkspacePage', () => {
     beforeEach(async () => {
       store = fixture.debugElement.injector.get(WorkspaceStore);
       await uploadJourney(store);
-      // A drag needs the Rows laid out, so the Journey view must be the current view.
+      // A drag needs the Rows laid out, so the JourneyView must be the current view.
       await open('Journey view');
     });
 
@@ -619,7 +619,7 @@ describe('WorkspacePage', () => {
     });
   });
 
-  describe('Segment view', () => {
+  describe('SegmentView', () => {
     let store: WorkspaceStore;
 
     beforeEach(async () => {
@@ -663,7 +663,7 @@ describe('WorkspacePage', () => {
       expect(boundaries()).toEqual([]);
     });
 
-    it('shows a Segment boundary per SegmentProfileReference in JourneyProfile order, and hides them again', async () => {
+    it('shows a RangeBoundary per SegmentProfileReference in JourneyProfile order, and hides them again', async () => {
       await switchSegmentView();
 
       expect(segmentsTab().getAttribute('aria-pressed')).toBe('true');
@@ -720,7 +720,7 @@ describe('WorkspacePage', () => {
       ]);
     });
 
-    it('breaks the Range lines of two SegmentProfiles by 12 px, although their Rows touch', async () => {
+    it('breaks the RangeLines of two SegmentProfiles by 12 px, although their Rows touch', async () => {
       store.clear();
       await store.stageUpload([
         new File(
@@ -748,7 +748,7 @@ describe('WorkspacePage', () => {
       expect(lineB.bottom).toBe(bachtal.bottom - 6);
     });
 
-    it('runs the Journey pearl chain through a placeholder between two Rows, and not through the last one', async () => {
+    it('runs the JourneyPearlChain through a placeholder between two Rows, and not through the last one', async () => {
       await switchSegmentView();
 
       const chain = (element: Element) =>
@@ -784,7 +784,7 @@ describe('WorkspacePage', () => {
       );
     });
 
-    it('moves a dragged Row as it does with the Segment view off', async () => {
+    it('moves a dragged Row as it does with the SegmentView off', async () => {
       await switchSegmentView();
       const rows = Array.from(page.querySelectorAll<HTMLElement>('li[id^="journey-row-"]'));
       const [first, second] = rows.map((row) => row.getBoundingClientRect());
@@ -931,7 +931,7 @@ describe('WorkspacePage', () => {
       expect(store.journeyPoints().map((point) => point.location)).toEqual([0, 200, 400]);
       expect(store.journeyPoints()[1]).toMatchObject({ kind: 'signal', signalName: 'P9' });
       expect(page.querySelector('li.ghost')).toBeNull();
-      // The title is the Signal name in bold, and the kind below it.
+      // The title is the SignalName in bold, and the kind below it.
       const title = page.querySelectorAll('sbb-sidebar-title app-journey-point-title span');
       expect(Array.from(title, (span) => span.textContent)).toEqual(['P9', 'Signal']);
     });
@@ -972,10 +972,10 @@ describe('WorkspacePage', () => {
     });
   });
 
-  describe('the settings of the Journey view', () => {
+  describe('the settings of the JourneyView', () => {
     beforeEach(async () => {
       const store = fixture.debugElement.injector.get(WorkspaceStore);
-      // Alpwil arrives 30 seconds after its Planned arrival time.
+      // Alpwil arrives 30 seconds after its PlannedArrivalTime.
       const timed = JOURNEY_PROFILE.replace(
         '<TimingPointConstraints TP_StopSkipPass="Stopping_Point">',
         '<TimingPointConstraints TP_StopSkipPass="Stopping_Point" ' +

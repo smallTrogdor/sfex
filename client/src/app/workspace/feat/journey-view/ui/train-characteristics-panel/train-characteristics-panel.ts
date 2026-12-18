@@ -30,7 +30,7 @@ export interface TrainCharacteristicsEdit {
 }
 
 /**
- * The sidebar of a Range line of the Train Characteristics view. A filled line shows the identity
+ * The sidebar of a RangeLine of the TrainCharacteristics view. A filled line shows the identity
  * of its TrainCharacteristics, read-only, and its values in two tabs. A field shows when it has
  * a value, and the `TC_RU_ID` always. The plus of a section adds one of its other fields. A hollow
  * or dashed line offers to upload or create one.
@@ -202,7 +202,7 @@ export class TrainCharacteristicsPanel {
   readonly segmentsReferring = input(0);
   /** How many SegmentProfileReferences the JourneyProfile has. */
   readonly segmentCount = input(0);
-  /** The tab that shows. It stays when the user selects another Range line. */
+  /** The tab that shows. It stays when the user selects another RangeLine. */
   readonly tab = input<TrainCharacteristicsTab>('train');
   readonly tabChange = output<TrainCharacteristicsTab>();
   readonly edit = output<TrainCharacteristicsEdit>();

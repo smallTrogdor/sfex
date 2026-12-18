@@ -19,7 +19,7 @@ import {
 import { insertTree, putIn, removeElement, takeOut } from './xml-edit';
 
 /**
- * The Kilometre reference of a JourneyPoint is the KilometreReferencePoints at exactly its
+ * The KilometreReference of a JourneyPoint is the KilometreReferencePoints at exactly its
  * location in its own SegmentProfile, and they belong to it (client ADR 0005). Every edit that
  * places a JourneyPoint detaches them before the locations change and attaches them to the new
  * location afterwards, all JourneyPoints of one edit together, so that no result depends on order.
@@ -193,7 +193,7 @@ function createReferencePoint(segmentProfile: Element, location: string, kmRef: 
 }
 
 /**
- * Replaces the Kilometre references of the JourneyPoint without moving it: a value that is new
+ * Replaces the KilometreReferences of the JourneyPoint without moving it: a value that is new
  * gets a reference point, a value that is gone loses its reference point and the others keep
  * theirs. A reference point whose `kmRef` is not a number stays.
  */

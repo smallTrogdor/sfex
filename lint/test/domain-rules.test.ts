@@ -201,7 +201,7 @@ test('a Journey without a JourneyProfile gives no segment-profile-reference-matc
   expect(referenceMatch(await lint(await segmentProfiles()))).toEqual([]);
 });
 
-test('a document that is not well-formed or has no accepted root adds nothing to the Journey', async () => {
+test('a document that is not well-formed or has no AcceptedRoot adds nothing to the Journey', async () => {
   const diagnostics = await lint([
     await journeyProfile(),
     { key: 'broken.xml', content: encode('<SegmentProfile SP_ID="SP-3" SP_VersionMajor="1">') },

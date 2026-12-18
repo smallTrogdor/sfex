@@ -6,7 +6,7 @@ import {
 } from '../../model';
 
 /**
- * The hint of every accepted-root diagnostic. It lists the accepted roots and does not guess which
+ * The hint of every accepted-root diagnostic. It lists the AcceptedRoots and does not guess which
  * one the user meant.
  */
 const ACCEPTED_ROOT_HINT = `Change the root element to one of ${ACCEPTED_ROOT_NAMES.map(
@@ -15,8 +15,8 @@ const ACCEPTED_ROOT_HINT = `Change the root element to one of ${ACCEPTED_ROOT_NA
 
 /**
  * Runs the accepted-root check on the root element of one well-formed document. Returns one
- * diagnostic if the root is not an accepted root, and no diagnostic otherwise. Import reads the
- * same list of accepted roots, so lint accepts the files that the client takes (ADR 0007).
+ * diagnostic if the root is not an AcceptedRoot, and no diagnostic otherwise. Import reads the
+ * same list of AcceptedRoots, so lint accepts the files that the client takes (ADR 0007).
  */
 export function checkAcceptedRoot(key: string, root: RootElement): AcceptedRootDiagnostic[] {
   const { name, namespace } = root;

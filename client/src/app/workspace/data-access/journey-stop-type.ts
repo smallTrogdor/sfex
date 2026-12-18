@@ -5,7 +5,7 @@ import { insertChild, insertTree, removeElement, setOrRemoveValue } from './xml-
 const ACTIVITY = 'teltsi_TrainActivityType';
 const INFORMATION = 'StoppingPointInformation';
 
-/** The first `StopType` of the constraint. A second or later one is Unmodeled content. */
+/** The first `StopType` of the constraint. A second or later one is UnmodeledContent. */
 export function readStopType(constraint: Element): StopType | undefined {
   const stopType = firstStopType(constraint);
   if (!stopType) {
@@ -21,9 +21,9 @@ export function readStopType(constraint: Element): StopType | undefined {
 }
 
 /**
- * Gives a stop without a Stop type one with the activity of a commercial stop, as the first child of
+ * Gives a stop without a StopType one with the activity of a commercial stop, as the first child of
  * `StoppingPointInformation`. Creates that element before `StoppingPointDepartureDetails` and the
- * NSPs when it is missing. Does nothing on a skip or a pass, or on a stop that has a Stop type.
+ * NSPs when it is missing. Does nothing on a skip or a pass, or on a stop that has a StopType.
  */
 export function addStopType(constraint: Element): void {
   if (!canHaveStopType(constraint.getAttribute('TP_StopSkipPass') ?? undefined)) {
@@ -46,9 +46,9 @@ export function addStopType(constraint: Element): void {
 }
 
 /**
- * Writes the Stop type into the first `StopType` of the constraint. Only what differs from the
+ * Writes the StopType into the first `StopType` of the constraint. Only what differs from the
  * file changes, so a code without a label and a `1` for true stay as they are. Does nothing when
- * the constraint has no Stop type.
+ * the constraint has no StopType.
  */
 export function setStopType(constraint: Element, value: StopType): void {
   const stopType = firstStopType(constraint);
@@ -71,7 +71,7 @@ export function setStopType(constraint: Element, value: StopType): void {
 }
 
 /**
- * Removes the Stop type, which is the first `StopType`, or every `StopType` of the constraint.
+ * Removes the StopType, which is the first `StopType`, or every `StopType` of the constraint.
  * `StoppingPointInformation` goes with it once it has no child element and no attribute.
  */
 export function removeStopType(constraint: Element, which: 'first' | 'all'): void {
@@ -86,7 +86,7 @@ export function removeStopType(constraint: Element, which: 'first' | 'all'): voi
   }
 }
 
-/** The first `StopType` of the constraint, which holds its Stop type. */
+/** The first `StopType` of the constraint, which holds its StopType. */
 function firstStopType(constraint: Element): Element | undefined {
   return firstChild(firstChild(constraint, INFORMATION), 'StopType');
 }

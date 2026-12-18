@@ -143,7 +143,7 @@ describe('FileExplorer', () => {
     await confirm();
   }
 
-  /** Each row of the Upload preview as file, type and what happens. */
+  /** Each row of the UploadPreview as file, type and what happens. */
   function previewRows(): string[][] {
     return Array.from(page.querySelectorAll('app-upload-preview tbody tr'), (row) => {
       const [file, type, , effect] = Array.from(row.querySelectorAll('td'), text);
@@ -234,7 +234,7 @@ describe('FileExplorer', () => {
       expect(open).toHaveBeenCalledOnce();
     });
 
-    it('takes files dropped anywhere on the File explorer into the Upload preview', async () => {
+    it('takes files dropped anywhere on the FileExplorer into the UploadPreview', async () => {
       const stageUpload = vi.spyOn(store, 'stageUpload');
       const transfer = new DataTransfer();
       transfer.items.add(SP_A);
@@ -251,8 +251,8 @@ describe('FileExplorer', () => {
     });
   });
 
-  describe('the list of Journey files', () => {
-    it('groups the files by type in the order of the Journey file roots, with the count of each group', async () => {
+  describe('the list of JourneyFiles', () => {
+    it('groups the files by type in the order of the JourneyFile roots, with the count of each group', async () => {
       await upload([TC, SP_A, reply('event.xml', '<RelatedTrainInformation/>'), JP, SP_B]);
 
       expect(groups()).toEqual([
@@ -328,7 +328,7 @@ describe('FileExplorer', () => {
       expect(group('SegmentProfiles').open).toBe(true);
     });
 
-    it('matches the name of the Source file too', async () => {
+    it('matches the name of the SourceFile too', async () => {
       await upload([reply('message.xml', SP_A_TEXT), SP_B]);
 
       await type('#file-search', 'message');
@@ -348,7 +348,7 @@ describe('FileExplorer', () => {
   });
 
   describe('missing files and warnings', () => {
-    it('lists a SegmentProfileReference without a Journey file as a missing SegmentProfile, and creates it with the versions of the reference', async () => {
+    it('lists a SegmentProfileReference without a JourneyFile as a missing SegmentProfile, and creates it with the versions of the reference', async () => {
       await upload([JP, SP_A, SP_B]);
 
       await click(button('Create it', group('Missing SegmentProfiles')));
@@ -396,7 +396,7 @@ describe('FileExplorer', () => {
   describe('the details of a file', () => {
     beforeEach(() => upload([JP, SP_A, SP_B]));
 
-    it('opens next to the list with the name, the type, the Source file and the XML as exported now', async () => {
+    it('opens next to the list with the name, the type, the SourceFile and the XML as exported now', async () => {
       expect(details()).toBeNull();
       expect(page.querySelector('.body')?.classList).not.toContain('split');
 
@@ -573,7 +573,7 @@ describe('FileExplorer', () => {
         expect(text(confirmButton())).toBe('Add 3 files to the Journey');
       });
 
-      it('removes a file from the upload, so that the Journey file it would replace stays', async () => {
+      it('removes a file from the upload, so that the JourneyFile it would replace stays', async () => {
         await click(
           page.querySelector<HTMLElement>('[aria-label="Remove sp-a-again.xml from this upload"]')!,
         );
@@ -616,7 +616,7 @@ describe('FileExplorer', () => {
       });
     });
 
-    it('shows the Upload preview of files that arrive while the last preview closes', async () => {
+    it('shows the UploadPreview of files that arrive while the last preview closes', async () => {
       await pick([SP_A]);
       await opened('Upload files');
 
@@ -641,7 +641,7 @@ describe('FileExplorer', () => {
       expect(confirmButton().disabled).toBe(true);
     });
 
-    it('says when a file enters under another name, and which Source file a row belongs to', async () => {
+    it('says when a file enters under another name, and which SourceFile a row belongs to', async () => {
       await upload([SP_A]);
 
       await pick([reply('sp-a.xml', '<RelatedTrainInformation/>', '<PositionSpeed/>')]);

@@ -1,7 +1,7 @@
 import type { ReplacedJourneyFile } from './journey-file-row';
 import { isCompatibleSferaVersion } from './sfera-version';
 
-/** Why a Skipped source file yields no Journey file. */
+/** Why a SkippedFile yields no JourneyFile. */
 export type SkipReason =
   | { readonly kind: 'notWellFormed' }
   | { readonly kind: 'unsupportedRoot'; readonly root: string }
@@ -9,42 +9,42 @@ export type SkipReason =
   | { readonly kind: 'errorReply'; readonly code?: string };
 
 /**
- * What a file of an upload would do to the Journey. `lost` is a replacement of a Journey file
- * that differs from its Baseline. `skipped` covers a Skipped source file, a Skipped Journey file,
- * and a Journey file that a later file of the same upload replaces.
+ * What a file of an upload would do to the Journey. `lost` is a replacement of a JourneyFile
+ * that differs from its Baseline. `skipped` covers a SkippedFile, a SkippedFile,
+ * and a JourneyFile that a later file of the same upload replaces.
  */
 export type UploadEffect = 'new' | 'replace' | 'lost' | 'skipped';
 
-/** The effects in the order of the Upload preview: what needs the user's attention comes first. */
+/** The effects in the order of the UploadPreview: what needs the user's attention comes first. */
 const EFFECT_ORDER: readonly UploadEffect[] = ['lost', 'skipped', 'replace', 'new'];
 
 /**
- * One row of the Upload preview: a Journey file that the upload would add to the Journey, a
- * Journey file that import would keep out, or a Skipped source file.
+ * One row of the UploadPreview: a JourneyFile that the upload would add to the Journey, a
+ * JourneyFile that import would keep out, or a SkippedFile.
  */
 export interface UploadPreviewRow {
-  /** The position of the Source file in the upload. Removing the row removes that Source file. */
+  /** The position of the SourceFile in the upload. Removing the row removes that SourceFile. */
   readonly sourceIndex: number;
-  /** The name of the Source file the row comes from. */
+  /** The name of the SourceFile the row comes from. */
   readonly sourceFile: string;
-  /** The name of the Journey file. A Skipped source file has none. */
+  /** The name of the JourneyFile. A SkippedFile has none. */
   readonly fileName?: string;
-  /** The root of the Journey file, or of a Skipped source file when it is well-formed. */
+  /** The root of the JourneyFile, or of a SkippedFile when it is well-formed. */
   readonly root?: string;
-  /** The bytes of the Journey file, or of a Skipped source file. */
+  /** The bytes of the JourneyFile, or of a SkippedFile. */
   readonly size?: number;
   readonly effect: UploadEffect;
-  /** The SFERA version that the Source file states. Only a message states one. */
+  /** The SFERA version that the SourceFile states. Only a message states one. */
   readonly sferaVersion?: string;
-  /** Why a Skipped source file yields nothing. */
+  /** Why a SkippedFile yields nothing. */
   readonly skipReason?: SkipReason;
-  /** The `JP_Status` or `SP_Status` that keeps a Skipped Journey file out of the Journey. */
+  /** The `JP_Status` or `SP_Status` that keeps a SkippedFile out of the Journey. */
   readonly skippedStatus?: string;
-  /** The later Journey file of the same upload that replaces this one before it enters. */
+  /** The later JourneyFile of the same upload that replaces this one before it enters. */
   readonly replacedBy?: string;
-  /** The Journey file with the same identity that this one would replace in the Journey. */
+  /** The JourneyFile with the same identity that this one would replace in the Journey. */
   readonly replaced?: ReplacedJourneyFile;
-  /** The name lint gave the file, when another Journey file already has that name. */
+  /** The name lint gave the file, when another JourneyFile already has that name. */
   readonly renamedFrom?: string;
   /** The names of the elements that import dropped from the reply. Only its first row has them. */
   readonly dropped?: readonly string[];

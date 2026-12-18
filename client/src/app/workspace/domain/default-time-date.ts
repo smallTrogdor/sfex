@@ -2,8 +2,8 @@ import type { JourneyPoint } from './journey-points';
 import { readLocalTime } from './service-point-times';
 
 /**
- * The date a new time of the Service Point starts on, as `YYYY-MM-DD` in the time zone: the date
- * of the nearest Service Point that has a time, this one or an earlier one in Journey order. Its
+ * The date a new time of the ServicePoint starts on, as `YYYY-MM-DD` in the time zone: the date
+ * of the nearest ServicePoint that has a time, this one or an earlier one in JourneyOrder. Its
  * latest time counts, departure before arrival. Undefined when none up to this one has a time.
  */
 export function defaultTimeDate(

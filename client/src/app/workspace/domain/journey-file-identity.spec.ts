@@ -43,7 +43,7 @@ describe('journeyFileIdentity', () => {
     );
   });
 
-  it('identifies an auxiliary file and a Profile without an id by the uploaded name', () => {
+  it('identifies an AuxiliaryJourneyFile and a Profile without an id by the uploaded name', () => {
     const related = journeyFileIdentity('RelatedTrainInformation', 'a.xml', attributes({}));
 
     expect(related).toBe(journeyFileIdentity('G2B_EventPayload', 'a.xml', attributes({})));

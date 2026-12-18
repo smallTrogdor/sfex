@@ -5,7 +5,7 @@ import { injectMessages } from '../../../../util';
 import { KilometreReferences } from '../kilometre-references';
 
 /**
- * The Basic tab of a Service Point: its identity and where it is. Each field emits on every change.
+ * The Basic tab of a ServicePoint: its identity and where it is. Each field emits on every change.
  */
 @Component({
   imports: [KilometreReferences, SbbError, SbbFormField, SbbHint],
@@ -120,7 +120,7 @@ export class ServicePointForm {
   readonly locationCodeError = input<string>();
   /** Why the last TP_ID was refused. */
   readonly timingPointIdError = input<string>();
-  /** How many Service Points of the Journey have this TP_ID, this one included. */
+  /** How many ServicePoints of the Journey have this TP_ID, this one included. */
   readonly timingPointIdCount = input(1);
 
   readonly timingPointIdChange = output<string>();
@@ -133,7 +133,7 @@ export class ServicePointForm {
   protected readonly m = injectMessages();
 
   /**
-   * The values when this Service Point was selected. The text fields bind to these, not to the
+   * The values when this ServicePoint was selected. The text fields bind to these, not to the
    * live JourneyPoint, so a stored edit never rewrites what the user is typing.
    */
   protected readonly initial = computed(() => this.servicePoint(), {

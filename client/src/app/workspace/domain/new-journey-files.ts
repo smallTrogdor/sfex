@@ -20,13 +20,13 @@ export interface ExistingSegmentProfile extends SegmentProfileIdentification {
   readonly imId?: string;
 }
 
-/** A SegmentProfile that the Add Journey files flow creates. */
+/** A SegmentProfile that the Add JourneyFiles flow creates. */
 export interface NewSegmentProfile extends SegmentProfileIdentification {
   /** The `SP_Length` in metres, as the user typed it. */
   readonly length: string;
 }
 
-/** The values of the Add Journey files form. */
+/** The values of the Add JourneyFiles form. */
 export interface NewJourneyFiles {
   /** The file name of the JourneyProfile. Absent when the flow creates none. */
   readonly journeyProfileFileName?: string;
@@ -39,7 +39,7 @@ export interface NewJourneyFiles {
   readonly ruId: string;
 }
 
-/** What the Journey holds that limits what the Add Journey files flow may create. */
+/** What the Journey holds that limits what the Add JourneyFiles flow may create. */
 export interface JourneyInventory {
   readonly hasJourneyProfile: boolean;
   readonly hasTrainCharacteristics: boolean;
@@ -47,7 +47,7 @@ export interface JourneyInventory {
   readonly segmentProfiles: readonly ExistingSegmentProfile[];
 }
 
-/** Why the Add Journey files flow creates nothing. */
+/** Why the Add JourneyFiles flow creates nothing. */
 export type CreateRefusal =
   | { readonly reason: 'incomplete' }
   | { readonly reason: 'journeyProfileExists' }
@@ -58,7 +58,7 @@ export type CreateRefusal =
       readonly spIds: readonly string[];
     };
 
-/** One created Journey file: its name, its root and its text. */
+/** One created JourneyFile: its name, its root and its text. */
 export interface NewJourneyFile {
   readonly fileName: string;
   readonly root: JourneyFileRoot;
@@ -78,11 +78,7 @@ export function generateTrainCharacteristicsId(random: () => number): string {
 
 /** A JourneyProfile has no ID, so its file name gets the random characters. */
 export function generateJourneyProfileFileName(random: () => number): string {
-  return identifiedFileName(
-    `JP_${randomCharacters(20, random)}`,
-    NEW_VERSION,
-    NEW_VERSION,
-  );
+  return identifiedFileName(`JP_${randomCharacters(20, random)}`, NEW_VERSION, NEW_VERSION);
 }
 
 /** The names of the files the form creates, in the order they enter the Journey. */
@@ -94,9 +90,7 @@ export function newJourneyFileNames(request: NewJourneyFiles): string[] {
     ),
     ...(request.trainCharacteristicsId === undefined
       ? []
-      : [
-          identifiedFileName(request.trainCharacteristicsId, NEW_VERSION, NEW_VERSION),
-        ]),
+      : [identifiedFileName(request.trainCharacteristicsId, NEW_VERSION, NEW_VERSION)]),
   ];
 }
 
@@ -211,7 +205,7 @@ export function buildNewJourneyFiles(
 
 /**
  * A TrainCharacteristics with the given identity and `TC_RU_ID` and an empty `TC_Features`, named
- * as the Add Journey files form names one.
+ * as the Add JourneyFiles form names one.
  */
 export function newTrainCharacteristicsFile(identity: TrainCharacteristicsRef): NewJourneyFile {
   const { id, versionMajor, versionMinor, ruId } = identity;

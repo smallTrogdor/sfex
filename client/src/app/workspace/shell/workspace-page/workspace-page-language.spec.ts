@@ -95,7 +95,7 @@ describe('WorkspacePage language', () => {
     await fixture.whenStable();
   }
 
-  /** What each Row of the Journey view says: its texts in document order, with single spaces. */
+  /** What each Row of the JourneyView says: its texts in document order, with single spaces. */
   function rowTexts(): string[] {
     return Array.from(page.querySelectorAll('app-journey-row'), (row) => {
       const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);

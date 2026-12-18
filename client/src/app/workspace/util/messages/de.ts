@@ -369,7 +369,7 @@ export const de: Messages = {
   trainCharacteristics: {
     title: 'Zugeigenschaften',
     flap: 'Zugeigenschaften',
-    /** What a screen reader announces for a Range line, without a TC_ID on a dashed one. */
+    /** What a screen reader announces for a RangeLine, without a TC_ID on a dashed one. */
     lineLabel: (id?: string) => `Zugeigenschaften ${id ?? 'keine'}`,
     version: 'Version',
     referencedIn: (count: number) =>

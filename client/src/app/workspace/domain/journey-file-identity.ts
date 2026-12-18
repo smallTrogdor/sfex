@@ -8,9 +8,9 @@ const IDENTIFICATION_PREFIXES: Partial<Record<JourneyFileRoot, string>> = {
 };
 
 /**
- * What identifies a Journey file in the Journey. A Journey file replaces the one with the same
+ * What identifies a JourneyFile in the Journey. A JourneyFile replaces the one with the same
  * identity. A SegmentProfile or a TrainCharacteristics is identified by its root, id and both
- * versions, which compare as integers. The Journey has one JourneyProfile. Any other Journey file,
+ * versions, which compare as integers. The Journey has one JourneyProfile. Any other JourneyFile,
  * and a Profile without its id or major version, is identified by the name it was uploaded under.
  */
 export function journeyFileIdentity(

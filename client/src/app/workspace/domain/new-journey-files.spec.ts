@@ -190,7 +190,7 @@ describe('buildNewJourneyFiles', () => {
     ruId: '1285',
   };
 
-  it('gives every file an accepted root and well-formed content with an XML declaration', () => {
+  it('gives every file an AcceptedRoot and well-formed content with an XML declaration', () => {
     const files = buildNewJourneyFiles(request, []);
 
     expect(files.map(({ fileName, root }) => [fileName, root])).toEqual([

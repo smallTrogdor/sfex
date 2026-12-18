@@ -12,7 +12,7 @@ export function completeTimingPointId(timingPointId: string): string | undefined
 }
 
 /**
- * How many Service Points of the Journey have the TP_ID. A switchback station has one per
+ * How many ServicePoints of the Journey have the TP_ID. A switchback station has one per
  * SegmentProfile it is in, so a count above one is not a defect.
  */
 export function timingPointIdOccurrences(

@@ -15,7 +15,7 @@ async function lintOne(content: Uint8Array): Promise<ReturnType<typeof errors>> 
   return errors(await lint([{ key: 'document.xml', content }]));
 }
 
-test('a root that the XSD declares but that is not an accepted root gives one diagnostic', async () => {
+test('a root that the XSD declares but that is not an AcceptedRoot gives one diagnostic', async () => {
   const content = bytes(
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<!-- A timing point on its own. -->',
@@ -51,7 +51,7 @@ test('a root that the XSD does not know gives one accepted-root diagnostic and n
 
 test('a document whose root is not accepted gives no schema-validation diagnostic', async () => {
   // The XSD declares `SP_Points` as a root. The timing point lacks the required attribute
-  // `location`, which schema validation reports under an accepted root.
+  // `location`, which schema validation reports under an AcceptedRoot.
   const content = bytes('<SP_Points>', '  <TimingPoint TP_ID="TP-1"/>', '</SP_Points>');
 
   const diagnostics = await lintOne(content);
@@ -59,7 +59,7 @@ test('a document whose root is not accepted gives no schema-validation diagnosti
   expect(diagnostics.map(({ ruleId }) => ruleId)).toEqual(['accepted-root']);
 });
 
-test('the name of an accepted root in a namespace is not an accepted root', async () => {
+test('the name of an AcceptedRoot in a namespace is not an AcceptedRoot', async () => {
   // The SFERA XSD has no target namespace, so it does not know this element.
   const content = bytes('<SegmentProfile xmlns="urn:example:other"/>');
 
@@ -112,7 +112,7 @@ test.each([
   'G2B_EventPayload',
   'SFERA_G2B_ReplyMessage',
   'SFERA_G2B_EventMessage',
-])('the accepted root %s gives no accepted-root diagnostic', async (root) => {
+])('the AcceptedRoot %s gives no accepted-root diagnostic', async (root) => {
   const diagnostics = await lintOne(bytes(`<${root}/>`));
 
   expect(diagnostics.map(({ ruleId }) => ruleId)).not.toContain('accepted-root');
@@ -125,7 +125,7 @@ test.each([
   'SFERA_G2B_RequestMessage',
   'SFERA_G2B_DI_EventMessage',
   'SFERA_G2B_FTC_EventMessage',
-])('the message %s is not an accepted root', async (root) => {
+])('the message %s is not an AcceptedRoot', async (root) => {
   expect(await lintOne(bytes(`<${root}/>`))).toEqual([
     {
       key: 'document.xml',
@@ -139,7 +139,7 @@ test.each([
 });
 
 test('a document that is not well-formed gives no accepted-root diagnostic', async () => {
-  // The root is not an accepted root, and it never closes.
+  // The root is not an AcceptedRoot, and it never closes.
   const content = bytes('<TimingPoint TP_ID="TP-1" location="0">');
 
   const diagnostics = await lintOne(content);
@@ -147,7 +147,7 @@ test('a document that is not well-formed gives no accepted-root diagnostic', asy
   expect(diagnostics.map(({ ruleId }) => ruleId)).toEqual(['well-formedness']);
 });
 
-test('a document with an accepted root and a schema violation gives the schema-validation diagnostic only', async () => {
+test('a document with an AcceptedRoot and a schema violation gives the schema-validation diagnostic only', async () => {
   const content = await fixture('segment-profile-missing-attribute.xml');
 
   const diagnostics = await lintOne(content);

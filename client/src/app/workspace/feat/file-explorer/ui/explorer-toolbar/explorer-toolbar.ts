@@ -4,7 +4,7 @@ import { SbbFormField } from '@sbb-esta/lyne-angular/form-field';
 import { SbbIcon } from '@sbb-esta/lyne-angular/icon';
 import { injectMessages } from '../../../../util';
 
-/** The search and the three actions above the list of Journey files. */
+/** The search and the three actions above the list of JourneyFiles. */
 @Component({
   imports: [SbbTransparentButton, SbbButton, SbbFormField, SbbIcon, SbbSecondaryButton],
   selector: 'app-explorer-toolbar',

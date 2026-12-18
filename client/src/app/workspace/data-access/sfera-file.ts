@@ -1,6 +1,6 @@
 import type { JourneyFileRoot } from '../domain';
 
-/** One Journey file of the Journey. The DOM document is the state. */
+/** One JourneyFile of the Journey. The DOM document is the state. */
 export interface JourneyFile {
   /** Unique in the Journey, so it is the key of the file. */
   readonly fileName: string;
@@ -15,7 +15,7 @@ export interface JourneyFile {
 const XHTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
 
 /**
- * Parses a Journey file that lint yielded into a DOM document. Lint has already checked that it
+ * Parses a JourneyFile that lint yielded into a DOM document. Lint has already checked that it
  * is well-formed, so this gives undefined only when the browser disagrees.
  */
 export function parseJourneyFile(

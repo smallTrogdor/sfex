@@ -66,7 +66,7 @@ test('a root that is not accepted hides the findings of schema validation', asyn
   expect(diagnostics.map(({ ruleId }) => ruleId)).toEqual(['accepted-root']);
 });
 
-test('an accepted root lets the findings of schema validation through', async () => {
+test('an AcceptedRoot lets the findings of schema validation through', async () => {
   engineGives({
     wellFormed: true,
     facts: noFacts,
@@ -82,7 +82,7 @@ test('an accepted root lets the findings of schema validation through', async ()
   ]);
 });
 
-test('an accepted root without findings gives no diagnostic', async () => {
+test('an AcceptedRoot without findings gives no diagnostic', async () => {
   engineGives({ wellFormed: true, facts: noFacts, root: acceptedRoot, findings: [] });
 
   expect(aboutDocuments(await lint([{ key: 'a.xml', content }]))).toEqual([]);
@@ -145,7 +145,7 @@ const segmentProfile = {
   signals: [],
 };
 
-test('the domain rules run on the facts of every document with an accepted root, also with schema findings', async () => {
+test('the domain rules run on the facts of every document with an AcceptedRoot, also with schema findings', async () => {
   engine
     .mockReturnValueOnce({
       wellFormed: true,

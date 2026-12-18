@@ -4,8 +4,8 @@ Implementation guide. No code has been changed yet.
 
 ## How this was investigated
 
-- Read the Review feature (`src/app/workspace/feat/journey-review`), the Journey view and workspace page for conventions, and the installed Lyne typings (`@sbb-esta/lyne-elements` 5.15.0, `@sbb-esta/lyne-angular` 22.12.1, theme `lean-off-brand-theme.css`).
-- Ran the app in headless Chromium, uploaded the `data-access/fixtures` files, edited a Service Point name, and opened the Review step in three states: no changes, one changed file, one file with a lint error (a fixture with an unexpected `<SP_Bogus/>` element). Screenshots read, console clean, DOM dumped.
+- Read the Review feature (`src/app/workspace/feat/journey-review`), the JourneyView and workspace page for conventions, and the installed Lyne typings (`@sbb-esta/lyne-elements` 5.15.0, `@sbb-esta/lyne-angular` 22.12.1, theme `lean-off-brand-theme.css`).
+- Ran the app in headless Chromium, uploaded the `data-access/fixtures` files, edited a ServicePoint name, and opened the Review step in three states: no changes, one changed file, one file with a lint error (a fixture with an unexpected `<SP_Bogus/>` element). Screenshots read, console clean, DOM dumped.
 
 Limits you should know about:
 
@@ -45,7 +45,7 @@ About 430 lines of the feature (`review-file-list.ts`, `review-problems.ts`, `re
 
 ### D1. Keep the master/detail grid, do not use `sbb-sidebar`
 
-`sbb-sidebar-container` is what the Journey view uses, so it is tempting. A sidebar is closable (close button, Escape calls `close()`) and meant for secondary content. The file list here is permanent primary navigation. Fighting the closing behavior costs more than it saves, and layout CSS is a legitimate custom part. Keep the grid, and switch its borders, background and spacing to tokens.
+`sbb-sidebar-container` is what the JourneyView uses, so it is tempting. A sidebar is closable (close button, Escape calls `close()`) and meant for secondary content. The file list here is permanent primary navigation. Fighting the closing behavior costs more than it saves, and layout CSS is a legitimate custom part. Keep the grid, and switch its borders, background and spacing to tokens.
 
 ### D2. Keep the diff as a custom component
 
@@ -83,10 +83,10 @@ Open risk for the recommended option: `content-visibility: auto` in the current 
 
 ### D6. Small swaps
 
-- `<h2>` to `sbb-title level="2" visualLevel="4"` (the Journey view already uses `sbb-title`).
+- `<h2>` to `sbb-title level="2" visualLevel="4"` (the JourneyView already uses `sbb-title`).
 - Search stays. Optionally add `sbb-form-field-clear`.
-- Prev/next change buttons stay. Add `icon-name="arrow-up-small"` / `"arrow-down-small"` as the Journey view does.
-- Leave the "No Journey is loaded" and "No changes." paragraphs as they are. They are small inline empties, and the Journey view does the same. Changing one screen but not the other would break consistency.
+- Prev/next change buttons stay. Add `icon-name="arrow-up-small"` / `"arrow-down-small"` as the JourneyView does.
+- Leave the "No Journey is loaded" and "No changes." paragraphs as they are. They are small inline empties, and the JourneyView does the same. Changing one screen but not the other would break consistency.
 
 ## Phases
 
@@ -149,5 +149,5 @@ Then in a browser (or with the frontend-verification loop), for each of the thre
 ## Not covered
 
 - Workspace shell (masthead with a text "SFEX" brand and `h1`, instead of a Lyne header and logo). Same kind of gap, different scope.
-- The duplicated frame hack (`calc(100vh - Nrem)` and `--page-gutter` bleed) in Review and Journey view.
+- The duplicated frame hack (`calc(100vh - Nrem)` and `--page-gutter` bleed) in Review and JourneyView.
 - German/English strings (finding 5).

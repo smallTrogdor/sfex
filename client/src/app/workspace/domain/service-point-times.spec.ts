@@ -85,14 +85,14 @@ describe('instantOf', () => {
 });
 
 describe('canSetTime', () => {
-  it('allows a Planned departure time only beside a Departure time', () => {
+  it('allows a PlannedDepartureTime only beside a DepartureTime', () => {
     expect(canSetTime({}, 'plannedDeparture')).toBe(false);
     expect(
       canSetTime({ departure: readStatedTime('2026-12-04T10:00:00Z') }, 'plannedDeparture'),
     ).toBe(true);
   });
 
-  it('allows the other three times on any Service Point', () => {
+  it('allows the other three times on any ServicePoint', () => {
     expect(canSetTime({}, 'arrival')).toBe(true);
     expect(canSetTime({}, 'plannedArrival')).toBe(true);
     expect(canSetTime({}, 'departure')).toBe(true);

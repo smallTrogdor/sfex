@@ -68,7 +68,7 @@ test('a well-formed document gives schema findings and the root element', async 
   });
 });
 
-test('schema validation runs on a document whose root is not an accepted root', () => {
+test('schema validation runs on a document whose root is not an AcceptedRoot', () => {
   // The XSD declares `SP_Points` as a root, but lint does not accept it.
   const content = bytes('<SP_Points>', '  <TimingPoint TP_ID="TP-1"/>', '</SP_Points>');
 

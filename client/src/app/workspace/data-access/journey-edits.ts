@@ -34,10 +34,10 @@ export type SignalEntry = Extract<IndexedJourneyPoint, { signal: unknown }>;
 
 /**
  * Sets the location of a TimingPoint or Signal within its SegmentProfile, rounded to 0.1 m. Ignores
- * a value that is not a location. The TAF_TAP_Location of a Service Point shifts by the same
+ * a value that is not a location. The TAF_TAP_Location of a ServicePoint shifts by the same
  * distance, the elements move among their siblings into location order, and an SP_Length below
  * the location rises to it. Typing never runs a Redistribution. The reference points of the
- * JourneyPoint move along, and a JourneyPoint with one gets an interpolated Kilometre reference.
+ * JourneyPoint move along, and a JourneyPoint with one gets an interpolated KilometreReference.
  */
 export function setLocation(entry: IndexedJourneyPoint, location: number): void {
   if (!isLocation(location)) {
@@ -55,7 +55,7 @@ export function setLocation(entry: IndexedJourneyPoint, location: number): void 
 }
 
 /**
- * Replaces the Kilometre references of the JourneyPoint. A value that is new gets a reference
+ * Replaces the KilometreReferences of the JourneyPoint. A value that is new gets a reference
  * point at its location, a value that is gone loses its reference point. Changes no location.
  */
 export function setKilometreReferences(
@@ -65,7 +65,7 @@ export function setKilometreReferences(
   replaceKilometreReferences(entry, values);
 }
 
-/** Sets the `visualIdentifier` of the Signal. A blank Signal name removes it. */
+/** Sets the `visualIdentifier` of the Signal. A blank SignalName removes it. */
 export function setSignalName({ signal }: SignalEntry, signalName: string): void {
   const characteristics = firstChild(signal, 'SignalPhysicalCharacteristics');
   if (!signalName.trim() && !characteristics) {
@@ -110,7 +110,7 @@ export function setName({ nodes }: ServicePointEntry, name: string): void {
 }
 
 /**
- * Changes the code of the Service Point's TimingPoint and TAF_TAP_Location, and nothing else.
+ * Changes the code of the ServicePoint's TimingPoint and TAF_TAP_Location, and nothing else.
  * Refuses a code that another TAF_TAP_Location or another TimingPoint of the same SegmentProfile
  * already uses. The same code in another SegmentProfile is another place and does not count.
  */
@@ -147,10 +147,10 @@ export function setLocationCode(
 }
 
 /**
- * Changes the TP_ID of the Service Point's TimingPoint and of the constraint of its Row to the
+ * Changes the TP_ID of the ServicePoint's TimingPoint and of the constraint of its Row to the
  * given complete TP_ID, and nothing else. Refuses a TP_ID that another TimingPoint of the same
  * SegmentProfile or another constraint of the same SegmentProfileReference has. The same TP_ID in
- * another SegmentProfile is another Service Point and does not count. Unmodeled content keeps the
+ * another SegmentProfile is another ServicePoint and does not count. UnmodeledContent keeps the
  * old TP_ID.
  */
 export function setTimingPointId(
@@ -180,7 +180,7 @@ export function setTimingPointId(
   return undefined;
 }
 
-/** Sets stop, skip or pass on the JourneyProfile constraint of this Service Point. */
+/** Sets stop, skip or pass on the JourneyProfile constraint of this ServicePoint. */
 export function setStopSkipPass({ nodes }: ServicePointEntry, value: StopSkipPass): void {
   nodes.constraint.setAttribute('TP_StopSkipPass', value);
 }

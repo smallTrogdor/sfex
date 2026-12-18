@@ -31,7 +31,7 @@ function journeyProfile(refs: readonly [string, string]): File {
   return new File([text], 'SFERA_JP_TIMES.xml');
 }
 
-describe('WorkspaceStore Train Characteristics view', () => {
+describe('WorkspaceStore TrainCharacteristics view', () => {
   let store: WorkspaceStore;
 
   beforeEach(() => {

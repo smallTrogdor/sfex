@@ -1,5 +1,5 @@
 /**
- * The placement rule of the Kilometre reference: what kilometre a JourneyPoint gets when a change
+ * The placement rule of the KilometreReference: what kilometre a JourneyPoint gets when a change
  * puts it at a new location. Client ADR 0005 decides it.
  */
 

@@ -17,10 +17,10 @@ import { injectMessages } from '../../util';
 type View = 'files' | 'journey' | 'review';
 
 /**
- * The workspace: the File explorer, the Journey view, and Review and export. The icon sidebar
+ * The workspace: the FileExplorer, the JourneyView, and Review and export. The icon sidebar
  * opens each of them at any time. The three views stay mounted, so each keeps its state while
- * another one is current. The File explorer stays rendered off stage, so that its dialogs open over
- * the Journey view.
+ * another one is current. The FileExplorer stays rendered off stage, so that its dialogs open over
+ * the JourneyView.
  */
 @Component({
   imports: [
@@ -55,6 +55,6 @@ export class WorkspacePage {
   });
   /** The current view. Review compares the files only while it is the current one. */
   protected readonly view = signal<View>('files');
-  /** The Journey view uploads a TrainCharacteristics through the file picker of the File explorer. */
+  /** The JourneyView uploads a TrainCharacteristics through the file picker of the FileExplorer. */
   protected readonly fileExplorer = viewChild.required(FileExplorer);
 }

@@ -7,22 +7,22 @@ The lint package checks SFERA XML against SFERA v4.00 and reports what is wrong 
 Lint runs three checks on each document, in this order. A check reports diagnostics only when the checks before it give none.
 
 1. The well-formedness check decides whether the document is XML.
-2. The accepted-root check reports a root element that is not an accepted root. The accepted roots are `JourneyProfile`, `SegmentProfile`, `TrainCharacteristics`, `RelatedTrainInformation`, `G2B_EventPayload`, `SFERA_G2B_ReplyMessage` and `SFERA_G2B_EventMessage`, in no namespace. The root glossary defines them.
+2. The accepted-root check reports a root element that is not an AcceptedRoot. The AcceptedRoots are `JourneyProfile`, `SegmentProfile`, `TrainCharacteristics`, `RelatedTrainInformation`, `G2B_EventPayload`, `SFERA_G2B_ReplyMessage` and `SFERA_G2B_EventMessage`, in no namespace. The root glossary defines them.
 3. Schema validation checks the document against the unmodified SFERA v4.00 XSD, which the package bundles.
 
-Then the domain rules run on the Journey. The Journey holds every document that is well-formed and has an accepted root. Schema diagnostics do not keep a document out of the Journey, so a document can get schema diagnostics and domain-rule diagnostics in the same run. The domain rules have no order among them. [ADR 0005](./docs/adr/0005-domain-rules-run-as-an-unordered-chain.md) records this.
+Then the domain rules run on the Journey. The Journey holds every document that is well-formed and has an AcceptedRoot. Schema diagnostics do not keep a document out of the Journey, so a document can get schema diagnostics and domain-rule diagnostics in the same run. The domain rules have no order among them. [ADR 0005](./docs/adr/0005-domain-rules-run-as-an-unordered-chain.md) records this.
 
 | Rule id                           | Severity  | What it reports                                                                                                                                                                                                                           |
 | --------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `segment-profile-reference-match` | `error`   | A SegmentProfileReference in a JourneyProfile that matches no SegmentProfile in the Journey.                                                                                                                                              |
-| `version-integer`         | `error`   | A version attribute that is not an integer: `SP_VersionMajor` and `SP_VersionMinor` on a SegmentProfile or a SegmentProfileReference, and `TC_VersionMajor` and `TC_VersionMinor` on a TrainCharacteristics or a TrainCharacteristicsRef. |
+| `version-integer`                 | `error`   | A version attribute that is not an integer: `SP_VersionMajor` and `SP_VersionMinor` on a SegmentProfile or a SegmentProfileReference, and `TC_VersionMajor` and `TC_VersionMinor` on a TrainCharacteristics or a TrainCharacteristicsRef. |
 | `segment-profile-referenced`      | `warning` | A SegmentProfile in the Journey that no SegmentProfileReference in any JourneyProfile of the Journey matches.                                                                                                                             |
 | `timing-point-constraints-match`  | `error`   | A TimingPointConstraints whose `TP_ID` no TimingPoint of the referenced SegmentProfile has, and each TimingPointConstraints after the first with the same `TP_ID` in one SegmentProfileReference.                                         |
 | `timing-point-id-unique`          | `error`   | Each TimingPoint after the first with the same `TP_ID` in one SegmentProfile.                                                                                                                                                             |
 | `physical-signal-id-unique`       | `error`   | Each Signal after the first with the same `signal_ID_Physical` in one SegmentProfile.                                                                                                                                                     |
 | `journey-profile-present`         | `warning` | A Journey without a JourneyProfile, also an empty document set. The diagnostic is about the Journey as a whole.                                                                                                                           |
 
-A SegmentProfileReference matches a SegmentProfile when `SP_ID` is the same string and both versions are equal. Two integers compare by value, so `01` matches `1`. A version that is not an integer matches only the same text, and `version-integer` reports it. A reference without `SP_VersionMinor` matches only a SegmentProfile without one. `SP_Zone` is not part of the match. `segment-profile-reference-match` and `segment-profile-referenced` use the same match. They read JourneyProfiles and SegmentProfiles in bare Journey files and inside SFERA messages, and they compare every reference of the Journey with every SegmentProfile of the Journey. A reference inside an `AlternativeItinerary` counts.
+A SegmentProfileReference matches a SegmentProfile when `SP_ID` is the same string and both versions are equal. Two integers compare by value, so `01` matches `1`. A version that is not an integer matches only the same text, and `version-integer` reports it. A reference without `SP_VersionMinor` matches only a SegmentProfile without one. `SP_Zone` is not part of the match. `segment-profile-reference-match` and `segment-profile-referenced` use the same match. They read JourneyProfiles and SegmentProfiles in BareSourceFiles and inside SFERA messages, and they compare every reference of the Journey with every SegmentProfile of the Journey. A reference inside an `AlternativeItinerary` counts.
 
 A version mismatch gives two diagnostics: a `segment-profile-reference-match` error on the reference, and a `segment-profile-referenced` warning on the SegmentProfile.
 
@@ -49,7 +49,7 @@ const diagnostics = await lint([{ key: 'segment-profile.xml', content: bytes }])
 
 `lint` returns a promise of an array of diagnostics. An empty array means that lint found no problem. The promise also rejects when the engine fails in a way other than a parse error or a validation error.
 
-## How to import a Source file
+## How to import a SourceFile
 
 ```ts
 import { importSourceFile } from 'sfex-lint';
@@ -57,26 +57,26 @@ import { importSourceFile } from 'sfex-lint';
 const result = await importSourceFile({ fileName: 'reply.xml', content: bytes });
 ```
 
-`importSourceFile` turns one Source file into the Journey files it yields, by the rules that the accepted-root check also follows. [ADR 0007](./docs/adr/0007-lint-owns-unwrapping-source-files.md) records why lint owns these rules. The client calls it at import and passes lint the Journey files, never the message.
+`importSourceFile` turns one SourceFile into the JourneyFiles it yields, by the rules that the accepted-root check also follows. [ADR 0007](./docs/adr/0007-lint-owns-unwrapping-source-files.md) records why lint owns these rules. The client calls it at import and passes lint the JourneyFiles, never the message.
 
-- A bare Journey file yields itself, with its bytes and its file name unchanged.
+- A BareSourceFile yields itself, with its bytes and its file name unchanged.
 - A `SFERA_G2B_ReplyMessage` yields each `JourneyProfile`, `SegmentProfile`, `TrainCharacteristics` and `RelatedTrainInformation` of its `G2B_ReplyPayload`, in document order. Import drops every other child of `G2B_ReplyPayload`, and `dropped` names each dropped element once.
-- A `SFERA_G2B_EventMessage` yields its whole `G2B_EventPayload` as one auxiliary file. A JourneyProfile inside it stays there.
-- A lifted Journey file is a standalone UTF-8 document without the message header. It carries the namespace declarations in scope on it in the message.
+- A `SFERA_G2B_EventMessage` yields its whole `G2B_EventPayload` as one AuxiliaryJourneyFile. A JourneyProfile inside it stays there.
+- A lifted JourneyFile is a standalone UTF-8 document without the message header. It carries the namespace declarations in scope on it in the message.
 - Import names each lifted file:
   - A SegmentProfile or a TrainCharacteristics gets `<root>_<id>_v<major>.<minor>.xml`. Without a minor version, the name has no `.<minor>`.
   - A SegmentProfile or a TrainCharacteristics without its id or major version gets `<root>_<Source file name>`.
   - A JourneyProfile gets `JourneyProfile_<operational train number>_v<JP_Version>.xml`.
-  - Any other lifted file, and a JourneyProfile without a train number, gets the Source file name. When the message yields more than one such file, each gets `_<n>` before the extension.
+  - Any other lifted file, and a JourneyProfile without a train number, gets the SourceFile name. When the message yields more than one such file, each gets `_<n>` before the extension.
   - A character that a file name cannot hold, such as `/`, becomes `_`.
-- A JourneyProfile with `JP_Status` `Invalid` or `Unavailable` and a SegmentProfile with `SP_Status` `Invalid` become Skipped Journey files, bare or lifted.
+- A JourneyProfile with `JP_Status` `Invalid` or `Unavailable` and a SegmentProfile with `SP_Status` `Invalid` become SkippedFiles, bare or lifted.
 
-The result is `{ kind: 'yielded', root, journeyFiles, skippedFiles, dropped, sferaVersion? }`, or `{ kind: 'skipped', root?, reason, sferaVersion? }` when the Source file yields nothing. The reason is one of these:
+The result is `{ kind: 'yielded', root, journeyFiles, skippedFiles, dropped, sferaVersion? }`, or `{ kind: 'skipped', root?, reason, sferaVersion? }` when the SourceFile yields nothing. The reason is one of these:
 
 - `notWellFormed`: the file is not XML.
-- `unsupportedRoot`: the root is not an accepted root.
+- `unsupportedRoot`: the root is not an AcceptedRoot.
 - `errorReply`: the reply's `G2B_MessageResponse` has `result="ERROR"`. The reason carries the `errorCode` of its first `G2B_Error`, if there is one. The reply yields nothing, also when it carries profiles.
-- `noJourneyFiles`: the message yields neither a Journey file nor a Skipped Journey file.
+- `noJourneyFiles`: the message yields neither a JourneyFile nor a SkippedFile.
 
 `sferaVersion` is the `SFERA_version` of the message header. Only a message states one.
 
@@ -109,7 +109,7 @@ A diagnostic from a domain rule always has a hint:
 - `physical-signal-id-unique`: the message names the line of the first Signal with the `signal_ID_Physical`, and the hint says to give the Signal a `signal_ID_Physical` that no other Signal of the SegmentProfile has.
 - `journey-profile-present`: the hint says to add a JourneyProfile that references the SegmentProfiles of the Journey.
 
-An `accepted-root` diagnostic always has a hint. The hint lists the seven accepted roots and says that an accepted root has no namespace. It is the same for every root that is not accepted, because lint does not guess which root the user meant.
+An `accepted-root` diagnostic always has a hint. The hint lists the seven AcceptedRoots and says that an AcceptedRoot has no namespace. It is the same for every root that is not accepted, because lint does not guess which root the user meant.
 
 In this version, a `well-formedness` diagnostic gets a hint for these problems:
 

@@ -49,16 +49,16 @@ describe('defaultTimeDate', () => {
     servicePoint('D', {}),
   ];
 
-  it('is the date of the nearest earlier Service Point that has a time, in the time zone', () => {
+  it('is the date of the nearest earlier ServicePoint that has a time, in the time zone', () => {
     expect(defaultTimeDate(points, 'D', ZURICH)).toBe('2026-12-04');
     expect(defaultTimeDate(points, 'C', ZURICH)).toBe('2026-12-04');
   });
 
-  it('is the date of the Service Point itself when it has a time', () => {
+  it('is the date of the ServicePoint itself when it has a time', () => {
     expect(defaultTimeDate(points, 'A', ZURICH)).toBe('2026-12-02');
   });
 
-  it('is undefined when no Service Point up to this one has a time', () => {
+  it('is undefined when no ServicePoint up to this one has a time', () => {
     expect(defaultTimeDate([servicePoint('X', {}), ...points], 'X', ZURICH)).toBeUndefined();
   });
 });

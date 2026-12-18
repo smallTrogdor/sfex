@@ -50,7 +50,7 @@ export interface TimingPointConstraints {
   readonly path: string;
 }
 
-/** A SegmentProfile, as a bare profile or inside a SFERA message. */
+/** A SegmentProfile, as a BareSourceFile or inside a SFERA message. */
 export interface SegmentProfile extends Identification {
   /** The TimingPoints with a `TP_ID`, in document order. */
   readonly timingPoints: readonly TimingPoint[];
@@ -67,7 +67,7 @@ export interface SegmentProfileReference extends Identification {
   readonly timingPointConstraints: readonly TimingPointConstraints[];
 }
 
-/** A TrainCharacteristics, as a bare profile or inside a SFERA message. */
+/** A TrainCharacteristics, as a BareSourceFile or inside a SFERA message. */
 export type TrainCharacteristics = Identification;
 
 /** A TrainCharacteristicsRef inside a SegmentProfileReference. */
@@ -89,7 +89,7 @@ export interface JourneyDocument extends DocumentFacts {
 }
 
 /**
- * The facts of every document that is well-formed and has an accepted root, also when schema
+ * The facts of every document that is well-formed and has an AcceptedRoot, also when schema
  * validation reports problems in it. The order carries no meaning.
  */
 export type Journey = readonly JourneyDocument[];

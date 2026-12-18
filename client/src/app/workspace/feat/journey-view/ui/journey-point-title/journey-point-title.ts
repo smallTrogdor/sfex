@@ -23,6 +23,6 @@ import { Component, input } from '@angular/core';
 })
 export class JourneyPointTitle {
   readonly label = input.required<string>();
-  /** The JourneyPoint type in the language of the user interface, such as "Service Point". */
+  /** The JourneyPoint type in the language of the user interface, such as "ServicePoint". */
   readonly kind = input.required<string>();
 }

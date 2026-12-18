@@ -370,7 +370,7 @@ export const fr: Messages = {
   trainCharacteristics: {
     title: 'Caractéristiques du train',
     flap: 'Caractéristiques du train',
-    /** What a screen reader announces for a Range line, without a TC_ID on a dashed one. */
+    /** What a screen reader announces for a RangeLine, without a TC_ID on a dashed one. */
     lineLabel: (id?: string) => `Caractéristiques du train ${id ?? 'aucune'}`,
     version: 'Version',
     referencedIn: (count: number) =>

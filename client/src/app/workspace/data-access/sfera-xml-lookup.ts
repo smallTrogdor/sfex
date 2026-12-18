@@ -1,7 +1,7 @@
 import { sameVersion, type LocationCode } from '../domain';
 import type { JourneyFiles } from './journey-files';
 
-/** The nodes that make up one Service Point. Edits change these nodes together. */
+/** The nodes that make up one ServicePoint. Edits change these nodes together. */
 export interface ServicePointNodes {
   readonly constraint: Element;
   readonly timingPoint: Element;

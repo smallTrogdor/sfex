@@ -1,7 +1,7 @@
 import { lint, type Diagnostic } from 'sfex-lint';
 import type { JourneyFileRoot, JourneyProblem, ReviewProblem } from '../domain';
 
-/** One Journey file as Review lists it. */
+/** One JourneyFile as Review lists it. */
 export interface ReviewFile {
   /** Identifies the file in Review. It is the file name, which is unique in the Journey. */
   readonly key: string;

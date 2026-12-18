@@ -14,11 +14,11 @@ import { parseJourneyFile, type JourneyFile } from './sfera-file';
 import { children, childText, firstChild } from './sfera-xml-lookup';
 import { insertTree } from './xml-edit';
 
-/** Whether the Add Journey files flow created its files, or why it created none. */
+/** Whether the Add JourneyFiles flow created its files, or why it created none. */
 export type CreateResult =
   { readonly ok: true } | { readonly ok: false; readonly refusal: CreateRefusal };
 
-/** The `IM_ID` and the `TC_RU_ID` that the Add Journey files form starts with. */
+/** The `IM_ID` and the `TC_RU_ID` that the Add JourneyFiles form starts with. */
 export interface SuggestedCompanyIds {
   readonly imId: string;
   readonly ruId: string;
@@ -31,7 +31,7 @@ const AFTER_SEGMENT_PROFILE_REFERENCES = [
   'teltsi_InterruptionPoint',
 ];
 
-/** What the Journey holds that limits what the Add Journey files flow may create. */
+/** What the Journey holds that limits what the Add JourneyFiles flow may create. */
 export function journeyInventory(documents: readonly JourneyFile[]): JourneyInventory {
   const files = sortJourneyFiles(documents);
   return {
@@ -48,7 +48,7 @@ export function journeyInventory(documents: readonly JourneyFile[]): JourneyInve
 }
 
 /**
- * The first `IM_ID` and the first `TC_RU_ID` in the Journey files, in the Journey's order. A
+ * The first `IM_ID` and the first `TC_RU_ID` in the JourneyFiles, in the Journey's order. A
  * Journey without one gives an empty text, because the client never makes up a company.
  */
 export function suggestCompanyIds(documents: readonly JourneyFile[]): SuggestedCompanyIds {
@@ -60,7 +60,7 @@ export function suggestCompanyIds(documents: readonly JourneyFile[]): SuggestedC
 }
 
 /**
- * Creates the Journey files of the form and adds them to the Journey, each with an empty
+ * Creates the JourneyFiles of the form and adds them to the Journey, each with an empty
  * Baseline. A JourneyProfile that is already in the Journey gets one SegmentProfileReference per
  * new SegmentProfile after its last one. A refused request changes nothing.
  *

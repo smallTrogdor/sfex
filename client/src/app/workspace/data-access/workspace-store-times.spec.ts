@@ -20,7 +20,7 @@ function utc(text: string): StatedTime {
   return { text, instant: Date.parse(text) };
 }
 
-describe('WorkspaceStore times and Stop types', () => {
+describe('WorkspaceStore times and StopTypes', () => {
   let store: WorkspaceStore;
 
   beforeEach(async () => {
@@ -57,7 +57,7 @@ describe('WorkspaceStore times and Stop types', () => {
   }
 
   describe('reading', () => {
-    it('reads the four times of each Service Point as the file holds them', () => {
+    it('reads the four times of each ServicePoint as the file holds them', () => {
       expect(servicePoint(ALPWIL).times).toEqual({
         departure: utc('2026-12-03T08:01:00Z'),
         plannedDeparture: utc('2026-12-03T08:00:00Z'),
@@ -72,7 +72,7 @@ describe('WorkspaceStore times and Stop types', () => {
       expect(servicePoint(BACHTAL_SHORT).times).toEqual({ arrival: { text: 'at noon' } });
     });
 
-    it('reads the first StopType as the Stop type, with whether it is mandatory and planned', () => {
+    it('reads the first StopType as the StopType, with whether it is mandatory and planned', () => {
       expect(servicePoint(ALPWIL).stopType).toEqual({
         activity: '0001',
         mandatoryStop: true,
@@ -84,7 +84,7 @@ describe('WorkspaceStore times and Stop types', () => {
   });
 
   describe('editing the arrival', () => {
-    it('sets an Arrival time and leaves the Planned arrival time alone', () => {
+    it('sets an ArrivalTime and leaves the PlannedArrivalTime alone', () => {
       store.setTime(BACHTAL, 'arrival', Date.parse('2026-12-03T08:31:00Z'));
 
       expect(servicePoint(BACHTAL).times).toEqual({
@@ -96,7 +96,7 @@ describe('WorkspaceStore times and Stop types', () => {
       );
     });
 
-    it('adds a Planned arrival time to a Service Point without one', () => {
+    it('adds a PlannedArrivalTime to a ServicePoint without one', () => {
       store.setTime(CHILCHBERG, 'plannedArrival', Date.parse('2026-12-03T08:59:00Z'));
 
       expect(servicePoint(CHILCHBERG).times).toEqual({
@@ -120,7 +120,7 @@ describe('WorkspaceStore times and Stop types', () => {
   });
 
   describe('editing the departure', () => {
-    it('changes a Departure time and leaves the Planned departure time alone', () => {
+    it('changes a DepartureTime and leaves the PlannedDepartureTime alone', () => {
       store.setTime(ALPWIL, 'departure', Date.parse('2026-12-03T08:02:30Z'));
 
       expect(servicePoint(ALPWIL).times).toEqual({
@@ -149,20 +149,20 @@ describe('WorkspaceStore times and Stop types', () => {
       );
     });
 
-    it('removes the whole StoppingPointDepartureDetails when the Departure time is cleared', () => {
+    it('removes the whole StoppingPointDepartureDetails when the DepartureTime is cleared', () => {
       store.setTime(ALPWIL, 'departure', undefined);
 
       expect(servicePoint(ALPWIL).times).toEqual({});
       expect(constraint('SP_LONG', 'Alpwil')).not.toContain('StoppingPointDepartureDetails');
     });
 
-    it('clears the Planned departure time on its own', () => {
+    it('clears the PlannedDepartureTime on its own', () => {
       store.setTime(ALPWIL, 'plannedDeparture', undefined);
 
       expect(servicePoint(ALPWIL).times).toEqual({ departure: utc('2026-12-03T08:01:00Z') });
     });
 
-    it('sets no Planned departure time while the Service Point has no Departure time', () => {
+    it('sets no PlannedDepartureTime while the ServicePoint has no DepartureTime', () => {
       const before = journeyProfile();
 
       store.setTime(CHILCHBERG, 'plannedDeparture', Date.parse('2026-12-03T09:01:00Z'));
@@ -172,7 +172,7 @@ describe('WorkspaceStore times and Stop types', () => {
     });
   });
 
-  describe('editing the Stop type', () => {
+  describe('editing the StopType', () => {
     it('adds a commercial stop, with StoppingPointInformation before the departure and the NSPs', () => {
       store.setTime(CHILCHBERG, 'departure', Date.parse('2026-12-03T09:02:00Z'));
 
@@ -184,7 +184,7 @@ describe('WorkspaceStore times and Stop types', () => {
       );
     });
 
-    it('adds no Stop type to a skip or a pass', () => {
+    it('adds no StopType to a skip or a pass', () => {
       const before = journeyProfile();
 
       store.addStopType(BACHTAL);
@@ -229,7 +229,7 @@ describe('WorkspaceStore times and Stop types', () => {
       );
     });
 
-    it('removes the Stop type, and StoppingPointInformation once it holds nothing', () => {
+    it('removes the StopType, and StoppingPointInformation once it holds nothing', () => {
       store.addStopType(CHILCHBERG);
 
       store.removeStopType(CHILCHBERG);

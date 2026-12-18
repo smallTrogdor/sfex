@@ -42,16 +42,16 @@ const NOTHING_PRESET: AddJourneyFilesPreset = {
   segmentProfiles: [],
 };
 
-/** The lint rules about a file that the Journey lacks, and the file that Add Journey files creates for each. */
+/** The lint rules about a file that the Journey lacks, and the file that Add JourneyFiles creates for each. */
 const CREATED_FOR_RULE: Readonly<Record<string, 'journeyProfile' | 'trainCharacteristics'>> = {
   'journey-profile-present': 'journeyProfile',
   'train-characteristics-present': 'trainCharacteristics',
 };
 
 /**
- * The File explorer: the Journey files of the Journey, grouped by type, with the details of one
- * file next to the list. The user uploads files here through the Upload preview, creates files
- * with the Add Journey files flow, and clears the Journey after a confirmation.
+ * The FileExplorer: the JourneyFiles of the Journey, grouped by type, with the details of one
+ * file next to the list. The user uploads files here through the UploadPreview, creates files
+ * with the Add JourneyFiles flow, and clears the Journey after a confirmation.
  */
 @Component({
   imports: [
@@ -107,24 +107,24 @@ export class FileExplorer {
   protected readonly random = secureRandom;
 
   protected readonly query = signal('');
-  /** Whether files are dragged over the File explorer. */
+  /** Whether files are dragged over the FileExplorer. */
   protected readonly dragging = signal(false);
-  /** The file name of the selected Journey file. Nothing once that file left the Journey. */
+  /** The file name of the selected JourneyFile. Nothing once that file left the Journey. */
   protected readonly selected = linkedSignal<readonly JourneyFileRow[], string | undefined>({
     source: this.files,
     computation: (files, previous) =>
       files.some((file) => file.fileName === previous?.value) ? previous?.value : undefined,
   });
-  /** What the Add Journey files flow starts with, while it is open. */
+  /** What the Add JourneyFiles flow starts with, while it is open. */
   protected readonly adding = signal<AddJourneyFilesPreset | undefined>(undefined);
-  /** Whether the Add Journey files flow opened on an empty Journey. Its title is New Journey then. */
+  /** Whether the Add JourneyFiles flow opened on an empty Journey. Its title is New Journey then. */
   private readonly addingToEmpty = signal(false);
   protected readonly addTitle = computed(() =>
     this.addingToEmpty() ? this.m().fileExplorer.newJourney : this.m().fileExplorer.addJourneyFiles,
   );
-  /** Whether the Upload preview dialog closes because the staged upload is gone, not because the user closed it. */
+  /** Whether the UploadPreview dialog closes because the staged upload is gone, not because the user closed it. */
   private uploadSettled = false;
-  /** Why the store refused the last create of the open Add Journey files flow. */
+  /** Why the store refused the last create of the open Add JourneyFiles flow. */
   protected readonly refusal = signal<CreateRefusal | undefined>(undefined);
 
   protected readonly selectedFile = computed(() =>
@@ -172,7 +172,7 @@ export class FileExplorer {
     this.selected.update((selected) => (selected === fileName ? undefined : fileName));
   }
 
-  /** Escape closes the details, unless the File explorer is hidden or one of its dialogs is open. */
+  /** Escape closes the details, unless the FileExplorer is hidden or one of its dialogs is open. */
   protected closeDetails(event: Event): void {
     const inDialog = event.target instanceof Element && event.target.closest('sbb-dialog');
     const dialogOpen = Array.from(
@@ -186,7 +186,7 @@ export class FileExplorer {
   /** Tells the styles where the body starts in the page, so that it ends at the lower edge of the window. */
   protected measureBody(): void {
     const body = this.body()?.nativeElement;
-    // The File explorer stays rendered but invisible while another view is current.
+    // The FileExplorer stays rendered but invisible while another view is current.
     if (body?.checkVisibility({ visibilityProperty: true })) {
       const top = body.getBoundingClientRect().top + window.scrollY;
       body.style.setProperty('--body-top', `${top}px`);
@@ -194,15 +194,15 @@ export class FileExplorer {
   }
 
   /**
-   * Opens the file picker, as the Upload button does. The Journey view uploads a
-   * TrainCharacteristics with it, and the Upload preview opens over the Journey view.
+   * Opens the file picker, as the Upload button does. The JourneyView uploads a
+   * TrainCharacteristics with it, and the UploadPreview opens over the JourneyView.
    */
   pickFiles(): void {
     this.picker().nativeElement.click();
   }
 
   /**
-   * A picker closed without files ends an upload that the Journey view started. An upload that is
+   * A picker closed without files ends an upload that the JourneyView started. An upload that is
    * already staged keeps its preview.
    */
   protected pickerCancelled(): void {
@@ -221,7 +221,7 @@ export class FileExplorer {
     this.dragging.set(true);
   }
 
-  /** Leaving the File explorer for one of its children is no leave. */
+  /** Leaving the FileExplorer for one of its children is no leave. */
   protected leave(event: DragEvent): void {
     if (!this.host.nativeElement.contains(event.relatedTarget as Node | null)) {
       this.dragging.set(false);
@@ -265,7 +265,7 @@ export class FileExplorer {
     this.adding.set(preset);
   }
 
-  /** The file that Add Journey files creates to resolve the warning, if it creates one. */
+  /** The file that Add JourneyFiles creates to resolve the warning, if it creates one. */
   protected createdFor({ ruleId }: JourneyProblem): AddJourneyFilesPreset | undefined {
     const file = CREATED_FOR_RULE[ruleId];
     return file && { ...NOTHING_PRESET, [file]: true };

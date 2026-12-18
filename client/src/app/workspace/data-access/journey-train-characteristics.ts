@@ -46,7 +46,7 @@ export function readTrainCharacteristics(
     .sort((a, b) => a.fileName.localeCompare(b.fileName));
 }
 
-/** The ranges of the Train Characteristics view. Without a JourneyProfile there are none. */
+/** The ranges of the TrainCharacteristics view. Without a JourneyProfile there are none. */
 export function readTrainCharacteristicsRanges(
   documents: readonly JourneyFile[],
 ): TrainCharacteristicsRange[] {
@@ -97,7 +97,7 @@ export function setTrainCharacteristicsValue(
 
 /**
  * Adds a TrainCharacteristics with the identity, an empty `TC_Features` and an empty Baseline.
- * Its file name is the one the Add Journey files form gives, made unique in the Journey.
+ * Its file name is the one the Add JourneyFiles form gives, made unique in the Journey.
  */
 export function addTrainCharacteristicsFile(
   documents: JourneyFile[],

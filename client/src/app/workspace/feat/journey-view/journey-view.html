@@ -111,9 +111,7 @@
                   class="range-line-label"
                   role="group"
                   tabindex="0"
-                  [attr.aria-label]="
-                    m().journeyView.rangeBoundary(item.boundary.segmentProfileId)
-                  "
+                  [attr.aria-label]="m().journeyView.rangeBoundary(item.boundary.segmentProfileId)"
                 >
                   @if (item.boundary.length; as length) {
                     <strong>{{ length }} m</strong>

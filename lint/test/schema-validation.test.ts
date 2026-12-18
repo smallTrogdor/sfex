@@ -3,7 +3,7 @@ import { lint } from '../src/index';
 import { errors } from './errors';
 import { fixture } from './fixtures';
 
-test('a valid bare profile gives no diagnostics', async () => {
+test('a valid BareSourceFile gives no diagnostics', async () => {
   const content = await fixture('segment-profile-valid.xml');
 
   const diagnostics = errors(await lint([{ key: 'valid.xml', content }]));
@@ -11,7 +11,7 @@ test('a valid bare profile gives no diagnostics', async () => {
   expect(diagnostics).toEqual([]);
 });
 
-test('a bare profile with a schema violation gives a diagnostic that says where it is and what to change', async () => {
+test('a BareSourceFile with a schema violation gives a diagnostic that says where it is and what to change', async () => {
   const content = await fixture('segment-profile-missing-attribute.xml');
 
   const diagnostics = errors(await lint([{ key: 'broken.xml', content }]));

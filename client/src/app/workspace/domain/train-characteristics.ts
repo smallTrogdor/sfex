@@ -356,7 +356,7 @@ export function sameTrainCharacteristics(a: Identity, b: Identity): boolean {
 }
 
 /**
- * One Range line of the Train Characteristics view: SegmentProfileReferences `start` up to
+ * One RangeLine of the TrainCharacteristics view: SegmentProfileReferences `start` up to
  * `end`, not included, in JourneyProfile order.
  */
 export type TrainCharacteristicsRange =
@@ -375,7 +375,7 @@ export type TrainCharacteristicsRange =
     };
 
 /**
- * The ranges of the Train Characteristics view, from the first TrainCharacteristicsRef of each
+ * The ranges of the TrainCharacteristics view, from the first TrainCharacteristicsRef of each
  * SegmentProfileReference. A ref starts a range unless it names the same TrainCharacteristics as
  * the range before. The SegmentProfileReferences before the first ref form one uncovered range.
  */

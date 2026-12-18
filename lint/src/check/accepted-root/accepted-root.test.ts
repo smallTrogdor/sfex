@@ -14,7 +14,7 @@ test.each([
   'G2B_EventPayload',
   'SFERA_G2B_ReplyMessage',
   'SFERA_G2B_EventMessage',
-])('%s is an accepted root', (name) => {
+])('%s is an AcceptedRoot', (name) => {
   expect(checkAcceptedRoot('a.xml', root(name))).toEqual([]);
 });
 
@@ -29,7 +29,7 @@ test.each([
   ['a ground-to-board request message', 'SFERA_G2B_RequestMessage'],
   ['a Digital Instructions message', 'SFERA_B2G_DI_EventMessage'],
   ['a Free-Text Communication message', 'SFERA_G2B_FTC_EventMessage'],
-])('%s is not an accepted root', (_, name) => {
+])('%s is not an AcceptedRoot', (_, name) => {
   expect(checkAcceptedRoot('a.xml', root(name)).map(({ ruleId }) => ruleId)).toEqual([
     'accepted-root',
   ]);
@@ -48,7 +48,7 @@ test('a root that is not accepted gives one diagnostic on the line of the root',
   ]);
 });
 
-test('an accepted name in a namespace is not an accepted root and the message names the namespace', () => {
+test('an accepted name in a namespace is not an AcceptedRoot and the message names the namespace', () => {
   const [diagnostic] = checkAcceptedRoot('a.xml', root('SegmentProfile', 'urn:example:other'));
 
   expect(diagnostic?.message).toBe(
@@ -56,7 +56,7 @@ test('an accepted name in a namespace is not an accepted root and the message na
   );
 });
 
-test('every root that is not accepted gets the same hint, which names all seven accepted roots', () => {
+test('every root that is not accepted gets the same hint, which names all seven AcceptedRoots', () => {
   const [first] = checkAcceptedRoot('a.xml', root('TimingPoint'));
   const [second] = checkAcceptedRoot('b.xml', root('Timetable', 'urn:example:other'));
 

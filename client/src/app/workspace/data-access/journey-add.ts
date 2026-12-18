@@ -45,7 +45,7 @@ export type AddResult =
 /** Where a JourneyPoint added at a gap lands, and what the Redistribution does to the others. */
 export interface AddPlace {
   readonly segment: SegmentNodes;
-  /** The JourneyPoints of the SegmentProfile in Journey order, without the new one. */
+  /** The JourneyPoints of the SegmentProfile in JourneyOrder, without the new one. */
   readonly others: readonly IndexedJourneyPoint[];
   /** The position of the new JourneyPoint among them. */
   readonly index: number;
@@ -61,7 +61,7 @@ type ServicePointDraft = Extract<JourneyPointDraft, { kind: 'servicePoint' }>;
 type SignalDraft = Extract<JourneyPointDraft, { kind: 'signal' }>;
 
 /**
- * Gap n sits above JourneyPoint n of the Journey view, so the last gap is below the last one. The
+ * Gap n sits above JourneyPoint n of the JourneyView, so the last gap is below the last one. The
  * new JourneyPoint joins the SegmentProfile of the JourneyPoint above the gap, or of the one
  * below it at the top. Without JourneyPoints, only the first SegmentProfile may take it.
  */
@@ -101,7 +101,7 @@ export function suggestPrimaryLocationCode(files: JourneyFiles): string {
 }
 
 /**
- * Adds the drafted JourneyPoint at the gap. A Service Point gets a TimingPoint and a
+ * Adds the drafted JourneyPoint at the gap. A ServicePoint gets a TimingPoint and a
  * TAF_TAP_Location in the SegmentProfile, and a TimingPointConstraints in the JourneyProfile.
  * Refuses a location code that a TAF_TAP_Location or a TimingPoint of that SegmentProfile uses.
  */

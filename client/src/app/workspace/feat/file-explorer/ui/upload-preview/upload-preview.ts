@@ -12,8 +12,8 @@ import {
 import { injectMessages, type Messages } from '../../../../util';
 
 /**
- * The Upload preview: one row per file of the staged upload with what it would do to the Journey.
- * The user removes Source files from the upload, then confirms or cancels it.
+ * The UploadPreview: one row per file of the staged upload with what it would do to the Journey.
+ * The user removes SourceFiles from the upload, then confirms or cancels it.
  */
 @Component({
   imports: [SbbButton, SbbSecondaryButton, SbbTableWrapper],
@@ -151,10 +151,10 @@ import { injectMessages, type Messages } from '../../../../util';
   `,
 })
 export class UploadPreview {
-  /** The rows in the order of the Upload preview. */
+  /** The rows in the order of the UploadPreview. */
   readonly rows = input.required<readonly UploadPreviewRow[]>();
 
-  /** The position in the upload of the Source file to remove. */
+  /** The position in the upload of the SourceFile to remove. */
   readonly remove = output<number>();
   readonly confirm = output<void>();
   readonly cancelled = output<void>();

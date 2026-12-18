@@ -16,7 +16,7 @@ export interface ServicePoint extends JourneyPosition {
   readonly key: string;
   readonly segmentProfileId: string;
   /**
-   * The Kilometre reference: the `kmRef` of each reference point at exactly the location in the
+   * The KilometreReference: the `kmRef` of each reference point at exactly the location in the
    * SegmentProfile, in document order. Empty when there is none. Plays no part in the order.
    */
   readonly kilometreReferences: readonly number[];
@@ -41,7 +41,7 @@ export interface Signal extends JourneyPosition {
   readonly key: string;
   readonly segmentProfileId: string;
   /**
-   * The Kilometre reference: the `kmRef` of each reference point at exactly the location in the
+   * The KilometreReference: the `kmRef` of each reference point at exactly the location in the
    * SegmentProfile, in document order. Empty when there is none. Plays no part in the order.
    */
   readonly kilometreReferences: readonly number[];

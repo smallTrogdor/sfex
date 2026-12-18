@@ -27,7 +27,7 @@ export const en = {
     stopSkipPass: { Stopping_Point: 'Stop', Skipped_Stopping_Point: 'Skip', Passing_Point: 'Pass' },
     /** By `SignalFunction` value of the XSD. A value without an entry shows as it is in the file. */
     signalFunctions: {} as Readonly<Partial<Record<string, string>>>,
-    /** The four times of a Service Point, by the field of the domain. */
+    /** The four times of a ServicePoint, by the field of the domain. */
     times: {
       arrival: 'Arrival time',
       plannedArrival: 'Planned arrival time',
@@ -352,7 +352,7 @@ export const en = {
   trainCharacteristics: {
     title: 'Train Characteristics',
     flap: 'Train Characteristics',
-    /** What a screen reader announces for a Range line, without a TC_ID on a dashed one. */
+    /** What a screen reader announces for a RangeLine, without a TC_ID on a dashed one. */
     lineLabel: (id?: string) => `Train Characteristics ${id ?? 'none'}`,
     version: 'Version',
     referencedIn: (count: number) =>

@@ -21,7 +21,7 @@ interface DocumentResult {
  * Runs the checks on one document in this order: the well-formedness check, the accepted-root
  * check and schema validation. A check gives diagnostics only if the checks before it give none.
  * The engine validates a document whatever its root is, and lint discards those findings when the
- * root is not an accepted root. A document with an accepted root joins the Journey, also when
+ * root is not an AcceptedRoot. A document with an AcceptedRoot joins the Journey, also when
  * schema validation reports problems in it (ADR 0005).
  */
 function lintDocument({ key, content }: LintDocument): DocumentResult {
@@ -72,8 +72,8 @@ function assertUniqueKeys(documents: DocumentSet): void {
 /**
  * Lints a document set and returns the diagnostics. Each document gets the well-formedness check,
  * then the accepted-root check if it is well-formed, then the diagnostics of schema validation
- * against the SFERA v4.00 XSD if its root is an accepted root. Then the domain rules run on the
- * Journey, which holds the facts of every document with an accepted root. The diagnostics of the
+ * against the SFERA v4.00 XSD if its root is an AcceptedRoot. Then the domain rules run on the
+ * Journey, which holds the facts of every document with an AcceptedRoot. The diagnostics of the
  * domain rules follow those of the per-document checks. An empty document set gives an empty
  * Journey, which gets the warning that it has no JourneyProfile.
  *

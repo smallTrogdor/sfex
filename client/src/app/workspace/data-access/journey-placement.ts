@@ -41,7 +41,7 @@ export function writeLocations(
 }
 
 /**
- * Applies the Redistribution to the JourneyPoints of one SegmentProfile, given in Journey order
+ * Applies the Redistribution to the JourneyPoints of one SegmentProfile, given in JourneyOrder
  * without a JourneyPoint that is being added at `added`. Writes every location that changed and
  * the SP_Length.
  */

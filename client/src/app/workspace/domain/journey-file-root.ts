@@ -1,4 +1,4 @@
-/** The roots of the Journey files: the Profiles, then the auxiliary files. */
+/** The roots of the JourneyFiles: the Profiles, then the AuxiliaryJourneyFiles. */
 export const JOURNEY_FILE_ROOTS = [
   'JourneyProfile',
   'SegmentProfile',

@@ -129,7 +129,7 @@ export function locationFloor(segment: SegmentNodes, except: readonly Element[] 
 
 /**
  * Sets the location of a TimingPoint or Signal within its SegmentProfile, and shifts the
- * TAF_TAP_Location of a Service Point by the same distance. Does not reorder anything: call
+ * TAF_TAP_Location of a ServicePoint by the same distance. Does not reorder anything: call
  * `placeInLocationOrder` once every location of the edit is written.
  */
 export function writeLocation(entry: IndexedJourneyPoint, location: number): void {

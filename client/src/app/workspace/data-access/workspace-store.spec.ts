@@ -83,7 +83,7 @@ describe('WorkspaceStore', () => {
     return /<teltsi_OperationalTrainNumber>(.*?)</.exec(text ?? '')?.[1];
   }
 
-  /** The row of a bare Journey file that entered the Journey without replacing another. */
+  /** The row of a BareSourceFile that entered the Journey without replacing another. */
   function bareRow(
     file: File,
     root: JourneyFileRoot,
@@ -99,7 +99,7 @@ describe('WorkspaceStore', () => {
   }
 
   describe('JourneyPoints', () => {
-    it('lists the Service Points and Signals of the Journey in journey order', async () => {
+    it('lists the ServicePoints and Signals of the Journey in JourneyOrder', async () => {
       await upload([SP_SHORT, TC, JP, SP_LONG]);
 
       expect(store.journeyPoints()).toEqual([
@@ -294,7 +294,7 @@ describe('WorkspaceStore', () => {
       expect(store.uploadPreview()).toBeUndefined();
     });
 
-    it('gives a row per Journey file in the Journey order, with its Source file and lint counts', async () => {
+    it('gives a row per JourneyFile in the JourneyOrder, with its SourceFile and lint counts', async () => {
       await upload([SP_SHORT, TC, JP, SP_LONG]);
 
       expect(store.journeyFiles()).toEqual([
@@ -307,7 +307,7 @@ describe('WorkspaceStore', () => {
       expect(trainNumber()).toBe('9901');
     });
 
-    it('previews each Skipped source file with its reason and loads the others', async () => {
+    it('previews each SkippedFile with its reason and loads the others', async () => {
       await store.stageUpload([BROKEN, JP, MESSAGE, SP_LONG]);
 
       expect(store.uploadPreview()?.filter((row) => row.effect === 'skipped')).toEqual([
@@ -504,7 +504,7 @@ describe('WorkspaceStore', () => {
       '<PositionSpeed/>',
     );
 
-    it('gives each Journey file of a reply its own row under its lifted name, with the reply as Source file', async () => {
+    it('gives each JourneyFile of a reply its own row under its lifted name, with the reply as SourceFile', async () => {
       await store.stageUpload([replyMessage]);
 
       expect(
@@ -579,7 +579,7 @@ describe('WorkspaceStore', () => {
       expect(texts?.before).not.toContain('MessageHeader');
     });
 
-    it('lists an auxiliary file in Review and exports it unchanged', async () => {
+    it('lists an AuxiliaryJourneyFile in Review and exports it unchanged', async () => {
       const event = new File(
         [
           '<SFERA_G2B_EventMessage>\n  <MessageHeader SFERA_version="4.00"/>\n' +
@@ -610,7 +610,7 @@ describe('WorkspaceStore', () => {
       expect(trainNumber()).toBe('9901');
     });
 
-    it('previews a Skipped Journey file and an error reply, and keeps no record of them', async () => {
+    it('previews a SkippedFile and an error reply, and keeps no record of them', async () => {
       const invalid = reply('invalid.xml', '<JourneyProfile JP_Status="Invalid"/>', shortSegment);
       const error = reply(
         'error.xml',
@@ -688,7 +688,7 @@ describe('WorkspaceStore', () => {
       expect(store.journeyFiles()).toHaveLength(3);
     });
 
-    it('keeps the rows of every upload, and no record of a Skipped source file', async () => {
+    it('keeps the rows of every upload, and no record of a SkippedFile', async () => {
       await upload([JP, BROKEN]);
 
       await upload([SP_LONG]);
@@ -806,7 +806,7 @@ describe('WorkspaceStore', () => {
       ]);
     });
 
-    it('replaces an auxiliary file only by its file name', async () => {
+    it('replaces an AuxiliaryJourneyFile only by its file name', async () => {
       const related = (fileName: string, train: string) =>
         new File(
           [`<RelatedTrainInformation><OwnTrain>${train}</OwnTrain></RelatedTrainInformation>`],
@@ -820,7 +820,7 @@ describe('WorkspaceStore', () => {
       expect(await exported('a.xml')).toContain('<OwnTrain>3</OwnTrain>');
     });
 
-    it('renames a Journey file whose name another Journey file already has, and notes the rename', async () => {
+    it('renames a JourneyFile whose name another JourneyFile already has, and notes the rename', async () => {
       const other = new File(
         [shortSegment.replace('SP_ID="SP_SHORT"', 'SP_ID="SP_OTHER"')],
         'SFERA_SP_SHORT.xml',
@@ -844,7 +844,7 @@ describe('WorkspaceStore', () => {
       ]);
     });
 
-    it('lets an auxiliary file replace a renamed one by the name it was uploaded under', async () => {
+    it('lets an AuxiliaryJourneyFile replace a renamed one by the name it was uploaded under', async () => {
       const related = (train: string) =>
         new File(
           [`<RelatedTrainInformation><OwnTrain>${train}</OwnTrain></RelatedTrainInformation>`],
@@ -889,7 +889,7 @@ describe('WorkspaceStore', () => {
       ]);
     }
 
-    it('changes no Journey file while the upload is staged', async () => {
+    it('changes no JourneyFile while the upload is staged', async () => {
       await upload([JP, SP_LONG]);
       store.setServicePointName('tp:SP_LONG/Alpwil', 'Alpwil Dorf');
 
@@ -906,7 +906,7 @@ describe('WorkspaceStore', () => {
       expect(servicePoint('tp:SP_LONG/Alpwil').name).toBe('Alpwil Dorf');
     });
 
-    it('names the Journey file a file would replace, and flags lost edits once that file has an edit', async () => {
+    it('names the JourneyFile a file would replace, and flags lost edits once that file has an edit', async () => {
       await upload([JP, SP_LONG]);
       await store.stageUpload([longAgain]);
 
@@ -965,7 +965,7 @@ describe('WorkspaceStore', () => {
       });
     });
 
-    it('removes a Source file from the upload with every Journey file it yields', async () => {
+    it('removes a SourceFile from the upload with every JourneyFile it yields', async () => {
       await store.stageUpload([reply('reply.xml', longSegment, shortSegment), TC, BROKEN]);
       expect(previewed()).toHaveLength(4);
 
@@ -1040,7 +1040,7 @@ describe('WorkspaceStore', () => {
     });
   });
 
-  describe('creating Journey files', () => {
+  describe('creating JourneyFiles', () => {
     const newSegment = { spId: 'SP_NEW', versionMajor: '0', versionMinor: '0', length: '1200' };
     const onlySegment: NewJourneyFiles = { segmentProfiles: [newSegment], imId: '0085', ruId: '' };
     const newJourney: NewJourneyFiles = {
@@ -1051,7 +1051,7 @@ describe('WorkspaceStore', () => {
       ruId: '1285',
     };
 
-    /** The SP_ID and versions of each SegmentProfileReference of the Journey file. */
+    /** The SP_ID and versions of each SegmentProfileReference of the JourneyFile. */
     function references(fileName: string): (string | null)[][] {
       const xml = new DOMParser().parseFromString(
         store.journeyFileText(fileName) ?? '',
@@ -1064,7 +1064,7 @@ describe('WorkspaceStore', () => {
       ]);
     }
 
-    it('creates a Journey from nothing, each file with an empty Baseline and without a Source file', async () => {
+    it('creates a Journey from nothing, each file with an empty Baseline and without a SourceFile', async () => {
       expect(store.createJourneyFiles(newJourney)).toEqual({ ok: true });
 
       expect(
@@ -1138,7 +1138,7 @@ describe('WorkspaceStore', () => {
       ]);
     });
 
-    it('lists a reference without a Journey file as missing, and resolves it with a SegmentProfile of its versions', async () => {
+    it('lists a reference without a JourneyFile as missing, and resolves it with a SegmentProfile of its versions', async () => {
       await upload([JP, SP_LONG, SP_SHORT]);
       const [missing] = store.missingSegmentProfiles();
       expect(store.missingSegmentProfiles()).toEqual([
@@ -1210,7 +1210,7 @@ describe('WorkspaceStore', () => {
       });
     });
 
-    it('suggests the IM_ID and the TC_RU_ID of the Journey files, and nothing without them', async () => {
+    it('suggests the IM_ID and the TC_RU_ID of the JourneyFiles, and nothing without them', async () => {
       expect(store.suggestedCompanyIds()).toEqual({ imId: '', ruId: '' });
 
       await upload([new File(['<SegmentProfile SP_ID="X" SP_VersionMajor="1"/>'], 'x.xml')]);
@@ -1240,8 +1240,8 @@ describe('WorkspaceStore', () => {
     });
   });
 
-  describe('Segment boundaries', () => {
-    it('gives a Segment boundary per SegmentProfileReference in JourneyProfile order, resolved or not', async () => {
+  describe('RangeBoundaries', () => {
+    it('gives a RangeBoundary per SegmentProfileReference in JourneyProfile order, resolved or not', async () => {
       await upload([SP_SHORT, TC, JP, SP_LONG]);
 
       expect(store.segmentViewBoundaries()).toEqual([
@@ -1281,14 +1281,14 @@ describe('WorkspaceStore', () => {
       });
     });
 
-    it('has no Segment boundary without a JourneyProfile', async () => {
+    it('has no RangeBoundary without a JourneyProfile', async () => {
       await upload([SP_LONG]);
 
       expect(store.segmentViewBoundaries()).toEqual([]);
     });
   });
 
-  describe('editing a Service Point', () => {
+  describe('editing a ServicePoint', () => {
     beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
 
     it('renames the TAF_TAP_Location of its own SegmentProfile, and nothing in another one', async () => {
@@ -1302,7 +1302,7 @@ describe('WorkspaceStore', () => {
       expect(await exported('SFERA_SP_LONG.xml')).toBe(joinStartTags(longSegment));
     });
 
-    it('changes nothing for a Service Point whose own SegmentProfile has no TAF_TAP_Location with its code', async () => {
+    it('changes nothing for a ServicePoint whose own SegmentProfile has no TAF_TAP_Location with its code', async () => {
       store.setServicePointName('tp:SP_LONG/Bachtal', 'Bachtal Süd');
       store.setServicePointAbbreviation('tp:SP_LONG/Bachtal', 'BTS');
 
@@ -1342,7 +1342,7 @@ describe('WorkspaceStore', () => {
       expect(servicePoint('tp:SP_SHORT/Bachtal').abbreviation).toBeUndefined();
     });
 
-    it('sets stop, skip or pass on the constraint of this Service Point only', async () => {
+    it('sets stop, skip or pass on the constraint of this ServicePoint only', async () => {
       store.setStopSkipPass('tp:SP_LONG/Bachtal', 'Stopping_Point');
 
       expect(servicePoint('tp:SP_LONG/Bachtal').stopSkipPass).toBe('Stopping_Point');
@@ -1442,7 +1442,7 @@ describe('WorkspaceStore', () => {
       expect(servicePoint('tp:SP_SHORT/Bachtal').primaryLocationCode).toBe('00002');
     });
 
-    it('changes only the reference of a Service Point whose TAF_TAP_Location is missing', () => {
+    it('changes only the reference of a ServicePoint whose TAF_TAP_Location is missing', () => {
       store.setLocationCode('tp:SP_SHORT/Chilchberg', {
         countryCode: 'CH',
         primaryLocationCode: '00098',
@@ -1533,7 +1533,7 @@ describe('WorkspaceStore', () => {
   describe('typing a location', () => {
     beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
 
-    it('moves a Service Point within its SegmentProfile and shifts its TAF_TAP_Location there', async () => {
+    it('moves a ServicePoint within its SegmentProfile and shifts its TAF_TAP_Location there', async () => {
       store.setLocation('tp:SP_LONG/Alpwil', 100);
 
       expect(
@@ -1664,7 +1664,7 @@ describe('WorkspaceStore', () => {
       expect(segmentProfile).toContain('SP_Length="250000"');
     });
 
-    it('replaces a typed location: the dragged Service Point takes the slot, the one between takes the typed one', async () => {
+    it('replaces a typed location: the dragged ServicePoint takes the slot, the one between takes the typed one', async () => {
       store.setLocation('tp:SP_LONG/Alpwil', 50);
       store.moveJourneyPoint('tp:SP_LONG/Alpwil', 2);
 
@@ -1729,7 +1729,7 @@ describe('WorkspaceStore', () => {
   describe('editing a Signal', () => {
     beforeEach(() => upload([JP, SP_LONG, SP_SHORT, TC]));
 
-    it('sets the Signal name, and adds the physical characteristics when they are missing', async () => {
+    it('sets the SignalName, and adds the physical characteristics when they are missing', async () => {
       store.setSignalName('sig:SP_LONG/S3', 'E240');
 
       expect(signal('sig:SP_LONG/S3').signalName).toBe('E240');
@@ -1742,7 +1742,7 @@ describe('WorkspaceStore', () => {
       );
     });
 
-    it('removes the Signal name when it is cleared', () => {
+    it('removes the SignalName when it is cleared', () => {
       store.setSignalName('sig:SP_LONG/S2', '');
 
       expect(signal('sig:SP_LONG/S2').signalName).toBeUndefined();
@@ -1794,7 +1794,7 @@ describe('WorkspaceStore', () => {
       expect(store.previewAdd(8)).toEqual({ segmentProfileId: 'SP_SHORT', location: 900 });
     });
 
-    it('adds a Service Point to the SegmentProfile and the JourneyProfile at the midpoint of the gap', async () => {
+    it('adds a ServicePoint to the SegmentProfile and the JourneyProfile at the midpoint of the gap', async () => {
       const key = addedKey(store.addJourneyPoint(neudorf, 3));
       const id = key.replace('tp:SP_LONG/', '');
 
@@ -1901,7 +1901,7 @@ describe('WorkspaceStore', () => {
       expect(await exported('SFERA_JP_TEST.xml')).toBe(journeyProfile);
     });
 
-    it('leaves out the Signal name and the abbreviation when they are blank', async () => {
+    it('leaves out the SignalName and the abbreviation when they are blank', async () => {
       store.addJourneyPoint({ kind: 'signal', signalName: ' ', functions: [] }, 6);
       store.addJourneyPoint({ ...neudorf, abbreviation: '', name: '' }, 3);
 
@@ -1984,7 +1984,7 @@ describe('WorkspaceStore', () => {
       expect(await exported('JP.xml')).toContain(
         [
           '    <SegmentProfileReference SP_ID="SP_EMPTY" SP_VersionMajor="1" SP_VersionMinor="0">',
-          // The only Service Point is the last one of the Journey.
+          // The only ServicePoint is the last one of the Journey.
           '        <TimingPointConstraints TP_StopSkipPass="Passing_Point" TP_Information="End_of_Journey">',
         ].join('\n'),
       );
@@ -2024,7 +2024,7 @@ describe('WorkspaceStore', () => {
       });
     });
 
-    it('puts a Service Point added above a first one at 0 at 0, and spreads the tied group below it', async () => {
+    it('puts a ServicePoint added above a first one at 0 at 0, and spreads the tied group below it', async () => {
       expect(store.previewAdd(0)).toEqual({ segmentProfileId: 'SP_LONG', location: 0 });
 
       const key = addedKey(store.addJourneyPoint(neudorf, 0));
@@ -2087,7 +2087,7 @@ describe('WorkspaceStore', () => {
       return store.journeyPoints().map((candidate) => candidate.key);
     }
 
-    it('moves a Service Point down with its TimingPoint, TAF_TAP_Location and constraint, into the gap it was dropped in', async () => {
+    it('moves a ServicePoint down with its TimingPoint, TAF_TAP_Location and constraint, into the gap it was dropped in', async () => {
       expect(store.moveJourneyPoint('tp:SP_LONG/Alpwil', 5)).toBeUndefined();
 
       expect(keys()).toEqual([
@@ -2142,7 +2142,7 @@ describe('WorkspaceStore', () => {
       expect(journeyProfile.match(/TP_ID="Alpwil"/g)).toHaveLength(1);
     });
 
-    it('moves a Service Point up, where the Redistribution makes room, and the source SP_Length follows its last JourneyPoint', async () => {
+    it('moves a ServicePoint up, where the Redistribution makes room, and the source SP_Length follows its last JourneyPoint', async () => {
       expect(store.moveJourneyPoint('tp:SP_SHORT/Chilchberg', 4)).toBeUndefined();
 
       expect(keys()).toEqual([
@@ -2226,7 +2226,7 @@ describe('WorkspaceStore', () => {
       expect(await exported('SFERA_SP_SHORT.xml')).not.toContain('S2');
     });
 
-    it('refuses a Service Point whose TP_ID the target already has, and changes nothing', async () => {
+    it('refuses a ServicePoint whose TP_ID the target already has, and changes nothing', async () => {
       const before = [await exported('SFERA_SP_LONG.xml'), await exported('SFERA_JP_TEST.xml')];
 
       expect(store.moveJourneyPoint('tp:SP_LONG/Bachtal', 6)).toEqual({
@@ -2241,7 +2241,7 @@ describe('WorkspaceStore', () => {
       );
     });
 
-    it('refuses a Service Point whose location code the target already has', async () => {
+    it('refuses a ServicePoint whose location code the target already has', async () => {
       store.setTimingPointId('tp:SP_LONG/Bachtal', 'Bachtal2');
       const before = await exported('SFERA_SP_SHORT.xml');
 
@@ -2512,7 +2512,7 @@ describe('WorkspaceStore', () => {
           '            <IM_ID>1285</IM_ID>',
           '        </SP_Zone>',
           '',
-          // Chilchberg is the last Service Point of the Journey.
+          // Chilchberg is the last ServicePoint of the Journey.
           '        <TimingPointConstraints TP_StopSkipPass="Stopping_Point" TP_Information="End_of_Journey">',
           '            <TimingPointReference>',
           '                <TP_ID_Reference TP_ID="Chilchberg"/>',
@@ -2581,7 +2581,7 @@ describe('WorkspaceStore', () => {
       expect(await exported('SFERA_JP_TEST.xml')).not.toContain('TP_ID="Alpwil"');
     });
 
-    it('deletes a Service Point whose TAF_TAP_Location is missing', async () => {
+    it('deletes a ServicePoint whose TAF_TAP_Location is missing', async () => {
       expect(store.previewDelete('tp:SP_SHORT/Chilchberg')).toEqual({});
 
       store.deleteJourneyPoint('tp:SP_SHORT/Chilchberg');
@@ -2624,7 +2624,7 @@ describe('WorkspaceStore', () => {
       expect(await exported('SFERA_SP_SHORT.xml')).toContain('SP_Length="700.0"');
     });
 
-    it('never shrinks SP_Length below the largest location of Unmodeled content', async () => {
+    it('never shrinks SP_Length below the largest location of UnmodeledContent', async () => {
       store.clear();
       await upload([JP_KALTBRUNN, SP_KALTBRUNN]);
 

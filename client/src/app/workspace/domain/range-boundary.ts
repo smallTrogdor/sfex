@@ -1,5 +1,5 @@
 /**
- * One SegmentProfileReference of the JourneyProfile, as the Segment view shows it. The Segment
+ * One SegmentProfileReference of the JourneyProfile, as the SegmentView shows it. The Segment
  * boundary is where its SegmentProfile begins.
  */
 export interface RangeBoundary {
@@ -10,6 +10,6 @@ export interface RangeBoundary {
   readonly name?: string;
   /** The `SP_Length` of the SegmentProfile as the file states it, in metres. */
   readonly length?: string;
-  /** False for an Unresolved SegmentProfileReference, which no SegmentProfile of the Journey matches. */
+  /** False for an UnresolvedReference, which no SegmentProfile of the Journey matches. */
   readonly resolved: boolean;
 }

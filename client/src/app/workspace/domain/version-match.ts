@@ -12,7 +12,7 @@ export function versionKey(version: string | null | undefined): string {
     : `text:${version}`;
 }
 
-/** Whether two versions of a Profile are the same. See Unresolved SegmentProfileReference. */
+/** Whether two versions of a Profile are the same. See UnresolvedReference. */
 export function sameVersion(a: string | null | undefined, b: string | null | undefined): boolean {
   return versionKey(a) === versionKey(b);
 }

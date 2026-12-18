@@ -43,7 +43,7 @@ export interface AcceptedRootDiagnostic extends DiagnosticBase {
   readonly ruleId: 'accepted-root';
   /** The line where the start tag of the root element ends, starting at 1. */
   readonly line: number;
-  /** The same hint for every root that is not accepted. It lists the accepted roots. */
+  /** The same hint for every root that is not accepted. It lists the AcceptedRoots. */
   readonly hint: string;
 }
 

@@ -1,18 +1,18 @@
-# Journey editor: Train Characteristics view
+# Journey editor: TrainCharacteristics view
 
-Part of the [Journey editor spec](./overview.md). The Train Characteristics view is the second Range view on the Journey view. It shows which TrainCharacteristics applies to which Rows, and its sidebar edits the values of a TrainCharacteristics.
+Part of the [Journey editor spec](./overview.md). The TrainCharacteristics view is the second RangeView on the JourneyView. It shows which TrainCharacteristics applies to which Rows, and its sidebar edits the values of a TrainCharacteristics.
 
 ## Problem Statement
 
 A Journey has a TrainCharacteristics: the train category, length, maximum speed, braked weight percentage and more, which das_client shows the driver and uses for braking curves. The JourneyProfile says where each TrainCharacteristics applies, through a TrainCharacteristicsRef on a SegmentProfileReference. Sfera Explorer reads none of this. #142 records `TC_Features` and its four attributes as unmodeled.
 
-A user sees nowhere which TrainCharacteristics a Journey uses or whether it applies at all. They cannot tell when the JourneyProfile refers to a TrainCharacteristics the Journey lacks. To change a train length or a braked weight percentage, they have to edit the XML by hand. The Add Journey files form creates a TrainCharacteristics with an empty `TC_Features`, and nothing in the client can fill it in.
+A user sees nowhere which TrainCharacteristics a Journey uses or whether it applies at all. They cannot tell when the JourneyProfile refers to a TrainCharacteristics the Journey lacks. To change a train length or a braked weight percentage, they have to edit the XML by hand. The Add JourneyFiles form creates a TrainCharacteristics with an empty `TC_Features`, and nothing in the client can fill it in.
 
 ## Solution
 
-A second Range view, the Train Characteristics view, sits next to the Segment view on the left edge of the Journey view. A "Train Characteristics" flap switches it on. Its Range lines are autumn, an orange-brown close to the brown of the Segment view, and both Range views can show at once.
+A second RangeView, the TrainCharacteristics view, sits next to the SegmentView on the left edge of the JourneyView. A "Train Characteristics" flap switches it on. Its RangeLines are autumn, an orange-brown close to the brown of the SegmentView, and both RangeViews can show at once.
 
-A Range line starts at the Segment boundary of the SegmentProfileReference whose TrainCharacteristicsRef names a TrainCharacteristics. It runs to the next TrainCharacteristics boundary or to the end of the Journey. A Range line takes one of three states:
+A RangeLine starts at the RangeBoundary of the SegmentProfileReference whose TrainCharacteristicsRef names a TrainCharacteristics. It runs to the next RangeBoundary or to the end of the Journey. A RangeLine takes one of three states:
 
 - **Filled.** The TrainCharacteristics is in the Journey.
 - **Hollow.** The JourneyProfile refers to a TrainCharacteristics that the Journey has no file for.
@@ -20,43 +20,43 @@ A Range line starts at the Segment boundary of the SegmentProfileReference whose
 
 When the Journey has no TrainCharacteristicsRef at all, the flap itself is dashed and hollow.
 
-Clicking a Range line opens the sidebar:
+Clicking a RangeLine opens the sidebar:
 
 - **Filled line.** The sidebar shows the `TC_ID` and the version, read-only, and the values in two tabs. **Train** has the sections Basics, Brakes, Traction and Resistance. **General** has `TC_RU_ID` and ETCS.
 - **Hollow line.** The user uploads the missing file or creates it with the ref's `TC_ID` and version.
 - **Dashed line or hollow flap.** The user uploads or creates a TrainCharacteristics, and the client adds the TrainCharacteristicsRef that makes it apply.
 
-The terms Train Characteristics view and TrainCharacteristics boundary are in the client glossary.
+The terms TrainCharacteristics view and RangeBoundary are in the client glossary.
 
 ## User Stories
 
 ### Switching the view on
 
-87. As a test-team member, I want a "Train Characteristics" flap on the left edge of the Journey view, below the "Segments" flap, so that I switch the Train Characteristics view on where I switch the Segment view on.
-88. As a test-team member, I want the Train Characteristics view and the Segment view on at the same time, so that I see both kinds of range beside the same Rows.
+87. As a test-team member, I want a "Train Characteristics" flap on the left edge of the JourneyView, below the "Segments" flap, so that I switch the TrainCharacteristics view on where I switch the SegmentView on.
+88. As a test-team member, I want the TrainCharacteristics view and the SegmentView on at the same time, so that I see both kinds of range beside the same Rows.
 89. As a test-team member, I want the two views told apart by colour, brown for SegmentProfiles and autumn for TrainCharacteristics, so that I know which line belongs to which view.
 90. As a test-team member, I want the Train Characteristics column right next to the Segment column, on its outer side, so that the two kinds of range read as one margin and the Segment lines I drag stay closest to the Rows.
-91. As a test-team member, I want the Train Characteristics view off when the page loads, so that the Journey view starts as it does today.
+91. As a test-team member, I want the TrainCharacteristics view off when the page loads, so that the JourneyView starts as it does today.
 92. As a test-team member, I want switching the view off to change nothing in the XML, so that the flap only shows and hides the layer.
 
-### Range lines
+### RangeLines
 
-93. As a test-team member, I want one Range line from the SegmentProfileReference that refers to a TrainCharacteristics to the end of the Journey, so that I see which Rows it applies to.
-94. As a test-team member, I want a TrainCharacteristicsRef that names the same TrainCharacteristics and version as the one before to start no new Range line, so that a JourneyProfile that repeats its ref on every SegmentProfileReference shows one line.
-95. As a test-team member, I want a ref to a different TrainCharacteristics to end the Range line before it, so that I see where the train changes.
-96. As a test-team member, I want every TrainCharacteristics boundary to sit on a Segment boundary, so that the two views line up.
-97. As a test-team member, I want the `TC_ID` beside its Range line in regular weight, so that I can read which TrainCharacteristics applies without opening the sidebar.
-98. As a test-team member, I want the label to stay at the top of the list while its Rows scroll, as the Segment view labels do, so that a long range keeps its name in sight.
-99. As a test-team member, I want the Range lines thin, so that they do not compete with the Journey pearl chain.
+93. As a test-team member, I want one RangeLine from the SegmentProfileReference that refers to a TrainCharacteristics to the end of the Journey, so that I see which Rows it applies to.
+94. As a test-team member, I want a TrainCharacteristicsRef that names the same TrainCharacteristics and version as the one before to start no new RangeLine, so that a JourneyProfile that repeats its ref on every SegmentProfileReference shows one line.
+95. As a test-team member, I want a ref to a different TrainCharacteristics to end the RangeLine before it, so that I see where the train changes.
+96. As a test-team member, I want every RangeBoundary to sit on a RangeBoundary, so that the two views line up.
+97. As a test-team member, I want the `TC_ID` beside its RangeLine in regular weight, so that I can read which TrainCharacteristics applies without opening the sidebar.
+98. As a test-team member, I want the label to stay at the top of the list while its Rows scroll, as the SegmentView labels do, so that a long range keeps its name in sight.
+99. As a test-team member, I want the RangeLines thin, so that they do not compete with the JourneyPearlChain.
 100.  As a test-team member, I want a filled line for a TrainCharacteristics that the Journey has, so that I see at a glance that the file is there.
 101.  As a test-team member, I want a hollow line for a TrainCharacteristics the JourneyProfile refers to but the Journey lacks, so that I notice the missing file.
 102.  As a test-team member, I want a dashed hollow line beside the Rows that no TrainCharacteristics covers, so that I see where the Journey has none.
 103.  As a test-team member, I want no text label on a dashed line, and only the `TC_ID` on a hollow line, so that the margin stays quiet and the sidebar explains the state.
-104.  As a test-team member, I want a Range line to grow wider and the pointer to change to a hand when I point at it, so that I know I can click it.
+104.  As a test-team member, I want a RangeLine to grow wider and the pointer to change to a hand when I point at it, so that I know I can click it.
 105.  As a test-team member, I want the wider line never to touch its label, so that the label stays readable while I point at the line.
 106.  As a test-team member, I want the line whose sidebar is open to stay wide, so that I see which range I am editing.
-107.  As a keyboard user, I want to focus a Range line and open its sidebar with Enter, so that I reach the TrainCharacteristics without a mouse.
-108.  As a screen-reader user, I want a Range line to be announced as "Train Characteristics" followed by its `TC_ID`, or by "none" on a dashed line, so that I know what it stands for.
+107.  As a keyboard user, I want to focus a RangeLine and open its sidebar with Enter, so that I reach the TrainCharacteristics without a mouse.
+108.  As a screen-reader user, I want a RangeLine to be announced as "Train Characteristics" followed by its `TC_ID`, or by "none" on a dashed line, so that I know what it stands for.
 
 ### The flap without TrainCharacteristics
 
@@ -80,12 +80,12 @@ The terms Train Characteristics view and TrainCharacteristics boundary are in th
 121. As a test-team member, I want the General tab to hold `TC_RU_ID` and, under the subtitle ETCS, NC_TRAIN, NC_CDTRAIN and the axle load category, so that the identity of the railway undertaking and the ETCS categories are apart from the train data.
 122. As a test-team member, I want each field to show its unit, such as m, t, km/h, %, m/s², N or W, so that I enter the value in the unit the file expects.
 123. As a test-team member, I want NC_TRAIN, NC_CDTRAIN and the axle load category as choices with "Not set" first, so that I can only pick a value the XSD allows.
-124. As a test-team member, I want the tab I chose to stay selected when I open another Range line, as the Service Point sidebar does, so that I can compare one value across TrainCharacteristics.
-125. As a test-team member, I want an edit to change every Range line that names the same TrainCharacteristics, so that the file and the view agree.
+124. As a test-team member, I want the tab I chose to stay selected when I open another RangeLine, as the ServicePoint sidebar does, so that I can compare one value across TrainCharacteristics.
+125. As a test-team member, I want an edit to change every RangeLine that names the same TrainCharacteristics, so that the file and the view agree.
 
 ### Editing values
 
-126. As a test-team member, I want each field to store on every keystroke, as the Service Point fields do, so that the Review shows my change at once.
+126. As a test-team member, I want each field to store on every keystroke, as the ServicePoint fields do, so that the Review shows my change at once.
 127. As a test-team member, I want a field to refuse a value outside its XSD type and say why under the field, so that the file never holds a value lint would reject.
 128. As a test-team member, I want a refused value to stay in the field until I fix it, so that I do not lose what I typed.
 129. As a test-team member, I want an emptied field to remove its attribute, so that "not set" in the sidebar means "absent" in the file.
@@ -100,7 +100,7 @@ The terms Train Characteristics view and TrainCharacteristics boundary are in th
 
 136. As a test-team member, I want the sidebar of a hollow line to show the `TC_ID` and the version the JourneyProfile asks for, so that I know which file is missing.
 137. As a test-team member, I want it to say "No matching file in the Journey.", so that I understand the hollow line.
-138. As a test-team member, I want to upload the missing file from there, through the Upload preview of the File explorer, so that I bring it in without leaving the Journey view.
+138. As a test-team member, I want to upload the missing file from there, through the UploadPreview of the FileExplorer, so that I bring it in without leaving the JourneyView.
 139. As a test-team member, I want to create the missing file from there with the ref's `TC_ID` and version, so that the line fills at once and I can fill in the values.
 
 ### Sidebar of a dashed line
@@ -112,13 +112,13 @@ The terms Train Characteristics view and TrainCharacteristics boundary are in th
 
 ### Sidebar behaviour
 
-144. As a test-team member, I want selecting a Row to close the Train Characteristics sidebar, and selecting a Range line to close the sidebar of a Row, so that one sidebar shows at a time.
+144. As a test-team member, I want selecting a Row to close the Train Characteristics sidebar, and selecting a RangeLine to close the sidebar of a Row, so that one sidebar shows at a time.
 145. As a test-team member, I want the add flow to close the Train Characteristics sidebar, so that adding a JourneyPoint works as it does today.
 146. As a test-team member, I want every text of the view and the sidebar in English, German, French and Italian, so that the whole team can use it.
 
 ### No Journey loaded
 
-147. As a test-team member, I want the Journey view without a Journey to show a centred message with an icon, a title, a short text and a button that opens the File explorer, so that I know where to start.
+147. As a test-team member, I want the JourneyView without a Journey to show a centred message with an icon, a title, a short text and a button that opens the FileExplorer, so that I know where to start.
 
 ## Implementation Decisions
 
@@ -127,8 +127,8 @@ The terms Train Characteristics view and TrainCharacteristics boundary are in th
 - The ranges come from the JourneyProfile. For each SegmentProfileReference in order, the client takes its first TrainCharacteristicsRef, if any. A ref starts a range unless it names the same `TC_ID`, `TC_VersionMajor` and `TC_VersionMinor` as the range before. A range ends where the next range starts, or after the last SegmentProfileReference.
 - SegmentProfileReferences before the first ref form one uncovered range. Without a ref, the uncovered range is the whole Journey.
 - A range resolves to the TrainCharacteristics file with the same `TC_ID` and `TC_VersionMajor`. When the ref states `TC_VersionMinor`, the file's minor version must match, and a file without one counts as minor 0. A range that resolves to no file is unresolved.
-- The `@location` of a TrainCharacteristicsRef is ignored. A range always starts at the Segment boundary of its SegmentProfileReference. Both sources put every ref at `location="0"`.
-- `TimingPointZoneReference`, `TrainCharacteristicsRef_NSPs` and the local overrides `@trainLength`, `@trainWeight` and `@trainMaxSpeed` on a ref are Unmodeled content.
+- The `@location` of a TrainCharacteristicsRef is ignored. A range always starts at the RangeBoundary of its SegmentProfileReference. Both sources put every ref at `location="0"`.
+- `TimingPointZoneReference`, `TrainCharacteristicsRef_NSPs` and the local overrides `@trainLength`, `@trainWeight` and `@trainMaxSpeed` on a ref are UnmodeledContent.
 - The sidebar reads `TC_ID`, `TC_VersionMajor`, `TC_VersionMinor`, `TC_RU_ID` and every attribute of `TC_Features`.
 - The store gets a projection of the ranges, each with its start and end SegmentProfileReference index, `TC_ID`, versions, the ref's `TC_RU_ID`, the file name it resolves to if any, and whether it is the uncovered range. It also gets a projection of the TrainCharacteristics of the Journey with their identity and attributes.
 
@@ -136,7 +136,7 @@ The terms Train Characteristics view and TrainCharacteristics boundary are in th
 
 - TMS VAD (`resources/`) has one JourneyProfile with one TrainCharacteristicsRef, on its first SegmentProfileReference at `location="0.0"`, and one TrainCharacteristics with the four attributes `trainCategoryCode`, `trainLength`, `trainMaxSpeed` and `brakedWeightPercentage`.
 - In the das_client mocks (`../DAS/sfera_mock`), 34 of the 36 JourneyProfiles with a ref have exactly one, on the first SegmentProfileReference at `location="0"`. Two repeat the same TrainCharacteristics on SegmentProfileReferences 1 and 2, and 1 to 4. Seven have no ref. No JourneyProfile in either source refers to two different TrainCharacteristics. Their 34 `TC_Features` set the same four attributes or fewer.
-- So the view almost always shows one filled Range line over the whole Journey. The other states come from edits and from incomplete Journeys.
+- So the view almost always shows one filled RangeLine over the whole Journey. The other states come from edits and from incomplete Journeys.
 
 ### Fields
 
@@ -209,45 +209,45 @@ This came from the prototype, which tested these inputs:
 
 ### Creating and referring
 
-- Create on a hollow line adds a TrainCharacteristics with the ref's `TC_ID`, `TC_VersionMajor` and, if the ref states one, `TC_VersionMinor`. Its `TC_RU_ID` is the ref's `TC_RU_ID`, or the company id the Add Journey files form would suggest. Its `TC_Features` is empty. It adds no ref, because the ref exists.
-- Create on a dashed line or the hollow flap adds a TrainCharacteristics with a new `TC_ID`, `TC_` and 20 random letters and digits as the Add Journey files form makes it, `TC_VersionMajor="0"`, `TC_VersionMinor="0"`, the suggested `TC_RU_ID` and an empty `TC_Features`. It also adds a TrainCharacteristicsRef to the first SegmentProfileReference of the uncovered range.
+- Create on a hollow line adds a TrainCharacteristics with the ref's `TC_ID`, `TC_VersionMajor` and, if the ref states one, `TC_VersionMinor`. Its `TC_RU_ID` is the ref's `TC_RU_ID`, or the company id the Add JourneyFiles form would suggest. Its `TC_Features` is empty. It adds no ref, because the ref exists.
+- Create on a dashed line or the hollow flap adds a TrainCharacteristics with a new `TC_ID`, `TC_` and 20 random letters and digits as the Add JourneyFiles form makes it, `TC_VersionMajor="0"`, `TC_VersionMinor="0"`, the suggested `TC_RU_ID` and an empty `TC_Features`. It also adds a TrainCharacteristicsRef to the first SegmentProfileReference of the uncovered range.
 - The new TrainCharacteristicsRef carries `TC_ID`, `TC_VersionMajor`, `TC_VersionMinor` when the file has one, `location="0"` and a `TC_RU_ID` child. It goes after `TimingPointConstraints`, `TemporaryConstraints` and `TemporarySignalConstraints` and before `ChangeReason` and `JP_ContextInformation`, as the XSD orders them.
-- A created file has an empty Baseline, as every created Journey file does, and gets its file name the way the Add Journey files form names one.
-- Creating a TrainCharacteristics here is allowed although the Journey has one. The refusal `trainCharacteristicsExists` of the Add Journey files form does not apply to these two actions.
-- Upload opens the file picker and the Upload preview of the File explorer, with all its rules. The Journey view stays current.
+- A created file has an empty Baseline, as every created JourneyFile does, and gets its file name the way the Add JourneyFiles form names one.
+- Creating a TrainCharacteristics here is allowed although the Journey has one. The refusal `trainCharacteristicsExists` of the Add JourneyFiles form does not apply to these two actions.
+- Upload opens the file picker and the UploadPreview of the FileExplorer, with all its rules. The JourneyView stays current.
   - Uploading from a hollow line adds no ref. A file with the matching `TC_ID` and version resolves the line by itself.
   - Uploading from a dashed line remembers the first SegmentProfileReference of the uncovered range. When the confirmed upload brings a TrainCharacteristics that was not in the Journey before, the client adds a ref to it there. With several new ones, it takes the first in file name order. A cancelled upload adds nothing.
 
-### Range lines
+### RangeLines
 
-- The list of Rows becomes a grid with three columns while either Range view is on: Train Characteristics lines, Segment lines and Rows. A column without lines has no width. The Train Characteristics column is outside, the Segment column inside, with a 2 px gap between them.
+- The list of Rows becomes a grid with three columns while either RangeView is on: Train Characteristics lines, Segment lines and Rows. A column without lines has no width. The Train Characteristics column is outside, the Segment column inside, with a 2 px gap between them.
 - Train Characteristics lines use the Lyne token `--sbb-color-autumn`. Segment lines keep `--sbb-color-brown` and become 1 px wide instead of 2 px.
-- A Train Characteristics Range line stops 6 px short of its first and last Row, as a Segment line does. A filled line is a 2 px bar. A hollow line is a 3 px bar with a 1 px solid border and no fill. A dashed line is the same with a dashed border.
+- A Train Characteristics RangeLine stops 6 px short of its first and last Row, as a Segment line does. A filled line is a 2 px bar. A hollow line is a 3 px bar with a 1 px solid border and no fill. A dashed line is the same with a dashed border.
 - The whole column cell of a line is the click target. Under the pointer, and while its sidebar is open, the bar widens to 5 px with a short transition and the cursor is a pointer. The background stays as it is.
 - The label runs top to bottom like a Segment label, in autumn, regular weight, `0.75rem`, with a 9 px gap to the right edge so that the 5 px bar never reaches it. It shows the `TC_ID` on filled and hollow lines and nothing on a dashed one. A label that does not fit ends with an ellipsis, and the tooltip holds the full `TC_ID`.
-- The Rows of a range are counted in grid rows of the list, so a Train Characteristics line also spans the placeholders that the Segment view adds for SegmentProfiles without Rows.
+- The Rows of a range are counted in grid rows of the list, so a Train Characteristics line also spans the placeholders that the SegmentView adds for SegmentProfiles without Rows.
 
 ### Flap
 
-- The flap sits right below the "Segments" flap on the left edge of the Journey view, without a gap and as wide, in autumn. It is filled while the view is on, and light while it is off.
+- The flap sits right below the "Segments" flap on the left edge of the JourneyView, without a gap and as wide, in autumn. It is filled while the view is on, and light while it is off.
 - While the JourneyProfile has no TrainCharacteristicsRef, the flap has a dashed autumn border and no fill, on or off. A click then switches the view on and opens the sidebar of the uncovered range. Otherwise a click switches the view on or off.
 
 ### Sidebar
 
-- The Journey view's existing sidebar shows the Train Characteristics content when a Range line is selected. A Row selection, a Range line selection and the add flow exclude each other.
+- The JourneyView's existing sidebar shows the Train Characteristics content when a RangeLine is selected. A Row selection, a RangeLine selection and the add flow exclude each other.
 - The identity box at the top has a thin grey border and no colour. It shows the `TC_ID` and the version side by side in regular size, each with its label in small text below it on the left, and below them in small text one of these:
   - "Train Characteristics referenced in n segments", where n counts the SegmentProfileReferences that all ranges of this TrainCharacteristics cover. With n = 1 it reads "1 segment".
   - "No matching file in the Journey." on a hollow line.
-- The tabs use the small Lyne tab group and keep their selection across Range lines.
+- The tabs use the small Lyne tab group and keep their selection across RangeLines.
 - A field shows when its attribute is set. The `TC_RU_ID` always shows. Each section subtitle has a plus that opens a Lyne menu of the section's hidden fields. A field added from the menu, or emptied by the user, stays while the same TrainCharacteristics is open, so that it does not vanish while the user types.
 
 ### No Journey loaded
 
-- Without a Journey, the Journey view shows a centred block: a large route icon, the title "No Journey loaded", a short text, and a primary button "Open the File explorer" that switches the workspace to the File explorer. It replaces the one-line message.
+- Without a Journey, the JourneyView shows a centred block: a large route icon, the title "No Journey loaded", a short text, and a primary button "Open the File explorer" that switches the workspace to the FileExplorer. It replaces the one-line message.
 
 ### Prototype
 
-The branch `prototype/tc-tab` holds the prototype this spec settles. `?prototype=tc&tc=on` loads the TMS VAD sample with the view on, and `&scenario=` picks `one`, `late`, `shared`, `unresolved`, `none` or `nojourney`. Reference only, not merged. Its first commits show the rejected tab layout, with the Journey view and the TrainCharacteristics as two tabs.
+The branch `prototype/tc-tab` holds the prototype this spec settles. `?prototype=tc&tc=on` loads the TMS VAD sample with the view on, and `&scenario=` picks `one`, `late`, `shared`, `unresolved`, `none` or `nojourney`. Reference only, not merged. Its first commits show the rejected tab layout, with the JourneyView and the TrainCharacteristics as two tabs.
 
 ## Testing Decisions
 
@@ -260,16 +260,16 @@ A good test drives the client through the seam a user action goes through and as
   - creating a missing TrainCharacteristics with the ref's identity, which resolves the range;
   - creating for an uncovered range, with the ref in XSD order among the siblings of the SegmentProfileReference;
   - an upload from a dashed line that adds the ref, and one that is cancelled.
-- **Domain functions.** The existing domain specs, such as the service point times and TP_ID specs, test pure functions with plain values. Cover here: parsing and formatting durations with the table above, and the refusals of each field type at its limits.
+- **Domain functions.** The existing domain specs, such as the ServicePoint times and TP_ID specs, test pure functions with plain values. Cover here: parsing and formatting durations with the table above, and the refusals of each field type at its limits.
 - **Fixtures.** Add a JourneyProfile without a ref, one with a ref on a later SegmentProfileReference, and a TrainCharacteristics with child elements in `TC_Features`. The das_client mocks that repeat their ref on SegmentProfileReferences 1 to 4 are a model for the repeated case.
-- No component spec exists for the Journey view, and this spec adds none. Layout was judged in the prototype.
+- No component spec exists for the JourneyView, and this spec adds none. Layout was judged in the prototype.
 
 ## Out of Scope
 
-- Moving, adding or removing a TrainCharacteristics boundary, and with it a second ref part-way through the Journey from the UI.
-- Using a TrainCharacteristics that the Journey already has from a dashed line. A TrainCharacteristics that no ref points to shows only in the File explorer.
+- Moving, adding or removing a RangeBoundary, and with it a second ref part-way through the Journey from the UI.
+- Using a TrainCharacteristics that the Journey already has from a dashed line. A TrainCharacteristics that no ref points to shows only in the FileExplorer.
 - The local overrides `@trainLength`, `@trainWeight` and `@trainMaxSpeed` on a TrainCharacteristicsRef, and its `@location`, `TimingPointZoneReference` and NSPs.
-- The child elements of `TC_Features`: `Train_ATP_Systems`, `TractionForceCurve`, `BrakingForceCurve`, `Engine`, `VehicleData` and `TC_Features_NSPs`. They stay Unmodeled content, recorded in #152 with the idea of a 2D graph view.
+- The child elements of `TC_Features`: `Train_ATP_Systems`, `TractionForceCurve`, `BrakingForceCurve`, `Engine`, `VehicleData` and `TC_Features_NSPs`. They stay UnmodeledContent, recorded in #152 with the idea of a 2D graph view.
 - Editing `TC_ID`, `TC_VersionMajor` or `TC_VersionMinor`, and rewriting refs to follow such a change.
 - `datePublished`, `dateStartApplication` and `dateEndApplication` of a TrainCharacteristics, and `teltsi_KeeperShortNameVKM` in place of `TC_RU_ID`.
 - A lint rule for any of this, such as an unresolved ref, an uncovered start, or an unreferenced TrainCharacteristics.
@@ -278,6 +278,6 @@ A good test drives the client through the seam a user action goes through and as
 ## Further Notes
 
 - Part of #142, which records `TC_Features` as unmodeled. Published as #153.
-- The client glossary defines the Train Characteristics view and the TrainCharacteristics boundary, and widens the Range view to both kinds.
+- The client glossary defines the TrainCharacteristics view and the RangeBoundary, and widens the RangeView to both kinds.
 - The overview's out-of-scope line "TrainCharacteristics editing" no longer holds for the values. It still holds for the identity and the child elements.
 - das_client reads the four attributes TMS VAD sends in `tc_features_dto.dart` and maps them in `sfera_model_mapper.dart`. das_client is on SFERA 3.00 and Sfera Explorer on 4.00, so measure before relying on any other attribute.

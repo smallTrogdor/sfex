@@ -5,7 +5,7 @@ Part of the [Journey editor spec](./overview.md). How the files of one Journey e
 ## User Stories
 
 1. As a test-team member, I want to upload the JourneyProfile, SegmentProfile and TrainCharacteristics files of one journey at once, so that I can start editing.
-2. As a test-team member, I want bare Journey files to be accepted, so that I can upload the files I already have.
+2. As a test-team member, I want BareSourceFiles to be accepted, so that I can upload the files I already have.
 3. As a test-team member, I want a file that is not well-formed XML to be skipped with a notice, so that one broken file does not block the others.
 4. As a test-team member, I want a file with an unsupported root element to be skipped with a notice, so that I know why it is missing.
 5. Moved to lint as #42: a JourneyProfile that references a SegmentProfile I did not upload.

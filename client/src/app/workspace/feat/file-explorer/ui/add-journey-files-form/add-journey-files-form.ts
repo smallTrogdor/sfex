@@ -17,7 +17,7 @@ import {
 } from '../../../../domain';
 import { injectMessages } from '../../../../util';
 
-/** What the Add Journey files form starts with. */
+/** What the Add JourneyFiles form starts with. */
 export interface AddJourneyFilesPreset {
   readonly journeyProfile: boolean;
   readonly trainCharacteristics: boolean;
@@ -26,7 +26,7 @@ export interface AddJourneyFilesPreset {
 }
 
 /**
- * The Add Journey files form: a JourneyProfile and a TrainCharacteristics while the Journey has
+ * The Add JourneyFiles form: a JourneyProfile and a TrainCharacteristics while the Journey has
  * none, and any number of SegmentProfiles. It lists the names of the files it will create.
  */
 @Component({
@@ -208,9 +208,9 @@ export class AddJourneyFilesForm {
   readonly preset = input.required<AddJourneyFilesPreset>();
   /** What the Journey has. The form offers no second JourneyProfile or TrainCharacteristics. */
   readonly inventory = input.required<JourneyInventory>();
-  /** The `IM_ID` the form starts with. Empty when no Journey file has one. */
+  /** The `IM_ID` the form starts with. Empty when no JourneyFile has one. */
   readonly suggestedImId = input('');
-  /** The `TC_RU_ID` the form starts with. Empty when no Journey file has one. */
+  /** The `TC_RU_ID` the form starts with. Empty when no JourneyFile has one. */
   readonly suggestedRuId = input('');
   /** Gives a number from 0 up to 1. The suggested IDs come from it. */
   readonly random = input.required<() => number>();

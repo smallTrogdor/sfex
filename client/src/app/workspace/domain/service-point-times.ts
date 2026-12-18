@@ -6,7 +6,7 @@ export interface StatedTime {
   readonly instant?: number;
 }
 
-/** The four times of a Service Point. A time the file does not state is undefined. */
+/** The four times of a ServicePoint. A time the file does not state is undefined. */
 export interface ServicePointTimes {
   /** The `TP_latestArrivalTime` of the constraint. */
   readonly arrival?: StatedTime;
@@ -18,7 +18,7 @@ export interface ServicePointTimes {
   readonly plannedDeparture?: StatedTime;
 }
 
-/** One of the four times of a Service Point. */
+/** One of the four times of a ServicePoint. */
 export type TimeField = keyof ServicePointTimes;
 
 /** A date and a time of day in one time zone: `YYYY-MM-DD` and `HH:mm:ss`. */
@@ -39,9 +39,9 @@ export function readStatedTime(text: string): StatedTime {
 }
 
 /**
- * Whether the time can be set on a Service Point with these times. The XSD requires
- * `departureTime` on `StoppingPointDepartureDetails`, so a Planned departure time needs a
- * Departure time. The other three can always be set.
+ * Whether the time can be set on a ServicePoint with these times. The XSD requires
+ * `departureTime` on `StoppingPointDepartureDetails`, so a PlannedDepartureTime needs a
+ * DepartureTime. The other three can always be set.
  */
 export function canSetTime(times: ServicePointTimes, field: TimeField): boolean {
   return field !== 'plannedDeparture' || times.departure !== undefined;

@@ -11,24 +11,24 @@ import { sortJourneyFiles } from './journey-files';
 import { parseJourneyFile, writeSferaFile, type JourneyFile } from './sfera-file';
 import { children, sameSegmentProfile } from './sfera-xml-lookup';
 
-/** One uploaded Source file, as lint read it. */
+/** One uploaded SourceFile, as lint read it. */
 export interface ReadSourceFile {
   readonly fileName: string;
   readonly size: number;
   readonly result: SourceFileImport;
 }
 
-/** The Journey files of the Journey in the Journey's order, and the Baseline of each by file name. */
+/** The JourneyFiles of the Journey in the Journey's order, and the Baseline of each by file name. */
 export interface JourneyContent {
   readonly documents: readonly JourneyFile[];
   readonly baselines: ReadonlyMap<string, string>;
 }
 
-/** What import recorded about a Journey file when an upload added it to the Journey. */
+/** What import recorded about a JourneyFile when an upload added it to the Journey. */
 export type EnteredRecord = Pick<JourneyFileRow, 'sourceFile' | 'replaced' | 'renamedFrom'>;
 
 /**
- * The record of each uploaded Journey file of the Journey, by file name. A file that import kept
+ * The record of each uploaded JourneyFile of the Journey, by file name. A file that import kept
  * out has no record, and neither has a file the user created.
  */
 export type ImportLog = ReadonlyMap<string, EnteredRecord>;
@@ -41,7 +41,7 @@ export interface UploadResult {
   readonly preview: readonly UploadPreviewRow[];
 }
 
-/** A Journey file of the upload on its way into the Journey. */
+/** A JourneyFile of the upload on its way into the Journey. */
 interface Entering {
   readonly source: ReadSourceFile;
   readonly sourceIndex: number;
@@ -51,17 +51,17 @@ interface Entering {
 }
 
 /**
- * Adds the Journey files of an upload to the Journey. Within the upload, a later Journey file
- * replaces an earlier one with the same identity. Each remaining Journey file replaces the one
- * with its identity in the Journey and takes its place, or goes at the end. A Journey file whose
- * name another Journey file has gets `_<n>` before its extension. Every entering Journey file
+ * Adds the JourneyFiles of an upload to the Journey. Within the upload, a later JourneyFile
+ * replaces an earlier one with the same identity. Each remaining JourneyFile replaces the one
+ * with its identity in the Journey and takes its place, or goes at the end. A JourneyFile whose
+ * name another JourneyFile has gets `_<n>` before its extension. Every entering JourneyFile
  * gets its serialized content as its Baseline.
  *
- * `currentTexts` is the text of each Journey file as exported now, by file name. A replaced file
+ * `currentTexts` is the text of each JourneyFile as exported now, by file name. A replaced file
  * whose text differs from its Baseline had edits, and its record says so.
  *
  * The call changes neither the given Journey nor the given log. The same call therefore gives the
- * Upload preview of a staged upload and the Journey after the user confirms it.
+ * UploadPreview of a staged upload and the Journey after the user confirms it.
  */
 export function addToJourney(
   journey: JourneyContent,
@@ -72,7 +72,7 @@ export function addToJourney(
   const preview: UploadPreviewRow[] = [];
   const entering: Entering[] = [];
   const dropped = new Map<ReadSourceFile, readonly string[]>();
-  /** The dropped content of the Source file, for the first row of that Source file only. */
+  /** The dropped content of the SourceFile, for the first row of that SourceFile only. */
   const takeDropped = (source: ReadSourceFile): Pick<UploadPreviewRow, 'dropped'> => {
     const names = dropped.get(source);
     dropped.delete(source);
@@ -196,8 +196,8 @@ export function addToJourney(
 }
 
 /**
- * The rows of the File explorer: each Journey file of the Journey in the Journey's order, with
- * the Source file it came from and what lint reports on it now.
+ * The rows of the FileExplorer: each JourneyFile of the Journey in the Journey's order, with
+ * the SourceFile it came from and what lint reports on it now.
  */
 export function journeyFileRows(
   documents: readonly JourneyFile[],
@@ -246,12 +246,12 @@ function statedVersion({ sferaVersion }: SourceFileImport): Pick<UploadPreviewRo
   return sferaVersion ? { sferaVersion } : {};
 }
 
-/** What identifies a Journey file in the Journey. A rename keeps the name it was uploaded under. */
+/** What identifies a JourneyFile in the Journey. A rename keeps the name it was uploaded under. */
 function identity({ root, uploadedName, xml }: JourneyFile): string {
   return journeyFileIdentity(root, uploadedName, (name) => xml.documentElement.getAttribute(name));
 }
 
-/** The name, or the name with `_<n>` before its extension, that no other Journey file has. */
+/** The name, or the name with `_<n>` before its extension, that no other JourneyFile has. */
 export function uniqueName(fileName: string, taken: ReadonlySet<string>): string {
   if (!taken.has(fileName)) {
     return fileName;

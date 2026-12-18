@@ -19,10 +19,7 @@ function elements(from: XmlElement, xpath: string): XmlElement[] {
  * Returns the identification of an element, or nothing for an element without the id or the major
  * version, because schema validation reports it.
  */
-function identification(
-  element: XmlElement,
-  prefix: 'SP' | 'TC',
-): Identification | undefined {
+function identification(element: XmlElement, prefix: 'SP' | 'TC'): Identification | undefined {
   const id = element.attr(`${prefix}_ID`)?.value;
   const versionMajor = element.attr(`${prefix}_VersionMajor`)?.value;
   const versionMinor = element.attr(`${prefix}_VersionMinor`)?.value;
@@ -39,11 +36,7 @@ function identification(
 }
 
 /** Returns the identification of each element that the XPath finds, in document order. */
-function identifications(
-  xml: XmlDocument,
-  xpath: string,
-  prefix: 'SP' | 'TC',
-): Identification[] {
+function identifications(xml: XmlDocument, xpath: string, prefix: 'SP' | 'TC'): Identification[] {
   return elements(xml.root, xpath).flatMap((element) => identification(element, prefix) ?? []);
 }
 
