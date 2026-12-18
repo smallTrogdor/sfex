@@ -17,23 +17,15 @@ A **Journey file set** with a **JourneyProfile** in which every **SegmentProfile
 _Avoid_: Complete Journey, valid journey, finished journey
 
 **Journey file**:
-One static SFERA file that import yields from a **Source file**, with a **JourneyProfile**, a **SegmentProfile**, a **TrainCharacteristics** or an **auxiliary file** as its root. It is never a message. Every Journey file that import does not skip enters the **Journey file set**.
+One SFERA file of a **Journey file set**, with a **JourneyProfile**, a **SegmentProfile**, a **TrainCharacteristics** or an **auxiliary file** as its root. It is never a message.
 _Avoid_: Message, document when meaning the SFERA content
-
-**Skipped Journey file**:
-A **Journey file** that import yields but does not let into the **Journey file set**, because its status is Invalid or Unavailable. The client lists it in the **Upload preview** with its status, and it leaves no record once the user confirms the upload.
-_Avoid_: Skipped profile, filtered profile, left-out profile
 
 **Auxiliary file**:
 A **Journey file** whose root is a **RelatedTrainInformation** or a ground-to-board event payload.
 _Avoid_: Event file, extra file
 
-**Source file**:
-A file given to Sfera Explorer, which the client gets by upload. Import turns it into zero or more **Journey files**: a **bare Journey file** becomes one, and a message becomes the **Journey files** it carries.
-_Avoid_: Upload, input file
-
 **Bare Journey file**:
-A **Source file** that is one **Journey file**, with no SFERA message around it.
+An XML file that holds one **Journey file** and no SFERA message around it.
 _Avoid_: Bare profile, fragment, snippet
 
 **Accepted root**:
