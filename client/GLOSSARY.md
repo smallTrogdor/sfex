@@ -30,7 +30,7 @@ _Avoid_: Kilometre, km, chainage, and location, which is the distance from the s
 
 **LocationRange**:
 The locations from 0 to the SP_Length of a **SegmentProfile**, both included. All **JourneyPoints** lie within it.
-_Avoid_: Border, edge, limit, and **SegmentProfileBoundary**, which is the place between two **SegmentProfileReferences**
+_Avoid_: Border, edge, limit, and **RangeBoundary**, which is the place between two **RangeLines**
 
 **Redistribution**:
 The change to the SP_Length of a **SegmentProfile** and to the locations of its **JourneyPoints** after an edit, so that they keep their relative **JourneyOrder** at distinct locations within the **LocationRange**. It moves as few **JourneyPoints** as it can.
@@ -56,20 +56,16 @@ A line in the margin of the **JourneyView**, beside the **Rows** that one range 
 _Avoid_: Side line, segment line, and **LocationRange**, which is about the locations in a file
 
 **SegmentView**:
-The **RangeView** with one **RangeLine** per **SegmentProfile**, where the user moves **SegmentProfileBoundaries** and adds or removes **SegmentProfiles**.
+The **RangeView** with one **RangeLine** per **SegmentProfile**, where the user moves **RangeBoundaries** and adds or removes **SegmentProfiles**.
 _Avoid_: Segment boxes
 
 **TrainCharacteristics view**:
-The **RangeView** with one **RangeLine** per stretch where one **TrainCharacteristics** applies, from one **TrainCharacteristicsBoundary** to the next or to the end of the **Journey**. **Rows** before the first **TrainCharacteristicsRef** have a **RangeLine** that marks that none applies, and an **UnresolvedReference** has one that marks it as missing. An edit to a **TrainCharacteristics** changes every **RangeLine** that names it.
+The **RangeView** with one **RangeLine** per stretch where one **TrainCharacteristics** applies. A stretch starts at each **TrainCharacteristicsRef** that names a different **TrainCharacteristics** than the one before. **Rows** before the first **TrainCharacteristicsRef** have a **RangeLine** that marks that none applies, and an **UnresolvedReference** has one that marks it as missing. An edit to a **TrainCharacteristics** changes every **RangeLine** that names it.
 _Avoid_: TC overlay, TC tab, Train Characteristics tab
 
-**TrainCharacteristicsBoundary**:
-The location of a **TrainCharacteristicsRef** that names a different **TrainCharacteristics** than the one before.
-_Avoid_: TC change, TC location
-
-**SegmentProfileBoundary**:
-Where one **SegmentProfile** ends and the next begins in the **SegmentView**.
-_Avoid_: Segment boundary, band, divider, segment header
+**RangeBoundary**:
+Where one **RangeLine** ends and the next begins in a **RangeView**.
+_Avoid_: SegmentProfileBoundary, TrainCharacteristicsBoundary, segment boundary, band, divider, segment header
 
 **FileExplorer**:
 The view that lists the **JourneyFiles** of the **Journey file set** and is where the user uploads, creates and clears them.
