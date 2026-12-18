@@ -4,28 +4,28 @@ The language of the web client, which edits one **Journey file set** at a time. 
 
 ## Language
 
-**Journey point**:
-Something at a location in a **SegmentProfile** that the **Journey** passes, such as a **Service Point** or a **Signal**.
-_Avoid_: JourneyPoint, element, item, and **Row**, which is what the **Journey view** shows for it
+**JourneyPoint**:
+Something at a location in a **SegmentProfile** that the **Journey** passes, such as a **ServicePoint** or a **Signal**.
+_Avoid_: Journey point, element, item, and **Row**, which is what the **Journey view** shows for it
 
-**Service Point**:
-A place where a train can stop or pass: one **TimingPoint**, the **TAF_TAP_Location** it refers to, and its **Kilometre reference**, all in one **SegmentProfile**. It is a Service Point of the **Journey** while a **TimingPointConstraint** of the **JourneyProfile** constrains its **TimingPoint**.
-_Avoid_: Station, and TimingPoint or TAF_TAP_Location when meaning the whole
+**ServicePoint**:
+A place where a train can stop or pass: one **TimingPoint**, the **TAF_TAP_Location** it refers to, and its **Kilometre reference**, all in one **SegmentProfile**. It is a ServicePoint of the **Journey** while a **TimingPointConstraint** of the **JourneyProfile** constrains its **TimingPoint**.
+_Avoid_: Service point, station, and TimingPoint or TAF_TAP_Location when meaning the whole
 
 **Unmodeled content**:
-Content of a **Journey file** that is not part of a **Journey point**, and that the client neither shows nor edits. It stays where it is when the user edits the **Journey file set**.
-_Avoid_: Unmodeled element, unmodeled Journey point, foreign content
+Content of a **Journey file** that is not part of a **JourneyPoint**, and that the client neither shows nor edits. It stays where it is when the user edits the **Journey file set**.
+_Avoid_: Unmodeled element, unmodeled JourneyPoint, foreign content
 
 **Signal name**:
 The name domain experts know a **Signal** by, as shown on the sign at the signal. The files store it as the visual identifier of the **Signal**'s physical characteristics. It is not the physical signal id, which only identifies the **Signal** in the files.
 _Avoid_: Physical ID, signal ID, visual identifier
 
 **Journey order**:
-The order of the **Journey points** of the **Journey**: by the position of their **SegmentProfileReference** in the **JourneyProfile**, then by location, then by document order in the **SegmentProfile**. The **Journey view** lists them in this order, and every edit keeps the order the user sees.
+The order of the **JourneyPoints** of the **Journey**: by the position of their **SegmentProfileReference** in the **JourneyProfile**, then by location, then by document order in the **SegmentProfile**. The **Journey view** lists them in this order, and every edit keeps the order the user sees.
 _Avoid_: Sort order, list order, row order
 
 **Kilometre reference**:
-The position of a **Journey point** on its line as a kilometre, relative to the origin of that line. It has no part in the **Journey order**.
+The position of a **JourneyPoint** on its line as a kilometre, relative to the origin of that line. It has no part in the **Journey order**.
 _Avoid_: Kilometre, km, chainage, and location, which is the distance from the start of the **SegmentProfile**
 
 **Location range**:
@@ -33,18 +33,18 @@ The locations from 0 to the SP_Length of a **SegmentProfile**, both included. Ev
 _Avoid_: Border, edge, limit, and **Segment boundary**, which is the place between two **SegmentProfileReferences**
 
 **Redistribution**:
-The change to the SP_Length of a **SegmentProfile** and to the locations of the fewest of its **Journey points** that a change in its **Journey points** needs, so that they keep their **Journey order** at distinct locations within the **Location range**.
+The change to the SP_Length of a **SegmentProfile** and to the locations of the fewest of its **JourneyPoints** that a change in its **JourneyPoints** needs, so that they keep their **Journey order** at distinct locations within the **Location range**.
 _Avoid_: Restructuring, respacing, re-layout
 
 **Journey view**:
-The one list of **Journey points** in **Journey order**, one **Row** each, where the user adds, edits, drags and removes them from the **Journey**.
+The one list of **JourneyPoints** in **Journey order**, one **Row** each, where the user adds, edits, drags and removes them from the **Journey**.
 
 **Row**:
-The line of one **Journey point** in the **Journey view**. The user selects it to edit the **Journey point** and drags it to move the **Journey point**.
+The line of one **JourneyPoint** in the **Journey view**. The user selects it to edit the **JourneyPoint** and drags it to move the **JourneyPoint**.
 _Avoid_: Card, entry, line
 
 **Journey pearl chain**:
-The line that runs through every **Row** of the **Journey view**, with a filled circle at a **Service Point** where the train stops, a hollow circle where it skips a stop and no circle where it passes.
+The line that runs through every **Row** of the **Journey view**, with a filled circle at a **ServicePoint** where the train stops, a hollow circle where it skips a stop and no circle where it passes.
 _Avoid_: Route line, route column, pearl chain without "Journey"
 
 **Range view**:
@@ -71,7 +71,7 @@ Where the range of one **TrainCharacteristics** ends and the next begins in the 
 _Avoid_: TC change, TC location
 
 **Segment boundary**:
-Where one **SegmentProfile** ends and the next begins in the **Segment view**. Every **SegmentProfileReference** has one. The user drags it to move **Journey points** between the two **SegmentProfiles**.
+Where one **SegmentProfile** ends and the next begins in the **Segment view**. Every **SegmentProfileReference** has one. The user drags it to move **JourneyPoints** between the two **SegmentProfiles**.
 _Avoid_: Band, divider, segment header
 
 **File explorer**:
