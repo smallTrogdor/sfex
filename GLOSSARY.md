@@ -9,39 +9,39 @@ A train travel from one place to another over a sequence of **SegmentProfiles**.
 _Avoid_: Test journey, trip, run, and Journey when meaning the files
 
 **Journey file set**:
-The **Journey files** that describe one **Journey**: at most one **JourneyProfile**, and any number of **SegmentProfiles**, **TrainCharacteristics** and **auxiliary files**. It can lack any of them while the user builds it up.
+The **JourneyFiles** that describe one **Journey**: at most one **JourneyProfile**, and any number of **SegmentProfiles**, **TrainCharacteristics** and **AuxiliaryJourneyFiles**. It can lack any of them while the user builds it up.
 _Avoid_: Project, workspace, package, document set when meaning the SFERA content
 
 **Complete Journey file set**:
-A **Journey file set** with a **JourneyProfile** and no **unresolved reference**.
+A **Journey file set** with a **JourneyProfile** and no **UnresolvedReference**.
 _Avoid_: Complete Journey, valid journey, finished journey
 
-**Journey file**:
-One SFERA file of a **Journey file set**, with a **JourneyProfile**, a **SegmentProfile**, a **TrainCharacteristics** or an **auxiliary file** as its root. It is never a message.
+**JourneyFile**:
+One SFERA file of a **Journey file set**, with a **JourneyProfile**, a **SegmentProfile**, a **TrainCharacteristics** or an **AuxiliaryJourneyFile** as its root. It is never a message.
 _Avoid_: Message, document when meaning the SFERA content
 
-**Auxiliary file**:
-A **Journey file** whose root is a RelatedTrainInformation or a ground-to-board event payload.
-_Avoid_: Event file, extra file
+**AuxiliaryJourneyFile**:
+A **JourneyFile** whose root is a RelatedTrainInformation or a ground-to-board event payload.
+_Avoid_: Auxiliary file, event file, extra file
 
-**Source file**:
-A file given to Sfera Explorer, which the client gets by upload. Import turns it into zero or more **Journey files**: a **bare Source file** becomes one, and a message becomes the **Journey files** it carries.
+**SourceFile**:
+A file given to Sfera Explorer, which the client gets by upload. Import turns it into zero or more **JourneyFiles**: a **BareSourceFile** becomes one, and a message becomes the **JourneyFiles** it carries.
 _Avoid_: Upload, input file
 
-**Skipped file**:
-What import keeps out of the **Journey file set**, with the reason: a **Source file** that yields no **Journey file**, or a file that a **Source file** yields whose status is Invalid or Unavailable.
+**SkippedFile**:
+What import keeps out of the **Journey file set**, with the reason: a **SourceFile** that yields no **JourneyFile**, or a file that a **SourceFile** yields whose status is Invalid or Unavailable.
 _Avoid_: Skipped source file, skipped Journey file, skipped profile, rejected file, filtered file
 
-**Bare Source file**:
-A **Source file** that holds one **Journey file** and no SFERA message around it.
+**BareSourceFile**:
+A **SourceFile** that holds one **JourneyFile** and no SFERA message around it.
 _Avoid_: Bare Journey file, bare profile, fragment, snippet
 
-**Accepted root**:
-A root element that **lint** and the client treat as a SFERA file: the root of a **bare Source file**, a ground-to-board reply message or a ground-to-board event message. Any other root is reported, even where the SFERA XSD allows it.
+**AcceptedRoot**:
+A root element that **lint** and the client treat as a SFERA file: the root of a **BareSourceFile**, a ground-to-board reply message or a ground-to-board event message. Any other root is reported, even where the SFERA XSD allows it.
 _Avoid_: Valid root, top-level element
 
 **SFERA version**:
-The version of the SFERA specification, written as a major and a minor number such as 4.00. Sfera Explorer follows one SFERA version. A message states its SFERA version and a **Journey file** does not. Two SFERA versions are compatible when their major numbers match.
+The version of the SFERA specification, written as a major and a minor number such as 4.00. Sfera Explorer follows one SFERA version. A message states its SFERA version and a **JourneyFile** does not. Two SFERA versions are compatible when their major numbers match.
 _Avoid_: Schema version, XSD version, or plain "version", which means the version of a **JourneyProfile**, a **SegmentProfile** or a **TrainCharacteristics**
 
 **JourneyProfile**:
@@ -54,7 +54,7 @@ _Avoid_: Section, and SegmentProfile when meaning its place in a **JourneyProfil
 **SegmentProfileReference**:
 The place of a **SegmentProfile** in a **JourneyProfile**. A **JourneyProfile** refers to each **SegmentProfile** at most once, and each reference holds at most one **TimingPointConstraint** per **TimingPoint** of its **SegmentProfile**. A train that passes one place twice, such as at a switchback, passes it in two **SegmentProfiles**. Each reference can carry information for the **Journey** and **TrainCharacteristicsRefs**.
 
-**Unresolved reference**:
+**UnresolvedReference**:
 A **SegmentProfileReference** that matches no **SegmentProfile**, or a **TrainCharacteristicsRef** that matches no **TrainCharacteristics**, in the **Journey file set**. A reference matches when both have the same id, the same major version and the same minor version. Versions compare as integers, so 01 and 1 are the same version. A missing minor version matches only another missing minor version.
 _Avoid_: Unresolved SegmentProfileReference, dangling reference, broken reference, missing TrainCharacteristics
 
@@ -64,7 +64,7 @@ _Avoid_: Dangling SegmentProfile, orphan
 
 **TrainCharacteristics**:
 A definition of a train's properties, such as its length, weight and maximum speed. Its id, major version and minor version identify it. It applies to a **Journey** only through a **TrainCharacteristicsRef**.
-_Avoid_: Train data, train properties when meaning the **Journey file**
+_Avoid_: Train data, train properties when meaning the **JourneyFile**
 
 **TrainCharacteristicsRef**:
 A reference from a **SegmentProfileReference** to a **TrainCharacteristics**, which takes effect from a location in its **SegmentProfile** until the next TrainCharacteristicsRef. A **SegmentProfileReference** can carry several, at different places. It can override some properties locally, such as the length, weight and maximum speed.
@@ -74,26 +74,26 @@ _Avoid_: TC change, TC switch
 A point in a **SegmentProfile**, at a location within it, that a **TimingPointConstraint** of the **JourneyProfile** can attach times to. Its TP_ID identifies it within its **SegmentProfile**, so two TimingPoints of one **SegmentProfile** never share a TP_ID. TimingPoints in different **SegmentProfiles** can share one, as at a switchback. Each TimingPoint refers to one **TAF_TAP_Location** of its own **SegmentProfile**, and no other TimingPoint of that **SegmentProfile** refers to the same one.
 
 **TimingPointConstraint**:
-What a **SegmentProfileReference** states for one **TimingPoint** of its **SegmentProfile**: its times, whether the train stops, skips or passes there, and the **Stop type**. A **SegmentProfileReference** holds at most one TimingPointConstraint per **TimingPoint**. SFERA names the element TimingPointConstraints.
+What a **SegmentProfileReference** states for one **TimingPoint** of its **SegmentProfile**: its times, whether the train stops, skips or passes there, and the **StopType**. A **SegmentProfileReference** holds at most one TimingPointConstraint per **TimingPoint**. SFERA names the element TimingPointConstraints.
 _Avoid_: TimingPointConstraints when meaning one, constraint, timing
 
-**Arrival time**:
+**ArrivalTime**:
 The latest time at which the train arrives at a **TimingPoint**.
 _Avoid_: Operational arrival time, calculated arrival time, latest arrival time
 
-**Planned arrival time**:
-The **Arrival time** as first planned.
+**PlannedArrivalTime**:
+The **ArrivalTime** as first planned.
 _Avoid_: Scheduled arrival time, timetable time
 
-**Departure time**:
+**DepartureTime**:
 The expected time at which the train departs from a **TimingPoint**.
 _Avoid_: Operational departure time, calculated departure time
 
-**Planned departure time**:
-The **Departure time** as first planned.
+**PlannedDepartureTime**:
+The **DepartureTime** as first planned.
 _Avoid_: Scheduled departure time, timetable time
 
-**Stop type**:
+**StopType**:
 The optional reason for a stop at a **TimingPoint**.
 _Avoid_: Stop reason, activity type, stop details
 

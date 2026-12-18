@@ -29,7 +29,7 @@ One piece of SFERA XML given to **lint**, identified by a key that the caller ch
 _Avoid_: File
 
 **Document set**:
-The **documents** given to one **lint** run. It has no order. The **domain rules** read the **Journey file set** from the **Journey files** that the well-formed documents with an **accepted root** yield, also when **schema validation** reports problems in them.
+The **documents** given to one **lint** run. It has no order. The **domain rules** read the **Journey file set** from the **JourneyFiles** that the well-formed documents with an **AcceptedRoot** yield, also when **schema validation** reports problems in them.
 _Avoid_: Bundle, workspace, files, Journey file set when meaning the bytes
 
 **Diagnostic**:
