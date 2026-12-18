@@ -45,10 +45,11 @@ The version of the SFERA specification, written as a major and a minor number su
 _Avoid_: Schema version, XSD version, or plain "version", which means the version of a **JourneyProfile**, a **SegmentProfile** or a **TrainCharacteristics**
 
 **JourneyProfile**:
-A description of a **Journey** whose route is an ordered sequence of **SegmentProfileReferences**. A **Journey file set** holds at most one JourneyProfile, and a new one replaces it.
+The description of a **Journey** as an ordered sequence of **SegmentProfileReferences**, with additional information across the whole **Journey**. A **Journey file set** holds at most one JourneyProfile, and a new one replaces it, whatever its version.
 
 **SegmentProfile**:
-A definition of a section of railway track, distinct from a journey's reference to the section.
+A definition of a section of railway track: its length and the **TimingPoints**, **Signals** and **TAF_TAP_Locations** at locations along it. Its id, major version and minor version identify it. A **JourneyProfile** places it in a **Journey** through a **SegmentProfileReference**. Segment is its short name.
+_Avoid_: Section, and SegmentProfile when meaning its place in a **JourneyProfile**
 
 **SegmentProfileReference**:
 The place of a **SegmentProfile** in a **JourneyProfile**. A **JourneyProfile** refers to each **SegmentProfile** at most once, and each reference constrains each **TimingPoint** of its **SegmentProfile** at most once. A train that passes one place twice, such as at a switchback, passes it in two **SegmentProfiles**. Each reference can carry journey-specific information and **TrainCharacteristicsRefs**.
