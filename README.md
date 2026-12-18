@@ -6,7 +6,7 @@
 Sfera Explorer (SFEX) is a client-side GUI for files that follow the SFERA protocol, specified in UIC IRS 90940. It runs in the browser and has four jobs:
 
 - View and search xml files according to the SFERA schema in a human friendly way
-- Edit them, for example to build test fixtures
+- Edit them efficiently, for example to build static test fixtures
 - Lint them against the SFERA XSD and further domain rules
 
 Sfera Explorer follows SFERA 4.00. Lint validates against `SFERA_v4.00.xsd`, and the client warns when an uploaded message states a SFERA version with another major number.
