@@ -52,7 +52,7 @@ A definition of a section of railway track: its length and the **TimingPoints**,
 _Avoid_: Section, and SegmentProfile when meaning its place in a **JourneyProfile**
 
 **SegmentProfileReference**:
-The place of a **SegmentProfile** in a **JourneyProfile**. A **JourneyProfile** refers to each **SegmentProfile** at most once, and each reference constrains each **TimingPoint** of its **SegmentProfile** at most once. A train that passes one place twice, such as at a switchback, passes it in two **SegmentProfiles**. Each reference can carry information for the **Journey** and **TrainCharacteristicsRefs**.
+The place of a **SegmentProfile** in a **JourneyProfile**. A **JourneyProfile** refers to each **SegmentProfile** at most once, and each reference holds at most one **TimingPointConstraint** per **TimingPoint** of its **SegmentProfile**. A train that passes one place twice, such as at a switchback, passes it in two **SegmentProfiles**. Each reference can carry information for the **Journey** and **TrainCharacteristicsRefs**.
 
 **Unresolved reference**:
 A **SegmentProfileReference** that matches no **SegmentProfile**, or a **TrainCharacteristicsRef** that matches no **TrainCharacteristics**, in the **Journey file set**. A reference matches when both have the same id, the same major version and the same minor version. Versions compare as integers, so 01 and 1 are the same version. A missing minor version matches only another missing minor version.
@@ -71,26 +71,30 @@ A reference from a **SegmentProfileReference** to a **TrainCharacteristics**, wh
 _Avoid_: TC change, TC switch
 
 **TimingPoint**:
-A point in a **SegmentProfile**, at a location within it, that a **JourneyProfile** can attach times and stop or pass instructions to. Its TP_ID identifies it within its **SegmentProfile**, so two TimingPoints of one **SegmentProfile** never share a TP_ID. TimingPoints in different **SegmentProfiles** can share one, as at a switchback. Each TimingPoint refers to one **TAF_TAP_Location** of its own **SegmentProfile**, and no other TimingPoint of that **SegmentProfile** refers to the same one.
+A point in a **SegmentProfile**, at a location within it, that a **TimingPointConstraint** of the **JourneyProfile** can attach times to. Its TP_ID identifies it within its **SegmentProfile**, so two TimingPoints of one **SegmentProfile** never share a TP_ID. TimingPoints in different **SegmentProfiles** can share one, as at a switchback. Each TimingPoint refers to one **TAF_TAP_Location** of its own **SegmentProfile**, and no other TimingPoint of that **SegmentProfile** refers to the same one.
+
+**TimingPointConstraint**:
+What a **SegmentProfileReference** states for one **TimingPoint** of its **SegmentProfile**: its times, whether the train stops, skips or passes there, and the **Stop type**. A **SegmentProfileReference** holds at most one TimingPointConstraint per **TimingPoint**. SFERA names the element TimingPointConstraints.
+_Avoid_: TimingPointConstraints when meaning one, constraint, timing
 
 **Arrival time**:
-The latest time at which the train arrives at a **TimingPoint**, as the **JourneyProfile** states it for that **TimingPoint**. It is a date and a time of day in UTC.
+The latest time at which the train arrives at a **TimingPoint**.
 _Avoid_: Operational arrival time, calculated arrival time, latest arrival time
 
 **Planned arrival time**:
-The **Arrival time** as first planned, which the **JourneyProfile** can state beside the **Arrival time**. It informs the driver and takes no part in calculations.
+The **Arrival time** as first planned.
 _Avoid_: Scheduled arrival time, timetable time
 
 **Departure time**:
-The time at which the train departs from a **TimingPoint**, as the **JourneyProfile** states it for that **TimingPoint**. It is a date and a time of day in UTC.
+The latest time at which the train departs from a **TimingPoint**.
 _Avoid_: Operational departure time, calculated departure time
 
 **Planned departure time**:
-The **Departure time** as first planned, which the **JourneyProfile** can state only beside a **Departure time**.
+The **Departure time** as first planned.
 _Avoid_: Scheduled departure time, timetable time
 
 **Stop type**:
-The reason for a stop, which the **JourneyProfile** can state for a **TimingPoint** where the train stops. It names one activity, such as a commercial stop, and can say whether the stop is mandatory and whether it is planned. A **TimingPoint** that the train passes or skips has no Stop type.
+The optional reason for a stop at a **TimingPoint**.
 _Avoid_: Stop reason, activity type, stop details
 
 **TAF_TAP_Location**:
