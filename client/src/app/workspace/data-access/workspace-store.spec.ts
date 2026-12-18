@@ -1244,7 +1244,7 @@ describe('WorkspaceStore', () => {
     it('gives a Segment boundary per SegmentProfileReference in JourneyProfile order, resolved or not', async () => {
       await upload([SP_SHORT, TC, JP, SP_LONG]);
 
-      expect(store.segmentBoundaries()).toEqual([
+      expect(store.segmentViewBoundaries()).toEqual([
         {
           segmentIndex: 0,
           segmentProfileId: 'SP_LONG',
@@ -1273,7 +1273,7 @@ describe('WorkspaceStore', () => {
 
       await upload([JP, SP_LONG, SP_SHORT, empty]);
 
-      expect(store.segmentBoundaries()[1]).toEqual({
+      expect(store.segmentViewBoundaries()[1]).toEqual({
         segmentIndex: 1,
         segmentProfileId: 'SP_MISSING',
         length: '300',
@@ -1284,7 +1284,7 @@ describe('WorkspaceStore', () => {
     it('has no Segment boundary without a JourneyProfile', async () => {
       await upload([SP_LONG]);
 
-      expect(store.segmentBoundaries()).toEqual([]);
+      expect(store.segmentViewBoundaries()).toEqual([]);
     });
   });
 
@@ -1579,7 +1579,7 @@ describe('WorkspaceStore', () => {
       store.setLocation('tp:SP_SHORT/Chilchberg', 1200);
 
       expect(servicePoint('tp:SP_SHORT/Chilchberg').location).toBe(1200);
-      expect(store.segmentBoundaries()[2].length).toBe('1200.0');
+      expect(store.segmentViewBoundaries()[2].length).toBe('1200.0');
       expect(await exported('SFERA_SP_SHORT.xml')).toContain('SP_Length="1200.0"');
     });
 
@@ -1691,7 +1691,7 @@ describe('WorkspaceStore', () => {
       ]);
       expect(servicePoint('tp:SP_SHORT/Bachtal').location).toBe(800);
       expect(servicePoint('tp:SP_SHORT/Chilchberg').location).toBe(500);
-      expect(store.segmentBoundaries()[2].length).toBe('1000');
+      expect(store.segmentViewBoundaries()[2].length).toBe('1000');
       const segmentProfile = await exported('SFERA_SP_SHORT.xml');
       expect(segmentProfile).toMatch(/TP_ID="Chilchberg"[\s\S]*TP_ID="Bachtal"/);
       expect(segmentProfile).toContain('startLocation="700.0" endLocation="900.0"');
@@ -1719,7 +1719,7 @@ describe('WorkspaceStore', () => {
       expect(signal('sig:2029_24_Kaltbrunn/G825').location).toBe(4985);
       expect(signal('sig:2029_24_Kaltbrunn/B3').location).toBe(9970);
       // B3 shifts into the slot at 9970, which the file's SP_Length of 3400 did not cover.
-      expect(store.segmentBoundaries()[0].length).toBe('9970.0');
+      expect(store.segmentViewBoundaries()[0].length).toBe('9970.0');
       const segmentProfile = await exported('SFERA_SP_KALTBRUNN.xml');
       expect(segmentProfile).toContain('<TimingPoint TP_ID="Kaltbrunn" location="0">');
       expect(segmentProfile).toMatch(/signal_ID_Physical="G825"[\s\S]*signal_ID_Physical="B3"/);
@@ -2056,7 +2056,7 @@ describe('WorkspaceStore', () => {
 
       expect(store.journeyPoints().at(-1)).toMatchObject({ key, location: 1350 });
       expect(servicePoint('tp:SP_SHORT/Chilchberg').location).toBe(1000);
-      expect(store.segmentBoundaries()[2].length).toBe('1350.0');
+      expect(store.segmentViewBoundaries()[2].length).toBe('1350.0');
       expect(await exported('SFERA_SP_SHORT.xml')).toContain('SP_Length="1350.0"');
     });
 
@@ -2073,7 +2073,7 @@ describe('WorkspaceStore', () => {
       );
 
       expect(store.journeyPoints().at(-1)).toMatchObject({ key, location: 10065 });
-      expect(store.segmentBoundaries()[0].length).toBe('10160.0');
+      expect(store.segmentViewBoundaries()[0].length).toBe('10160.0');
       const segmentProfile = await exported('SFERA_SP_KALTBRUNN.xml');
       expect(segmentProfile).toContain('SP_Length="10160.0"');
       expect(segmentProfile).toContain('<Signal_ID signal_ID_Physical="G825" location="9970"/>');
@@ -2157,7 +2157,7 @@ describe('WorkspaceStore', () => {
       ]);
       expect(servicePoint('tp:SP_LONG/Chilchberg').location).toBe(245000);
       expect(signal('sig:SP_LONG/S3').location).toBe(250000);
-      expect(store.segmentBoundaries().map((boundary) => boundary.length)).toEqual([
+      expect(store.segmentViewBoundaries().map((boundary) => boundary.length)).toEqual([
         '250000',
         undefined,
         '700.0',
@@ -2218,7 +2218,7 @@ describe('WorkspaceStore', () => {
         'tp:SP_SHORT/Chilchberg',
       ]);
       expect(signal('sig:SP_LONG/S2').location).toBe(180000);
-      expect(store.segmentBoundaries()[2].length).toBe('900.0');
+      expect(store.segmentViewBoundaries()[2].length).toBe('900.0');
       const long = await exported('SFERA_SP_LONG.xml');
       expect(long).toMatch(
         /signal_ID_Physical="S1"[\s\S]*signal_ID_Physical="S2" location="180000.0"[\s\S]*signal_ID_Physical="S3"/,
@@ -2619,7 +2619,7 @@ describe('WorkspaceStore', () => {
     it('shrinks SP_Length to the new last location plus the end gap when the last JourneyPoint leaves', async () => {
       store.deleteJourneyPoint('tp:SP_SHORT/Chilchberg');
 
-      expect(store.segmentBoundaries()[2].length).toBe('700.0');
+      expect(store.segmentViewBoundaries()[2].length).toBe('700.0');
       expect(servicePoint('tp:SP_SHORT/Bachtal').location).toBe(500);
       expect(await exported('SFERA_SP_SHORT.xml')).toContain('SP_Length="700.0"');
     });
@@ -2630,19 +2630,19 @@ describe('WorkspaceStore', () => {
 
       store.deleteJourneyPoint('sig:2029_24_Kaltbrunn/G825');
 
-      expect(store.segmentBoundaries()[0].length).toBe('10160.0');
+      expect(store.segmentViewBoundaries()[0].length).toBe('10160.0');
       expect(signal('sig:2029_24_Kaltbrunn/B3').location).toBe(0);
     });
 
     it('keeps the SP_Length of an emptied SegmentProfile', () => {
       store.deleteJourneyPoint('tp:SP_SHORT/Chilchberg');
       store.deleteJourneyPoint('tp:SP_SHORT/Bachtal');
-      expect(store.segmentBoundaries()[2].length).toBe('500.0');
+      expect(store.segmentViewBoundaries()[2].length).toBe('500.0');
 
       store.deleteJourneyPoint('sig:SP_SHORT/S1');
 
       expect(keys()).toHaveLength(5);
-      expect(store.segmentBoundaries()[2].length).toBe('500.0');
+      expect(store.segmentViewBoundaries()[2].length).toBe('500.0');
     });
 
     it('keeps an emptied SP_Points', async () => {

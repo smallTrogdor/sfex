@@ -57,9 +57,9 @@ export interface SegmentProfileReferenceMatchDiagnostic extends DiagnosticBase {
   readonly hint: string;
 }
 
-/** A diagnostic from the domain rule `profile-version-integer`. */
-export interface ProfileVersionIntegerDiagnostic extends DiagnosticBase {
-  readonly ruleId: 'profile-version-integer';
+/** A diagnostic from the domain rule `version-integer`. */
+export interface VersionIntegerDiagnostic extends DiagnosticBase {
+  readonly ruleId: 'version-integer';
   /** The line where the start tag of the element with the version ends, starting at 1. */
   readonly line: number;
   /** The XPath of the element that has the version attribute. */
@@ -128,7 +128,7 @@ export type Diagnostic =
   | AcceptedRootDiagnostic
   | SchemaValidationDiagnostic
   | SegmentProfileReferenceMatchDiagnostic
-  | ProfileVersionIntegerDiagnostic
+  | VersionIntegerDiagnostic
   | SegmentProfileReferencedDiagnostic
   | TimingPointConstraintsMatchDiagnostic
   | TimingPointIdUniqueDiagnostic

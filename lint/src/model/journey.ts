@@ -7,7 +7,7 @@
  * The id and the version that identify a SegmentProfile or a TrainCharacteristics, as the file
  * writes them, and where the element is in its document.
  */
-export interface ProfileIdentification {
+export interface Identification {
   /** The value of `SP_ID` or `TC_ID`. */
   readonly id: string;
   /** The value of `SP_VersionMajor` or `TC_VersionMajor`. */
@@ -51,7 +51,7 @@ export interface TimingPointConstraints {
 }
 
 /** A SegmentProfile, as a bare profile or inside a SFERA message. */
-export interface SegmentProfile extends ProfileIdentification {
+export interface SegmentProfile extends Identification {
   /** The TimingPoints with a `TP_ID`, in document order. */
   readonly timingPoints: readonly TimingPoint[];
   /** The Signals with a `signal_ID_Physical`, in document order. */
@@ -59,7 +59,7 @@ export interface SegmentProfile extends ProfileIdentification {
 }
 
 /** A SegmentProfileReference inside a JourneyProfile, also inside an AlternativeItinerary. */
-export interface SegmentProfileReference extends ProfileIdentification {
+export interface SegmentProfileReference extends Identification {
   /**
    * The TimingPointConstraints with a `TP_ID_Reference`, in document order. A constraint on a
    * TimingPointZone is not among them.
@@ -68,10 +68,10 @@ export interface SegmentProfileReference extends ProfileIdentification {
 }
 
 /** A TrainCharacteristics, as a bare profile or inside a SFERA message. */
-export type TrainCharacteristics = ProfileIdentification;
+export type TrainCharacteristics = Identification;
 
 /** A TrainCharacteristicsRef inside a SegmentProfileReference. */
-export type TrainCharacteristicsRef = ProfileIdentification;
+export type TrainCharacteristicsRef = Identification;
 
 /** The facts that the engine extracts from one document. */
 export interface DocumentFacts {

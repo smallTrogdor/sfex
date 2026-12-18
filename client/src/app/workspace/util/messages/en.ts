@@ -243,7 +243,7 @@ export const en = {
     segments: 'Segments',
     empty: 'The Journey has no Service Points or Signals to show.',
     list: 'Journey view',
-    segmentBoundary: (segmentProfileId: string) => `Segment boundary ${segmentProfileId}`,
+    rangeBoundary: (segmentProfileId: string) => `Segment boundary ${segmentProfileId}`,
     noJourneyPoints: 'no JourneyPoints',
     notUploaded: 'not uploaded',
     ghost: 'New JourneyPoint. Up and down move it, Enter inserts it, Escape aborts.',

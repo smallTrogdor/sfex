@@ -15,18 +15,18 @@ Then the domain rules run on the Journey. The Journey holds every document that 
 | Rule id                           | Severity  | What it reports                                                                                                                                                                                                                           |
 | --------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `segment-profile-reference-match` | `error`   | A SegmentProfileReference in a JourneyProfile that matches no SegmentProfile in the Journey.                                                                                                                                              |
-| `profile-version-integer`         | `error`   | A version attribute that is not an integer: `SP_VersionMajor` and `SP_VersionMinor` on a SegmentProfile or a SegmentProfileReference, and `TC_VersionMajor` and `TC_VersionMinor` on a TrainCharacteristics or a TrainCharacteristicsRef. |
+| `version-integer`         | `error`   | A version attribute that is not an integer: `SP_VersionMajor` and `SP_VersionMinor` on a SegmentProfile or a SegmentProfileReference, and `TC_VersionMajor` and `TC_VersionMinor` on a TrainCharacteristics or a TrainCharacteristicsRef. |
 | `segment-profile-referenced`      | `warning` | A SegmentProfile in the Journey that no SegmentProfileReference in any JourneyProfile of the Journey matches.                                                                                                                             |
 | `timing-point-constraints-match`  | `error`   | A TimingPointConstraints whose `TP_ID` no TimingPoint of the referenced SegmentProfile has, and each TimingPointConstraints after the first with the same `TP_ID` in one SegmentProfileReference.                                         |
 | `timing-point-id-unique`          | `error`   | Each TimingPoint after the first with the same `TP_ID` in one SegmentProfile.                                                                                                                                                             |
 | `physical-signal-id-unique`       | `error`   | Each Signal after the first with the same `signal_ID_Physical` in one SegmentProfile.                                                                                                                                                     |
 | `journey-profile-present`         | `warning` | A Journey without a JourneyProfile, also an empty document set. The diagnostic is about the Journey as a whole.                                                                                                                           |
 
-A SegmentProfileReference matches a SegmentProfile when `SP_ID` is the same string and both versions are equal. Two integers compare by value, so `01` matches `1`. A version that is not an integer matches only the same text, and `profile-version-integer` reports it. A reference without `SP_VersionMinor` matches only a SegmentProfile without one. `SP_Zone` is not part of the match. `segment-profile-reference-match` and `segment-profile-referenced` use the same match. They read JourneyProfiles and SegmentProfiles in bare Journey files and inside SFERA messages, and they compare every reference of the Journey with every SegmentProfile of the Journey. A reference inside an `AlternativeItinerary` counts.
+A SegmentProfileReference matches a SegmentProfile when `SP_ID` is the same string and both versions are equal. Two integers compare by value, so `01` matches `1`. A version that is not an integer matches only the same text, and `version-integer` reports it. A reference without `SP_VersionMinor` matches only a SegmentProfile without one. `SP_Zone` is not part of the match. `segment-profile-reference-match` and `segment-profile-referenced` use the same match. They read JourneyProfiles and SegmentProfiles in bare Journey files and inside SFERA messages, and they compare every reference of the Journey with every SegmentProfile of the Journey. A reference inside an `AlternativeItinerary` counts.
 
 A version mismatch gives two diagnostics: a `segment-profile-reference-match` error on the reference, and a `segment-profile-referenced` warning on the SegmentProfile.
 
-An integer is ASCII digits only. The XSD types the versions as strings, so `2.1`, `-1`, `+1`, ` 1` and `a` pass schema validation and get a `profile-version-integer` diagnostic. Each attribute gives its own diagnostic.
+An integer is ASCII digits only. The XSD types the versions as strings, so `2.1`, `-1`, `+1`, ` 1` and `a` pass schema validation and get a `version-integer` diagnostic. Each attribute gives its own diagnostic.
 
 A `TP_ID` identifies a TimingPoint within its SegmentProfile, and a `signal_ID_Physical` identifies a Signal within its SegmentProfile. The same id in two SegmentProfiles is valid, as at a switchback, where the train passes one place in two SegmentProfiles. `timing-point-id-unique` and `physical-signal-id-unique` read the TimingPoints and Signals in the `SP_Points` of each SegmentProfile. Two documents with the same SegmentProfile count as two SegmentProfiles. Ids compare as exact strings.
 
@@ -71,7 +71,7 @@ const result = await importSourceFile({ fileName: 'reply.xml', content: bytes })
   - A character that a file name cannot hold, such as `/`, becomes `_`.
 - A JourneyProfile with `JP_Status` `Invalid` or `Unavailable` and a SegmentProfile with `SP_Status` `Invalid` become Skipped Journey files, bare or lifted.
 
-The result is `{ kind: 'yielded', root, journeyFiles, skippedJourneyFiles, dropped, sferaVersion? }`, or `{ kind: 'skipped', root?, reason, sferaVersion? }` when the Source file yields nothing. The reason is one of these:
+The result is `{ kind: 'yielded', root, journeyFiles, skippedFiles, dropped, sferaVersion? }`, or `{ kind: 'skipped', root?, reason, sferaVersion? }` when the Source file yields nothing. The reason is one of these:
 
 - `notWellFormed`: the file is not XML.
 - `unsupportedRoot`: the root is not an accepted root.
@@ -85,7 +85,7 @@ The result is `{ kind: 'yielded', root, journeyFiles, skippedJourneyFiles, dropp
 Every diagnostic has these fields:
 
 - `key`: the key of the document with the problem, or `null` for a diagnostic about the Journey as a whole.
-- `ruleId`: the check that reported it, one of `well-formedness`, `accepted-root`, `schema-validation`, `segment-profile-reference-match`, `profile-version-integer`, `segment-profile-referenced`, `timing-point-constraints-match`, `timing-point-id-unique`, `physical-signal-id-unique` and `journey-profile-present`.
+- `ruleId`: the check that reported it, one of `well-formedness`, `accepted-root`, `schema-validation`, `segment-profile-reference-match`, `version-integer`, `segment-profile-referenced`, `timing-point-constraints-match`, `timing-point-id-unique`, `physical-signal-id-unique` and `journey-profile-present`.
 - `severity`: `error`, or `warning` for content that is likely a mistake but leaves the Journey usable. Only `segment-profile-referenced` and `journey-profile-present` report warnings. A warning must not block the export.
 - `message`: what is wrong. The well-formedness check and schema validation give the English text of the engine, libxml2. The accepted-root check and the domain rules give Sfera Explorer wording.
 
@@ -102,7 +102,7 @@ A hint is a sentence that says what to change to resolve one diagnostic. It name
 A diagnostic from a domain rule always has a hint:
 
 - `segment-profile-reference-match`: when the Journey has no SegmentProfile with the `SP_ID`, the hint says to add the SegmentProfile in the version of the reference, or to correct the reference. When the Journey has the `SP_ID` in other versions, the message lists them, and the hint says to change the versions of the reference or to add the missing version.
-- `profile-version-integer`: the hint names the attribute and says to write it as digits only.
+- `version-integer`: the hint names the attribute and says to write it as digits only.
 - `segment-profile-referenced`: when the Journey references no SegmentProfile with the `SP_ID`, the hint says to add a SegmentProfileReference in the version of the SegmentProfile to a JourneyProfile, or to remove the SegmentProfile from the Journey. When the Journey references the `SP_ID` in other versions, the message lists them, and the hint says to change the versions of the SegmentProfile or of the reference so that they match, or to remove the SegmentProfile.
 - `timing-point-constraints-match`: for a `TP_ID` that the SegmentProfile does not have, the hint says to correct the `TP_ID` of the `TP_ID_Reference` or to add the TimingPoint to the SegmentProfile. For a repeated constraint, the message names the line of the first one, and the hint says to remove the constraint or to model the second pass of the train in its own SegmentProfile.
 - `timing-point-id-unique`: the message names the line of the first TimingPoint with the `TP_ID`, and the hint says to give the TimingPoint a `TP_ID` that no other TimingPoint of the SegmentProfile has.

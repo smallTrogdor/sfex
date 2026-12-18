@@ -1,10 +1,10 @@
 import type { TrainCharacteristicsRef } from './train-characteristics';
 import type { JourneyFileRoot } from './journey-file-root';
-import { versionKey } from './profile-version';
+import { versionKey } from './version-match';
 import { randomCharacters } from './random-id';
 
 /** The version that a created Profile starts with, as major and as minor version. */
-export const NEW_PROFILE_VERSION = '0';
+export const NEW_VERSION = '0';
 
 /** What identifies a SegmentProfile, and what a SegmentProfileReference names. */
 export interface SegmentProfileIdentification {
@@ -78,10 +78,10 @@ export function generateTrainCharacteristicsId(random: () => number): string {
 
 /** A JourneyProfile has no ID, so its file name gets the random characters. */
 export function generateJourneyProfileFileName(random: () => number): string {
-  return profileFileName(
+  return identifiedFileName(
     `JP_${randomCharacters(20, random)}`,
-    NEW_PROFILE_VERSION,
-    NEW_PROFILE_VERSION,
+    NEW_VERSION,
+    NEW_VERSION,
   );
 }
 
@@ -90,12 +90,12 @@ export function newJourneyFileNames(request: NewJourneyFiles): string[] {
   return [
     ...(request.journeyProfileFileName === undefined ? [] : [request.journeyProfileFileName]),
     ...request.segmentProfiles.map(({ spId, versionMajor, versionMinor }) =>
-      profileFileName(spId.trim(), versionMajor, versionMinor),
+      identifiedFileName(spId.trim(), versionMajor, versionMinor),
     ),
     ...(request.trainCharacteristicsId === undefined
       ? []
       : [
-          profileFileName(request.trainCharacteristicsId, NEW_PROFILE_VERSION, NEW_PROFILE_VERSION),
+          identifiedFileName(request.trainCharacteristicsId, NEW_VERSION, NEW_VERSION),
         ]),
   ];
 }
@@ -183,7 +183,7 @@ export function buildNewJourneyFiles(
   }
   for (const segmentProfile of segmentProfiles) {
     files.push({
-      fileName: profileFileName(
+      fileName: identifiedFileName(
         segmentProfile.spId,
         segmentProfile.versionMajor,
         segmentProfile.versionMinor,
@@ -200,8 +200,8 @@ export function buildNewJourneyFiles(
     files.push(
       newTrainCharacteristicsFile({
         id: request.trainCharacteristicsId,
-        versionMajor: NEW_PROFILE_VERSION,
-        versionMinor: NEW_PROFILE_VERSION,
+        versionMajor: NEW_VERSION,
+        versionMinor: NEW_VERSION,
         ruId: request.ruId,
       }),
     );
@@ -216,7 +216,7 @@ export function buildNewJourneyFiles(
 export function newTrainCharacteristicsFile(identity: TrainCharacteristicsRef): NewJourneyFile {
   const { id, versionMajor, versionMinor, ruId } = identity;
   return {
-    fileName: profileFileName(id, versionMajor, versionMinor),
+    fileName: identifiedFileName(id, versionMajor, versionMinor),
     root: 'TrainCharacteristics',
     content: write([
       `<TrainCharacteristics${attribute('TC_ID', id)}${attribute('TC_VersionMajor', versionMajor)}${versionMinor === undefined ? '' : attribute('TC_VersionMinor', versionMinor)}>`,
@@ -231,7 +231,7 @@ export function newTrainCharacteristicsFile(identity: TrainCharacteristicsRef): 
  * `<id>_v<major>.<minor>.xml`, without the minor version when there is none. A character of the
  * ID that is no letter, digit, dot, hyphen or underscore becomes a hyphen.
  */
-function profileFileName(id: string, versionMajor: string, versionMinor?: string): string {
+function identifiedFileName(id: string, versionMajor: string, versionMinor?: string): string {
   const version = [versionMajor, ...(versionMinor === undefined ? [] : [versionMinor])].join('.');
   return `${id}_v${version}.xml`.replace(/[^A-Za-z0-9._-]/g, '-');
 }

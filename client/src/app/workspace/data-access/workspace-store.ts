@@ -2,7 +2,7 @@ import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core'
 import { importSourceFile } from 'sfex-lint';
 import {
   generateTrainCharacteristicsId,
-  NEW_PROFILE_VERSION,
+  NEW_VERSION,
   sameTrainCharacteristics,
   canHaveStopType,
   completeTimingPointId,
@@ -63,7 +63,7 @@ import {
 import {
   indexJourney,
   projectJourney,
-  readSegmentBoundaries,
+  readSegmentViewBoundaries,
   servicePointKey,
   type IndexedJourneyPoint,
 } from './journey-projection';
@@ -149,8 +149,8 @@ export class WorkspaceStore {
   /** The JourneyPoints of the Journey, in journey order. */
   readonly journeyPoints = computed(() => projectJourney(sortJourneyFiles(this.documents())));
   /** The Segment boundary of every SegmentProfileReference, in JourneyProfile order. */
-  readonly segmentBoundaries = computed(() =>
-    readSegmentBoundaries(sortJourneyFiles(this.documents())),
+  readonly segmentViewBoundaries = computed(() =>
+    readSegmentViewBoundaries(sortJourneyFiles(this.documents())),
   );
   /**
    * The rows of the File explorer: every Journey file of the Journey in the Journey's order, with
@@ -341,8 +341,8 @@ export class WorkspaceStore {
       }
       const identity = {
         id: generateTrainCharacteristicsId(secureRandom),
-        versionMajor: NEW_PROFILE_VERSION,
-        versionMinor: NEW_PROFILE_VERSION,
+        versionMajor: NEW_VERSION,
+        versionMinor: NEW_VERSION,
         ruId: suggestedRuId,
       };
       addTrainCharacteristicsFile(copies, baselines, identity);

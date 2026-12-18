@@ -1,4 +1,4 @@
-import { sameVersion } from './profile-version';
+import { sameVersion } from './version-match';
 
 /** Every `TC_Features` attribute of SFERA 4.00, in the order the sidebar shows them. */
 export const TRAIN_FEATURES = [

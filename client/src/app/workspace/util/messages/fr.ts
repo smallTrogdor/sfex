@@ -258,7 +258,7 @@ export const fr: Messages = {
     segments: 'Segments',
     empty: 'La marche n’a aucun point d’exploitation ni signal à afficher.',
     list: 'Vue de la marche',
-    segmentBoundary: (segmentProfileId) => `Limite de segment ${segmentProfileId}`,
+    rangeBoundary: (segmentProfileId) => `Limite de segment ${segmentProfileId}`,
     noJourneyPoints: 'aucun JourneyPoint',
     notUploaded: 'non téléversé',
     ghost:

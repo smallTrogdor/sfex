@@ -1,7 +1,7 @@
 import { checkAcceptedRoot } from '../check/accepted-root';
 import { checkJourneyProfilePresent } from '../check/journey-profile-present';
 import { checkPhysicalSignalIdUnique } from '../check/physical-signal-id-unique';
-import { checkProfileVersionInteger } from '../check/profile-version-integer';
+import { checkVersionInteger } from '../check/version-integer';
 import { checkSchemaValidation } from '../check/schema-validation';
 import { checkSegmentProfileReferenceMatch } from '../check/segment-profile-reference-match';
 import { checkSegmentProfileReferenced } from '../check/segment-profile-referenced';
@@ -49,7 +49,7 @@ function runDomainRules(journey: Journey): Diagnostic[] {
   const referenceMatch = checkSegmentProfileReferenceMatch(journey);
   return [
     ...referenceMatch.diagnostics,
-    ...checkProfileVersionInteger(journey),
+    ...checkVersionInteger(journey),
     ...checkSegmentProfileReferenced(journey),
     ...checkTimingPointConstraintsMatch(journey, referenceMatch.resolved),
     ...checkTimingPointIdUnique(journey),

@@ -5,7 +5,7 @@ import type {
   SegmentProfile,
   SegmentProfileReference,
 } from '../../model';
-import { checkProfileVersionInteger } from './profile-version-integer';
+import { checkVersionInteger } from './version-integer';
 
 const NOT_INTEGERS = ['2.1', '-1', '+1', ' 1', 'a', ''];
 
@@ -55,14 +55,14 @@ const CASES = ELEMENTS.flatMap(([facts, prefix, element]) =>
 test.each(CASES)(
   "$attribute '$value' $element gives one diagnostic on the element",
   ({ facts, attribute, element, value, major, minor }) => {
-    const diagnostics = checkProfileVersionInteger([
+    const diagnostics = checkVersionInteger([
       document({ [facts]: [identification(major, minor)] }),
     ]);
 
     expect(diagnostics).toEqual([
       {
         key: 'a.xml',
-        ruleId: 'profile-version-integer',
+        ruleId: 'version-integer',
         severity: 'error',
         message: `${attribute} '${value}' ${element} is not an integer.`,
         line: 7,
@@ -74,7 +74,7 @@ test.each(CASES)(
 );
 
 test('integer versions and an absent minor version give no diagnostic', () => {
-  const diagnostics = checkProfileVersionInteger([
+  const diagnostics = checkVersionInteger([
     document({
       segmentProfiles: [identification('1', '0')],
       segmentProfileReferences: [identification('01')],
@@ -87,7 +87,7 @@ test('integer versions and an absent minor version give no diagnostic', () => {
 });
 
 test('an element with two versions that are not integers gives a diagnostic for each', () => {
-  const diagnostics = checkProfileVersionInteger([
+  const diagnostics = checkVersionInteger([
     document({ segmentProfiles: [identification('a', 'b')] }),
   ]);
 

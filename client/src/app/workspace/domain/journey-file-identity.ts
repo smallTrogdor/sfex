@@ -1,4 +1,4 @@
-import { versionKey } from './profile-version';
+import { versionKey } from './version-match';
 import type { JourneyFileRoot } from './journey-file-root';
 
 /** The attributes that identify a SegmentProfile or a TrainCharacteristics, by root. */

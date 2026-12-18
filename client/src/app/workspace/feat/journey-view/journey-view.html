@@ -112,7 +112,7 @@
                   role="group"
                   tabindex="0"
                   [attr.aria-label]="
-                    m().journeyView.segmentBoundary(item.boundary.segmentProfileId)
+                    m().journeyView.rangeBoundary(item.boundary.segmentProfileId)
                   "
                 >
                   @if (item.boundary.length; as length) {
@@ -129,7 +129,7 @@
                 class="without-rows"
                 [class.unresolved]="!item.boundary.resolved"
                 tabindex="0"
-                [attr.aria-label]="m().journeyView.segmentBoundary(item.boundary.segmentProfileId)"
+                [attr.aria-label]="m().journeyView.rangeBoundary(item.boundary.segmentProfileId)"
               >
                 <span class="journey-pearl-chain" aria-hidden="true"></span>
                 <strong>{{ item.boundary.segmentProfileId }}</strong>

@@ -29,7 +29,7 @@ function ofRule<RuleId extends Diagnostic['ruleId']>(ruleId: RuleId) {
 }
 
 const referenceMatch = ofRule('segment-profile-reference-match');
-const versionInteger = ofRule('profile-version-integer');
+const versionInteger = ofRule('version-integer');
 const referenced = ofRule('segment-profile-referenced');
 const journeyProfilePresent = ofRule('journey-profile-present');
 const constraintsMatch = ofRule('timing-point-constraints-match');

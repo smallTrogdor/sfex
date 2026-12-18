@@ -256,7 +256,7 @@ export const de: Messages = {
     segments: 'Segmente',
     empty: 'Die Fahrordnung hat keine Betriebspunkte oder Signale zum Anzeigen.',
     list: 'Fahrordnungsansicht',
-    segmentBoundary: (segmentProfileId) => `Segmentgrenze ${segmentProfileId}`,
+    rangeBoundary: (segmentProfileId) => `Segmentgrenze ${segmentProfileId}`,
     noJourneyPoints: 'keine JourneyPoints',
     notUploaded: 'nicht hochgeladen',
     ghost:

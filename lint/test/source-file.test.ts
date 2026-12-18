@@ -50,7 +50,7 @@ test('a bare SegmentProfile comes back with its bytes and its file name unchange
     kind: 'yielded',
     root: 'SegmentProfile',
     journeyFiles: [{ root: 'SegmentProfile', fileName: 'sp.xml', content }],
-    skippedJourneyFiles: [],
+    skippedFiles: [],
     dropped: [],
   });
 });
@@ -161,7 +161,7 @@ test('a reply yields its Profiles and RelatedTrainInformations in document order
       ].join('\n'),
     },
   ]);
-  expect(result).toMatchObject({ skippedJourneyFiles: [], dropped: [], sferaVersion: '4.00' });
+  expect(result).toMatchObject({ skippedFiles: [], dropped: [], sferaVersion: '4.00' });
 });
 
 test('a lifted element keeps the prefixes it inherits and declares its own prefixes once', async () => {
@@ -256,7 +256,7 @@ test('an event message yields its whole event payload as one auxiliary file, a J
     journeyFiles: [
       { root: 'G2B_EventPayload', fileName: 'event.xml', content: expect.any(Uint8Array) },
     ],
-    skippedJourneyFiles: [],
+    skippedFiles: [],
     dropped: [],
     sferaVersion: '4.00',
   });
@@ -322,7 +322,7 @@ test.each([
   expect(result).toMatchObject({
     kind: 'yielded',
     journeyFiles: skipped ? [] : [{ root, fileName: 'bare.xml' }],
-    skippedJourneyFiles: skipped ? [{ root, fileName: 'bare.xml', status }] : [],
+    skippedFiles: skipped ? [{ root, fileName: 'bare.xml', status }] : [],
   });
 });
 
@@ -339,7 +339,7 @@ test('a lifted JourneyProfile and SegmentProfile with a skipping status become S
   expect(result).toMatchObject({
     kind: 'yielded',
     journeyFiles: [{ fileName: 'SegmentProfile_2_v1.xml' }],
-    skippedJourneyFiles: [
+    skippedFiles: [
       { root: 'JourneyProfile', fileName: 'reply.xml', status: 'Unavailable' },
       { root: 'SegmentProfile', fileName: 'SegmentProfile_1_v1.xml', status: 'Invalid' },
     ],
@@ -354,7 +354,7 @@ test('a TrainCharacteristics is never skipped for a status', async () => {
 
   expect(result).toMatchObject({
     journeyFiles: [{ fileName: 'tc.xml' }],
-    skippedJourneyFiles: [],
+    skippedFiles: [],
   });
 });
 
@@ -364,7 +364,7 @@ test('a message whose only profile is skipped yields the Skipped Journey file', 
   expect(result).toMatchObject({
     kind: 'yielded',
     journeyFiles: [],
-    skippedJourneyFiles: [{ status: 'Invalid' }],
+    skippedFiles: [{ status: 'Invalid' }],
   });
 });
 

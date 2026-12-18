@@ -168,7 +168,7 @@ test('the domain rules run on the facts of every document with an accepted root,
   expect(diagnostics.map(({ ruleId, key }) => [ruleId, key])).toEqual([
     ['schema-validation', 'sp.xml'],
     ['segment-profile-reference-match', 'jp.xml'],
-    ['profile-version-integer', 'sp.xml'],
+    ['version-integer', 'sp.xml'],
     ['segment-profile-referenced', 'sp.xml'],
   ]);
 });

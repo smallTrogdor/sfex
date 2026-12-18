@@ -2,7 +2,7 @@
  * One SegmentProfileReference of the JourneyProfile, as the Segment view shows it. The Segment
  * boundary is where its SegmentProfile begins.
  */
-export interface SegmentBoundary {
+export interface RangeBoundary {
   /** Position of the SegmentProfileReference in the JourneyProfile. */
   readonly segmentIndex: number;
   readonly segmentProfileId: string;

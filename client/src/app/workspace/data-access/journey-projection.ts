@@ -1,7 +1,7 @@
 import {
   compareJourneyOrder,
   type JourneyPoint,
-  type SegmentBoundary,
+  type RangeBoundary,
   type ServicePoint,
   type Signal,
 } from '../domain';
@@ -60,7 +60,7 @@ export function signalKey(segmentProfileId: string, physicalSignalId: string): s
 }
 
 /** The Segment boundary of every SegmentProfileReference, in JourneyProfile order. */
-export function readSegmentBoundaries(files: JourneyFiles): readonly SegmentBoundary[] {
+export function readSegmentViewBoundaries(files: JourneyFiles): readonly RangeBoundary[] {
   const segmentProfiles = files.segmentProfiles.map((document) => document.xml.documentElement);
   return children(files.journeyProfile?.xml.documentElement, 'SegmentProfileReference').map(
     (reference, segmentIndex) => {

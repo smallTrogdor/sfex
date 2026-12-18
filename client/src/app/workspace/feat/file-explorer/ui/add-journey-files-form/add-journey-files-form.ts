@@ -7,7 +7,7 @@ import {
   generateSegmentProfileId,
   generateTrainCharacteristicsId,
   isCompleteNewJourneyFiles,
-  NEW_PROFILE_VERSION,
+  NEW_VERSION,
   newJourneyFileNames,
   type CreateRefusal,
   type JourneyInventory,
@@ -291,8 +291,8 @@ export class AddJourneyFilesForm {
       ...segments,
       {
         spId: generateSegmentProfileId(this.random()),
-        versionMajor: NEW_PROFILE_VERSION,
-        versionMinor: NEW_PROFILE_VERSION,
+        versionMajor: NEW_VERSION,
+        versionMinor: NEW_VERSION,
         length: '',
       },
     ]);

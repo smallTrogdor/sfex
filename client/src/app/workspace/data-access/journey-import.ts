@@ -106,7 +106,7 @@ export function addToJourney(
     if (result.dropped.length > 0) {
       dropped.set(source, result.dropped);
     }
-    for (const skipped of result.skippedJourneyFiles) {
+    for (const skipped of result.skippedFiles) {
       preview.push({
         sourceIndex,
         sourceFile: source.fileName,

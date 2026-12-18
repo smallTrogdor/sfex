@@ -32,7 +32,7 @@ import {
   type LocationCode,
   type LocationCodeRefusal,
   type MoveRefusal,
-  type SegmentBoundary,
+  type RangeBoundary,
   type TimingPointIdRefusal,
   type TrainCharacteristicsRange,
   type TrainCharacteristicsTab,
@@ -249,7 +249,7 @@ export class JourneyView {
   });
   /** The Rows and the ghost row, and with the Segment view on the Segment boundaries too. */
   protected readonly listItems = computed(() =>
-    layOutSegmentView(this.listEntries(), this.segmentView() ? this.store.segmentBoundaries() : []),
+    layOutSegmentView(this.listEntries(), this.segmentView() ? this.store.segmentViewBoundaries() : []),
   );
   /** Whether the JourneyProfile has no TrainCharacteristicsRef. The flap is hollow then. */
   protected readonly noTrainCharacteristicsRef = computed(() =>
@@ -273,7 +273,7 @@ export class JourneyView {
       .filter((range) => range.kind === 'referenced' && range.fileName === fileName)
       .reduce((sum, range) => sum + range.end - range.start, 0);
   });
-  protected readonly segmentCount = computed(() => this.store.segmentBoundaries().length);
+  protected readonly segmentCount = computed(() => this.store.segmentViewBoundaries().length);
   /**
    * The Range lines of the Train Characteristics view, in grid rows of the list. A line spans the
    * Rows of its range, the ghost row among them, and the placeholders of the Segment view.
@@ -365,7 +365,7 @@ export class JourneyView {
   protected readonly confirmDelete = CONFIRM_DELETE;
 
   /** The whole label of a Range line, for the tooltip of a label that does not fit. */
-  protected boundaryTitle({ length, name, segmentProfileId }: SegmentBoundary): string {
+  protected boundaryTitle({ length, name, segmentProfileId }: RangeBoundary): string {
     return [length && `${length} m`, name, segmentProfileId].filter(Boolean).join(' · ');
   }
 

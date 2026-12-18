@@ -24,7 +24,7 @@ export interface JourneyFile {
 }
 
 /** A Journey file that import yields but keeps out of the Journey because of its status. */
-export interface SkippedJourneyFile {
+export interface SkippedFile {
   readonly root: JourneyFileRoot;
   /** The name the Journey file would have had. */
   readonly fileName: string;
@@ -49,7 +49,7 @@ export type SourceFileImport =
       /** In document order. */
       readonly journeyFiles: readonly JourneyFile[];
       /** In document order. */
-      readonly skippedJourneyFiles: readonly SkippedJourneyFile[];
+      readonly skippedFiles: readonly SkippedFile[];
       /** The names of the elements of a reply that import dropped, each once, in document order. */
       readonly dropped: readonly string[];
       /** The SFERA version that a message states. */
@@ -191,7 +191,7 @@ export function importParts(
     [...new Set(dropped.map(({ name }) => name))],
     sferaVersion,
   );
-  if (result.journeyFiles.length === 0 && result.skippedJourneyFiles.length === 0) {
+  if (result.journeyFiles.length === 0 && result.skippedFiles.length === 0) {
     return { kind: 'skipped', root: root.name, reason: { kind: 'noJourneyFiles' }, ...stated };
   }
   return result;
@@ -209,7 +209,7 @@ function yielded(
     journeyFiles: candidates.flatMap(({ root, fileName, content, status }) =>
       status === undefined ? [{ root, fileName, content }] : [],
     ),
-    skippedJourneyFiles: candidates.flatMap(({ root, fileName, status }) =>
+    skippedFiles: candidates.flatMap(({ root, fileName, status }) =>
       status === undefined ? [] : [{ root, fileName, status }],
     ),
     dropped,
@@ -236,7 +236,7 @@ function liftedNames(
   elements: readonly LiftedElement[],
 ): { readonly element: LiftedElement; readonly name: string }[] {
   const { base, extension } = splitExtension(sourceFileName);
-  const names = elements.map((element) => profileName(element, sourceFileName));
+  const names = elements.map((element) => nameFromContent(element, sourceFileName));
   const fromSource = names.filter((name) => name === undefined).length;
   let position = 0;
   return elements.map((element, index) => {
@@ -253,7 +253,7 @@ function liftedNames(
 }
 
 /** The name of a lifted Profile from its own content, or undefined to name it after its Source file. */
-function profileName(element: PayloadElement, sourceFileName: string): string | undefined {
+function nameFromContent(element: PayloadElement, sourceFileName: string): string | undefined {
   const { name, attributes } = element;
   if (name === 'JourneyProfile') {
     if (element.trainNumber === undefined) {

@@ -1,7 +1,7 @@
 import { XmlElement, type XmlDocument } from 'libxml2-wasm';
 import type {
   DocumentFacts,
-  ProfileIdentification,
+  Identification,
   SegmentProfile,
   SegmentProfileReference,
   Signal,
@@ -22,7 +22,7 @@ function elements(from: XmlElement, xpath: string): XmlElement[] {
 function identification(
   element: XmlElement,
   prefix: 'SP' | 'TC',
-): ProfileIdentification | undefined {
+): Identification | undefined {
   const id = element.attr(`${prefix}_ID`)?.value;
   const versionMajor = element.attr(`${prefix}_VersionMajor`)?.value;
   const versionMinor = element.attr(`${prefix}_VersionMinor`)?.value;
@@ -43,7 +43,7 @@ function identifications(
   xml: XmlDocument,
   xpath: string,
   prefix: 'SP' | 'TC',
-): ProfileIdentification[] {
+): Identification[] {
   return elements(xml.root, xpath).flatMap((element) => identification(element, prefix) ?? []);
 }
 

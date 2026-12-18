@@ -1,13 +1,13 @@
 import {
   isIntegerVersion,
-  type ProfileIdentification,
+  type Identification,
   type SegmentProfile,
   type SegmentProfileReference,
 } from './journey';
 
 /**
  * Whether two versions are equal. Two integers compare as integers, so `01` equals `1`. Any other
- * version compares as text, and `profile-version-integer` reports it. An absent version equals
+ * version compares as text, and `version-integer` reports it. An absent version equals
  * only an absent version.
  */
 function sameVersion(first: string | undefined, second: string | undefined): boolean {
@@ -36,7 +36,7 @@ export function matchesSegmentProfile(
 }
 
 /** Describes a version as the file writes it, such as "major version 2 and no minor version". */
-export function describeVersion({ versionMajor, versionMinor }: ProfileIdentification): string {
+export function describeVersion({ versionMajor, versionMinor }: Identification): string {
   const minor = versionMinor === undefined ? 'no minor version' : `minor version ${versionMinor}`;
   return `major version ${versionMajor} and ${minor}`;
 }
@@ -45,7 +45,7 @@ export function describeVersion({ versionMajor, versionMinor }: ProfileIdentific
  * Orders versions by major and then minor version, with numbers by their value. A version without
  * a minor version comes before the same major version with one.
  */
-function byVersion(first: ProfileIdentification, second: ProfileIdentification): number {
+function byVersion(first: Identification, second: Identification): number {
   const compare = (a: string, b: string): number => a.localeCompare(b, 'en', { numeric: true });
   return (
     compare(first.versionMajor, second.versionMajor) ||
@@ -54,7 +54,7 @@ function byVersion(first: ProfileIdentification, second: ProfileIdentification):
 }
 
 /** Lists the versions of the elements as "with A, with B, and with C", each version once. */
-export function listVersions(elements: readonly ProfileIdentification[]): string {
+export function listVersions(elements: readonly Identification[]): string {
   const versions = [
     ...new Set([...elements].sort(byVersion).map((element) => `with ${describeVersion(element)}`)),
   ];

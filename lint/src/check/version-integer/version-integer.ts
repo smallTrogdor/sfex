@@ -2,8 +2,8 @@ import {
   isIntegerVersion,
   type DocumentFacts,
   type Journey,
-  type ProfileIdentification,
-  type ProfileVersionIntegerDiagnostic,
+  type Identification,
+  type VersionIntegerDiagnostic,
 } from '../../model';
 
 /** The elements with a version, with the prefix of their version attributes and their wording. */
@@ -27,16 +27,16 @@ const ELEMENTS: readonly {
 ];
 
 /**
- * Runs the domain rule `profile-version-integer` on the Journey. Returns one diagnostic per version
+ * Runs the domain rule `version-integer` on the Journey. Returns one diagnostic per version
  * attribute of a SegmentProfile, SegmentProfileReference, TrainCharacteristics or
  * TrainCharacteristicsRef whose value is not an integer.
  */
-export function checkProfileVersionInteger(journey: Journey): ProfileVersionIntegerDiagnostic[] {
-  const diagnostics: ProfileVersionIntegerDiagnostic[] = [];
+export function checkVersionInteger(journey: Journey): VersionIntegerDiagnostic[] {
+  const diagnostics: VersionIntegerDiagnostic[] = [];
   for (const document of journey) {
     for (const { facts, prefix, describe } of ELEMENTS) {
       for (const element of document[facts]) {
-        const { id, line, path, versionMajor, versionMinor }: ProfileIdentification = element;
+        const { id, line, path, versionMajor, versionMinor }: Identification = element;
         const versions = [
           [`${prefix}_VersionMajor`, versionMajor],
           [`${prefix}_VersionMinor`, versionMinor],
@@ -45,7 +45,7 @@ export function checkProfileVersionInteger(journey: Journey): ProfileVersionInte
           if (value !== undefined && !isIntegerVersion(value)) {
             diagnostics.push({
               key: document.key,
-              ruleId: 'profile-version-integer',
+              ruleId: 'version-integer',
               severity: 'error',
               message: `${attribute} '${value}' of ${describe(id)} is not an integer.`,
               line,

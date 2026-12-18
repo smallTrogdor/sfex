@@ -256,7 +256,7 @@ export const it: Messages = {
     segments: 'Segmenti',
     empty: 'L’orario di marcia non ha punti d’esercizio né segnali da mostrare.',
     list: 'Vista dell’orario di marcia',
-    segmentBoundary: (segmentProfileId) => `Limite di segmento ${segmentProfileId}`,
+    rangeBoundary: (segmentProfileId) => `Limite di segmento ${segmentProfileId}`,
     noJourneyPoints: 'nessun JourneyPoint',
     notUploaded: 'non caricato',
     ghost:
