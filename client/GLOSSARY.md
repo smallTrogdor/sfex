@@ -29,11 +29,11 @@ The position of a **JourneyPoint** on its line as a kilometre, relative to the o
 _Avoid_: Kilometre, km, chainage, and location, which is the distance from the start of the **SegmentProfile**
 
 **LocationRange**:
-The locations from 0 to the SP_Length of a **SegmentProfile**, both included. Every located element of the **SegmentProfile**, such as a **TimingPoint**, a **Signal** or a **TAF_TAP_Location**, lies within it.
+The locations from 0 to the SP_Length of a **SegmentProfile**, both included. All **JourneyPoints** lie within it.
 _Avoid_: Border, edge, limit, and **SegmentProfileBoundary**, which is the place between two **SegmentProfileReferences**
 
 **Redistribution**:
-The change to the SP_Length of a **SegmentProfile** and to the locations of the fewest of its **JourneyPoints** that a change in its **JourneyPoints** needs, so that they keep their **JourneyOrder** at distinct locations within the **LocationRange**.
+The change to the SP_Length of a **SegmentProfile** and to the locations of its **JourneyPoints** after an edit, so that they keep their relative **JourneyOrder** at distinct locations within the **LocationRange**. It moves as few **JourneyPoints** as it can.
 _Avoid_: Restructuring, respacing, re-layout
 
 **JourneyView**:
