@@ -5,7 +5,7 @@ The SFERA vocabulary that more than one Sfera Explorer component uses. Terms tha
 ## Language
 
 **Journey**:
-A train travel from a starting **JourneyPoint** to an ending **JourneyPoint** over sections of track. A **JourneyProfile** describes it and brings the **SegmentProfiles** and **TrainCharacteristics** it refers to into a chronological and geographical order.
+A train travel from one place to another over a sequence of **SegmentProfiles**. A **JourneyProfile** describes it and brings the **SegmentProfiles** and **TrainCharacteristics** it refers to into a chronological and geographical order.
 _Avoid_: Test journey, trip, run, and Journey when meaning the files
 
 **Journey file set**:
